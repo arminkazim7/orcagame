@@ -2,6 +2,12 @@
 
 The Python/Pygame port provides a versioned JSON level format, a desktop editor and a custom-level runtime. The feature is exclusive to the Pygame port.
 
+This is the **user and control reference**. Requirements, current implementation status and remaining work are in [`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md); a short code-layout note is in [`orca_game/editor/ARCHITECTURE.md`](orca_game/editor/ARCHITECTURE.md).
+
+## Contents
+
+[Launch](#launch) · [Playing custom levels from the game](#playing-custom-levels-from-the-game) · [Editor controls](#editor-controls) · [Keyboard-only walkthrough](#keyboard-only-walkthrough) · [File format](#file-format) · [Mechanics authoring](#mechanics-authoring) · [Examples](#examples) · [Verification status](#verification-status)
+
 ## Launch
 
 From `ports/pygame/` after installing the project:
@@ -15,6 +21,12 @@ py main.py --level examples/tutorial_reef.orcalevel.json
 ```
 
 The `--level` command starts the real game directly from a custom level. Custom runs do not update campaign progression, badges, journal, or campaign resume data. The editor's F5 play-test runs the same `Game` and `Renderer` in the editor window; Esc returns to the editor with the document, camera and selection retained. Shift+F5 starts at the cursor or the selected checkpoint.
+
+## Playing custom levels from the game
+
+The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
+
+The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
 
 ## Editor controls
 
@@ -41,7 +53,44 @@ The `--level` command starts the real game directly from a custom level. Custom 
 
 The editor includes procedural palette glyphs with original enemy/guardian sprite previews and fallbacks, searchable palette groups, drag placement, box/multi-selection, resize/rotate handles, align/distribute and draw-order controls, editable properties, menus, validation feedback, per-document periodic recovery autosaves and a multi-document recovery chooser. Validation includes a one-click boss-arena platform fix. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
 
-## File format v1
+## Keyboard-only walkthrough
+
+This walkthrough describes a keyboard-only authoring sequence. A corresponding regression test exists at `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`; that test was not run for this WP-9 handoff, so the sequence is not being reported as verified.
+
+### Start and place
+
+1. Launch the editor with `py -m orca_game.editor`.
+2. Press `8` to open the Boss/Mechanics palette group.
+3. Press `Ctrl+K`, type `movable object`, then press `Enter` to arm that tool.
+4. Press `Enter` again to place the object at the placement cursor.
+5. Press `Ctrl+K`, `Ctrl+A`, type `movable stop`, then `Enter`. Press `L` twice and `I` once; press `Enter` to add the first stop. Press `L` twice and `K` once; press `Enter` to add the second stop.
+6. Use the same palette-search sequence for `magnetic field`, then press `Enter` to place it. If needed, the editor creates its controller and target object prerequisites.
+7. Search for `current zone`, move the cursor with `L` three times, and press `Enter`.
+8. Search for `surface profile`, move the cursor with `I` twice, and press `Enter`.
+
+### Save and play
+
+- Press `F6` to inspect validation; fix any structural errors before play-testing.
+- Press `Ctrl+Shift+S`, type a filename, and press `Enter` to save.
+- Press `F5` to play-test; press `Esc` to return to the editor.
+- `I/J/K/L` move the placement cursor by one grid step; hold `Shift` for ten grid steps. `Enter` places the active tool. Arrow keys continue to nudge the selected object.
+- Hold `Space` and left-drag to pan the canvas.
+
+### Text editing and import
+
+- `Ctrl+L` edits level name, author, description and realm. `Tab` moves between fields.
+- `P` on an object opens native editing for string properties. Use caret arrows, `Home`/`End`, `Shift+Arrow`, `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, and `Ctrl+V`. Clipboard access depends on the desktop platform.
+- `Ctrl+I` opens all 21 authored campaign levels. Use arrow keys to inspect realm/name and the summary of preserved mechanic source versus currently editable geometry; press `Enter` to import.
+- `Esc` closes the active dialog or exits a focused control.
+
+### Accessibility and verification notes
+
+- Focused palette entries, inspector fields, menu items, import rows and text inputs use a high-contrast outline.
+- UI scale is intentionally clamped to 0.75–1.25 (75–125%) so the current fixed side panels remain usable; it does not claim 100–200% support.
+- Selection, validation and play-test changes appear in the editor status line. There is no bundled speech/screen-reader backend, so spoken output is not claimed.
+- The regression test is intended to drive keyboard events, validate, save/reload and construct the playable runtime. It was not executed for this handoff. Manual desktop testing on Windows, macOS and Linux and screen-reader verification also remain outstanding.
+
+## File format
 
 Files use UTF-8 JSON with the `.orcalevel.json` extension. The root object has `format: "orca-level"` and `version: 1`. Its main fields are:
 
@@ -59,15 +108,55 @@ Supported objectives are `reach_exit`, `collect_all_badges`, `collect_n` (target
 
 The pure-Python conversion and IO functions live in `orca_game.custom_level`: `loads_level`, `load_level`, `dumps_level`, `save_level`, `validate_level`, `to_campaign_level`, and `from_campaign_level`. Saving uses a temporary file and atomic replacement, retaining the previous version as `.bak`. Level files are limited to 16 MiB and must be valid UTF-8 JSON objects; invalid encoding, excessive nesting and malformed JSON are reported as readable file errors. A failed open leaves the current document and its recovery copy untouched.
 
+### Mechanic sections and objectives
+
+Beyond the core fields, a document may carry these optional mechanic sections. Absent collections are filled with empty lists on load, and unknown top-level keys are preserved on save. Field-level detail and the implementation status of each family are in [Part C of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-c--campaign-parity).
+
+| Section | Purpose | Editor support |
+|---|---|---|
+| `puzzle_devices` | Switch-like devices with states, dependencies (`requires`) and timed transitions | palette tool, inspector, `puzzle_devices=<JSON>` |
+| `movable_objects`, `movable_fields` | Pushable bodies with stops; magnetic fields driven by a device | tools for object, stop and field |
+| `ecosystem_fields`, `current_zones` | Attract/repel fields and flow rectangles gated by device state | tools / inspector |
+| `echo_surfaces` | Sonar-revealed surfaces with material labels | inspector |
+| `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools (no runtime execution yet) |
+| `surface_profile` | Waterline and surface openings | typed and validated; no editor tool yet |
+| `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
+| `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
+
+Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.
+
+## Mechanics authoring
+
+The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
+
+This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+
+### Light-network inspector
+
+Imported optical networks expose their bounce and segment limits as native numeric
+inspector controls. Sources, mirrors, receivers and light-blocking obstacle
+references are separated into their own JSON-array fields, so a designer can
+update one collection without replacing the entire network. Canvas authoring is
+available for light sources, mirrors and receivers; ray-tracing preview and
+mirror-normal manipulation are still outstanding.
+
+### Canvas optical-component authoring
+
+The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
+
+### Canvas light-source authoring
+
+The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
+
 ## Examples
 
-- `examples/tutorial_reef.orcalevel.json`: compact platforming tutorial.
-- `examples/guardian_arena.orcalevel.json`: Coral Warden boss arena.
-- `examples/ruin_colossus_arena.orcalevel.json`: second boss arena using the Ruin Colossus.
-- `examples/enemy_showcase.orcalevel.json`: all 15 regular enemy types and representative collectibles/hazards.
-- `examples/switchgate_reef.orcalevel.json`: WP-8 required-device completion objective with an interactive switch.
+- [`examples/tutorial_reef.orcalevel.json`](examples/tutorial_reef.orcalevel.json) — compact platforming tutorial.
+- [`examples/guardian_arena.orcalevel.json`](examples/guardian_arena.orcalevel.json) — Coral Warden boss arena.
+- [`examples/ruin_colossus_arena.orcalevel.json`](examples/ruin_colossus_arena.orcalevel.json) — second boss arena (Ruin Colossus).
+- [`examples/enemy_showcase.orcalevel.json`](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types with representative collectibles and hazards.
+- [`examples/switchgate_reef.orcalevel.json`](examples/switchgate_reef.orcalevel.json) — device-based `complete_devices` objective with an interactive switch.
 
-These are example documents, not evidence of runtime or platform acceptance. The switch example demonstrates the WP-8 `complete_devices` objective only; it does not imply that the other mechanic families in §15 are complete or have representative examples yet.
+These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The switch example demonstrates only the `complete_devices` objective; other mechanic families (see Part C of the agent brief) do not have examples yet. Add an example alongside each family that reaches "done".
 
 ## Verification status
 
@@ -79,51 +168,4 @@ This document is an implementation and control reference, not a platform accepta
 - **Pygbag/web — Verified on:** Not verified; no browser build or browser play-test recorded.
 - **Screen reader — Verified on:** Not verified; no speech backend is bundled and no assistive-technology session was run.
 
-For the authoritative implementation audit, remaining gaps and verification requirements, see [§16 of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#16-audit-of-the-current-implementation-vs-this-brief-2026-12-13). Do not treat the historical test counts in §20 as a current passing baseline.
-
-## Keyboard-only acceptance walkthrough
-
-See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the documented mouse-free authoring sequence and the corresponding regression-test name. That test was not run for this handoff. The documented controls include Space + left-drag panning and I/J/K/L cursor placement; neither desktop operation nor assistive-technology behaviour is claimed as manually verified. No screen-reader speech backend is bundled.
-
-## Playing custom levels from the game
-
-The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
-
-The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
-
-
-## Example levels
-
-- [Tutorial Reef](examples/tutorial_reef.orcalevel.json) — compact starter layout.
-- [Guardian Arena](examples/guardian_arena.orcalevel.json) — Coral Warden boss encounter.
-- [Ruin Colossus Arena](examples/ruin_colossus_arena.orcalevel.json) — second boss-arena example.
-- [Enemy Showcase](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types and representative pickups/hazards.
-- [Switchgate Reef](examples/switchgate_reef.orcalevel.json) — WP-8 required-device completion objective.
-
-These files are format examples; their inclusion does not assert runtime, desktop, browser or screen-reader acceptance. Examples for additional mechanic families should be added alongside their typed schema/editor/runtime support rather than implying unsupported mechanics are ready.
-
-## Device-based completion requirements (WP-8 foundation)
-
-The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
-
-This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see `LEVEL_EDITOR_PARITY_COVERAGE.md` and §15 of `LEVEL_EDITOR_AGENT_BRIEF.md`.
-
-
-### Light-network inspector
-
-Imported optical networks expose their bounce and segment limits as native numeric
-inspector controls. Sources, mirrors, receivers and light-blocking obstacle
-references are separated into their own JSON-array fields, so a designer can
-update one collection without replacing the entire network. Canvas authoring is
-available for light sources, mirrors and receivers; ray-tracing preview and
-mirror-normal manipulation are still outstanding.
-
-
-### Canvas optical-component authoring
-
-The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
-
-
-### Canvas light-source authoring
-
-The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
+For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat historical test counts in other documents as a current passing baseline.

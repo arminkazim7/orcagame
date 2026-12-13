@@ -1,24 +1,66 @@
-# Agent Brief — GUI Level Editor for the Orca Adventure Pygame Port
+# Pygame Level Editor — Agent Brief (single source of truth for agents)
 
-- Repo: `arminkazim7/orcagame`, work inside `ports/pygame/` (Python 3.10+, `pygame-ce>=2.5.8`).
-- Verified against `main` at commit `c7e7712` (2026-12-12). Re-check the line references below if `main` has moved.
-- Goal: a mouse-and-keyboard GUI editor that lets a designer build complete, playable levels (platforms, enemies, power-ups, hazards, decorations, start/exit, boss, theme), save them to a file, and play-test them immediately in the real game.
+- Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
+- State verified on `main` at **`e8c6c568`** (2026-12-13) by running the code headless (`SDL_VIDEODRIVER=dummy`). "Not verified" means nobody ran it.
+- **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
+- Other editor documents and what they are for:
+  - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
+  - `orca_game/editor/ARCHITECTURE.md` — short code-layout note that lives next to the code.
+  - `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` — chronological per-agent change log (repo convention; append to it, do not merge it here).
 
-> **REVISION 2 — 2026-12-13 (re-verified on `c595e3d8` (REVISION 3: see §21 for the current state and the remaining work)).** The original brief (§1–§14) was implemented in part by earlier agents. This revision audits the code on `main` against it. **Start with §0, then §16–§19.** §1–§14 are kept as the requirement baseline; §16 says what is done, partial or missing.
-
-## 0. Read this first (TL;DR for the next agent)
-
-1. **The editor-crash defects D-01…D-04 (§17) were fixed on `main` in `ddeed85a`** and I re-verified the current head `dbfd0902` by running it: `import orca_game.editor` works, all three examples load, draw, take a click, validate with 0 errors and play. **`main` is still not green:** 5 editor tests and 12 non-editor tests fail (D-05, D-06), and CI is not gating merges (D-08). The junk files that `ddeed85a` committed were removed in `dbfd0902` (D-07, D-10); only the `*.bak` ignore rule is still missing. **Do WP-0 (§18) first.**
-1b. **REVISION 3 (2026-12-13, `c595e3d8`):** the review fixes R-01…R-08 (§21.2) are in `main`; the editor, the Custom Levels menu, the mechanic authoring tools and most of the parity families are implemented. 10 tests were failing; 9 were stale expectations (corrected by `patch_editor_final.py`), 1 needs an owner decision. **The authoritative list of remaining work is §21; §18 is kept for history and its status is superseded by §21.**
-2. The editor, file format, loader, custom runtime, examples and docs already exist (≈4,400 lines). Do **not** rewrite them. Extend and harden them.
-3. Earlier handoffs repeatedly state "tests were not run in this environment". That is how the breakage reached `main`. **Every work package below requires you to run the tests and paste the real result into the handoff.** No "should work" claims.
-4. The repo's `LEVEL_EDITOR_PARITY_COVERAGE.md` cites a "§15 full parity requirement" of this brief that did not exist. It is now written (§15).
-
-Read this whole file before writing code. Section 2 lists facts about the current code that make this more than "just a GUI": **levels are hard-coded Python and the game has no level file format**, so the deliverable includes a data format, a loader and small engine changes, not only a UI.
+**How to use this file:** Part A = where things stand and what to do next. Part B = the original requirements baseline (numbering B1–B14 = the old §1–§14). Part C = campaign-parity requirement, source inventory, family coverage and the implemented slices. Part D = resolved defects, rules and reproduction commands.
 
 ---
 
-## 1. Deliverables
+# PART A — Current state and remaining work
+
+## A1. Snapshot
+
+| Item | Result |
+|---|---|
+| Tests | **1,153 tests, 1 failing** (`test_campaign_import_extracts_radial_magnetic_fields_and_targets`; needs an owner decision, see RW-1). Read counts from `test-reports/junit.xml`: pytest prints no summary line here because `addopts` contains `-q`. |
+| Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). |
+| Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
+| In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
+| Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. 20 of 21 import with objective `complete_devices`; **Level 3 imports as `reach_exit`** although it has 4 authored devices. |
+| Editor code | `editor/` has `model.py`, `commands.py`, `geometry.py`, `validation_panel.py`, `widgets.py`, `icons.py`; **`editor/app.py` is 3,642 lines** (still growing). |
+| Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
+| Robustness | A one-off run of 120 seeded random mouse/keyboard sequences (up to 60 events each) against the real `Editor` with its error guard bypassed raised **no exceptions**. Not yet a permanent test (RW-9). |
+| Examples | 5: `tutorial_reef`, `guardian_arena`, `ruin_colossus_arena`, `enemy_showcase`, `switchgate_reef`. Only the switch example covers a mechanic family. |
+
+## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
+
+**RW-1 Green suite and CI.** Decide the failing test: after "Import authored puzzle completion requirements" Level 5 imports all 8 authored devices (incl. `archive-weight`, `archive-iron-relic`, `archive-cradle`, `archive-magnetic-cradle`, `reservoir-gate`), but the test asserts exactly `{archive-polarity-control, west-current-gate}`. If importing every completion-relevant device is intended, relax the assertion to a subset check and document it; otherwise fix the importer. Make the Pygame workflow a **required** status check (it would have caught the earlier breakage). Remove stray one-off scripts from the repo root (`patch_editor_review.py`, `patch_editor_final.py`) — they are not part of the product.
+
+**RW-2 Level 3 objective.** Level 3 imports as `reach_exit` with 4 authored devices. Check the campaign source: if the exit is gated by its puzzle, import `complete_devices` and add a parity test; otherwise record why in C4.
+
+**RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated, editable (inspector + canvas authoring), but **`custom_puzzle.py` and `game.py` contain no light-network execution**. Connect the bounded `trace_light_network` evaluator to custom puzzle state, movable obstacles, receiver states, rendering and harmful-beam collision; add the editor's missing ray preview and mirror-normal handles. Then extract Levels 13 and 19.
+
+**RW-4 Breath/pressure import.** `breath_profile` and `pressure_profile` exist as authored, validated, runtime-backed primitives (shared `BreathSystem` / `PressureDepthSystem`), but **the campaign importer fills neither for Levels 13–18**. Extract the authored zones/pockets/domes/fields, including Level 18's emitter/relay pressure network, and add parity tests.
+
+**RW-5 Remaining mechanic families** (see C4 for levels): directional currents beyond L6/L8, echo surfaces beyond L7/L8, ecosystem/school/predator behaviour, moving ice floes (L14), boss stations from authored guardians (the `boss_station` objective exists but no import produces it), Norn's Shade and gravity fields (L19–L21), companion parity against an authored level. Each family follows the five-point definition of done in C1.
+
+**RW-6 Surface profiles.** `surface_profile` (L13–L15) is typed and validated, but has **no editor tool** and its runtime effect in custom levels is **unverified**. Add the editor UI and a test that waterline/openings change breath behaviour.
+
+**RW-7 Validation warnings still missing:** platform gap larger than a configurable jump/swim reach; checkpoint without a supporting platform. Each needs a positive and negative test and a clickable entry in the validation panel.
+
+**RW-8 Shrink `editor/app.py`** (3,642 lines → under 1,500). Extract canvas rendering, inspector/property panel, dialogs and menu bar behind `model`/`commands`/`geometry`. Behaviour must not change (`tests/test_editor_architecture.py`, smoke suite). Tests use `Editor(create_window=False)` / `make_editor`, never `Editor.__new__`.
+
+**RW-9 Permanent fuzz test.** Add a seeded test (about 8 seeds × 30 events, a few seconds) that drives the real `Editor` with random mouse/keyboard/wheel events and calls `draw()` after each, asserting no exception.
+
+**RW-10 Never-verified items — run and record:** a hand session on Windows, macOS and Linux; resize and high-DPI; UI scale (clamped to 0.75–1.25, the original 100–200% target was deliberately not met); the keyboard-only walkthrough executed step by step; spoken/announced output (no speech backend is bundled, so none is claimed); Pygbag/web; icon fallbacks when sprite loading fails.
+
+**RW-11 Examples per mechanic family.** Add an example file alongside each family that reaches C1 "done" (devices/sequences, movable+magnetic, current, echo, light, breath/pressure, boss station).
+
+**RW-12 Documentation truthfulness.** Keep Part A and C4 in step with the code in the same PR that changes behaviour. `LEVEL_EDITOR.md` and the handoff must say what was run and what was not.
+
+---
+
+# PART B — Requirements baseline
+
+These are the original requirements. Numbering B1–B14 equals the old §1–§14, so a reference such as "§6.4" in older commits and handoffs means B6.4. Unless Part A lists an item as open, treat these as satisfied.
+
+### B1. Deliverables
 
 1. **Level file format** (JSON, versioned) and a documented schema. See §4.
 2. **Loader/validator module** `orca_game/custom_level.py` that turns a level file into the existing `CampaignLevel` dataclass (`orca_game/world.py`) and reports validation errors/warnings. No pygame dependency in this module, so it is unit-testable.
@@ -30,9 +72,9 @@ Read this whole file before writing code. Section 2 lists facts about the curren
 8. **Docs**: a short `docs`-style section in `ports/pygame/README.md` plus `ports/pygame/LEVEL_EDITOR.md` (usage, shortcuts, file format) and a handoff file in `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
 9. Add the new packages to `[tool.setuptools] packages` in `pyproject.toml` (currently only `orca_game` and `orca_game.bonus`; a new `orca_game.editor` package will not be installed otherwise).
 
-## 2. Facts about the current code that drive the design
+### B2. Facts about the code that drove the design (written for the original brief; several rows are now historical — see Part A for the current state)
 
-Do not assume; these were checked in the repo.
+These were checked in the repo when the brief was written.
 
 | # | Fact | Where | Consequence |
 |---|---|---|---|
@@ -53,7 +95,7 @@ Do not assume; these were checked in the repo.
 | 15 | The app renders at a fixed 960×540 logical surface scaled to a resizable window (`display_scale.py`: `map_event`, `present`). F1–F21 jump to levels. | `app.py` | The editor is a separate window/loop. It may be larger (suggest 1280×720 default, resizable). F-keys are already taken in the game — don't reuse them in the game loop. |
 | 16 | The test suite is 800+ tests and passes; tests construct `Presentation()` and `Game(...)` directly. | `tests/` | Existing tests must keep passing with **no edits** except where a test legitimately needs updating (explain in the handoff). |
 
-## 3. Non-goals and hard constraints
+### B3. Non-goals and hard constraints
 
 - Do not modify or regenerate the 21 authored levels, the Echo/Convergence stages, boss definitions, or enemy AI.
 - Do not add dependencies beyond `pygame-ce` (already required). No tkinter-only features; no native file dialogs (they are unreliable under pygame and absent in the Pygbag/web build). Build an in-app file browser instead (§6.7).
@@ -61,7 +103,7 @@ Do not assume; these were checked in the repo.
 - Everything must work with `pygame-ce` on Windows/macOS/Linux and must not crash when the SVG rasterizer or audio is missing.
 - The editor must be fully usable **without a mouse** for core actions (the project cares about accessibility). See §6.5.
 
-## 4. Level file format (v1)
+### B4. Level file format (v1)
 
 JSON, UTF-8, extension `.orcalevel.json`. Default folder: `ports/pygame/custom_levels/` (create on first save; add to `.gitignore` only the `*.autosave.json` files).
 
@@ -106,31 +148,31 @@ Rules:
 - Write atomically (temp file + rename) and keep one `.bak` of the previous save.
 - Provide `to_campaign_level(data) -> CampaignLevel` and `from_campaign_level(level) -> dict` (the second lets the editor **import any of the 21 authored levels as a starting point** — a very useful feature; simple fields only, mechanics from §2 row 13 are dropped with a notice).
 
-## 5. Engine integration (keep changes minimal and covered by tests)
+### B5. Engine integration (keep changes minimal and covered by tests)
 
-### 5.1 Entry point
+#### B5.1 Entry point
 Add a way to start a game from a custom level without touching level-number branches: for example `Game(custom_level=<CampaignLevel + objective info>, difficulty=..., coop=...)` modelled on how `tide_trial` is handled in `Game.__init__`. Use a reserved level number for internal logic (suggest `0` or a high sentinel such as `900`) and make sure that **no** level-number-specific code (puzzle classes, `PressureDepthSystem` for 18, surface/breath systems, walker type gating) is triggered by it. Audit the ~88 `number ==` / `level_number ==` sites and list in the handoff which you checked.
 
-### 5.2 Explicit enemy placement
+#### B5.2 Explicit enemy placement
 - Add optional `enemy_type: str | None = None` to `EnemySpawnPoint` (default `None` keeps every existing level byte-for-byte identical — assert this with a test that compares the spawn roll results of all 21 levels before/after).
 - In `WalkerSystem._spawn_level_walkers`, when the level is a custom/exact level: create **exactly one enemy per placed spawn point** with its declared type, at the placed `x, y`, with patrol bounds from the referenced platform, no random extra enemies, no difficulty count multiplier (hard mode still applies speed/damage via `DIFFICULTY`). Make sure the shared `self.rng` consumption stays deterministic.
 
-### 5.3 Generic objective/puzzle
+#### B5.3 Generic objective/puzzle
 Create `CustomLevelPuzzle` implementing exactly the attributes/methods that `Game` uses on `self.puzzle` (see the list below) with a data-driven objective:
 - `reach_exit` (default): `completed = True` immediately.
 - `collect_all_badges`, `collect_n` (count of badges or power-ups), `defeat_boss` (requires a boss), `defeat_all_enemies`.
 `Game` accesses on `self.puzzle`: `last_hint, update, states, progress, completed, sonar, update_boss_station, is_boss_vulnerable, floe_transform, emit_call, update_environment, update_entities_current, update_companion, update_anchor, thermal_warning, player_is_riding_floe, nearest, light_obstacles, interact, interact_from_shade, gate_blocked, devices, definition, update_shade_occupancy, update_floes`. Match the signatures by reading `TideTrialPuzzle` and a simple authored puzzle; no-op the ones that do not apply. `progress` must return `(solved, total)` so the existing "route is sealed (x/y)" message works.
 - If the level has a boss, the boss must spawn when the objective prerequisites are met (default: on first reaching the boss arena start, or immediately when objective is `reach_exit`/`defeat_boss`) and the exit must stay locked until the boss-defeat event, as in authored levels. Reuse `_start_boss_if_ready`; document the chosen trigger.
 
-### 5.4 Isolation from campaign progress
+#### B5.4 Isolation from campaign progress
 Custom runs must not: unlock levels, award campaign badges, write the Expedition Journal, create/overwrite the campaign resume snapshot, or appear in the world map atlas. Easiest: a `custom` flag on `Game` that the app/progress code checks before saving. Verify with a test that completing a custom level leaves the save data unchanged.
 
-### 5.5 Launching custom levels outside the editor
+#### B5.5 Launching custom levels outside the editor
 Add a minimal "Custom Levels" entry to the title/atlas flow (or a command line `main.py --level path.orcalevel.json`) that lists files in `custom_levels/` and plays one. Keep it small; the editor's play-test is the primary path. (Note: another change is in flight so that campaign navigation routes to the atlas rather than the text "worlds" menu — do not depend on the `worlds` screen.)
 
-## 6. Editor UX specification
+### B6. Editor UX specification
 
-### 6.1 Layout (default 1280×720, resizable, minimum 960×540)
+#### B6.1 Layout (default 1280×720, resizable, minimum 960×540)
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Menu bar: File  Edit  View  Level  Play  Help                            │
@@ -147,7 +189,7 @@ Add a minimal "Custom Levels" entry to the title/atlas flow (or a command line `
 ```
 The canvas draws the level as the game would: the vertical gradient background, platforms in theme colours (reuse the game's drawing code where practical — `Renderer._draw_platforms`, `_draw_hazards`, `_draw_decorations`, `_draw_collectibles`, `_draw_exit` — by refactoring them to accept a camera/world; if reuse is invasive, write editor-specific draw code that matches the look). Enemies are drawn with their real sprites (frame 0 of the idle row). Overlay (toggle): grid, platform ids, enemy patrol ranges, boss arena rectangle, player jump-reach guide, camera-viewport rectangle (960×540) at the cursor.
 
-### 6.2 Palette (left) — every placeable thing has an icon, name and tooltip
+#### B6.2 Palette (left) — every placeable thing has an icon, name and tooltip
 Tabs or collapsible groups, 40×40 px icons (see §7), searchable (type to filter):
 1. **Select / Move** (default), **Pan**, **Erase**
 2. **Terrain**: solid platform, one-way platform, slope (one-way with angle)
@@ -158,7 +200,7 @@ Tabs or collapsible groups, 40×40 px icons (see §7), searchable (type to filte
 7. **Markers**: player start, exit zone
 8. **Boss**: 7 guardians (single boss max; placing replaces)
 
-### 6.3 Mouse controls
+#### B6.3 Mouse controls
 | Action | Input |
 |---|---|
 | Place selected item | Left click (platforms/hazards/exit: click-drag a rectangle; shows live size) |
@@ -173,7 +215,7 @@ Tabs or collapsible groups, 40×40 px icons (see §7), searchable (type to filte
 | Palette | Click icon to arm tool; double-click an object in canvas to arm the same kind |
 | Tooltips | Hover 0.5 s over any icon or button |
 
-### 6.4 Keyboard shortcuts (all must appear in a Help overlay on `F1` or `?`)
+#### B6.4 Keyboard shortcuts (all must appear in a Help overlay on `F1` or `?`)
 | Key | Action |
 |---|---|
 | `Ctrl+N/O/S`, `Ctrl+Shift+S` | New / Open / Save / Save as |
@@ -194,13 +236,13 @@ Tabs or collapsible groups, 40×40 px icons (see §7), searchable (type to filte
 | `Ctrl+L` | Level properties (name, size, theme, objective, boss) |
 | `PageUp/PageDown` | Move selection forward/back in draw order (decorations) |
 
-### 6.5 Keyboard-only and accessibility requirements
+#### B6.5 Keyboard-only and accessibility requirements
 - Every command reachable by mouse is reachable by keyboard (menus open with `Alt+letter` or `F10`, arrow-navigable, Enter to activate, Esc to close).
 - Visible focus ring on the focused widget; text fields support typing numbers, `Tab` to next field, `Enter` to commit, `Esc` to revert.
 - Sufficient contrast, UI scalable with `Ctrl+Shift++` / `Ctrl+Shift+-` (UI scale 100–200%), colour-blind-safe validation markers (use icon + shape, not colour alone).
 - Optional: announce selection/validation changes through the same spoken-output hook the game already uses for accessibility if one exists (`accessibility` extra in `pyproject.toml`: `accessible-output3`, `pyttsx3`); degrade silently if unavailable.
 
-### 6.6 Properties panel (right)
+#### B6.6 Properties panel (right)
 Shows editable fields for the selection (numeric fields with drag-scrub and typed entry, dropdowns, colour pickers with hex entry and the 7 realm presets, checkboxes):
 - Platform: x, y, w, h, one-way, angle, id
 - Hazard: kind, x, y, w, h
@@ -211,18 +253,18 @@ Shows editable fields for the selection (numeric fields with drag-scrub and type
 - Level (nothing selected): name, author, description, width, height, background gradient, theme colours + style, objective type/target, boss
 - Multi-selection: shared fields only (x/y offset, delete, align left/right/top/bottom/centre, distribute evenly)
 
-### 6.7 File handling
+#### B6.7 File handling
 - In-app file browser dialog (list of `custom_levels/*.orcalevel.json`, new-name field, delete/rename, preview thumbnail optional).
 - "Import authored level…" lists the 21 campaign levels; creates an editable copy (see §4).
 - Autosave every 60 s to `<name>.autosave.json`; offer recovery on next launch after a crash.
 - Dirty-flag in the title bar (`*`); confirm dialog (Save / Discard / Cancel) on New, Open, Quit.
 
-### 6.8 Play-test
+#### B6.8 Play-test
 - `F5` saves a temp copy, validates (errors block play with a clear message and select the offending object; warnings do not), launches the real `Game` in the same window using the existing renderer/controls/display scaling, and on `Esc` → "Return to editor" (or on level complete/quit) restores the editor state exactly (view, selection, undo history).
 - `Shift+F5` starts from the selected checkpoint or the cursor position (set the player start for that run only).
 - Play-test must not touch campaign saves (§5.4).
 
-## 7. Icons
+### B7. Icons
 
 No external art is required. Generate every icon procedurally into a cache at startup (lazy, per palette group) and keep them crisp at 40×40 and 24×24:
 - **Enemies**: crop the idle frame from the real sheets in `assets/enemies/<type>/` via `EnemySpriteSheets`; fall back to a coloured circle using `ENEMY_PALETTES[type]` with the first letter if loading fails.
@@ -232,7 +274,7 @@ No external art is required. Generate every icon procedurally into a cache at st
 - **Decorations**: render each kind with the game's own decoration drawer onto a small surface and scale to fit; since that drawer only has a few shape families, add a small per-kind tint/label so e.g. `iceberg` and `kelp` look different in the palette.
 - Optional extra: a script `tools/export_editor_icons.py` that dumps all icons to `custom_levels/icons/*.png` for documentation.
 
-## 8. Architecture suggestions (adapt if the code suggests better)
+### B8. Architecture suggestions (adapt if the code suggests better)
 
 ```
 orca_game/
@@ -253,7 +295,7 @@ orca_game/
 ```
 Keep all editing operations as undoable commands operating on the document model, with the canvas/panels as views. Hit-testing and snapping must be unit-testable without a display.
 
-## 9. Validation (shown live in a panel; click an entry to jump to the object)
+### B9. Validation (shown live in a panel; click an entry to jump to the object)
 
 **Errors (block play-test/save-as-playable; saving the file itself is always allowed):**
 - Missing start/exit; start or exit outside the world bounds
@@ -272,7 +314,7 @@ Keep all editing operations as undoable commands operating on the document model
 - Unknown element kinds from a newer file version
 - Objects outside the world bounds
 
-## 10. Tests and verification
+### B10. Tests and verification
 
 Add focused tests (do not rely on a display; use SDL dummy drivers and `pygame.Surface`):
 1. **Format**: round-trip load/save is lossless (including unknown keys); malformed files give error lists; every authored level 1–21 survives `from_campaign_level → to_campaign_level` for the supported fields.
@@ -286,7 +328,7 @@ Add focused tests (do not rely on a display; use SDL dummy drivers and `pygame.S
 
 In the handoff file state honestly what was and was not run (as the existing handoffs do). Run the full suite (`py -m pytest` from `ports/pygame/`) and include the result.
 
-## 11. Phases (suggested order; each phase should leave the repo green)
+### B11. Phases (suggested order; each phase should leave the repo green)
 
 1. **Format + loader + validation** (§4, §9, tests 1–2). No UI.
 2. **Engine hooks** (§5; tests 3–5). Prove a hand-written JSON level is playable via `main.py --level`.
@@ -297,7 +339,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 
 **Out of scope for v1 (list as "future work" in the handoff, do not half-build):** currents and water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices and sequences, per-level bespoke boss rules, Echo/Convergence stages, co-op-specific placement, undo history persisted across sessions, multi-level campaigns/world packs, sharing/export to the web build.
 
-## 12. Acceptance criteria
+### B12. Acceptance criteria
 
 - A person can launch the editor, place a start, platforms, an exit, several enemy types, every power-up kind, a checkpoint, a life, a badge, hazards and decorations using only the mouse, save, press `F5`, and play the level to completion in the real game.
 - The same level can be built **keyboard-only** (documented in `LEVEL_EDITOR.md`).
@@ -307,7 +349,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 - Authored levels 1–21, Echo stages, Tide Trials and all existing tests behave exactly as before.
 - Custom play leaves campaign progression untouched.
 
-## 13. Open decisions (use these defaults unless the project owner says otherwise)
+### B13. Open decisions (use these defaults unless the project owner says otherwise)
 
 | Question | Default |
 |---|---|
@@ -319,7 +361,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 | Where custom levels live | `ports/pygame/custom_levels/` (gitignored autosaves, committed examples allowed) |
 | Include 2–3 example levels | Yes: `examples/tutorial_reef.orcalevel.json`, one with a boss, one enemy showcase (used by tests too) |
 
-## 14. File map for quick orientation
+### B14. File map for quick orientation
 
 - Level data & dataclasses: `orca_game/world.py`, `orca_game/models.py`, `orca_game/config.py`
 - Game construction and level-number branches: `orca_game/game.py` (`Game.__init__`, `_check_exit`, `_start_boss_if_ready`)
@@ -335,27 +377,13 @@ In the handoff file state honestly what was and was not run (as the existing han
 
 ---
 
-## 15. Full campaign parity (previously referenced by repo docs, now defined)
+# PART C — Campaign parity
+
+## C1. Requirement and definition of done
 
 **Requirement.** For each of the 21 authored levels, a person must be able to *import it into the editor, edit it, save it, and play it in the custom runtime with the same gameplay mechanics as the campaign* (puzzle graph, completion rule, currents, light, movable objects, breath/pressure, floes, boss encounter rules, etc.), and a level built from scratch must be able to use the same mechanics. Geometry-only import is **not** parity.
 
-Constraints (unchanged from §5): no campaign level-number branches for custom levels; campaign behaviour and the 21 authored factories must not change; custom runs never touch campaign saves; unknown or not-yet-editable data must survive load/save (preserve-but-warn).
-
-**What exists today** (measured by importing all 21 levels with `from_campaign_level`; reproduce with §20):
-
-| Mechanic data in the document | Levels that carry it after import | Editable in the editor? | Runs in the custom runtime? |
-|---|---|---|---|
-| Base geometry, enemies, collectibles, boss id | 1–21 | Yes | Yes (verified: all 21 import, validate with 0 errors and run 30 ticks) |
-| `puzzle_devices` (generic switch + dependencies) | 4, 5, 6 | Yes (place/move/inspect) | Yes, generic toggle only |
-| `movable_objects` + `movable_fields` (magnetic) | 4, 5, 6 | Inspect/move/draw-order yes; **no tool to create a movable object** | Yes (push physics, stops) |
-| `ecosystem_fields` | 6 | Inspector (enum controls) | Yes |
-| `current_zones` | 6 | Inspector (valve requirement) | Yes |
-| `surface_profile` (waterline, openings) | 13, 14, 15 | **No editor UI** | Typed + validated; runtime activation **unverified** |
-| `authored_puzzle` read-only snapshot (device inventory) | 1–21 (4–14 devices each) | Read-only markers | **No** (inert reference data) |
-| `campaign_mechanics` (module source as inert text + SHA-256) | 1–21 | No | **No** (preservation only) |
-| Objective after import | all 21 = `reach_exit` | n/a | The campaign completion rule (e.g. "solve the puzzle, then beat the boss") is **not** reproduced: an imported puzzle level can be finished by walking to the exit |
-
-**Mechanic families still missing end to end** (data model → editor tool/inspector → validation → runtime → parity test). Levels from `LEVEL_EDITOR_PARITY_COVERAGE.md` §2: (1) per-level completion rule and puzzle sequences/prerequisites (all 21); (2) directional currents beyond Level 6 (1, 2, 3, 8, 10–12, 14, 19–21); (3) light beams: mirrors, prisms, receivers, blockers (4, 13, 19); (4) movable objects beyond the magnetic case, cradles/stops/anchors (2, 5, 6, 20, 21); (5) breath holes, pressure fields and domes, Level 18 pressure system (13–15, 16–18); (6) moving ice floes, buoyancy, mooring (14); (7) echo surfaces, sonar reveal and hidden devices (3, 7, 8, 9, 19); (8) ecosystem fields, schools and predator/prey (2, 10, 11, 12); (9) boss stations, weakness windows, cooldowns (1, 3, 15, 21 and the other guardians); (10) Norn's Shade recorded actor (19); (11) companion/duet rules (12, 21); (12) player gravity fields (19, 20, 21).
+Constraints (unchanged from B5): no campaign level-number branches for custom levels; campaign behaviour and the 21 authored factories must not change; custom runs never touch campaign saves; unknown or not-yet-editable data must survive load/save (preserve-but-warn).
 
 **Definition of done for a mechanic family** (all required before the family is called "supported"):
 1. Typed, versioned schema section with IDs and references; validation of references, ranges, ordering and cycles; migration note from v1.
@@ -364,132 +392,133 @@ Constraints (unchanged from §5): no campaign level-number branches for custom l
 4. Runtime: a generic, data-driven system built from the document (no `number ==` branches) with the same constants as the campaign source.
 5. Tests: unit tests for schema/validation, an editor test (place, edit, undo, save, reload), and a **parity test** that drives the campaign `Game` and the imported custom `Game` with the same scripted inputs and asserts equal puzzle states / completion / boss-trigger results for at least one authored level using the family.
 
-## 16. Audit of the current implementation vs this brief (2026-12-13)
+## C2. Source inventory — level by level
 
-Method: cloned `main` at `c69b6375`, read the code, ran the test suite and drove the real `Editor`/`Game` headless with synthetic events (§20). "Verified" means I ran it. "Reported" means a repo doc claims it and I did not independently run it.
+Source-level inventory from the 2026-12-12 audit (level layout factories in `world.py`; puzzle sources: levels 1–4 in `puzzle.py`, levels 5–21 in `level_five.py` … `level_twenty_one.py`; shared mechanics in `environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`). It lists what each stage contains; it is **not** a statement of what the editor already covers (that is C4).
 
-| Brief item | Status | Evidence / gap |
+| Level | Authored layout source | Puzzle / mechanic source | Mechanic families identified in source |
+|---:|---|---|---|
+| 1 | `world.py` — default branch of `create_campaign_level(1)` | `puzzle.py` — `LevelOnePuzzle` | Ordered coral devices and prerequisites; shootable timed seedshot bud; required-device completion; state-gated directional currents and swim-surface multipliers; Coral Warden weakness window. |
+| 2 | `world.py` — `_create_coral_level_two` | `puzzle.py` — `LevelTwoPuzzle` | Ordered anemone sequence; pressure plate; movable pearl-shell weight with discrete stops; directional current; attract/flee ecosystem fields with source links, target tags and solid-geometry occlusion; school route and optional ecosystem/predator-prey behaviours. |
+| 3 | `world.py` — `_create_coral_level_three` | `puzzle.py` — `LevelThreePuzzle` | Four-heart dependency chain; hidden device revealed by sonar; required-state completion; restored current field; timed boss vulnerability window. |
+| 4 | `world.py` — `_create_sunken_ruins_level_four` | `puzzle.py` — `LevelFourPuzzle` | Multi-stage light reflection; mirror normals/orientations; prisms and receivers; bounce limits; magnetic relic, magnetic field and cradle; optional shield and harmful beam; required receiver/device states. |
+| 5 | `world.py` — `_create_sunken_ruins_level_five` | `level_five.py` — `LevelFivePuzzle` | Required relic/weight puzzle; movable objects; magnetic field; object cradles and stop positions; light/device progression (full constants and transitions require detailed extraction). |
+| 6 | `world.py` — `_create_sunken_ruins_level_six` | `level_six.py` — `LevelSixPuzzle` | Multi-field movable core; discrete core fields/stops; west/east cradles; required state sequence; magnetic/field-driven object movement. |
+| 7 | `world.py` — `_create_deep_trench_level_seven` | `level_seven.py` — `LevelSevenPuzzle` | Required trench puzzle states; authored echo surfaces/material interactions; sonar/light or sound study interactions (exact data fields to extract). |
+| 8 | `world.py` — `_create_deep_trench_level_eight` | `level_eight.py` — `LevelEightPuzzle` | Echo surfaces; vent currents; required echo/device progression; timed or state-dependent current effects. |
+| 9 | `world.py` — `_create_deep_trench_level_nine` | `level_nine.py` — `LevelNinePuzzle` | Rift echo surfaces; crystal object and relay plate; movable/relay interactions; required puzzle states. |
+| 10 | `world.py` — `_create_kelp_forest_level_ten` | `level_ten.py` — `LevelTenPuzzle` | Ordered seedling/root-switch sequence; kelp ecosystem fields; root anchors; root currents; field source/target configuration. |
+| 11 | `world.py` — `_create_kelp_forest_level_eleven` | `level_eleven.py` — `LevelElevenPuzzle` | Ordered spore-bell sequence; garden anchors and current; living-school entity group/members; glowfish route and route devices. |
+| 12 | `world.py` — `_create_kelp_forest_level_twelve` | `level_twelve.py` — `LevelTwelvePuzzle` | Ordered spore-pillar sequence; cathedral anchors/currents; companion task and its target/state requirements. |
+| 13 | `world.py` — `_create_arctic_ice_shelf_level_thirteen` | `level_thirteen.py` — `LevelThirteenPuzzle` | Breath holes/safe pockets; ice mirrors and light-reflection puzzle; required mirror/device states; Arctic surface/breath interactions. |
+| 14 | `world.py` — `_create_arctic_ice_shelf_level_fourteen` | `level_fourteen.py` — `LevelFourteenPuzzle` | Moving ice floes; floe routes/stops; ice currents; water basins; buoyancy stiffness, water drag, angular drag, maximum speed and mooring radius. |
+| 15 | `world.py` — `_create_arctic_ice_shelf_level_fifteen` | `level_fifteen.py` — `LevelFifteenPuzzle` | Ordered low/vault/crown beacon sequence; required beacon states; Arctic progression and boss/puzzle gating. |
+| 16 | `world.py` — `_create_hadal_depths_level_sixteen` | `level_sixteen.py` — `LevelSixteenPuzzle` | Explicit device definitions; pressure fields; ordered device prerequisites; deep-pressure environment interactions. |
+| 17 | `world.py` — `_create_hadal_depths_level_seventeen` | `level_seventeen.py` — `LevelSeventeenPuzzle` | Explicit Hadal device definitions; required state sequence; level-specific interaction and reveal rules (full transitions require detailed extraction). |
+| 18 | `world.py` — `_create_hadal_depths_level_eighteen` | `level_eighteen.py` — `LevelEighteenPuzzle`; `PressureDepthSystem` | Pressure-zone bounds; pressure domes; emitter and relay; directional pressure fields; max exposure, exposure/recovery rates, warning threshold, grace period, damage interval and pulse timings. |
+| 19 | `world.py` — `_create_nordic_realms_level_nineteen` | `level_nineteen.py` — `LevelNineteenPuzzle`; `NornsShadeSystem` | Ordered runes and fjord gate; hidden/revealed devices; echo surfaces with material profiles; current and player gravity field; light source/mirror/receiver network; bounded recorded shade actor with allowed interactions and timing/sample limits. |
+| 20 | `world.py` — `_create_nordic_realms_level_twenty` | `level_twenty.py` — `LevelTwentyPuzzle` | West/east movable weights and stop positions; root current fields; player gravity field; level-specific state/dependency rules. |
+| 21 | `world.py` — `_create_nordic_realms_level_twenty_one` | `level_twenty_one.py` — `LevelTwentyOnePuzzle` | Ordered fjord runes; root valve/anchor/cradle; player and root gravity fields; root current and anchor speed; hidden aurora receiver; sanctum wheel/prism; boss station; boss weakness window and cooldown; solo/duet state rules. |
+
+## C3. Shared runtime mechanic catalogue
+
+These modules are part of the authored-level data contract and must be represented by the schema and inspectors; they are not mere renderer effects.
+
+| Runtime module | Data / behaviour that the editor must expose |
+|---|---|
+| `puzzle.py` | Device IDs, positions, labels, required flags/values, prerequisite references, hidden/shootable flags, ordered sequences, interaction radius, sonar range, timers, boss weakness windows, current rectangles/vectors/surface multipliers, light mirror normals and receiver requirements. |
+| `level_five.py`–`level_twenty_one.py` | Each stage's complete device graph, object specs, fields, anchors, routes, echo surfaces, state counters, hidden conditions, cooldowns and puzzle-specific transition rules. Do not flatten these to a generic list of decorative devices. |
+| `environment.py` | Breath zone bounds and pockets; air capacity/drain/refill/warning/grace/damage values; directional pressure field geometry/vector/strength; pressure dome bounds; glow-source and light-propagation configuration. |
+| `light_beams.py` | Light source origin/direction/range; mirror positions/radii/orientation normals; prism/receiver/blocker definitions; maximum bounces/segments; occlusion and resulting beam path. |
+| `movable_objects.py` | Object IDs, dimensions, allowed movement bounds, authored stops, snap radius, magnetic field IDs/radii/targets and initial/current discrete state. |
+| `ecosystem_fields.py` | Field IDs/types/shapes/centres/radii/strength/falloff/target tags/source IDs/occlusion/max acceleration. |
+| `school_runtime.py`, `predator_prey.py` | Entity group/member definitions, species/relationships, routes, response tags, attraction/flee/hunt settings and deterministic runtime state that is part of authored gameplay. |
+| `surface.py` | Surface profile, waterline/openings, ice cover/breach configuration and surface-action settings; distinguish authored profile data from runtime-derived state. |
+| `game.py`, `bosses.py` | Level-number-selected puzzle system, boss identity/station/arena, prerequisites, vulnerability windows/cooldowns/weakness labels and trigger conditions. |
+
+## C4. Coverage today, by mechanic family
+
+Measured on `e8c6c568` by importing all 21 levels with `from_campaign_level` and running each in the custom runtime ("Imported" = the importer fills the typed section; "Editor" = tool/inspector exists; "Runtime" = executes in custom levels).
+
+| Family | Imported for | Editor | Runtime | Missing |
+|---|---|---|---|---|
+| Base geometry, enemies, collectibles, boss id | 1–21 | yes | yes | — |
+| Completion rule `complete_devices` | 20 of 21 (not L3) | inspector (`objective=complete_devices:id=true,…`) | yes | Level 3 (RW-2) |
+| Ordered sequences with deadline (`sequence_devices`) | not produced by import | inspector | yes (reset on wrong step/timeout) | importing authored sequences (L1, L2, L10–L12, L15, L19, L21 use ordered steps) |
+| Puzzle devices (`puzzle_devices`, timed transitions) | 1–21 (4–14 each) | tool + inspector | yes (generic switch model) | bespoke device types |
+| Movable objects + magnetic fields | L4, L5, L6 | tools (object, stop, field) | yes (push physics, stops, field gating) | cradles/anchors for L2, L20, L21 |
+| Ecosystem fields | L6 (2) | inspector | yes | L2, L10, L11, L12; school and predator/prey behaviour |
+| Current zones | L6 (2), L8 (3) | tool + inspector | yes | L1, L2, L3, L10–L12, L14, L19–L21 |
+| Echo surfaces / sonar reveal | L7 (5), L8 (3) | inspector | yes (reveals surfaces and hidden devices) | L3, L9, L19; timed acoustic memory (L7) |
+| Light network | L4 (5 sources, 4 mirrors, 4 receivers) | inspector + canvas source/mirror/receiver | **no** | execution, ray preview, normal handles, L13, L19 (RW-3) |
+| Surface profile | L13, L14, L15 | **no tool** | unverified | RW-6 |
+| Breath / pressure profiles | **none** | JSON inspector | yes (primitives) | importing L13–L18; Level 18 emitter/relay (RW-4) |
+| Boss station (`boss_station`) | none | JSON inspector | yes | importing authored stations (L1, L3, L21 …) |
+| Moving ice floes | none | none | none | L14 |
+| Norn's Shade, gravity fields | none | none | none | L19–L21 |
+| Companion / co-op | not imported | objective config | yes (plates, tasks, recovery) | parity test against an authored companion level (L12, L21) |
+| Authored puzzle snapshot (`authored_puzzle`) | 1–21 | read-only markers, settings inspector, "convert to editable device" | no | inert reference data |
+| Raw source preservation (`campaign_mechanics`) | 1–21 | none | no | inert text + SHA-256, never executed |
+
+## C5. Implemented slices (condensed log of the former parity document)
+
+| Slice | What it added | Limits stated at the time |
 |---|---|---|
-| §1.1–1.2 JSON format, loader/validator (`custom_level.py`) | **Done**, with v1 extensions | Verified: build in editor → save → reload gives an equal document. Unknown top-level keys are kept. |
-| §1.3 engine integration (`Game(custom_level=…, custom_objective=…)`, reserved number 0) | **Done** | Verified: placed lionfish + piranha spawn exactly 2 enemies (normal and hard); 21 imported levels run in the custom runtime. |
-| §5.2 explicit enemy placement | **Done** | Verified (above). *Missing:* a golden snapshot proving the 21 authored levels' spawn lists are unchanged (handoff lists it as outstanding). |
-| §5.3 generic objectives | **Done** (5 types) | Unit tests exist; I only ran `reach_exit`. Boss trigger rule needs a documented, tested choice. |
-| §5.4 campaign isolation | **Partial** | Tests exist ("save-default immutability"). Handoff says the instrumented-store test and the level-number branch audit are still outstanding. |
-| §5.5 launch custom levels from the game | **Partial** | `main.py --level file` works. **No in-game Custom Levels list** (title/atlas). |
-| §6.1–6.2 layout and palette (88 tools, searchable, icons) | **Partial** | Layout/palette exist. **No tool to create a movable object**, so the magnetic-field tool (which requires one) can only be used on imported levels. No tools for ecosystem fields, current zones or surface profiles. |
-| §6.3 mouse | **Mostly done** | Middle-drag and right-drag pan exist. **Space + left-drag pan is missing.** |
-| §6.4 keyboard shortcuts | **Mostly done** | Documented in `LEVEL_EDITOR.md`. Unverified on a real desktop. |
-| §6.5 keyboard-only + accessibility | **Partial** | Menus/focus rings exist in many places. **No spoken output** at all. Free-text fields (name, author, description) still use a `field=value` dialog. Import authored level asks you to *type a number 1–21* instead of showing a list. A full keyboard-only acceptance pass was never done. |
-| §6.6 properties panel | **Done/Partial** | Numeric, bool, enum, colour controls exist; free text via dialog. |
-| §6.7 files (browser, import, autosave/recovery, dirty prompts) | **Done** (reported) | Not exercised by me; covered by tests that currently fail for fixture reasons (D-05). |
-| §6.8 play-test (F5, Shift+F5, Esc returns) | **Implemented, blocked by D-04** | Every play-test raised an uncaught exception in `validate_level` until D-04 is fixed. |
-| §7 icons | **Done** | Procedural glyphs + real enemy/boss sprites with fallback. *Unverified:* that the 47 decoration icons are visually distinct, and a test with sprite loading forced to fail. |
-| §8 architecture | **Not followed** | One 2,580-line `editor/app.py` (+108-line `icons.py`). No `model/commands/canvas/panels/widgets` split. Undo is whole-document deep copy (fine: 0.2–0.4 ms for 170–230 KB imported documents, 250-step cap). Hit-testing/snapping are methods on a window-owning class, so tests build half-initialised editors with `Editor.__new__`, which is brittle (D-05). |
-| §9 validation errors | **Done** | Rich error set incl. boss arena, objective, references, mechanic limits. |
-| §9 validation warnings | **Mostly missing** | Only: platform outside world, unknown boss id, unknown collectible kind. Missing: platform gap too large, enemy/hazard near start or exit, collectible inside a solid, unsupported checkpoint, >60 enemies, any object outside world, unknown enemy/hazard/decoration kind, dependency cycles. |
-| §10 tests | **Partial** | 122 tests in `tests/test_custom_level.py` (7 failing after the three crash fixes; see D-05). **Missing:** a smoke test through the real `Editor`; golden spawn snapshot; icon fallback test; isolation test with instrumented stores. |
-| §11 docs/handoff | **Done**, but inaccurate in places | `LEVEL_EDITOR.md` and the handoff exist. The handoff admits no test run. |
-| §12 acceptance | **Not demonstrated** | Before `ddeed85a` the editor did not start, crashed on click and on play-test. After it, the examples load/draw/play headless, but no real-desktop acceptance run exists and 17 tests still fail. |
-| §15 campaign parity | **Early stage** | See the table in §15. |
+| Preservation bridge | `campaign_mechanics` envelope: puzzle module + shared mechanic modules as inert UTF-8 source with SHA-256, validated on load, never executed; typed `surface_profile` (waterline, identified openings, breach speed, air gravity, airtime, spyhop, drag). | Source text, not typed objects; not editable. |
+| Device graph | `puzzle_devices`: id, label, position, initial state (bool/int), required flag, interaction radius, `requires` as `{"id","state"}` objects, hidden/shootable flags, up to 16 timed transitions (`from_state`, `to_state`, `after_seconds` 0.1–600). Validation of duplicates, self/missing references, bounds. Palette tool, inspector, runtime with dependency gating. `object:<movable-id>` references a movable object's stop index. | Generic switch behaviour only. |
+| Authored inventory | `authored_puzzle` snapshot from instantiating the campaign puzzle class: devices (ids, labels, positions, states, flags, dependencies), initial states, required-state requirements, public settings and module constants. Amber markers, hit-testing, settings/constants inspector, convert-to-editable. | Read-only reference; cannot infer completion logic that is not declarative. |
+| Movable objects | `movable_objects` (position, size, bounds, stops, snap radius, response tags) with the shared `MovableObjectSet` push simulation, nearest-stop tracking (`Game.movable_object_stops`), renderer (bodies, routes, stops). | Not full campaign physics. |
+| Magnetic fields | `movable_fields` (controller device, position, radius, strength, stop radius, target ids, optional field-level `requires`); editor tool; radial `MagneticFieldSpec` extraction for L4 and L5 (L5 gate `west-current-gate`). | Only the simple radial family. |
+| Ecosystem fields and currents | L6 `CORE_FIELDS` → `ecosystem_fields` (type, centre, radius, strength, falloff, tags, sources, caps); L6 pressure currents → `current_zones` with valve gating; reference-validation hardening (bool/int states, no duplicates, bounded lists). | Not the full Colossus pressure simulation. |
+| Echo surfaces | L7 (5) and L8 (3) → `echo_surfaces`; sonar reveals nearby material-labelled surfaces and hidden devices; L8 current corridors. | No timed acoustic recording/replay, attenuation or occlusion. |
+| Light network | L4 → `light_network` (5 sources with direction/range/colour/hazard, 4 mirrors with state-indexed normals, 4 receivers, shield as obstacle reference); inspector fields and canvas authoring of sources, mirrors, receivers. | Not executed in custom levels (RW-3). |
+| Completion rules | Objective types: `reach_exit`, `collect_all_badges`, `collect_n`, `defeat_boss`, `defeat_all_enemies`, plus `complete_devices` (import promotes authored `required_states`) and `sequence_devices` / alias `complete_sequence` (ordered steps, ≤64, optional 0–600 s deadline, reset to initial states). | Campaign-specific side effects not reproduced. |
+| Boss station | `defeat_boss` objective may carry `boss_station` {device id, active state, vulnerability window 0.1–60 s, cooldown 0–600 s} feeding `is_boss_vulnerable()`. | Authored stations are not imported. |
+| Breath and pressure | `breath_profile` (zone, refill pockets, capacity/drain/refill, warning, grace, damage interval) and `pressure_profile` (crush zone, device-gated domes, per-diver exposure/recovery, directional fields) on the shared `BreathSystem` / `PressureDepthSystem`; JSON-editable and validated. | Not imported from the campaign. |
+| Companion / co-op | Optional `objective.companion` configuration (plates, tasks, command radius, recovery beside the owner), co-op recovery and shared devices, reset of custom movable objects on checkpoint recovery. | Verified by tests only. |
 
-## 17. Defect register (all reproduced on `main` `c69b6375`; status re-checked on `ddeed85a`)
+## C6. Document sections (schema reference)
 
-**Status on `dbfd0902`:** D-01, D-02, D-03, D-04 **FIXED and verified**; D-07 and D-10 **FIXED** (files deleted in `dbfd0902`; only the `*.bak` line in `ports/pygame/.gitignore` is still missing). D-05, D-06, D-08, D-09 **OPEN**. The "Root cause / fix" column is kept so you can see what changed and avoid reintroducing it.
+Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `version`, `name`, `author`, `description`, `realm`, `width`, `height`, `start`, `exit`, `background`, `theme`, `objective`, `boss`, `platforms`, `hazards`, `decorations`, `enemies`, `collectibles`. Mechanics: `puzzle_devices`, `movable_objects`, `movable_fields`, `ecosystem_fields`, `current_zones`, `echo_surfaces`, `light_network`, `surface_profile`, `breath_profile`, `pressure_profile`. Preservation: `authored_puzzle`, `campaign_mechanics`. `load_level` fills absent optional collections (`normalize_document`); `new_document()` produces the same complete shape. Unknown top-level keys are preserved on load/save.
 
-| ID | Severity | Defect | Root cause / fix |
-|---|---|---|---|
-| D-01 | Blocker | `orca_game/editor/app.py` fails to import: `IndentationError` at line ~974, so `python -m orca_game.editor`, `main.py --editor` and the whole of `tests/test_custom_level.py` fail at collection. Introduced by `b1733d03` ("Align movable-object selection bounds…"); every later commit inherits it. | In `Editor.object_bounds`, the generic branch lost its body. Restore `elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]`. |
-| D-02 | Blocker | `AttributeError: 'Editor' object has no attribute 'ui_scale'` on the first `draw()`. `_load_ui_scale`/`set_ui_scale` were added in `966cccc9` but `__init__` never sets `self.settings_path` or `self.ui_scale`. | In `__init__` after the fonts: `self.settings_path = self._recovery_directory() / ".editor-settings.json"` (the name already in `.gitignore`), `self.ui_scale = self._load_ui_scale()`, and rebuild the fonts if the scale ≠ 1.0. |
-| D-03 | High | `KeyError: 'puzzle_devices'` on the first mouse click after opening **any** of the three shipped examples or any v1 file without the optional keys (`Editor.hit_test` indexes `self.doc[key]`). | Use `self.doc.get(key, [])`; better, normalise optional list keys on load (WP-1) and audit every `self.doc[...]` access. |
-| D-04 | High | `validate_level` raises `ValueError: too many values to unpack (expected 4)` for essentially every document: the exit-proximity check iterates the raw platform **dicts** as 4-tuples (introduced by `6e1d573c`). This blocks load validation, F5 play-test, and many tests. | Collect `(x, y, w, h)` for all platforms in the loop and iterate that list. |
-| D-05 | Medium | 5 editor tests still fail after D-01…D-04: palette group 7 test is stale (group now also holds *Puzzle device* and *Magnetic field*); boss-arena quick-fix test uses a 300 px platform that is already wide enough so `fix_boss_arena()` correctly returns `False`; native-inspector and draw-order tests build `Editor.__new__` without attributes the code now needs (`message`, …); draw-order expectation (`2`) is stale (now `5`); the movable-object render test builds `Renderer.__new__` without `height`. | Update tests; introduce a shared headless test factory (WP-0 step 5). Triage each: if the code is right, fix the test. |
-| D-06 | Medium | 12 failures in 5 **non-editor** files, also present on the older clone `c7e7712`: `test_campaign.py` (Level 2 now has 14 platforms; test expects 13 — a "garden-flee-light-baffle" platform was added), `test_ecosystem_fields.py` (3), `test_level_six.py` (1), `test_level_two_gameplay.py` (2), `test_predator_prey.py` (5). Full non-editor run: 888 tests, 12 failed. | WP-0 step 6: for each, decide code regression vs outdated expectation; fix and document. README previously claimed "814 passed, 0 failed" on 2026-12-11. |
-| D-07 | Low | Repo hygiene: `ports/pygame/orca_game/presentation.py.bak` and `ports/pygame/patch_atlas.py` are tracked (leftovers of the one-off atlas patch, which is already applied). | `git rm` both (see also D-10). |
-| D-08 | Process | `.github/workflows/pygame-port.yml` runs `compileall` + `pytest`, which would have caught D-01 immediately, yet `main` is red and merges continue. | Require the check to pass before merge (branch protection) — repo owner action; WP-0 step 7. |
-| D-09 | Process | No test constructs the real `Editor` and draws a frame, so D-02 and D-03 were invisible to the suite. | WP-0 step 4. |
-| D-10 | Low | `ddeed85a` committed junk: `ports/pygame/orca_game/editor/app.py.bak` (2,580 lines), `ports/pygame/orca_game/custom_level.py.bak` (1,158 lines) and a root-level `patch_editor_hotfix.py`, on top of the older `presentation.py.bak` and `patch_atlas.py` (D-07). Backups from patch scripts were committed by accident. | Delete all of them and add `*.bak` to `.gitignore`. Future patch scripts must not leave tracked backups (use git for history). |
+---
 
-## 18. Work packages (execute in order; each ends green and with a handoff entry)
+# PART D — History, rules and reproduction
 
-Every package: run `cd ports/pygame && python -m compileall -q orca_game && python -m pytest`, report **exact** counts (use `test-reports/junit.xml`), and list anything you could not run.
+## D1. Resolved defects (kept so they are not reintroduced)
 
-### WP-0 — Restore `main` (blocker, do first)
-1. Confirm the crash fixes (D-01…D-04) are present on your checkout: `python -c "import orca_game.editor"` must work and the headless smoke in §20 must pass. They landed in `ddeed85a`; if your branch predates it, rebase onto `main`. Do not re-apply them by hand.
-2. Run the editor headless smoke from §20 and confirm no exceptions.
-3. Fix or update the 5 stale/fragile editor tests (D-05). Do not delete coverage; rewrite to the current behaviour.
-4. Add `tests/test_editor_smoke.py`: for each file in `examples/*.orcalevel.json` **and** `from_campaign_level(create_campaign_level(n))` for n in 1..21: construct the real `Editor`, call `draw()` twice, `hit_test` at 5 positions, run `validate_level`, convert with `to_campaign_level`, start `Game(custom_level=…)` and run 60 ticks. Also place **every** palette tool via `place()`, save, reload, assert equality. This is the missing safety net (D-09).
-5. Add a `make_editor()` test helper (in `tests/conftest.py`) that builds a real, display-less editor state (see WP-6) so tests stop using `Editor.__new__`.
-6. Triage the 12 non-editor failures (D-06). For each, state in the handoff whether code or test was wrong and why. Update the README port-status line with the true suite counts.
-7. Add `*.bak` to `ports/pygame/.gitignore` (the tracked junk was already deleted in `dbfd0902`; D-07, D-10) and make sure future patch scripts never commit backups. Ask the repo owner to make the Pygame workflow a required status check (D-08).
-**Acceptance:** `compileall` clean; full suite green (or each remaining failure explicitly triaged with an issue); `py -m orca_game.editor` opens a window; F5 on every example plays.
+| ID | Defect | Resolution |
+|---|---|---|
+| D-01 | `editor/app.py` did not import (`IndentationError`, half-merged edit in `b1733d03`). | Fixed in `ddeed85a`. |
+| D-02 | `Editor.__init__` never set `ui_scale`/`settings_path` (crash on first draw). | Fixed in `ddeed85a`. |
+| D-03 | `hit_test` raised `KeyError` on documents without optional keys (all shipped examples). | Fixed; documents are normalised on load. |
+| D-04 | `validate_level` unpacked platform dicts as tuples (broke F5 on nearly every level). | Fixed. |
+| D-05 | Editor tests used `Editor.__new__` fixtures, stale expectations. | Fixed over several PRs; last four corrections applied by `patch_editor_final.py`. |
+| D-06 | 12 failures in campaign, ecosystem-field, level-six, level-two and predator-prey tests. | Gone in the current suite (only RW-1's test fails). |
+| D-07, D-10 | Tracked `*.bak` files and one-off patch scripts. | Backups removed in `dbfd0902`; **two patch scripts are again at the repo root** (RW-1). |
+| D-08 | CI not gating merges. | **Open** (RW-1). |
+| D-09 | No test drove the real `Editor`. | `tests/test_editor_smoke.py`, `test_editor_design_errors.py`, `test_editor_architecture.py` exist. |
+| R-01 | Importer wrote requirements as `[id, state]` pairs; levels 1, 3, 18 failed to import. | Objects `{"id","state"}`. |
+| R-02 | `new_document()` lacked optional keys, so save/reload changed the document. | Complete document. |
+| R-03 | Deep JSON relied on `RecursionError` (Python-version dependent). | Explicit nesting limit (100). |
+| R-04 | Tab in the level-text dialog discarded the typed field. | Commits before switching. |
+| R-05 | "Detach and delete" left the dialog open. | Closes it. |
+| R-06 | `convert_authored_device()` missing. | Added with context-menu entry. |
+| R-07 | Any validation error replaced the editor with a repair screen and ignored input (including undo). | Only malformed documents (`Invalid level document:`) block; design errors go to the validation panel. |
+| R-08 | Timers compared floats with `== 0`. | Epsilon. |
 
-### WP-1 — Document robustness (editor must never crash on a valid-or-invalid file)
-1. Add `normalize_document(doc)` in `custom_level.py` that fills missing optional list keys (`puzzle_devices`, `movable_objects`, `movable_fields`, `ecosystem_fields`, `current_zones`, …) and is called by `load_level` and the editor's open/import/new paths. It must not drop unknown keys.
-2. Audit every `self.doc[...]` access in `editor/app.py` (grep `self.doc\[`); required keys use a documented accessor, optional keys use `.get`.
-3. Wrap the main loop's `handle()`/`draw()` in a guard that catches unexpected exceptions, shows an error dialog with a "copy details" action, writes a recovery copy, and keeps the window alive. Never swallow silently; log the traceback to `custom_levels/editor-errors.log`.
-4. Fuzz test: for each example, randomly delete optional keys / corrupt numeric fields / truncate lists, then `load → draw → click → validate` must produce either a readable error list or a working editor, never a traceback.
-**Acceptance:** fuzz test passes with a fixed seed set; no uncaught exceptions in the smoke suite.
+## D2. Rules for every agent
 
-### WP-2 — Missing authoring tools for the existing mechanic data
-1. **Movable object tool** (Mechanics palette group): place, resize bounds, add/remove/reorder authored stops by clicking, set start position, snap radius, field response tags. Remove the circular dependency where *Magnetic field* needs an existing movable object.
-2. **Current zone**, **Ecosystem field** and **Surface profile** tools/inspectors (rectangle/circle placement, vector/strength, valve/source references, openings list with ids), each with a canvas overlay (arrows for currents, radius ring for fields, waterline + openings for surface).
-3. Reference pickers (dropdown listing valid ids) for every id-typed field instead of free text; deleting an object that is referenced shows what depends on it and offers to detach.
-4. Show the read-only `authored_puzzle` devices with a clear "preserved, not editable" badge and an action "Convert to editable device" for simple toggle-like devices.
-**Acceptance:** build, from an empty document using only editor actions, a level with a movable object, two stops, a magnetic field, a current zone and a surface profile; save/reload; play it; each is visible in play. Tests for each tool (place/edit/undo/save).
+- **Run the code.** Compile, run the full suite and a headless smoke before every PR; paste real counts. If you could not run something, say so; never write "should pass".
+- One concern per PR. Do not mix refactors with behaviour changes.
+- Do not edit the 21 authored levels, boss definitions, enemy AI or save formats without a regression test first.
+- Never leave a half-merged edit (D-01, D-02 were exactly that). Re-read your own diff.
+- Never commit backups, generated reports or one-off patch scripts.
+- The `orca-level` v1 format stays backward compatible; a schema change needs a `version` bump and a migration test. Preserve unknown data and show a "preserved but not editable" notice.
+- Custom levels use internal level number `0`; never add a `level_number ==` branch that a custom run could reach without recording it in `tests/test_wp7_engine_hardening.py`.
+- Update Part A and C4 in the same PR that changes what is implemented.
 
-### WP-3 — Validation to the brief's §9 and beyond
-1. Add the missing warnings listed in §16 (gaps, proximity, embedded collectibles, unsupported checkpoints, density, out-of-bounds for every object type, unknown kinds).
-2. Dependency cycle detection for `puzzle_devices` and `movable_fields.requires`; ordered-sequence validation when WP-8 adds sequences.
-3. Validation panel: every entry is clickable (select + centre camera), has an icon + shape (not colour only), and a one-click fix where safe (boss arena already exists; add "move start onto platform", "attach enemy to nearest platform").
-4. Keep jump-reach constants configurable in one place; document the numbers and how they were derived from the player physics.
-**Acceptance:** one unit test per rule (positive and negative), plus a screenshot-free UI test that clicking an issue selects the right object.
-
-### WP-4 — Input, accessibility and keyboard-only completeness (§6.4–6.5)
-1. Add Space + left-drag pan.
-2. Native single-line text fields for name/author/description and any string property (caret, selection, Home/End, paste); retire `field=value` for these.
-3. Import-authored dialog shows a list of the 21 levels (realm, name, which mechanics will be preserved vs editable) with keyboard selection.
-4. Keyboard-only audit: produce `LEVEL_EDITOR_KEYBOARD_ONLY.md` with a verified walkthrough that builds a complete level without the mouse; fix every dead end found. Every control shows a visible focus ring.
-5. Spoken/announced output (optional but requested earlier): use the existing accessibility hook/extra if present; degrade silently when absent; announce selection, validation changes and play-test state.
-6. Check contrast and scaling at UI scale 0.75–1.25 (note the code clamps to that range; the brief said 100–200%: decide and document).
-**Acceptance:** the keyboard-only walkthrough is executed by a headless script that feeds only key events and produces a valid, playable level.
-
-### WP-5 — Play custom levels from the game (§5.5)
-1. Add a "Custom levels" entry reachable from the title screen and atlas flow, listing `custom_levels/*.orcalevel.json` (exclude autosave/recovery files), showing name, author, validation status; Enter plays, Esc returns. Keep campaign navigation on the atlas (the earlier atlas patch is already in `main`; do not reintroduce the text "worlds" menu).
-2. Errors (invalid file) are shown in the list, never raised.
-**Acceptance:** presentation tests for list, play, return; campaign saves unchanged after playing a custom level (instrumented store test, WP-7).
-
-### WP-6 — Architecture and testability (§8)
-Do this incrementally; behaviour must not change.
-1. Extract pure logic out of `Editor` into modules testable without a window: `model.py` (document + selection + id generation), `commands.py` (undo/redo; keep snapshot strategy or switch to commands, but keep ≥250 steps), `geometry.py` (hit-testing, snapping, handles, bounds), `validation_panel.py`, `widgets.py`.
-2. Make `Editor.__init__` split into `_init_state()` (no pygame window) and `_init_window()`, so tests can create a real object without `__new__` hacks.
-3. Remove the 1-line `if …: …; return` compound statements in new/changed code; keep functions short enough to review.
-**Acceptance:** `editor/app.py` < 1,200 lines or clearly justified; headless unit tests for geometry/commands with no `pygame.display`.
-
-### WP-7 — Engine hardening and regression guarantees (§5, §10)
-1. **Golden spawn snapshot:** record `WalkerSystem` spawn lists (types, x, y, patrol) for levels 1–21 on both difficulties from the *pre-editor* commit and assert they are unchanged now.
-2. **Level-number branch audit:** list every `number ==`/`level_number ==` site that a custom level (`number == 0`) could reach, state why it is safe, and add a test that fails if a new branch is added without handling `0`.
-3. **Isolation test** with instrumented stores: run and complete a custom level through `Game`, `App`, and the editor play-test with every save/journal/resume/badge store replaced by a recording fake; assert zero writes.
-4. Document the boss trigger rule for custom levels and test all five objectives incl. boss + collect combinations.
-
-### WP-8 — Campaign parity, one mechanic family at a time (§15)
-Order by value: (1) **completion rules and puzzle sequences/prerequisites**, because today every imported level finishes by walking to the exit; (2) **currents**; (3) **movable objects/cradles/anchors**; (4) **breath, pressure and surface**; (5) **light beams**; (6) **echo surfaces and sonar reveals**; (7) **ecosystem/school/predator**; (8) **boss stations and weakness windows**; (9) **floes**; (10) **Norn's Shade, companion, gravity fields**.
-For each family follow the five-point definition of done in §15 and add the first parity test on the lowest-numbered level that uses it. Update the status table in §15 and `LEVEL_EDITOR_PARITY_COVERAGE.md` in the same PR. Keep the `campaign_mechanics` source snapshot until a family reaches parity, then keep it only as an "original source" attachment.
-
-### WP-9 — Docs and handoff truthfulness
-1. `LEVEL_EDITOR.md`: remove claims you did not run; add a "verified on" line per platform; replace "Current limitations" with a pointer to this brief's §16.
-2. Append to `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md`: what changed, exact test counts, what remains unverified (desktop, Pygbag/web, screen reader).
-3. Add the keyboard walkthrough and the example levels listed in §13 (a second boss example and a mechanics example per family as WP-8 progresses).
-
-## 19. Rules for every agent working on this
-
-- **Run the code.** Compile, run the tests, and run the headless smoke (§20) before opening a PR. State exact numbers. If you could not run something, say so plainly and do not write "should pass".
-- **One concern per PR**, small enough to review; do not mix refactors with behaviour changes.
-- **Do not edit the 21 authored levels, bosses, enemy AI or save formats** unless a work package explicitly says so, and then add a regression test first.
-- **Never leave a half-merged edit.** The D-01 breakage was a conflict that left `elif …:` with no body, and D-02 was a feature whose initialisation line never landed. Re-read your own diff for these before pushing.
-- Keep the version `1` file format backward compatible; any schema change needs a `version` bump and a migration test.
-- Preserve unknown data on load/save and surface a visible "preserved but not editable" notice.
-
-## 20. How to reproduce this audit
+## D3. How to reproduce the checks
 
 ```bash
 cd ports/pygame
@@ -529,83 +558,3 @@ for n in range(1, 22):
 print("21/21 ran")
 EOF
 ```
-
-Results: on `c69b6375` the editor package did not import and `tests/test_custom_level.py` errored at collection. On `dbfd0902` (crash fixes in, junk removed): custom-level/editor group **122 tests, 5 failing** (D-05, all stale or fragile tests); everything else **888 tests, 12 failing** (D-06; the same 12 fail on the older clone `c7e7712`). Counts come from `test-reports/junit.xml` (pytest here prints no summary line because `addopts` sets `-q`).
-
----
-
-## 21. REVISION 3 — state on `c595e3d8` and the remaining work
-
-Everything here was measured by running the code headless (`SDL_VIDEODRIVER=dummy`); "not verified" means I did not run it.
-
-### 21.1 Snapshot
-
-| Item | Result |
-|---|---|
-| Test totals | 1,153 tests (251 editor/custom/WP-7 files + 902 others). **10 failing before the corrections, 1 after** (see 21.3). |
-| Editor starts, draws, accepts input, play-tests | Yes. D-01…D-04 fixed earlier; R-01…R-08 now in `main`. |
-| Random-input robustness | 120 seeded random mouse/keyboard sequences × up to 60 events against the real `Editor` (error guard bypassed): **no exceptions**. Small sample only; make it a permanent test (RW-9). |
-| Palette | 94 tools, including the mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening. |
-| In-game access | "Custom Levels" entry exists in the title flow (`presentation.py`, key `U`) with catalog/presentation tests passing. Not verified by hand on a desktop. |
-| Editor code layout | `editor/` now has `commands.py`, `geometry.py`, `model.py`, `validation_panel.py`, `widgets.py`, `icons.py`, `ARCHITECTURE.md`; but `editor/app.py` is still **3,375 lines**. |
-| Validation | 16 distinct warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …). Dependency-cycle detection exists. |
-| Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. 20 of 21 import with objective `complete_devices`; **Level 3 still imports as `reach_exit`** although it has 4 authored devices. |
-
-### 21.2 Review fixes now in `main` (for reference; do not re-apply)
-
-R-01 importer writes requirements as `{"id","state"}` objects (levels 1, 3, 18 failed to import/play before). R-02 `new_document()` is complete, so a fresh document equals its reload. R-03 explicit JSON nesting limit (100), independent of the Python version. R-04 Tab in the level-text dialog commits the field being left. R-05 "detach and delete" closes its dialog. R-06 `convert_authored_device()` + context-menu entry. R-07 only malformed documents block the editor; design errors no longer replace the editor with a repair screen. R-08 timers use an epsilon instead of `== 0`. Regression tests: `tests/test_editor_design_errors.py` and the smoke suite.
-
-### 21.3 Open items in the test suite (WP-0 remainder)
-
-| ID | Test | Diagnosis | Action |
-|---|---|---|---|
-| T-04 | `test_custom_*companion*`, `test_coop_*` (6 tests) | Fixture put the start at y=100 with no platform; the (now working) validator rule "no solid platform supports the start within 200 px" rejects it. | Add a support platform to `_custom_companion_game` (done by `patch_editor_final.py`). |
-| T-05 | `test_custom_companion_occupancy_plate_activates_and_releases` | Companion walks at a bounded speed; one 0.1 s tick cannot leave the plate. | Step it 30 times (done by the patch). |
-| T-06 | `test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated` | Test assigns a tuple; movable positions are `{"x","y"}` dicts. Not a gameplay crash. | Assign a dict (done by the patch). |
-| T-07 | `test_game_step_updates_coop_breath_state_for_each_diver_independently` | Air refills at 40/s, not instantly (65 → 67 after 0.05 s). | Assert `> 65.0` (done by the patch). |
-| **OPEN** | `test_campaign_import_extracts_radial_magnetic_fields_and_targets` | After "Import authored puzzle completion requirements", Level 5 imports all 8 authored devices (incl. `archive-weight`, `archive-iron-relic`, `archive-cradle`, `archive-magnetic-cradle`, `reservoir-gate`), but the test asserts exactly `{archive-polarity-control, west-current-gate}`. | **Owner decision:** if importing every completion-relevant device is intended, change `==` to a subset check and document it; if not, fix the importer. |
-
-Process items still open: make the Pygame workflow a **required** status check; keep the README test counts in sync (read `test-reports/junit.xml`, pytest prints no summary line here because `addopts` has `-q`).
-
-### 21.4 Remaining work packages (ordered)
-
-**RW-1 Green suite and CI.** Apply `patch_editor_final.py`, resolve the OPEN magnetic-import decision, make CI required. *Acceptance:* `python -m pytest` shows 0 failures; counts recorded in the handoff.
-
-**RW-2 Level 3 objective.** Importer emits `reach_exit` for Level 3 while it has 4 authored devices. Decide from the campaign source whether Level 3 is gated by its puzzle; if yes, import `complete_devices` and add the parity test; if no, record why in `LEVEL_EDITOR_PARITY_COVERAGE.md`.
-
-**RW-3 Campaign parity, remaining mechanic families.** Measured on `c595e3d8` (devices / movable / fields / ecosystem / currents / echo / light / surface per level):
-
-| Family | Present after import | Still missing end to end |
-|---|---|---|
-| Completion rule (`complete_devices`) | 20/21 levels | Level 3 (RW-2); sequences/prerequisites beyond simple devices unverified |
-| Movable objects + magnetic fields | L4, L5, L6 | Cradles/anchors for L2, L20, L21; other object types |
-| Light network | L4 (6 nodes) | **L13, L19** (light beams) |
-| Currents | L6 (2), L8 (3) | **L1, L2, L3, L10–L12, L14, L19–L21** |
-| Echo surfaces / sonar reveal | L7 (5), L8 (3) | **L3, L9, L19** |
-| Ecosystem fields | L6 (2) | **L2, L10, L11, L12** (schools, predator/prey) |
-| Surface profile | L13, L14, L15 (typed + validated) | Runtime activation and editor UI **not verified** |
-| Breath / pressure / domes | not imported as data | **L13–L18** (Level 18 pressure system) |
-| Moving ice floes | none | **L14** |
-| Boss stations / weakness windows | none | Guardian encounters (L1, L3, L15, L21 …) |
-| Norn's Shade, gravity fields | none | **L19–L21** |
-| Companion / co-op recovery | implemented (custom runtime + tests) | Parity test against an authored companion level |
-
-Follow the five-point definition of done in §15 for each family (schema → importer → editor tool/inspector → runtime → parity test). Update this table and `LEVEL_EDITOR_PARITY_COVERAGE.md` in the same PR.
-
-**RW-4 Validation warnings still missing** (from §9): platform gap larger than a configurable jump/swim reach; checkpoint without a supporting platform; enemy overlapping a hazard cluster at the start. Each needs a positive and a negative unit test and a clickable entry in the validation panel.
-
-**RW-5 Shrink `editor/app.py`** (3,375 lines → target under 1,500). Extract canvas rendering, inspector/property panel, dialogs and menu bar behind the existing `model`/`commands`/`geometry` modules. Behaviour must not change; rely on `test_editor_architecture.py` and the smoke suite. Keep tests on `Editor(create_window=False)` or `make_editor`, never `Editor.__new__`.
-
-**RW-6 Never-verified items** (do them and record results; nobody has): a hand run on a real desktop window (Windows, macOS, Linux); resize and high-DPI; UI scale 0.75–1.25; the keyboard-only walkthrough in `LEVEL_EDITOR_KEYBOARD_ONLY.md` executed key by key; spoken/announced output (no implementation found; brief §6.5); Pygbag/web build; sprite-loading failure paths for enemy and boss icons.
-
-**RW-7 Surface-profile and remaining editor UI.** Make surface profiles (L13–L15) fully editable, show them on the canvas, and prove with a custom-runtime test that the waterline/openings change breath behaviour.
-
-**RW-8 Custom Levels menu hardening.** Confirm autosave/recovery files are excluded from the list, invalid files show their error text instead of raising, returning to the title keeps the atlas flow (not the text "worlds" menu), and playing never writes campaign progress (instrumented-store test).
-
-**RW-9 Permanent fuzz test.** Add a seeded test (for example 8 seeds × 30 events, a few seconds) that drives the real `Editor` with random mouse/keyboard/wheel events and calls `draw()` after each, asserting no exception. The one-off run above (120 × 60) found none, so this is a guard against regressions, not a bug hunt.
-
-**RW-10 Docs and handoff truthfulness.** `LEVEL_EDITOR.md`, `LEVEL_EDITOR_KEYBOARD_ONLY.md` and the handoff must say what was run and what was not; replace claims that were never executed. Keep §16–§17 aligned with this section.
-
-### 21.5 Rules (unchanged, repeated because they were broken before)
-
-Run compile + the full suite + a headless smoke before every PR and paste real counts. Never commit backups or one-off patch scripts. Never leave a half-merged edit (D-01, D-02 were exactly that). Do not edit the 21 authored levels, boss definitions, enemy AI or save formats without a regression test first.

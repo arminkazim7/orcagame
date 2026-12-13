@@ -12,7 +12,7 @@ The latest recorded full-suite report is a **historical** run from 2026-12-11, a
 `7bf6e7aa7dd9fc9dbf09e8d6e2e25e4d0db45c21` (merge of [PR #159](https://github.com/testuserforme123777-byte/orcagame/pull/159)):
 **814 tests executed, 814 passed, 0 failed, 0 errors and 0 skipped**. This report predates the subsequent custom-level editor and its expanded test coverage; it is **not a current baseline** and must not be used to claim that the current Pygame suite passes. A fresh full-suite result is pending. See
 [`test-reports/REPORT.md`](test-reports/REPORT.md) for the historical report and
-[`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md) §17–§20 for the current editor verification checklist. “No related failure reported” means only that the relevant tests did not report a failure in the cited run; it does not establish complete gameplay or platform acceptance.
+[`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md) (Part A and Part D3) for the current editor status and verification commands. “No related failure reported” means only that the relevant tests did not report a failure in the cited run; it does not establish complete gameplay or platform acceptance.
 
 | Area / feature | Pygame implementation / port status | Automated verification recorded | Playtests / acceptance still needed | Implementation gaps |
 |---|---|---|---|---|
