@@ -1756,6 +1756,40 @@ def test_level_four_light_network_is_extracted_as_editable_typed_data() -> None:
     assert loads_level(dumps_level(document))["light_network"] == network
 
 
+def test_custom_light_network_updates_receivers_and_respects_movable_obstacles() -> None:
+    network = {
+        "maxBounces": 2,
+        "maxSegments": 16,
+        "sources": [{
+            "id": "test-lantern", "x": 20.0, "y": 50.0,
+            "direction": [1.0, 0.0], "maxDistance": 300.0,
+            "color": "#9feaff", "harmful": True, "hazardWidth": 14.0,
+        }],
+        "mirrors": [],
+        "receivers": [{"id": "test-receiver", "x": 200.0, "y": 50.0, "radius": 12.0}],
+        "obstacles": [],
+    }
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "test-receiver", "state": True}]},
+        devices=[{"id": "test-receiver", "x": 200.0, "y": 50.0, "initial_state": False}],
+        light_network=network,
+    )
+
+    puzzle.update_light_network()
+    assert puzzle.states["test-receiver"] is True
+    assert puzzle.completed is True
+    assert puzzle.beam_segments
+    assert puzzle.beam_segments[0]["harmful"] is True
+
+    puzzle.update_light_network([{
+        "id": "movable-shield", "x": 90.0, "y": 35.0,
+        "w": 20.0, "h": 30.0, "blocksLight": True,
+    }])
+    assert puzzle.states["test-receiver"] is False
+    assert puzzle.completed is False
+    assert puzzle.beam_segments[-1]["hit_type"] == "obstacle"
+
+
 def test_light_network_validation_rejects_broken_device_and_object_references() -> None:
     document = from_campaign_level(create_campaign_level(4))
     document["light_network"]["mirrors"][0]["deviceId"] = "missing-mirror"
