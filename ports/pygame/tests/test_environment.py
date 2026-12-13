@@ -279,3 +279,35 @@ def test_shared_pressure_network_validates_source_geometry_and_caps_impulses():
     network.fire((actor,))
     assert actor.vx == 350.0
     assert actor.vy == -300.0
+
+
+def test_game_step_updates_coop_breath_state_for_each_diver_independently():
+    game = Game(level_number=13, coop=True)
+    game.player.x, game.player.y = 80.0, 250.0
+    game.partner.x, game.partner.y = 450.0, 80.0
+    player_air = game.breath_system.state_for(0)
+    partner_air = game.breath_system.state_for(1)
+    player_air.air = 40.0
+    partner_air.air = 65.0
+
+    game._step(0.05)
+
+    assert player_air.air < 40.0
+    assert partner_air.air == game.breath_system.max_air
+    assert player_air.air != partner_air.air
+
+
+def test_game_step_updates_coop_pressure_exposure_independently():
+    game = Game(level_number=18, coop=True)
+    assert game.pressure_depth is not None
+    assert game.pressure_depth_partner is not None
+    game.player.x, game.player.y = 1000.0, 120.0  # Outside every authored safe dome.
+    game.partner.x, game.partner.y = 150.0, 260.0  # Inside the entry dome.
+    game.pressure_depth.exposure = 50.0
+    game.pressure_depth_partner.exposure = 50.0
+
+    game._step(0.05)
+
+    assert game.pressure_depth.exposure > 50.0
+    assert game.pressure_depth_partner.exposure < 50.0
+    assert game.pressure_depth is not game.pressure_depth_partner
