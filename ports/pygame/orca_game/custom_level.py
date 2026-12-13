@@ -438,6 +438,10 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     if raw_devices is None:
         return []
     issues: list[ValidationIssue] = []
+    movable_ids = {
+        str(item.get("id")) for item in data.get("movable_objects", [])
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
     try:
         devices = _sequence(raw_devices, "puzzle_devices")
         if len(devices) > 256:
@@ -477,7 +481,11 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 if dependency_id in seen_dependencies:
                     issues.append(ValidationIssue("error", f"{device_id} repeats dependency {dependency_id!r}", device_id))
                 seen_dependencies.add(dependency_id)
-                if dependency_id not in ids:
+                if dependency_id.startswith("object:"):
+                    object_id = dependency_id.removeprefix("object:")
+                    if object_id not in movable_ids:
+                        issues.append(ValidationIssue("error", f"{device_id} references missing movable object {object_id!r}", device_id))
+                elif dependency_id not in ids:
                     issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "puzzle_devices"))
