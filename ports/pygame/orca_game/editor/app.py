@@ -917,12 +917,14 @@ class Editor:
         network = self.doc.get("light_network")
         if isinstance(network, dict):
             for section in ("sources", "mirrors", "receivers"):
-                for item in network.get(section, []):
-                    if isinstance(item, dict) and item.get("deviceId") in target_ids:
-                        item["deviceId"] = ""
-            for item in network.get("obstacles", []):
-                if isinstance(item, dict) and item.get("object_id") in target_ids:
-                    item["object_id"] = ""
+                network[section] = [
+                    item for item in network.get(section, [])
+                    if not isinstance(item, dict) or item.get("deviceId") not in target_ids
+                ]
+            network["obstacles"] = [
+                item for item in network.get("obstacles", [])
+                if not isinstance(item, dict) or item.get("object_id") not in target_ids
+            ]
 
     def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
         removable = [(key, index) for key, index in targets
