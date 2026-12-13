@@ -417,10 +417,7 @@ def test_custom_boss_waits_for_arena_entry_for_reach_exit_and_defeat_boss():
 
     for objective in ({"type": "reach_exit"}, {"type": "defeat_boss"}):
         document = _custom_boss_document(objective)
-        document["platforms"] = [{
-            "id": "boss-floor", "x": 1200, "y": 480, "w": 3600, "h": 80,
-            "one_way": False, "angle": 0,
-        }]
+        document["platforms"] = [{\n            "id": "start-floor", "x": 0, "y": 480, "w": 600, "h": 80,\n            "one_way": False, "angle": 0,\n        }, {\n            "id": "boss-floor", "x": 1200, "y": 480, "w": 3600, "h": 80,\n            "one_way": False, "angle": 0,\n        }]
         game = Game(
             custom_level=to_campaign_level(document),
             custom_objective=objective,
