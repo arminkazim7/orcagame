@@ -468,7 +468,7 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
-        if self.world.number == 18:
+        if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
