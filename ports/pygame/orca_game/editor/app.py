@@ -1026,6 +1026,10 @@ class Editor:
                            "ecosystem_fields", "light_network"}:
                 continue
             visit(value, key)
+        network = self.doc.get("light_network", {})
+        for index, receiver in enumerate(network.get("receivers", [])):
+            if isinstance(receiver, dict) and receiver.get("id") in target_ids:
+                references.append(f"light_network.receivers[{index}].id")
         return sorted(set(references))
 
     def _detach_references(self, target_ids: set[str]) -> None:
