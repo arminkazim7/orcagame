@@ -1804,3 +1804,24 @@ def test_validation_warning_click_selects_the_referenced_object(make_editor) -> 
         assert editor.selected == ("enemies", 0)
     finally:
         editor.running = False
+
+
+def test_validation_quick_fixes_place_start_and_attach_enemy(make_editor) -> None:
+    data = sample_level()
+    data["start"] = {"x": 1800, "y": 120}
+    data["enemies"][0]["platform"] = "missing-platform"
+    editor = make_editor()
+    try:
+        editor.doc = data
+        assert editor.fix_start_onto_platform()
+        start_floor = editor.doc["platforms"][0]
+        assert start_floor["x"] <= editor.doc["start"]["x"] <= start_floor["x"] + start_floor["w"]
+        assert editor.doc["start"]["y"] == start_floor["y"] - 48
+
+        editor.selected = ("enemies", 0)
+        assert editor.fix_enemy_platform()
+        assert editor.doc["enemies"][0]["platform"] in {
+            platform["id"] for platform in editor.doc["platforms"]
+        }
+    finally:
+        editor.running = False
