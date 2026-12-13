@@ -1121,10 +1121,11 @@ class Presentation:
             pygame.draw.rect(screen, accent if selected else (56, 103, 122), rect, 2 if selected else 1, border_radius=7)
             name = str(entry.get("name") or entry.get("filename") or "Untitled")[:42]
             author = str(entry.get("author") or "Unknown author")[:28]
-            label = font.render(name, True, primary)
+            label = small.render(name, True, primary)
             screen.blit(label, (rect.x + 14, rect.y + 3))
-            meta = small.render(f"by {author}", True, muted)
-            screen.blit(meta, (rect.x + 16, rect.y + 25))
+            meta_font = pygame.font.Font(None, 18)
+            meta = meta_font.render(f"by {author}", True, muted)
+            screen.blit(meta, (rect.x + 16, rect.y + 26))
             status_colour = (135, 235, 180) if entry.get("valid") else (255, 164, 145)
             status = small.render(str(entry.get("status") or "Invalid")[:30], True, status_colour)
             screen.blit(status, (rect.right - status.get_width() - 12, rect.y + 12))
