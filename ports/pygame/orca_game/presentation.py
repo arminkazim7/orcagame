@@ -1160,7 +1160,7 @@ class Presentation:
         large = bool(self.options["large_text"])
         height = 34 if large else 34
         gap = 3
-        top = 142 if large else 150
+        top = 152 if large else 160
         width = 460
         left = (WINDOW_WIDTH - width) // 2
         return [
