@@ -872,10 +872,14 @@ class Editor:
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
         for enemy in self.doc.get("enemies", []):
             if isinstance(enemy, dict) and enemy.get("platform") in target_ids:
-                enemy["platform"] = fallback
-        for enemy in self.doc.get("enemies", []):
-            if enemy.get("platform") in target_ids:
-                enemy["platform"] = fallback
+                if fallback:
+                    enemy["platform"] = fallback
+                else:
+                    enemy["__detach_for_delete__"] = True
+        self.doc["enemies"] = [
+            enemy for enemy in self.doc.get("enemies", [])
+            if not enemy.pop("__detach_for_delete__", False)
+        ]
         remaining_devices = [
             item.get("id") for item in self.doc.get("puzzle_devices", [])
             if isinstance(item, dict) and item.get("id") not in target_ids
