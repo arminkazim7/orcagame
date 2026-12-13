@@ -965,6 +965,12 @@ class Editor:
             cx, cy = item.get("center", (item.get("x", 0), item.get("y", 0)))
             return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
                                max(1, round(radius * 2)), max(1, round(radius * 2)))
+        elif key == "echo_surfaces":
+            surfaces = self.doc.get("echo_surfaces", [])
+            if index >= len(surfaces): return None
+            item = surfaces[index]
+            return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                               max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
         elif key == "movable_objects":
             objects = self.doc.get("movable_objects", [])
             if index >= len(objects): return None
@@ -976,6 +982,8 @@ class Editor:
                 max(1, round(float(item.get("h", 32)))),
             )
         elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+            if index >= len(self.doc[key]): return None
+            item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
@@ -1053,6 +1061,12 @@ class Editor:
             if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
                     and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
                 return "current_zones", i
+        echo_surfaces = self.doc.get("echo_surfaces", [])
+        for i in range(len(echo_surfaces) - 1, -1, -1):
+            item = echo_surfaces[i]
+            if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
+                    and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
+                return "echo_surfaces", i
         ecosystem_fields = self.doc.get("ecosystem_fields", [])
         for i in range(len(ecosystem_fields) - 1, -1, -1):
             item = ecosystem_fields[i]
@@ -1265,6 +1279,11 @@ class Editor:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 3, border_radius=4)
             if self.show_overlays:
                 self.screen.blit(self.small.render(str(zone.get("id", "current"))[:18], True, (170, 220, 255)), (rect.x + 3, rect.y + 3))
+        for i, surface in enumerate(self.doc.get("echo_surfaces", [])):
+            rect = screen_rect(float(surface["x"]), float(surface["y"]), float(surface["w"]), float(surface["h"]))
+            pygame.draw.rect(self.screen, (180, 155, 225), rect, 2)
+            if ("echo_surfaces", i) in self.selected_items or self.selected == ("echo_surfaces", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
             centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
             radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
@@ -1389,6 +1408,8 @@ class Editor:
                 kind, options = "text", ()
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
+                elif key == "echo_surfaces" and field == "material":
+                    kind, options = "enum", ("stone", "hollow", "absorbing")
                 elif key == "ecosystem_fields" and field == "type":
                     kind, options = "enum", ("attract", "repel", "flee_light", "lure")
                 elif key == "ecosystem_fields" and field == "falloff":
