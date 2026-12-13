@@ -304,9 +304,8 @@ def test_custom_mode_blocks_portable_import_from_writing_campaign_stores():
     assert resume_store.writes == []
 
 
-@pytest.mark.asyncio
-async def test_custom_app_loop_never_writes_campaign_progress_badges_journal_or_resume(
-    monkeypatch, tmp_path,
+def test_custom_app_loop_never_writes_campaign_progress_badges_journal_or_resume(
+    monkeypatch,
 ):
     """Exercise the real App loop with recording persistence stores in custom mode."""
     import asyncio
@@ -403,13 +402,13 @@ async def test_custom_app_loop_never_writes_campaign_progress_badges_journal_or_
     ]
     monkeypatch.setattr(pygame.event, "get", lambda: events)
     try:
-        await app_module.main(level_path=str(example))
+        asyncio.run(app_module.main(level_path=str(example)))
     finally:
         pygame.quit()
 
     assert len(RecordingStore.instances) == 2
     assert all(store.writes == [] for store in RecordingStore.instances)
-    assert all(store.reads == 1 for store in RecordingStore.instances[:1])
+    assert RecordingStore.instances[0].reads == 1  # Progress is read, never written.\n    assert RecordingStore.instances[1].reads == 0  # Resume is not even loaded in custom mode.
 
 
 def test_custom_boss_waits_for_arena_entry_for_reach_exit_and_defeat_boss():
