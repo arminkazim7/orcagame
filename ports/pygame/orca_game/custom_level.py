@@ -1403,10 +1403,17 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             if station_raw is not None:
                 station = _mapping(station_raw, "boss.station")
                 for key in ("x", "y"):
-                    _number(station.get(key), f"boss.station.{key}")
-                _number(station.get("radius"), "boss.station.radius", minimum=1.0)
-                _number(station.get("window_seconds"), "boss.station.window_seconds", minimum=0.01)
-                _number(station.get("cooldown_seconds"), "boss.station.cooldown_seconds", minimum=0.0)
+                    try:
+                        _number(station.get(key), f"boss.station.{key}")
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "boss"))
+                for key, minimum in (
+                    ("radius", 1.0), ("window_seconds", 0.01), ("cooldown_seconds", 0.0),
+                ):
+                    try:
+                        _number(station.get(key), f"boss.station.{key}", minimum=minimum)
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "boss"))
                 station_requirements = _sequence(station.get("requires", []), "boss.station.requires")
                 if len(station_requirements) > 32:
                     issues.append(ValidationIssue("error", "boss.station supports at most 32 device requirements", "boss"))
