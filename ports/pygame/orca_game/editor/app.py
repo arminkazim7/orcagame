@@ -1655,7 +1655,7 @@ class Editor:
         if key in {"movable_fields", "current_zones"} and field == "requires":
             return devices
         if key == "puzzle_devices" and field == "requires":
-            return (*devices, *(f"object:{item}" for item in objects))
+            return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
         return ()
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
@@ -2418,7 +2418,7 @@ class Editor:
         self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 340 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 360 if self.dialog == "open" else 340 if self.dialog in {"recover", "delete_references"} else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
