@@ -305,11 +305,11 @@ class Game:
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using puzzle-state requirements."""
+        if not self.is_custom:
+            return
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if not self.is_custom:
-            return
         cx, cy = player.center_x, player.center_y
         for zone in self.current_zones:
             if not (float(zone["x"]) <= cx <= float(zone["x"]) + float(zone["w"])
