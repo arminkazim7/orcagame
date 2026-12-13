@@ -32,6 +32,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
+from .movable_objects import MovableObjectSet, ObjectSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
@@ -111,6 +112,8 @@ class Game:
             self.partner.invulnerability_seconds = 1.1
         self.input = InputState()
         self.physics = SwimPhysics()
+        self.movable_objects = self._create_custom_movable_objects()
+        self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
                 self.custom_objective, self.world.collectibles,
@@ -265,6 +268,38 @@ class Game:
         } if level_number == 10 else {}
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
+
+    def _create_custom_movable_objects(self) -> MovableObjectSet | None:
+        """Build the generic pushable-object simulation for custom-level data."""
+        if not self.is_custom or not self.world.movable_objects:
+            return None
+        specs = []
+        for item in self.world.movable_objects:
+            stops = tuple((float(stop[0]), float(stop[1])) for stop in item.get("stops", ()))
+            specs.append(ObjectSpec(
+                id=str(item["id"]),
+                w=float(item["w"]),
+                h=float(item["h"]),
+                bounds=tuple(float(value) for value in item["bounds"]),
+                stops=stops,
+                snap_radius=float(item.get("snap_radius", 34.0)),
+                field_response_tags=frozenset(str(tag) for tag in item.get("field_response_tags", ())),
+                initial_position=(float(item["x"]), float(item["y"])),
+            ))
+        return MovableObjectSet(specs)
+
+    def _step_custom_movable_objects(self, dt: float) -> None:
+        """Advance custom pushable objects and refresh their authored stop indices."""
+        if self.movable_objects is None:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        solids = tuple(
+            (platform.x, platform.y, platform.width, platform.height, platform.one_way)
+            for platform in self.active_platforms
+        )
+        self.movable_object_stops = self.movable_objects.step(
+            dt, actors, {}, solids=solids,
+        )
 
     def toggle_shade_recording(self, player_index: int = 0) -> bool:
         """Start or stop the selected player's independent Level 19 shade trace."""
@@ -498,6 +533,7 @@ class Game:
             self.player.vy = 0.0
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
+        self._step_custom_movable_objects(dt)
         if self.partner is not None:
             partner_ceiling = 0.0 if self.surface_system is not None else 48.0
             self.partner.y = max(partner_ceiling, self.partner.y)

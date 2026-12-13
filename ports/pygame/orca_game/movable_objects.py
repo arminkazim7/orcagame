@@ -32,9 +32,14 @@ class ObjectSpec:
     stops: tuple[tuple[float, float], ...] = ()
     snap_radius: float = 34.0
     field_response_tags: frozenset[str] = frozenset()
+    initial_position: tuple[float, float] | None = None
 
     @property
     def start(self) -> tuple[float, float]:
+        if self.initial_position is not None:
+            return self.initial_position
+        if not self.stops:
+            raise ValueError(f"movable object {self.id!r} needs an initial position or at least one stop")
         return self.stops[0]
 
 
@@ -78,7 +83,7 @@ def nearest_stop(spec: ObjectSpec, position: dict[str, float]) -> int:
 
 
 def push_objects(positions: Positions, specs: Sequence[ObjectSpec], players: Iterable[object], dt: float,
-                 locked: frozenset[str] = frozenset()) -> None:
+                 locked: frozenset[str] = frozenset(), solids: Sequence[Solid] = ()) -> None:
     """Move objects that a moving swimmer is touching (JS: velocity * 0.55 / 0.45)."""
     step = max(0.0, min(dt, MAX_STEP_SECONDS))
     for spec in specs:
@@ -94,8 +99,10 @@ def push_objects(positions: Positions, specs: Sequence[ObjectSpec], players: Ite
             )
             if not touching:
                 continue
-            pos["x"] += max(-PUSH_SPEED_X, min(PUSH_SPEED_X, player.vx * 0.55)) * step
-            pos["y"] += max(-PUSH_SPEED_Y, min(PUSH_SPEED_Y, player.vy * 0.45)) * step
+            dx = max(-PUSH_SPEED_X, min(PUSH_SPEED_X, player.vx * 0.55)) * step
+            dy = max(-PUSH_SPEED_Y, min(PUSH_SPEED_Y, player.vy * 0.45)) * step
+            _move_axis(spec, pos, "x", dx, solids)
+            _move_axis(spec, pos, "y", dy, solids)
             clamp_to_bounds(spec, pos)
 
 
@@ -237,7 +244,7 @@ class MovableObjectSet:
              source_states: Mapping[str, bool | int | float] | None = None) -> dict[str, int]:
         """Push, apply legacy magnets and tagged ecosystem fields, then report resting stops."""
         players = tuple(players)
-        push_objects(self.positions, tuple(self.specs.values()), players, dt, locked)
+        push_objects(self.positions, tuple(self.specs.values()), players, dt, locked, solids)
         active = [
             (field, int(controls.get(field.controller_id, 0)))
             for field in self.fields if field_active(field)

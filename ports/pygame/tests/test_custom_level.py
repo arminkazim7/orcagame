@@ -1221,3 +1221,57 @@ def test_custom_movable_object_schema_rejects_invalid_bounds_and_stops() -> None
     assert any("outside object bounds" in message for message in errors)
 
 
+
+
+def test_custom_movable_objects_run_push_physics_and_track_authored_stops() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic",
+        "x": 420.0,
+        "y": 360.0,
+        "w": 64.0,
+        "h": 52.0,
+        "bounds": [300.0, 620.0, 300.0, 430.0],
+        "stops": [[420.0, 360.0], [560.0, 360.0]],
+        "snap_radius": 28.0,
+        "field_response_tags": ["magnetic", "pushable"],
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    assert game.movable_objects is not None
+    assert game.movable_objects.x("iron-relic") == 420.0
+    assert game.movable_object_stops == {}
+
+    game.player.x = 400.0
+    game.player.y = 340.0
+    game.player.vx = 100.0
+    game.player.vy = 0.0
+    game._step_custom_movable_objects(0.05)
+
+    assert game.movable_objects.x("iron-relic") == pytest.approx(422.75)
+    assert game.movable_objects.y("iron-relic") == pytest.approx(360.0)
+    assert game.movable_object_stops == {"iron-relic": 0}
+
+
+def test_custom_movable_objects_are_absent_when_level_has_none() -> None:
+    game = Game(custom_level=to_campaign_level(sample_level()))
+    assert game.movable_objects is None
+    game._step_custom_movable_objects(1.0 / 60.0)
+    assert game.movable_object_stops == {}
+
+
+def test_custom_movable_object_push_respects_solid_platforms() -> None:
+    document = sample_level()
+    document["platforms"].append({
+        "id": "relic-blocker", "x": 454, "y": 300, "w": 40, "h": 120,
+        "one_way": False, "angle": 0.0,
+    })
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "snap_radius": 28,
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 400, 340
+    game.player.vx, game.player.vy = 100, 0
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("iron-relic") == 420
