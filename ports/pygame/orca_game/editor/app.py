@@ -855,7 +855,7 @@ class Editor:
             self.doc.setdefault("movable_fields", []).append({
                 "id": self._unique_id("field"), "controller_id": devices[0]["id"],
                 "x": x, "y": y, "radius": 180, "strength": 120,
-                "object_ids": [objects[0]["id"]], "stop_radius": 18,
+                "object_ids": [objects[0]["id"]], "stop_radius": 18, "requires": [],
             })
             self.selected = ("movable_fields", len(self.doc["movable_fields"]) - 1)
         elif tool == "puzzle_device":
