@@ -529,7 +529,7 @@ class Editor:
             raise ValueError("Property format is field=value; select an object first.")
         field, raw = (part.strip() for part in expression.split("=", 1))
         key, index = self.selected
-        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
+        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key)
         if not isinstance(item, dict) or field not in item:
             raise ValueError(f"{field!r} is not editable on this selection.")
         original = item[field]
@@ -763,8 +763,8 @@ class Editor:
     def delete_selection(self) -> None:
         targets = set(self.selected_items) or ({self.selected} if self.selected else set())
         removable = [(key, index) for key, index in targets
-                     if key in self.doc and isinstance(self.doc[key], list)
-                     and 0 <= index < len(self.doc[key])]
+                     if isinstance(self.doc.get(key), list)
+                     and 0 <= index < len(self.doc.get(key, []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
         if not removable and not remove_boss:
             if self.selected:
@@ -772,10 +772,10 @@ class Editor:
             return
         self.snapshot()
         if remove_boss: self.doc["boss"] = None
-        removed_platforms = {self.doc[key][index].get("id") for key, index in removable if key == "platforms"}
+        removed_platforms = {self.doc.get(key, [])[index].get("id") for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
             for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
-                self.doc[key].pop(index)
+                self.doc.get(key, []).pop(index)
         if removed_platforms:
             fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
             for enemy in self.doc.get("enemies", []):
@@ -789,8 +789,8 @@ class Editor:
         self.clipboard = []
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
         for key, index in targets:
-            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                self.clipboard.append((key, copy.deepcopy(self.doc[key][index])))
+            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                self.clipboard.append((key, copy.deepcopy(self.doc.get(key, [])[index])))
         if self.clipboard:
             self.message = f"Copied {len(self.clipboard)} object(s)"
 
@@ -809,8 +809,8 @@ class Editor:
                 item["id"] = self._unique_id(prefix)
             if key == "enemies" and self._required_doc_value("platforms"):
                 item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
-            self.doc[key].append(item)
-            self.selected = (key, len(self.doc[key]) - 1)
+            self.doc.setdefault(key, []).append(item)
+            self.selected = (key, len(self.doc.get(key, [])) - 1)
             self.selected_items.add(self.selected)
         self.message = f"Pasted {len(self.selected_items)} object(s)"
 
@@ -832,13 +832,13 @@ class Editor:
             return
         self.snapshot()
         for key, index in targets:
-            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                item = self.doc[key][index]
+            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                item = self.doc.get(key, [])[index]
                 item["x"] = float(item.get("x", 0)) + dx
                 item["y"] = float(item.get("y", 0)) + dy
             elif key in ("start", "exit"):
-                self.doc[key]["x"] += dx
-                self.doc[key]["y"] += dy
+                self._required_doc_value(key)["x"] += dx
+                self._required_doc_value(key)["y"] += dy
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
@@ -856,7 +856,7 @@ class Editor:
 
     def open_property_dialog(self) -> None:
         key, index = self.selected
-        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
+        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if not isinstance(item, dict):
             return
         field = "id" if key == "boss" else next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
@@ -963,7 +963,7 @@ class Editor:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
-        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if handle == "rotate":
             centre = (original.x+original.width/2, original.y+original.height/2)
             start_angle = math.atan2(origin[1]-centre[1], origin[0]-centre[0])
@@ -1015,10 +1015,10 @@ class Editor:
                 max(1, round(float(item.get("w", 32)))),
                 max(1, round(float(item.get("h", 32)))),
             )
-        elif key in self.doc and isinstance(self.doc[key], list):
-            if index >= len(self.doc[key]): return None
-            item = self.doc[key][index]
-        elif key in ("start", "exit"): item = self.doc[key]
+        elif isinstance(self.doc.get(key), list):
+            if index >= len(self.doc.get(key, [])): return None
+            item = self.doc.get(key, [])[index]
+        elif key in ("start", "exit"): item = self._required_doc_value(key)
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self._required_doc_value("width")-100), 400, 48, 48)
         else: return None
@@ -1037,7 +1037,7 @@ class Editor:
         lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
         tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
         for (key, index), rect in bounds:
-            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
             if mode == "left": item["x"] = min(lefts)
             elif mode == "right": item["x"] = max(rights) - rect.width
             elif mode == "top": item["y"] = min(tops)
@@ -1058,7 +1058,7 @@ class Editor:
         last = rects[-1].centerx if axis == "x" else rects[-1].centery
         step = (last-first)/(len(rects)-1)
         for i, (key, index) in enumerate(targets[1:-1], 1):
-            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
             extent = rects[i].width if axis == "x" else rects[i].height
             item["x" if axis == "x" else "y"] = first + step*i - extent/2
         self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
@@ -1424,8 +1424,8 @@ class Editor:
         if key == "authored_puzzle_devices":
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             return devices[index] if index < len(devices) else None
-        if key in self.doc and isinstance(self.doc[key], list):
-            return self.doc[key][index] if index < len(self.doc[key]) else None
+        if isinstance(self.doc.get(key), list):
+            return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
 
     def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
@@ -1504,7 +1504,7 @@ class Editor:
         for group, fields in (("background", ("top", "bottom")), ("theme", ("terrain", "trim", "accent", "detail"))):
             for field in fields:
                 name = f"{group}.{field}"
-                specs.append((name, name.replace(".", " ").title(), self.doc[group].get(field, ""), "color", ()))
+                specs.append((name, name.replace(".", " ").title(), self.doc.get(group, {}).get(field, ""), "color", ()))
         specs.append(("theme.style", "Theme style", self._required_doc_value("theme").get("style", "coral"), "enum", enum_values["theme.style"]))
         authored = self.doc.get("authored_puzzle")
         if isinstance(authored, dict):
@@ -1554,7 +1554,7 @@ class Editor:
             authored.setdefault(section, {})[name] = value
         elif field.startswith("background.") or field.startswith("theme."):
             group, name = field.split(".", 1)
-            self.doc[group][name] = value
+            self._required_doc_value(group)[name] = value
         elif field == "objective":
             previous = self.doc.get("objective", {})
             self.doc["objective"] = {"type": value}
@@ -1731,8 +1731,8 @@ class Editor:
         elif top+24 > self.inspector_scroll+visible_height: self.inspector_scroll = max(0,top+24-visible_height)
 
     def reorder_draw_order(self, key: str, source_index: int, destination_index: int) -> None:
-        if key not in self.doc or not isinstance(self.doc[key], list): return
-        items = self.doc[key]
+        if not isinstance(self.doc.get(key), list): return
+        items = self.doc.get(key, [])
         if not (0 <= source_index < len(items) and 0 <= destination_index < len(items)) or source_index == destination_index: return
         self.snapshot()
         item = items.pop(source_index)
@@ -1803,7 +1803,7 @@ class Editor:
         self.inspector_rows = []
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
-        self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
+        self.screen.blit(self.small.render(f"World: {self._required_doc_value("width")} × {self._required_doc_value("height")}", True, (191, 213, 226)), (x, 104))
         if len(self.selected_items) > 1:
             self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
             actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
@@ -1908,7 +1908,7 @@ class Editor:
         targets = set(self.selected_items) or ({self.selected} if self.selected else set())
         grouped: dict[str, set[int]] = {}
         for key, index in targets:
-            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 grouped.setdefault(key, set()).add(index)
         if not grouped or direction not in {"front", "back", "forward", "backward"}:
             return False
@@ -1916,7 +1916,7 @@ class Editor:
         changes: dict[str, tuple[list[dict], set[int]]] = {}
         changed = False
         for key, indices in grouped.items():
-            items = self.doc[key]
+            items = self.doc.get(key, [])
             reordered_items = list(items)
             selected_indices = set(indices)
             if direction in {"front", "back"}:
@@ -1951,7 +1951,7 @@ class Editor:
         self.snapshot()
         reordered: set[tuple[str, int]] = set()
         for key, (items, indices) in changes.items():
-            self.doc[key][:] = items
+            self.doc.setdefault(key, [])[:] = items
             reordered.update((key, index) for index in indices)
         self.selected_items = reordered
         self.selected = min(reordered) if reordered else None
@@ -2624,8 +2624,8 @@ class Editor:
                 if dx or dy:
                     self.snapshot()
                     for key, index in targets:
-                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                            item = self.doc[key][index]
+                        if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                            item = self.doc.get(key, [])[index]
                             item["x"] += dx
                             item["y"] += dy
                             if key == "movable_objects":
@@ -2635,8 +2635,8 @@ class Editor:
                                 ]
                                 item["stops"] = [[float(stop[0]) + dx, float(stop[1]) + dy] for stop in item.get("stops", [])]
                         elif key in ("start", "exit"):
-                            self.doc[key]["x"] += dx
-                            self.doc[key]["y"] += dy
+                            self._required_doc_value(key)["x"] += dx
+                            self._required_doc_value(key)["y"] += dy
                 self.drag_world = None
 
     def _capture_editor_error(self, details: str) -> None:
