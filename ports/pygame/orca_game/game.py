@@ -58,6 +58,7 @@ class Game:
         bonus_stage: int | None = None, coop: bool = False,
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
         custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
+        custom_boss_station: dict | None = None,
     ) -> None:
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
@@ -125,6 +126,7 @@ class Game:
                 movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
                 echo_surfaces=self.world.echo_surfaces,
                 sonar_range=self.world.sonar_range,
+                boss_station=custom_boss_station,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
