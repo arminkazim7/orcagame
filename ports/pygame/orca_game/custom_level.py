@@ -1001,8 +1001,10 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
         mirrors = _sequence(network.get("mirrors", []), "light_network.mirrors")
         receivers = _sequence(network.get("receivers", []), "light_network.receivers")
         obstacles = _sequence(network.get("obstacles", []), "light_network.obstacles")
-        if len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64 or len(obstacles) > 64:
-            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, receiver or obstacle limits"))
+        prisms = _sequence(network.get("prisms", []), "light_network.prisms")
+        if (len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64
+                or len(obstacles) > 64 or len(prisms) > 64):
+            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, receiver, obstacle or prism limits"))
         source_ids: set[str] = set()
         for index, raw_source in enumerate(sources):
             source = _mapping(raw_source, f"light_network.sources[{index}]")
@@ -1035,6 +1037,32 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 vector = _sequence(normal, f"{mirror_id}.normal")
                 if len(vector) != 2 or math.hypot(*(_number(value, f"{mirror_id}.normal") for value in vector)) <= 1e-6:
                     issues.append(ValidationIssue("error", f"{mirror_id} normals must be non-zero [x,y] vectors", mirror_id))
+        prism_ids: set[str] = set()
+        for index, raw_prism in enumerate(prisms):
+            prism = _mapping(raw_prism, f"light_network.prisms[{index}]")
+            prism_id = _required_text(prism, "id", f"light_network.prisms[{index}].id")
+            if prism_id in prism_ids:
+                issues.append(ValidationIssue("error", f"duplicate light prism id {prism_id!r}", prism_id))
+            prism_ids.add(prism_id)
+            for key in ("x", "y"):
+                _number(prism.get(key), f"{prism_id}.{key}")
+            _number(prism.get("radius", 22.0), f"{prism_id}.radius", minimum=1.0)
+            outputs = _sequence(prism.get("outputs"), f"{prism_id}.outputs")
+            if not 2 <= len(outputs) <= 4:
+                issues.append(ValidationIssue("error", f"{prism_id} must have 2 to 4 light outputs", prism_id))
+            for output_index, raw_output in enumerate(outputs):
+                output = _mapping(raw_output, f"{prism_id}.outputs[{output_index}]")
+                _number(output.get("angle"), f"{prism_id}.outputs[{output_index}].angle")
+                _hex(output.get("color"), f"{prism_id}.outputs[{output_index}].color")
+                intensity = _number(
+                    output.get("intensity", 1.0),
+                    f"{prism_id}.outputs[{output_index}].intensity",
+                    minimum=0.0,
+                )
+                if intensity > 1.0:
+                    issues.append(ValidationIssue(
+                        "error", f"{prism_id} output intensity must not exceed 1", prism_id
+                    ))
         for index, raw_receiver in enumerate(receivers):
             receiver = _mapping(raw_receiver, f"light_network.receivers[{index}]")
             receiver_id = _required_text(receiver, "id", f"light_network.receivers[{index}].id")
