@@ -75,6 +75,7 @@ class CampaignLevel:
     current_zones: tuple[dict, ...] = ()
     echo_surfaces: tuple[dict, ...] = ()
     sonar_range: float = 800.0
+    light_network: dict | None = None
 
 
 def _checkpoint_position(

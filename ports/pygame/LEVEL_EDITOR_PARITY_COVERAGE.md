@@ -363,3 +363,27 @@ match the custom puzzle runtime's boolean/integer device-state model. This
 prevents otherwise well-formed JSON from silently creating fields or currents
 that can never activate. These checks are validation hardening only; they do
 not add new campaign mechanic behavior.
+
+## 22. Level Four authored optical network extraction
+
+Campaign import now exports Level Four's authored optical layout as a typed
+light_network document section. It preserves the five light sources and
+their direction, range, colour and hazard settings; four mirrors and their
+state-indexed normals; four receivers; and the movable sentinel shield as a
+light-blocking obstacle reference. The shield's geometry is promoted into the
+existing editable movable_objects model. Mirror/receiver device references
+and obstacle object references are validated, and the complete network
+survives JSON and CampaignLevel conversion round-trips.
+
+The editor exposes the network as a JSON configuration property so source
+positions, optical directions, mirror normals, receiver locations and
+obstacle links can be changed without editing Python source.
+
+**Runtime boundary:** this change makes Level Four's optical configuration
+typed, editable and validated; it does not yet execute the network in custom
+levels. The next runtime slice must connect the existing bounded
+trace_light_network evaluator to custom puzzle state, movable obstacles,
+receiver state, rendering and harmful-beam collision. Level Four's
+campaign-specific progression and magnetic relic sequencing also remain
+distinct from generic custom puzzle behavior. Tests were added but have not
+been executed locally in this environment.

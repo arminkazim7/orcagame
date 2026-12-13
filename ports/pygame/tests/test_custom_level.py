@@ -1680,3 +1680,56 @@ def test_echo_surface_validation_rejects_unknown_material_and_duplicate_ids() ->
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     assert any("unsupported echo material" in message for message in errors)
     assert any("duplicate echo surface id" in message for message in errors)
+
+def test_level_four_light_network_is_extracted_as_editable_typed_data() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    network = document["light_network"]
+    assert len(network["sources"]) == 5
+    assert len(network["mirrors"]) == 4
+    assert len(network["receivers"]) == 4
+    assert network["maxBounces"] == 2
+    assert {source["id"] for source in network["sources"]} >= {
+        "forecourt-lantern", "gallery-lantern", "court-lantern", "statue-eye-beam",
+    }
+    assert {mirror["deviceId"] for mirror in network["mirrors"]} >= {
+        "forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector",
+    }
+    assert any(item["id"] == "sentinel-shield" for item in document["movable_objects"])
+    assert "sentinel-shield" in {item["object_id"] for item in network["obstacles"]}
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    assert level.light_network == network
+    assert loads_level(dumps_level(document))["light_network"] == network
+
+
+def test_light_network_validation_rejects_broken_device_and_object_references() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    document["light_network"]["mirrors"][0]["deviceId"] = "missing-mirror"
+    document["light_network"]["obstacles"][0]["object_id"] = "missing-shield"
+    issues = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("missing puzzle device" in message for message in issues)
+    assert any("missing movable object" in message for message in issues)
+
+    document = from_campaign_level(create_campaign_level(4))
+    document["light_network"]["maxSegments"] = 129
+    assert any(
+        issue.severity == "error" and "maxSegments" in issue.message
+        for issue in validate_level(document)
+    )
+
+
+def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    editor = Editor.__new__(Editor)
+    editor.doc = document
+    editor.selected = None
+    specs = editor._inspector_specs()
+    row = next(item for item in specs if item[0] == "light_network")
+    assert row[3] == "text"
+    edited = dict(document["light_network"])
+    edited["maxBounces"] = 1
+    editor.snapshot = lambda: None
+    editor.message = ""
+    editor._apply_inspector_value("light_network", json.dumps(edited))
+    assert editor.doc["light_network"]["maxBounces"] == 1
