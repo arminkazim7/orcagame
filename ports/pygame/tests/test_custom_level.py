@@ -2214,3 +2214,85 @@ def test_puzzle_device_auto_reset_validation_and_editor_authoring() -> None:
     editor.message = ""
     editor._apply_property("auto_reset_seconds=3.25")
     assert editor.doc["puzzle_devices"][0]["auto_reset_seconds"] == 3.25
+
+
+def test_custom_boss_station_opens_a_timed_vulnerability_window_and_cooldown() -> None:
+    station = {
+        "x": 100, "y": 100, "radius": 120,
+        "window_seconds": 1.5, "cooldown_seconds": 3.0,
+    }
+    puzzle = CustomLevelPuzzle({"type": "defeat_boss"}, boss_station=station)
+    actor = type("Actor", (), {"center_x": 100, "center_y": 100})()
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.sonar(actor)
+    assert puzzle.is_boss_vulnerable() is True
+    puzzle.update(1.6)
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.sonar(actor)
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.update(1.5)
+    puzzle.sonar(actor)
+    assert puzzle.is_boss_vulnerable() is True
+
+
+def test_custom_boss_station_waits_for_required_puzzle_devices() -> None:
+    station = {
+        "x": 100, "y": 100, "radius": 120,
+        "window_seconds": 1.0, "cooldown_seconds": 2.0,
+        "requires": [{"id": "seal", "state": True}],
+    }
+    puzzle = CustomLevelPuzzle(
+        {"type": "defeat_boss"},
+        devices=[{"id": "seal", "label": "Seal", "x": 300, "y": 300}],
+        boss_station=station,
+    )
+    actor = type("Actor", (), {"center_x": 100, "center_y": 100})()
+    puzzle.sonar(actor)
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.states["seal"] = True
+    puzzle.sonar(actor)
+    assert puzzle.is_boss_vulnerable() is True
+
+
+def test_custom_game_receives_boss_station_and_editor_can_author_it() -> None:
+    data = sample_level()
+    station = {
+        "x": 4200, "y": 330, "radius": 132,
+        "window_seconds": 1.6, "cooldown_seconds": 2.9,
+    }
+    data["boss"] = {"id": "coral-warden", "station": station}
+    data["objective"] = {"type": "defeat_boss"}
+    game = Game(
+        custom_level=to_campaign_level(data),
+        custom_objective=data["objective"],
+        custom_boss_station=station,
+    )
+    actor = type("Actor", (), {"center_x": 4200, "center_y": 330})()
+    game.puzzle.sonar(actor)
+    assert game.puzzle.is_boss_vulnerable() is True
+
+    editor = Editor.__new__(Editor)
+    editor.doc = {**data, "boss": {"id": "coral-warden"}}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("boss.station=" + json.dumps(station))
+    assert editor.doc["boss"]["station"] == station
+
+
+def test_boss_station_validation_checks_device_references_and_timers() -> None:
+    data = sample_level()
+    data["boss"] = {
+        "id": "coral-warden",
+        "station": {
+            "x": 100, "y": 100, "radius": 0,
+            "window_seconds": -1, "cooldown_seconds": -1,
+            "requires": [{"id": "missing-device", "state": True}],
+        },
+    }
+    messages = [issue.message for issue in validate_level(data)]
+    assert any("boss.station.radius" in message for message in messages)
+    assert any("boss.station.window_seconds" in message for message in messages)
+    assert any("boss.station.cooldown_seconds" in message for message in messages)
+    assert any("missing puzzle device" in message for message in messages)
