@@ -1878,7 +1878,26 @@ class Editor:
             str(device.get("id")): device.get("initial_state", False)
             for device in self.doc.get("puzzle_devices", []) if isinstance(device, dict)
         }
-        preview = trace_light_network(network, mirror_states)
+        movable_by_id = {
+            str(item.get("id")): item for item in self.doc.get("movable_objects", [])
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        preview_obstacles = []
+        for obstacle in network.get("obstacles", []):
+            object_id = str(obstacle.get("object_id", ""))
+            movable = movable_by_id.get(object_id)
+            if movable is not None:
+                width, height = float(movable.get("w", 32)), float(movable.get("h", 32))
+                preview_obstacles.append({
+                    "id": object_id,
+                    "x": float(movable.get("x", 0)) - width / 2,
+                    "y": float(movable.get("y", 0)) - height / 2,
+                    "w": width, "h": height,
+                    "blocksLight": obstacle.get("blocksLight", True),
+                })
+            elif all(key in obstacle for key in ("x", "y", "w", "h")):
+                preview_obstacles.append(dict(obstacle))
+        preview = trace_light_network(network, mirror_states, preview_obstacles)
         for segment in preview["segments"]:
             start = screen_rect(float(segment["from"][0]), float(segment["from"][1]), 1, 1).center
             end = screen_rect(float(segment["to"][0]), float(segment["to"][1]), 1, 1).center
