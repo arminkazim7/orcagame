@@ -354,6 +354,8 @@ async def main(level_path: str | None = None) -> None:
             if custom_mode and presentation.mode == "custom_levels":
                 custom_mode = False
                 presentation.custom_run_active = False
+                if game is not None:
+                    game.stop()
                 game = None
                 presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
 
