@@ -85,3 +85,21 @@ def test_atlas_footer_mouse_target_opens_custom_levels():
     assert ui.mode == "custom_levels"
     assert ui.custom_levels_return_mode == "atlas"
     pygame.quit()
+
+
+def test_custom_run_returns_to_catalog_from_pointer_pause_and_recovery():
+    pygame.init()
+    ui = Presentation()
+    ui.custom_run_active = True
+    click_menu = pygame.event.Event(
+        pygame.MOUSEBUTTONDOWN, button=1, pos=(480, 420),
+    )
+
+    ui.mode = "pause"
+    ui.handle_event(click_menu)
+    assert ui.mode == "custom_levels"
+
+    ui.mode = "recovery"
+    ui.handle_event(click_menu)
+    assert ui.mode == "custom_levels"
+    pygame.quit()
