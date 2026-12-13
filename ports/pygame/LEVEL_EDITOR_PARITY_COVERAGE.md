@@ -439,3 +439,22 @@ This is a reusable timer/transition primitive, not a claim that every
 campaign-specific timed phase, boss station, optical network, or environment
 adapter is complete. Focused regression tests are included; execution must
 be confirmed by CI.
+
+
+## 25. WP-8 custom boss vulnerability stations
+
+Custom boss documents may include a `boss.station` object with a world-space
+centre (`x`, `y`), interaction radius, vulnerability-window duration,
+cooldown duration, and optional puzzle-device state prerequisites. A sonar
+pulse within range opens the vulnerability window only when prerequisites are
+satisfied and the station cooldown has elapsed. The custom boss remains
+invulnerable outside that window. Both timers advance on simulation time.
+
+The editor's level-property workflow accepts `boss.station={...}` JSON and
+passes the station into the real custom-level play-test runtime. Validation
+checks numeric bounds and every prerequisite device reference. This models a
+reusable sonar-triggered station; it does not yet reproduce every authored
+campaign boss's bespoke trigger, phase, or environmental side effects.
+Regression tests cover opening/expiry/cooldown, prerequisite gating, runtime
+wiring, editor authoring and invalid references. Test execution remains a CI
+verification item.
