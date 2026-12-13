@@ -50,8 +50,7 @@ def _save_campaign_resume(resume_store, game: Game | None, custom_mode: bool) ->
     """Never snapshot a custom run into the campaign resume slot."""
     if custom_mode or game is None or game.level_complete or getattr(game, "is_tide_trial", False):
         return False
-    resume_store.save_if_changed(snapshot_game(game))
-    return True
+    return resume_store.save_if_changed(snapshot_game(game))
 
 
 LEVEL_KEYS = {
