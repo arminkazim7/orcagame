@@ -135,11 +135,11 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert len(mechanics["source_modules"]) == 8
     authored_puzzle = document["authored_puzzle"]
     assert authored_puzzle["campaign_level"] == number
-    assert authored_puzzle["source_kind"] == "typed-authored-puzzle-data"
+    assert authored_puzzle["source_kind"] == "instantiated-authored-puzzle-inventory"
     assert authored_puzzle["puzzle_class"]
     assert isinstance(authored_puzzle["devices"], list)
     assert isinstance(authored_puzzle["initial_states"], dict)
-    assert isinstance(authored_puzzle["module_constants"], dict)
+    assert isinstance(authored_puzzle["required_states"], list)
     restored = loads_level(dumps_level(document))
     assert restored["campaign_mechanics"] == mechanics
     assert restored["authored_puzzle"] == authored_puzzle
