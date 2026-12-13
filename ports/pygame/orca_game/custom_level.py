@@ -1332,6 +1332,42 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                         seen_required.add(device_id)
                     except LevelFileError as exc:
                         issues.append(ValidationIssue("error", str(exc), "objective"))
+        if objective_type == "complete_sequence":
+            steps = objective.get("steps")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(steps, list) or not steps:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence requires a non-empty steps list", "objective"
+                ))
+            elif len(steps) > 64:
+                issues.append(ValidationIssue("error", "complete_sequence supports at most 64 steps", "objective"))
+            else:
+                for index, raw_step in enumerate(steps):
+                    try:
+                        step = _mapping(raw_step, f"objective.steps[{index}]")
+                        device_id = _required_text(step, "id", f"objective.steps[{index}].id")
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue(
+                                "error", f"sequence references missing puzzle device {device_id!r}", device_id
+                            ))
+                        if type(step.get("state", True)) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"sequence state for {device_id!r} must be bool or int", device_id
+                            ))
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
+            timeout = objective.get("timeout_seconds", 0)
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence timeout_seconds must be a non-negative number", "objective"
+                ))
+            elif timeout > 0 and timeout < 0.1:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence timeout_seconds must be at least 0.1 seconds", "objective"
+                ))
         if objective_type == "collect_all_badges" and badge_count == 0:
             issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
         if objective_type == "collect_n":
