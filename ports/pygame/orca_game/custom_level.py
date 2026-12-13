@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .models import Platform
+from .config import MOVE_SPEED
 from .bosses import BOSS_DEFINITIONS
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
 from .surface import SurfaceProfile
@@ -41,6 +42,10 @@ OBJECTIVE_TYPES = frozenset({
     "defeat_all_enemies",
 })
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Pygame levels use swimming rather than a ballistic jump arc. Warn about
+# same-height platform gaps that require more than ~1.68 s at baseline speed.
+RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
+MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -1136,7 +1141,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         # A long horizontal swim between nearby-height platforms is a useful
         # authoring warning, not a hard error. At the configured 250 px/s move
         # speed, 420 px is about 1.7 seconds of uninterrupted horizontal travel.
-        recommended_platform_gap = 420.0
+        recommended_platform_gap = MAX_RECOMMENDED_PLATFORM_GAP
         solid_rects = [
             (str(item.get("id", f"platform-{index}")), *rect)
             for index, item in enumerate(platforms)
