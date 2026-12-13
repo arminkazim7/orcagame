@@ -159,7 +159,7 @@ def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
             item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
             for item in fields(value)
         }
-    if isinstance(value, (tuple, list)):
+    if isinstance(value, (tuple, list, set, frozenset)):
         return [_json_snapshot_value(item, depth + 1) for item in value]
     if isinstance(value, Mapping):
         return {
@@ -309,6 +309,33 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "snap_radius": float(spec.snap_radius),
                 "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
             })
+    authored_ecosystem_fields = []
+    if level_number == 6:
+        from .ecosystem_fields import FieldSpec
+        from .movable_objects import ObjectSpec
+        for field in getattr(module, "CORE_FIELDS", ()):
+            if isinstance(field, FieldSpec):
+                record = _json_snapshot_value(field)
+                if field.source_id and field.type in {"attract", "repel"}:
+                    record["source_value"] = 1 if field.type == "attract" else 2
+                authored_ecosystem_fields.append(record)
+                if field.source_id:
+                    required_device_ids.add(field.source_id)
+        core_objects = getattr(puzzle, "core_objects", None)
+        core_specs = getattr(core_objects, "specs", {})
+        if isinstance(core_specs, Mapping):
+            for spec in core_specs.values():
+                if not isinstance(spec, ObjectSpec) or any(item["id"] == spec.id for item in authored_objects):
+                    continue
+                start_x, start_y = spec.start
+                authored_objects.append({
+                    "id": str(spec.id), "x": float(start_x), "y": float(start_y),
+                    "w": float(spec.w), "h": float(spec.h),
+                    "bounds": [float(value) for value in spec.bounds],
+                    "stops": [[float(x), float(y)] for x, y in spec.stops],
+                    "snap_radius": float(spec.snap_radius),
+                    "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+                })
     field_devices = [
         {
             **device,
@@ -334,6 +361,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "module_constants": module_constants,
         "movable_objects": authored_objects,
         "movable_fields": authored_fields,
+        "ecosystem_fields": authored_ecosystem_fields,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -895,6 +923,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
         movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
         movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
+        ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
     )
 
 
@@ -941,6 +970,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "puzzle_devices": [dict(device) for device in level.puzzle_devices],
         "movable_objects": [dict(item) for item in level.movable_objects],
         "movable_fields": [dict(item) for item in level.movable_fields],
+        "ecosystem_fields": [dict(item) for item in level.ecosystem_fields],
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
@@ -961,9 +991,10 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
-        if authored_puzzle.get("movable_fields"):
+        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
+            document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
             existing_devices = {item["id"] for item in document["puzzle_devices"]}
             document["puzzle_devices"].extend(
                 dict(device) for device in authored_puzzle["field_devices"]
