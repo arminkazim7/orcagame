@@ -758,6 +758,14 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             state = device.get("initial_state", False)
             if type(state) not in (bool, int):
                 issues.append(ValidationIssue("error", f"{device_id}.initial_state must be a boolean or integer", device_id))
+            auto_reset = _number(
+                device.get("auto_reset_seconds", 0.0),
+                f"{device_id}.auto_reset_seconds", minimum=0.0,
+            )
+            if auto_reset > 3600.0:
+                issues.append(ValidationIssue(
+                    "error", f"{device_id}.auto_reset_seconds must not exceed 3600 seconds", device_id
+                ))
             required = device.get("required", True)
             if type(required) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
