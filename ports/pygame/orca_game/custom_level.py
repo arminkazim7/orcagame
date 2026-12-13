@@ -338,6 +338,21 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                     "snap_radius": float(spec.snap_radius),
                     "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
                 })
+    authored_current_zones = []
+    if level_number == 6:
+        authored_current_zones = [
+            {
+                "id": "colossus-upper-current", "x": 3220.0, "y": 280.0,
+                "w": 500.0, "h": 175.0, "flow_x": 90.0, "flow_y": -12.0,
+                "requires": [{"id": "engine-valve-a", "state": True}],
+            },
+            {
+                "id": "colossus-lower-current", "x": 3720.0, "y": 280.0,
+                "w": 500.0, "h": 175.0, "flow_x": 105.0, "flow_y": 12.0,
+                "requires": [{"id": "engine-valve-b", "state": True}],
+            },
+        ]
+        required_device_ids.update({"engine-valve-a", "engine-valve-b"})
     field_devices = [
         {
             **device,
@@ -364,6 +379,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "movable_objects": authored_objects,
         "movable_fields": authored_fields,
         "ecosystem_fields": authored_ecosystem_fields,
+        "current_zones": authored_current_zones,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -657,6 +673,42 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_current_zones(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate rectangular player-current zones and their puzzle-state gates."""
+    raw = data.get("current_zones")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        zones = _sequence(raw, "current_zones")
+        if len(zones) > 128:
+            issues.append(ValidationIssue("error", "current_zones supports at most 128 zones"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_zone in enumerate(zones):
+            zone = _mapping(raw_zone, f"current_zones[{index}]")
+            zone_id = _required_text(zone, "id", f"current_zones[{index}].id")
+            if zone_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate current zone id {zone_id!r}", zone_id))
+            seen.add(zone_id)
+            for key in ("x", "y", "flow_x", "flow_y"):
+                _number(zone.get(key), f"{zone_id}.{key}")
+            for key in ("w", "h"):
+                if _number(zone.get(key), f"{zone_id}.{key}", minimum=0) <= 0:
+                    issues.append(ValidationIssue("error", f"{zone_id}.{key} must be positive", zone_id))
+            for requirement in _sequence(zone.get("requires", []), f"{zone_id}.requires"):
+                dependency = _mapping(requirement, f"{zone_id}.requires[]")
+                dependency_id = _required_text(dependency, "id", f"{zone_id}.requires[].id")
+                if dependency_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{zone_id} references missing puzzle device {dependency_id!r}", zone_id))
+                if "state" in dependency and not isinstance(dependency["state"], (bool, int, float, str)):
+                    issues.append(ValidationIssue("error", f"{zone_id} has an invalid required state", zone_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "current_zones"))
+    return issues
 def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate typed ecosystem-field definitions and their source-device links."""
     raw = data.get("ecosystem_fields")
@@ -910,6 +962,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_movable_objects(data))
         issues.extend(_validate_movable_fields(data))
         issues.extend(_validate_ecosystem_fields(data))
+        issues.extend(_validate_current_zones(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -974,6 +1027,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
         movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
         ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
+        current_zones=tuple(dict(item) for item in data.get("current_zones", [])),
     )
 
 
@@ -1021,6 +1075,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "movable_objects": [dict(item) for item in level.movable_objects],
         "movable_fields": [dict(item) for item in level.movable_fields],
         "ecosystem_fields": [dict(item) for item in level.ecosystem_fields],
+        "current_zones": [dict(item) for item in level.current_zones],
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
@@ -1041,10 +1096,11 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
-        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields"):
+        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
             document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
+            document["current_zones"] = list(authored_puzzle.get("current_zones", []))
             existing_devices = {item["id"] for item in document["puzzle_devices"]}
             document["puzzle_devices"].extend(
                 dict(device) for device in authored_puzzle["field_devices"]
