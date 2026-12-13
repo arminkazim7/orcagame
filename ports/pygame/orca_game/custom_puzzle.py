@@ -64,6 +64,15 @@ class CustomLevelPuzzle:
         )
         self.last_hint = ""
         self.last_interaction_id = None
+        shade_config = self.objective.get("shade") or {}
+        self.shade_interactions = frozenset(
+            str(item) for item in shade_config.get("interactions", ())
+            if isinstance(item, str)
+        )
+        self.shade_plates = tuple(
+            dict(item) for item in shade_config.get("plates", ())
+            if isinstance(item, Mapping)
+        )
         self.devices = tuple(CustomPuzzleDevice(
             id=str(device["id"]), label=str(device.get("label", device["id"])),
             x=float(device["x"]), y=float(device["y"]),
@@ -346,6 +355,70 @@ class CustomLevelPuzzle:
             self.last_hint = f"{device.label} activated"
         self.last_interaction_id = device_id
         return self.last_hint
-    def interact_from_shade(self, *args: Any, **kwargs: Any) -> str: return self.interact(*args, **kwargs)
-    def update_shade_occupancy(self, *args: Any, **kwargs: Any) -> None: return None
+    def interact_from_shade(
+        self, device_id: str, actor: Mapping[str, Any] | None,
+    ) -> bool:
+        """Apply a recorded shade interaction only to explicitly opted-in devices."""
+        if actor is None or device_id not in self.shade_interactions:
+            return False
+        device = next((item for item in self.devices if item.id == device_id), None)
+        if device is None:
+            return False
+        try:
+            x, y = float(actor["x"]), float(actor["y"])
+            width, height = float(actor["width"]), float(actor["height"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        if not all(math.isfinite(value) for value in (x, y, width, height)) or width <= 0 or height <= 0:
+            return False
+        if math.hypot(x + width / 2 - device.x, y + height / 2 - device.y) > device.interaction_radius:
+            return False
+        if any(
+            self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+            for requirement in device.requires
+        ):
+            return False
+        next_state = next(
+            (item.get("state", True) for item in self.shade_plates if item.get("device_id") == device_id),
+            True,
+        )
+        self.states[device_id] = next_state
+        self._schedule_device_transitions(device_id, next_state)
+        self._arm_boss_station(device_id, next_state)
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+            self._record_sequence_state(device_id, next_state)
+        else:
+            self._refresh_completion()
+        self.last_interaction_id = device_id
+        self.last_hint = f"{device.label} activated by the recorded shade"
+        return True
+
+    def update_shade_occupancy(self, actors: Any = None) -> None:
+        """Drive authored plate states from shade actors, never live divers."""
+        candidates = (
+            (actors,) if isinstance(actors, Mapping)
+            else tuple(item for item in (actors or ()) if isinstance(item, Mapping))
+        )
+        for plate in self.shade_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            try:
+                px, py = float(plate["x"]), float(plate["y"])
+                pw, ph = float(plate["w"]), float(plate["h"])
+                active = plate.get("active_state", True)
+                inactive = plate.get("inactive_state", False)
+            except (KeyError, TypeError, ValueError):
+                continue
+            occupied = any(
+                float(actor.get("x", 0.0)) < px + pw
+                and float(actor.get("x", 0.0)) + float(actor.get("width", 0.0)) > px
+                and float(actor.get("y", 0.0)) < py + ph
+                and float(actor.get("y", 0.0)) + float(actor.get("height", 0.0)) > py
+                for actor in candidates
+            )
+            next_state = active if occupied else inactive
+            if self.states.get(device_id) != next_state:
+                self.states[device_id] = next_state
+                self._refresh_completion()
     def update_floes(self, *args: Any, **kwargs: Any) -> None: return None
