@@ -1056,6 +1056,46 @@ def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> Non
     assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
 
 
+def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["authored_puzzle"] = {
+        "schema_version": 1,
+        "campaign_level": 1,
+        "puzzle_class": "LevelOnePuzzle",
+        "devices": [{
+            "id": "reef-switch", "label": "Reef switch", "x": 120.0, "y": 140.0,
+            "initial_state": False, "hidden": False, "shootable": True,
+            "external": False, "requires": [],
+        }],
+    }
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.inspector_focus_index = None
+    editor.inspector_scroll = 0
+
+    assert editor.hit_test((120.0, 140.0)) == ("authored_puzzle_devices", 0)
+    editor.selected = ("authored_puzzle_devices", 0)
+    editor.selected_items = {editor.selected}
+    specs = {field: value for field, _, value, _, _ in editor._inspector_specs()}
+    assert specs["shootable"] is True
+    assert specs["requires"] == "[]"
+
+    editor._apply_inspector_value("label", "Hidden tide relay")
+    editor._apply_inspector_value("hidden", True)
+    editor._apply_inspector_value("requires", '[{"id":"reef-gate","state":true}]')
+    device = editor.doc["authored_puzzle"]["devices"][0]
+    assert device["label"] == "Hidden tide relay"
+    assert device["hidden"] is True
+    assert device["requires"] == [{"id": "reef-gate", "state": True}]
+
+
 def test_editor_places_and_inspects_puzzle_device_records() -> None:
     from orca_game.editor.app import Editor
 
