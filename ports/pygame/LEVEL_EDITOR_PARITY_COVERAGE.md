@@ -436,6 +436,27 @@ edge counts and out-of-range delays. Tests cover delayed completion, chained
 transitions, invalid definitions and editor authoring. Execution remains
 subject to CI verification.
 
+## 25. WP-8 custom breath and pressure environments
+
+Custom level documents may now define a `breath_profile` with a world-space
+zone, refill pockets, air capacity/drain/refill rates, warning threshold,
+grace period and damage interval. The custom runtime reuses the shared
+per-diver `BreathSystem`, including independent co-op air state.
+
+A `pressure_profile` defines a crush-depth zone, optional device-gated safe
+domes, per-diver exposure/recovery settings, and rectangular directional
+pressure fields with optional puzzle-device gates. The runtime reuses the
+shared `PressureDepthSystem` and pressure-field acceleration helper. Both
+profiles round-trip through `CampaignLevel`, are editable as JSON in the
+level inspector, and validate geometry, numeric bounds and device references.
+
+This adds reusable environmental primitives, not every authored campaign
+water-volume transition, pressure emitter/relay side effect, or companion/
+actor interaction. Regression tests cover breath drain/refill, pressure
+exposure and dome recovery, state-gated forces, validation and editor
+authoring. Tests have not been executed locally; CI remains the verification
+gate.
+
 ## 25. WP-8 custom boss recovery station and editor completion
 
 A custom `defeat_boss` objective may define a `boss_station` object containing

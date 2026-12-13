@@ -36,7 +36,11 @@ from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
 from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
-from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .environment import (
+    BreathPocket, BreathSystem, BioluminescenceSystem,
+    DirectionalPressureField, PressureDome,
+    PressureDepthSystem as GenericPressureDepthSystem, apply_pressure_fields,
+)
 from .surface import SurfaceSystem
 from .tide_trials import TideTrialPuzzle
 from .journal import nearest_species
@@ -152,21 +156,75 @@ class Game:
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
-        self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
-        self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+        pressure_profile = self.world.pressure_profile if self.is_custom else None
+        if pressure_profile is not None:
+            pressure_domes = tuple(PressureDome(
+                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                width=float(item["w"]), height=float(item["h"]),
+                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                device_value=item.get("device_value", True),
+            ) for item in pressure_profile.get("domes", ()))
+            pressure_kwargs = {
+                "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
+                "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
+                "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
+                "warning_at": float(pressure_profile.get("warning_at", 60.0)),
+                "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
+                "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
+            }
+            self.pressure_depth = GenericPressureDepthSystem(
+                zone=tuple(float(value) for value in pressure_profile["zone"]),
+                domes=pressure_domes,
+                **pressure_kwargs,
+            )
+            self.pressure_depth_partner = (
+                GenericPressureDepthSystem(
+                    zone=tuple(float(value) for value in pressure_profile["zone"]),
+                    domes=pressure_domes,
+                    **pressure_kwargs,
+                ) if self.partner is not None else None
+            )
+            self.custom_pressure_fields = tuple(DirectionalPressureField(
+                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                width=float(item["w"]), height=float(item["h"]),
+                vx=float(item["vx"]), vy=float(item["vy"]),
+                strength=float(item.get("strength", 1.0)),
+                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
+            ) for item in pressure_profile.get("fields", ()))
+        else:
+            self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
+            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+            self.custom_pressure_fields = ()
         surface_profile = self.world.surface_profile
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
-        self.breath_system = (
-            BreathSystem(
-                zone=(0.0, surface_profile.waterline_y, float(self.world.width),
-                      float(self.world.height - surface_profile.waterline_y)),
-                pockets=tuple(
-                    BreathPocket(hole_id, x, y, width, height)
-                    for hole_id, x, y, width, height in surface_profile.holes
-                ),
+        breath_profile = self.world.breath_profile if self.is_custom else None
+        if breath_profile is not None:
+            self.breath_system = BreathSystem(
+                zone=tuple(float(value) for value in breath_profile["zone"]),
+                pockets=tuple(BreathPocket(
+                    str(item["id"]), float(item["x"]), float(item["y"]),
+                    float(item["w"]), float(item["h"]),
+                ) for item in breath_profile.get("pockets", ())),
+                max_air=float(breath_profile.get("max_air", 100.0)),
+                drain_per_second=float(breath_profile.get("drain_per_second", 4.0)),
+                refill_per_second=float(breath_profile.get("refill_per_second", 40.0)),
+                warning_at=float(breath_profile.get("warning_at", 30.0)),
+                grace_seconds=float(breath_profile.get("grace_seconds", 5.0)),
+                damage_interval_seconds=float(breath_profile.get("damage_interval_seconds", 2.5)),
             )
-            if surface_profile is not None else None
-        )
+        else:
+            self.breath_system = (
+                BreathSystem(
+                    zone=(0.0, surface_profile.waterline_y, float(self.world.width),
+                          float(self.world.height - surface_profile.waterline_y)),
+                    pockets=tuple(
+                        BreathPocket(hole_id, x, y, width, height)
+                        for hole_id, x, y, width, height in surface_profile.holes
+                    ),
+                )
+                if surface_profile is not None else None
+            )
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
@@ -304,6 +362,13 @@ class Game:
             ),
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
+
+    def _apply_custom_pressure_fields(self, dt: float) -> None:
+        """Apply state-gated pressure currents to all active custom-level divers."""
+        if not self.custom_pressure_fields:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using puzzle-state requirements."""
@@ -538,6 +603,7 @@ class Game:
         if callable(update_currents):
             update_currents(self.player)
         self._update_custom_currents(self.player)
+        self._apply_custom_pressure_fields(dt)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
@@ -1210,6 +1276,8 @@ class Game:
             self.breath_system.reset(0)
         if self.surface_system is not None:
             self.surface_system.reset(0)
+        if self.pressure_depth is not None:
+            self.pressure_depth.reset()
         self.freeze_seconds = freeze
 
     def _recover_at_checkpoint(self) -> None:
@@ -1232,6 +1300,8 @@ class Game:
                 self.breath_system.reset(1)
             if self.surface_system is not None:
                 self.surface_system.reset(1)
+            if self.pressure_depth_partner is not None:
+                self.pressure_depth_partner.reset()
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
@@ -1247,6 +1317,10 @@ class Game:
             self.surface_system.reset(1 if is_partner else 0)
         if self.breath_system is not None:
             self.breath_system.reset(1 if is_partner else 0)
+        if is_partner and self.pressure_depth_partner is not None:
+            self.pressure_depth_partner.reset()
+        elif not is_partner and self.pressure_depth is not None:
+            self.pressure_depth.reset()
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:

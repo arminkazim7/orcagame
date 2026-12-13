@@ -76,6 +76,8 @@ class CampaignLevel:
     echo_surfaces: tuple[dict, ...] = ()
     sonar_range: float = 800.0
     light_network: dict | None = None
+    breath_profile: dict | None = None
+    pressure_profile: dict | None = None
 
 
 def _checkpoint_position(
