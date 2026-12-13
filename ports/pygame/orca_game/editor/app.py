@@ -654,12 +654,28 @@ class Editor:
             self.doc[field] = value
         elif field == "objective":
             parts = raw.split(":")
-            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices"}:
                 raise ValueError("Unknown objective type.")
             value = {"type": parts[0]}
             if parts[0] == "collect_n":
                 if len(parts) != 3: raise ValueError("Use collect_n:COUNT:badge|powerup|either")
                 value.update({"count": int(parts[1]), "target": parts[2]})
+            elif parts[0] == "complete_devices":
+                if len(parts) != 2 or not parts[1]:
+                    raise ValueError("Use complete_devices:device-id=true,other-id=2")
+                required_states = []
+                for entry in parts[1].split(","):
+                    if "=" not in entry:
+                        raise ValueError("Each device requirement must be id=true|false|INTEGER")
+                    device_id, raw_state = (part.strip() for part in entry.split("=", 1))
+                    if not device_id or not raw_state:
+                        raise ValueError("Device IDs and required states cannot be empty")
+                    if raw_state.lower() in {"true", "false"}:
+                        expected = raw_state.lower() == "true"
+                    else:
+                        expected = int(raw_state)
+                    required_states.append({"id": device_id, "state": expected})
+                value["required_states"] = required_states
             self.snapshot()
             self.doc[field] = value
         elif field == "boss":
