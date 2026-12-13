@@ -94,3 +94,17 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
     editor.path = save_path
     editor.save()
     assert load_level(str(save_path)) == editor.doc
+
+
+def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    recovery_attempts = []
+    editor._recovery_directory = lambda: tmp_path
+    editor._write_recovery_copy = lambda: recovery_attempts.append(True)
+
+    details = "Traceback (most recent call last):\\nRuntimeError: simulated editor failure"
+    editor._capture_editor_error(details)
+
+    assert editor.fatal_error == details
+    assert (tmp_path / "editor-errors.log").read_text(encoding="utf-8").endswith(details + "\\n")
+    assert recovery_attempts == [True]
