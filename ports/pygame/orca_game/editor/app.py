@@ -15,6 +15,7 @@ from pathlib import Path
 import pygame
 
 from ..bosses import BOSS_DEFINITIONS
+from ..light_beams import trace_light_network
 from ..custom_level import (
     BOSS_IDS, ENEMY_TYPES, from_campaign_level, load_level, normalize_document, save_level, to_campaign_level, validate_level,
 )
@@ -122,6 +123,7 @@ class Editor:
         self.placement_end: tuple[float, float] | None = None
         self.resize_state: tuple[tuple[str, int], str, pygame.Rect, tuple[float, float]] | None = None
         self.resize_snapshotted = False
+        self.light_normal_drag: tuple[int, int] | None = None
         self.show_overlays = False
         self.show_minimap = False
         self.inspector_scroll = 0
@@ -1495,6 +1497,57 @@ class Editor:
         if self.selected is not None:
             self.selected_items = {self.selected}
 
+    def light_normal_handle_at(self, pos: tuple[int, int]) -> tuple[int, int] | None:
+        """Return the selected mirror's state-indexed normal handle under the cursor."""
+        if self.selected is None or self.selected[0] != "light_mirrors":
+            return None
+        index = self.selected[1]
+        mirrors = self.doc.get("light_network", {}).get("mirrors", [])
+        if not 0 <= index < len(mirrors):
+            return None
+        mirror = mirrors[index]
+        device = next((item for item in self.doc.get("puzzle_devices", [])
+                       if item.get("id") == mirror.get("deviceId")), {})
+        state = device.get("initial_state", 0)
+        if type(state) is not int:
+            return None
+        normals = mirror.setdefault("normals", [])
+        if not 0 <= state < len(normals):
+            return None
+        normal = normals[state]
+        try:
+            nx, ny = (float(normal.get("x")), float(normal.get("y"))) if isinstance(normal, dict) else (float(normal[0]), float(normal[1]))
+        except (TypeError, ValueError, IndexError, KeyError):
+            return None
+        magnitude = math.hypot(nx, ny)
+        if magnitude <= 1e-8:
+            return None
+        centre = (SIDEBAR + (float(mirror["x"]) - self.camera_x) * self.zoom,
+                  42 + (float(mirror["y"]) - self.camera_y) * self.zoom)
+        radius = max(28.0, float(mirror.get("radius", 26.0)) * self.zoom * 1.8)
+        handle = (round(centre[0] + nx / magnitude * radius),
+                  round(centre[1] + ny / magnitude * radius))
+        return (index, state) if math.hypot(pos[0] - handle[0], pos[1] - handle[1]) <= 12 else None
+
+    def _apply_light_normal_drag(self, pos: tuple[int, int]) -> None:
+        if self.light_normal_drag is None:
+            return
+        index, state = self.light_normal_drag
+        mirrors = self.doc.get("light_network", {}).get("mirrors", [])
+        if not 0 <= index < len(mirrors):
+            return
+        world_x, world_y = self.world_pos(pos)
+        mirror = mirrors[index]
+        dx, dy = world_x - float(mirror["x"]), world_y - float(mirror["y"])
+        magnitude = math.hypot(dx, dy)
+        if magnitude <= 1e-8:
+            return
+        normals = mirror.setdefault("normals", [])
+        while len(normals) <= state:
+            normals.append([1.0, 0.0])
+        normals[state] = [round(dx / magnitude, 6), round(dy / magnitude, 6)]
+        self.dirty = True
+
     def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
         if not self.selected:
             return None
@@ -1820,6 +1873,22 @@ class Editor:
             if ("echo_surfaces", i) in self.selected_items or self.selected == ("echo_surfaces", i):
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         network = self.doc.get("light_network", {})
+        # Show the same bounded ray solution used by the custom runtime.
+        mirror_states = {
+            str(device.get("id")): device.get("initial_state", False)
+            for device in self.doc.get("puzzle_devices", []) if isinstance(device, dict)
+        }
+        preview = trace_light_network(network, mirror_states)
+        for segment in preview["segments"]:
+            start = screen_rect(float(segment["from"][0]), float(segment["from"][1]), 1, 1).center
+            end = screen_rect(float(segment["to"][0]), float(segment["to"][1]), 1, 1).center
+            try:
+                beam_colour = pygame.Color(str(segment.get("colour", "#9feaff")))
+                beam_colour.a = 190
+            except ValueError:
+                beam_colour = pygame.Color("#9feaff")
+            pygame.draw.line(self.screen, beam_colour, start, end,
+                             max(1, round(float(segment.get("width", 4.0)) * self.zoom)))
         for i, source in enumerate(network.get("sources", [])):
             origin = screen_rect(float(source.get("x", 0)) - 5, float(source.get("y", 0)) - 5, 10, 10).center
             direction = source.get("direction", [1.0, 0.0])
@@ -1849,6 +1918,22 @@ class Editor:
                     pygame.draw.circle(self.screen, colour, centre, radius, 3)
                     pygame.draw.line(self.screen, colour, (centre[0]-radius, centre[1]),
                                      (centre[0]+radius, centre[1]), 2)
+                    device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                   if entry.get("id") == item.get("deviceId")), {})
+                    state = device.get("initial_state", 0)
+                    normals = item.get("normals", [])
+                    if type(state) is int and 0 <= state < len(normals):
+                        normal = normals[state]
+                        try:
+                            nx, ny = (float(normal.get("x")), float(normal.get("y"))) if isinstance(normal, dict) else (float(normal[0]), float(normal[1]))
+                            length = math.hypot(nx, ny)
+                            if length > 1e-8:
+                                handle = (round(centre[0] + nx / length * max(28, radius * 1.8)),
+                                          round(centre[1] + ny / length * max(28, radius * 1.8)))
+                                pygame.draw.line(self.screen, (255, 235, 155), centre, handle, 2)
+                                pygame.draw.circle(self.screen, (255, 235, 155), handle, 6)
+                        except (TypeError, ValueError, IndexError, KeyError):
+                            pass
                 else:
                     pygame.draw.rect(self.screen, colour,
                                      pygame.Rect(centre[0]-radius, centre[1]-radius, radius*2, radius*2),
@@ -3423,6 +3508,11 @@ class Editor:
                         self.placement_end = world
                     elif self.tool == "select":
                         self.palette_search_focus = False
+                        normal_handle = self.light_normal_handle_at(event.pos)
+                        if normal_handle:
+                            self.snapshot()
+                            self.light_normal_drag = normal_handle
+                            return
                         handle = self.resize_handle_at(event.pos) if self.selected else None
                         if handle and self.selected:
                             bounds = self.object_bounds(*self.selected)
@@ -3480,6 +3570,8 @@ class Editor:
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.rel[1] / self.zoom))
+        elif event.type == pygame.MOUSEMOTION and self.light_normal_drag:
+            self._apply_light_normal_drag(event.pos)
         elif event.type == pygame.MOUSEMOTION and self.resize_state:
             self._apply_resize(self.world_pos(event.pos))
         elif event.type == pygame.MOUSEMOTION and self.box_start:
@@ -3505,6 +3597,8 @@ class Editor:
             if event.button == 1 and self.inspector_drag:
                 self.inspector_drag = None
                 self.inspector_drag_snapshotted = False
+            if event.button == 1 and self.light_normal_drag:
+                self.light_normal_drag = None
             if event.button == 1 and self.resize_state:
                 self.resize_state = None
                 self.resize_snapshotted = False
