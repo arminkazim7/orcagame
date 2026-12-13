@@ -64,6 +64,18 @@ class CustomLevelPuzzle:
         )
         self.last_hint = ""
         self.last_interaction_id = None
+        companion = self.objective.get("companion")
+        self.companion_config = dict(companion) if isinstance(companion, Mapping) else {}
+        self.companion_enabled = bool(self.companion_config.get("enabled", bool(self.companion_config)))
+        start = self.companion_config.get("start", {})
+        self.companion_x = float(start.get("x", 320.0)) if isinstance(start, Mapping) else 320.0
+        self.companion_y = float(start.get("y", 245.0)) if isinstance(start, Mapping) else 245.0
+        self.companion_mode = "follow"
+        self.companion_wait_position = (self.companion_x, self.companion_y)
+        self.companion_owner = None
+        self.companion_task = self.companion_config.get("task", {})
+        if not isinstance(self.companion_task, Mapping):
+            self.companion_task = {}
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -310,7 +322,54 @@ class CustomLevelPuzzle:
     def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
     def update_environment(self, *args: Any, **kwargs: Any) -> None: return None
     def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
-    def update_companion(self, *args: Any, **kwargs: Any) -> None: return None
+    def update_companion(self, dt: float, player: Any) -> None:
+        """Advance an optional authored companion without campaign-specific dependencies."""
+        if not self.companion_enabled or player is None:
+            return
+        owner = self.companion_owner or player
+        centre_x = float(getattr(owner, "center_x", owner.x))
+        centre_y = float(getattr(owner, "center_y", owner.y))
+        command_radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
+        follow_distance = max(1.0, float(self.companion_config.get("follow_distance", 98.0)))
+        speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
+        recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
+        if self.companion_mode != "assist" and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance:
+            start = self.companion_config.get("start", {})
+            self.companion_x = float(start.get("x", 320.0))
+            self.companion_y = float(start.get("y", 245.0))
+            self.companion_mode = "follow"
+        if self.companion_mode == "follow":
+            target = (centre_x - float(getattr(owner, "facing", 1)) * follow_distance, centre_y - 18.0)
+        elif self.companion_mode == "wait":
+            target = self.companion_wait_position
+        else:
+            target = (float(self.companion_task.get("x", self.companion_x)),
+                      float(self.companion_task.get("y", self.companion_y)))
+        bounds = self.companion_config.get("bounds", (240.0, 4580.0, 180.0, 470.0))
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
+            bounds = (240.0, 4580.0, 180.0, 470.0)
+        min_x, max_x, min_y, max_y = (float(value) for value in bounds)
+        tx, ty = max(min_x, min(max_x, target[0])), max(min_y, min(max_y, target[1]))
+        dx, dy = tx-self.companion_x, ty-self.companion_y
+        distance = math.hypot(dx, dy)
+        step = speed * max(0.0, min(float(dt), 0.1))
+        if distance <= step or distance < 1.0:
+            self.companion_x, self.companion_y = tx, ty
+        elif distance:
+            self.companion_x += dx / distance * step
+            self.companion_y += dy / distance * step
+        if self.companion_mode == "assist":
+            task_range = max(1.0, float(self.companion_config.get("task_range", 48.0)))
+            if math.hypot(tx-self.companion_x, ty-self.companion_y) <= task_range:
+                device_id = str(self.companion_task.get("device_id", ""))
+                if device_id in self.states:
+                    self.states[device_id] = self.companion_task.get("state", True)
+                    self._schedule_device_transitions(device_id, self.states[device_id])
+                    self._record_sequence_state(device_id, self.states[device_id])
+                    self._refresh_completion()
+                    self.last_hint = str(self.companion_task.get("hint", "Your companion completes its assigned task."))
+                self.companion_mode = "follow"
+
     def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
         candidates = [
@@ -332,6 +391,22 @@ class CustomLevelPuzzle:
         )
 
     def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
+        if self.companion_enabled and actor is not None:
+            ax = float(getattr(actor, "center_x", actor.x))
+            ay = float(getattr(actor, "center_y", actor.y))
+            radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
+            if math.hypot(ax-self.companion_x, ay-self.companion_y) <= radius:
+                self.companion_owner = actor
+                modes = ("follow", "wait", "assist")
+                self.companion_mode = modes[(modes.index(self.companion_mode)+1) % len(modes)]
+                if self.companion_mode == "wait":
+                    self.companion_wait_position = (self.companion_x, self.companion_y)
+                self.last_hint = {
+                    "follow": "Companion: follow.",
+                    "wait": "Companion: hold position.",
+                    "assist": "Companion: complete the assigned task.",
+                }[self.companion_mode]
+                return self.last_hint
         device = getattr(self, "_nearest_device", None)
         if device is None and actor is not None:
             self.nearest(actor)
