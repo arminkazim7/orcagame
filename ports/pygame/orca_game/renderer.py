@@ -82,6 +82,7 @@ class Renderer:
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
         self._draw_norns_shade(screen, game)
+        self._draw_custom_companion(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -1603,6 +1604,21 @@ class Renderer:
             radius = round(12 + (720 - remaining) / 22)
             colour = (150, 236, 255) if call == "whistle" else (255, 220, 151)
             pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
+
+    def _draw_custom_companion(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the optional companion configured by a custom-level objective."""
+        puzzle = game.puzzle
+        if not game.is_custom or not getattr(puzzle, "companion_enabled", False):
+            return
+        x, y = game.camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        centre = (round(x), round(y))
+        glow = (165, 255, 189) if puzzle.companion_mode == "assist" else (196, 184, 255)
+        pygame.draw.circle(screen, (36, 54, 76), centre, 18)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(centre[0]-13, centre[1]-9, 26, 18))
+        pygame.draw.circle(screen, (255, 255, 224), (centre[0]+5, centre[1]-3), 3)
+        label_text = str(puzzle.companion_config.get("name", "COMPANION")).upper()
+        label = self.small_font.render(f"{label_text} · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
+        screen.blit(label, (centre[0]-label.get_width()//2, centre[1]-31))
 
     def _draw_level_ten_living_systems(self, screen: pygame.Surface, game: Game) -> None:
         """Render growing kelp, its companion and the two authored root anchors."""
