@@ -205,3 +205,10 @@ completion logic still need typed configuration and matching custom-runtime
 adapters. The snapshot also cannot infer every required state when a campaign
 class expresses completion through custom logic rather than a declarative
 required-state tuple. Do not treat inventory extraction as gameplay parity.
+
+
+## 13. Pygame editor support for imported authored-device inventory
+
+The editor now draws imported campaign puzzle devices with a distinct amber marker, supports canvas hit-testing and selection for those records, and exposes their inventory fields in the existing property inspector. Device IDs/labels, coordinates, initial state, hidden/shootable/external flags, and dependency JSON can be edited and saved as part of the level document. This path edits the authored inventory only; it does not convert an authored device into a generic switch or claim that its campaign-specific behavior executes in custom levels. The snapshot explicitly distinguishes editor editability from runtime executability.
+
+The feature is covered by a focused test for hit-testing, inspector field exposure, and edits to label/hidden/dependency values. Full mechanic-family inspectors (pressure/current/light/physics/timers/shade/companion/co-op) and their custom runtime adapters remain outstanding. Tests are added but have not been executed in this environment.
