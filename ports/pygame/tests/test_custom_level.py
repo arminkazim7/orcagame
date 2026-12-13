@@ -2161,7 +2161,7 @@ def test_custom_puzzle_complete_sequence_requires_ordered_device_states() -> Non
         {"id": "blue", "label": "Blue", "x": 200, "y": 100},
     ]
     puzzle = CustomLevelPuzzle({
-        "type": "complete_sequence",
+        "type": "sequence_devices",
         "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
     }, devices=devices)
     puzzle.nearest(type("Actor", (), {"x": 100, "y": 100})())
@@ -2180,7 +2180,7 @@ def test_custom_puzzle_sequence_wrong_order_resets_progress() -> None:
         {"id": "blue", "label": "Blue", "x": 200, "y": 100},
     ]
     puzzle = CustomLevelPuzzle({
-        "type": "complete_sequence",
+        "type": "sequence_devices",
         "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
     }, devices=devices)
     puzzle.nearest(type("Actor", (), {"x": 200, "y": 100})())
@@ -2195,7 +2195,7 @@ def test_custom_puzzle_sequence_timeout_resets_progress() -> None:
         {"id": "blue", "label": "Blue", "x": 200, "y": 100},
     ]
     puzzle = CustomLevelPuzzle({
-        "type": "complete_sequence",
+        "type": "sequence_devices",
         "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
         "timeout_seconds": 2.0,
     }, devices=devices)
@@ -2213,7 +2213,7 @@ def test_complete_sequence_validation_checks_devices_and_timeout() -> None:
         {"id": "blue", "x": 200, "y": 100},
     ]
     data["objective"] = {
-        "type": "complete_sequence",
+        "type": "sequence_devices",
         "steps": [{"id": "red", "state": True}, {"id": "missing", "state": True}],
         "timeout_seconds": -1,
     }
