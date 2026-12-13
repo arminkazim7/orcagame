@@ -1512,6 +1512,79 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 issues.append(ValidationIssue(
                     "error", "complete_sequence timeout_seconds must be at least 0.1 seconds", "objective"
                 ))
+        companion = objective.get("companion")
+        if companion is not None:
+            try:
+                config = _mapping(companion, "objective.companion")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                if "enabled" in config and type(config["enabled"]) is not bool:
+                    issues.append(ValidationIssue("error", "companion enabled must be boolean", "objective.companion.enabled"))
+                start = config.get("start", {})
+                if not isinstance(start, Mapping):
+                    issues.append(ValidationIssue("error", "companion start must be an object", "objective.companion.start"))
+                else:
+                    for axis in ("x", "y"):
+                        if axis in start and (
+                            isinstance(start[axis], bool) or not isinstance(start[axis], (int, float))
+                            or not math.isfinite(float(start[axis]))
+                        ):
+                            issues.append(ValidationIssue("error", f"companion start {axis} must be a finite number", "objective.companion.start"))
+                bounds = config.get("bounds")
+                if bounds is not None:
+                    if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4
+                            or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                                   or not math.isfinite(float(value)) for value in bounds)
+                            or (len(bounds) == 4 and (bounds[0] >= bounds[1] or bounds[2] >= bounds[3]))):
+                        issues.append(ValidationIssue("error", "companion bounds must be four finite values with min less than max", "objective.companion.bounds"))
+                for key, default, minimum, maximum in (
+                    ("command_radius", 118.0, 1.0, 1000.0),
+                    ("follow_distance", 98.0, 1.0, 2000.0),
+                    ("speed", 195.0, 0.0, 2000.0),
+                    ("recover_distance", 1500.0, 1.0, 10000.0),
+                    ("task_range", 48.0, 1.0, 1000.0),
+                ):
+                    value = config.get(key, default)
+                    if (isinstance(value, bool) or not isinstance(value, (int, float))
+                            or not math.isfinite(float(value)) or not minimum <= float(value) <= maximum):
+                        issues.append(ValidationIssue("error", f"companion {key} must be between {minimum:g} and {maximum:g}", f"objective.companion.{key}"))
+                task = config.get("task", {})
+                if not isinstance(task, Mapping):
+                    issues.append(ValidationIssue("error", "companion task must be an object", "objective.companion.task"))
+                else:
+                    if task:
+                        task_device = _required_text(task, "device_id", "objective.companion.task.device_id")
+                        if task_device not in device_ids:
+                            issues.append(ValidationIssue("error", f"companion task references missing puzzle device {task_device!r}", task_device))
+                        for axis in ("x", "y"):
+                            value = task.get(axis)
+                            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                                issues.append(ValidationIssue("error", f"companion task {axis} must be a finite number", "objective.companion.task"))
+                        if type(task.get("state", True)) not in (bool, int):
+                            issues.append(ValidationIssue("error", "companion task state must be boolean or integer", "objective.companion.task.state"))
+                plates = config.get("plates", [])
+                if not isinstance(plates, list) or len(plates) > 32:
+                    issues.append(ValidationIssue("error", "companion plates must be a list of at most 32 entries", "objective.companion.plates"))
+                else:
+                    for index, raw_plate in enumerate(plates):
+                        plate = _mapping(raw_plate, f"objective.companion.plates[{index}]")
+                        plate_device = _required_text(plate, "device_id", f"objective.companion.plates[{index}].device_id")
+                        if plate_device not in device_ids:
+                            issues.append(ValidationIssue("error", f"companion plate references missing puzzle device {plate_device!r}", plate_device))
+                        for key in ("x", "y", "w", "h"):
+                            value = plate.get(key)
+                            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                                issues.append(ValidationIssue("error", f"companion plate {key} must be a finite number", f"objective.companion.plates[{index}]"))
+                        if all(isinstance(plate.get(key), (int, float)) and not isinstance(plate.get(key), bool)
+                               and math.isfinite(float(plate[key])) for key in ("w", "h")) and (plate["w"] <= 0 or plate["h"] <= 0):
+                            issues.append(ValidationIssue("error", "companion plate width and height must be positive", f"objective.companion.plates[{index}]"))
+                        for state_key in ("active_state", "inactive_state"):
+                            if state_key in plate and type(plate[state_key]) not in (bool, int):
+                                issues.append(ValidationIssue("error", f"companion plate {state_key} must be boolean or integer", f"objective.companion.plates[{index}]"))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.companion"))
         boss_station = objective.get("boss_station")
         if boss_station is not None:
             try:

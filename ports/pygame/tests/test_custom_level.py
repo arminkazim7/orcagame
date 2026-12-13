@@ -2639,3 +2639,67 @@ def test_custom_companion_occupancy_plate_ignores_unknown_devices() -> None:
     })()
     puzzle.update_companion(0.1, diver)
     assert puzzle.states == {}
+
+
+def test_custom_companion_configuration_validation_accepts_valid_task_and_plates() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "root-gate", "label": "Root gate", "x": 200, "y": 100},
+        {"id": "pressure-plate", "label": "Pressure plate", "x": 300, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "root-gate", "state": True}],
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "command_radius": 90,
+            "follow_distance": 80, "speed": 180, "recover_distance": 1200,
+            "task_range": 20,
+            "task": {"x": 200, "y": 100, "device_id": "root-gate", "state": True},
+            "plates": [{
+                "device_id": "pressure-plate", "x": 280, "y": 80,
+                "w": 40, "h": 40, "active_state": True, "inactive_state": False,
+            }],
+        },
+    }
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+
+
+def test_custom_companion_configuration_validation_rejects_malformed_runtime_values() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "root-gate", "label": "Root gate", "x": 200, "y": 100}]
+    data["objective"] = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": "yes", "start": {"x": float("inf"), "y": "north"},
+            "bounds": [0, 0, 10], "speed": float("nan"), "command_radius": -1,
+            "task": {"x": 200, "y": 100, "device_id": "missing", "state": "open"},
+            "plates": [{
+                "device_id": "unknown-plate", "x": 0, "y": 0, "w": -4, "h": 20,
+                "active_state": "occupied",
+            }],
+        },
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("enabled must be boolean" in message for message in messages)
+    assert any("start x must be a finite number" in message for message in messages)
+    assert any("bounds must be four finite values" in message for message in messages)
+    assert any("speed must be between" in message for message in messages)
+    assert any("command_radius must be between" in message for message in messages)
+    assert any("companion task references missing" in message for message in messages)
+    assert any("task state must be boolean or integer" in message for message in messages)
+    assert any("companion plate references missing" in message for message in messages)
+    assert any("plate width and height must be positive" in message for message in messages)
+    assert any("plate active_state must be boolean or integer" in message for message in messages)
+
+
+def test_custom_companion_configuration_validation_rejects_non_object_and_oversized_plates() -> None:
+    data = sample_level()
+    data["objective"] = {"type": "reach_exit", "companion": []}
+    assert any("objective.companion must be an object" in issue.message for issue in validate_level(data))
+
+    data["objective"] = {
+        "type": "reach_exit",
+        "companion": {"plates": [{} for _ in range(33)]},
+    }
+    assert any("at most 32 entries" in issue.message for issue in validate_level(data))
