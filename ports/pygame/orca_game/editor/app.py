@@ -654,7 +654,7 @@ class Editor:
             self.doc[field] = value
         elif field == "objective":
             parts = raw.split(":")
-            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence"}:
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"}:
                 raise ValueError("Unknown objective type.")
             value = {"type": parts[0]}
             if parts[0] == "collect_n":
@@ -687,24 +687,6 @@ class Editor:
                     if not device_id or not raw_state:
                         raise ValueError("Sequence device IDs and states cannot be empty")
                     expected = raw_state.lower() == "true" if raw_state.lower() in {"true", "false"} else int(raw_state)
-                    steps.append({"id": device_id, "state": expected})
-                value["steps"] = steps
-                if len(parts) == 3:
-                    value["timeout_seconds"] = float(parts[2])
-            elif parts[0] == "complete_sequence":
-                if len(parts) not in (2, 3) or not parts[1]:
-                    raise ValueError("Use complete_sequence:device-id=true,other-id=2[:TIMEOUT_SECONDS]")
-                steps = []
-                for entry in parts[1].split(","):
-                    if "=" not in entry:
-                        raise ValueError("Each sequence step must be id=true|false|INTEGER")
-                    device_id, raw_state = (part.strip() for part in entry.split("=", 1))
-                    if not device_id or not raw_state:
-                        raise ValueError("Sequence device IDs and states cannot be empty")
-                    if raw_state.lower() in {"true", "false"}:
-                        expected = raw_state.lower() == "true"
-                    else:
-                        expected = int(raw_state)
                     steps.append({"id": device_id, "state": expected})
                 value["steps"] = steps
                 if len(parts) == 3:
