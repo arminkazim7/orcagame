@@ -918,8 +918,19 @@ class Editor:
                 self.message = "Select a movable object, then click to add a stop"
                 return
             obj = self.doc.get("movable_objects", [])[self.selected[1]]
-            obj.setdefault("stops", []).append([float(x), float(y)])
-            self.message = f"Added stop {len(obj['stops'])} to {obj['id']}"
+            stops = obj.setdefault("stops", [])
+            nearby = next((index for index, stop in enumerate(stops)
+                           if len(stop) == 2 and math.hypot(float(stop[0])-x, float(stop[1])-y) <= 14), None)
+            if nearby is not None:
+                stop = stops.pop(nearby)
+                if pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                    stops.insert(0, stop)
+                    self.message = f"Moved stop {nearby+1} to the start of the route"
+                else:
+                    self.message = f"Removed stop {nearby+1}"
+            else:
+                stops.append([float(x), float(y)])
+                self.message = f"Added stop {len(stops)} to {obj['id']}"
         elif tool == "current_zone":
             self.doc.setdefault("current_zones", []).append({"id": self._unique_id("current"), "x": x-90, "y": y-50, "w": 180, "h": 100, "flow_x": 80.0, "flow_y": 0.0, "requires": []})
             self.selected = ("current_zones", len(self.doc.get("current_zones", []))-1)
@@ -1576,7 +1587,9 @@ class Editor:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
-                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+                if key == "ecosystem_fields" and field == "source_id" and value == "none":
+                    item[field] = None
+                elif key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     try:
                         parsed = value if isinstance(value, list) else json.loads(str(value))
                     except (TypeError, json.JSONDecodeError):
@@ -1858,6 +1871,9 @@ class Editor:
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
         self.screen.blit(self.small.render(f"World: {self._required_doc_value("width")} × {self._required_doc_value("height")}", True, (191, 213, 226)), (x, 104))
+        if self.selected and self.selected[0] == "authored_puzzle_devices":
+            badge = self.small.render("PRESERVED · READ ONLY  |  Ctrl+E: convert simple device", True, (255, 205, 125))
+            self.screen.blit(badge, (x, 132))
         if len(self.selected_items) > 1:
             self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
             actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
