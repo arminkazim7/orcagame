@@ -75,6 +75,7 @@ class Renderer:
         self._draw_water_volumes(screen, game)
         self._draw_surface(screen, game)
         self._draw_platforms(screen, game)
+        self._draw_custom_movable_objects(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
         self._draw_pressure_domes(screen, game)
@@ -254,6 +255,39 @@ class Renderer:
                         max(3, round(5 * scale)),
                     )
                 pygame.draw.circle(screen, (255, 207, 142), (base_x, base_y - height), max(3, round(5 * scale)))
+
+    def _draw_custom_movable_objects(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw custom movable bodies and their authored stop/route affordances."""
+        simulation = getattr(game, "movable_objects", None)
+        if simulation is None:
+            return
+        camera = game.camera
+        for object_id, spec in simulation.specs.items():
+            position = simulation.positions[object_id]
+            centre = camera.world_to_screen(position["x"], position["y"])
+            rect = pygame.Rect(
+                round(centre[0] - spec.w / 2),
+                round(centre[1] - spec.h / 2),
+                max(1, round(spec.w)),
+                max(1, round(spec.h)),
+            )
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            if len(spec.stops) > 1:
+                route = [camera.world_to_screen(x, y) for x, y in spec.stops]
+                pygame.draw.lines(screen, (111, 201, 220), False,
+                                  [(round(x), round(y)) for x, y in route], 2)
+            stop_index = getattr(game, "movable_object_stops", {}).get(object_id, -1)
+            fill = (232, 183, 104) if stop_index >= 0 else (157, 145, 190)
+            pygame.draw.rect(screen, (24, 42, 63), rect.inflate(6, 6), border_radius=8)
+            pygame.draw.rect(screen, fill, rect, border_radius=6)
+            pygame.draw.rect(screen, (226, 245, 245), rect, width=2, border_radius=6)
+            for index, (stop_x, stop_y) in enumerate(spec.stops):
+                sx, sy = camera.world_to_screen(stop_x, stop_y)
+                marker_colour = (255, 222, 151) if index == stop_index else (121, 205, 222)
+                pygame.draw.circle(screen, marker_colour, (round(sx), round(sy)), 6, width=2)
+            label = self.small_font.render(object_id, True, (239, 249, 246))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
 
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
