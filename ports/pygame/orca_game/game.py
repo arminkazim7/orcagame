@@ -114,6 +114,7 @@ class Game:
         self.input = InputState()
         self.physics = SwimPhysics()
         self.movable_objects = self._create_custom_movable_objects()
+        self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
@@ -316,7 +317,7 @@ class Game:
                 self.puzzle.states.get(device_id) == expected
                 for device_id, expected in field.requires
             ),
-            ecosystem_fields=tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields),
+            ecosystem_fields=self.ecosystem_fields,
             source_states=self.puzzle.states,
         )
         if isinstance(self.puzzle, CustomLevelPuzzle):
