@@ -538,10 +538,11 @@ class Game:
 
     def _apply_custom_pressure_fields(self, dt: float) -> None:
         """Apply state-gated pressure currents to all active custom-level divers."""
-        if not self.custom_pressure_fields:
+        if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-        apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        if self.custom_pressure_fields:
+            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         updated_networks = []
         for device_id, network, cooldown in self.custom_pressure_networks:
             cooldown = max(0.0, cooldown - max(0.0, dt))
