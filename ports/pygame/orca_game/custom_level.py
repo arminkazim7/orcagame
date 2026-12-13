@@ -447,7 +447,25 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     if level_number == 19:
         from .level_nineteen import LEVEL_NINETEEN_LIGHT_NETWORK
         authored_light_network = _json_snapshot_value(LEVEL_NINETEEN_LIGHT_NETWORK)
+        # Normalize the campaign's vector-shaped source and mirror data to the
+        # shared JSON schema used by validation, editor handles and ray tracing.
+        for source in authored_light_network.get("sources", []):
+            direction = source.get("direction", {})
+            if isinstance(direction, Mapping):
+                source["direction"] = [float(direction.get("x", 0.0)), float(direction.get("y", 0.0))]
+            source.setdefault("maxDistance", 1300.0)
+            source.setdefault("color", "#9feaff")
+        for mirror in authored_light_network.get("mirrors", []):
+            mirror["normals"] = [
+                [float(normal.get("x", 0.0)), float(normal.get("y", 0.0))]
+                if isinstance(normal, Mapping) else list(normal)
+                for normal in mirror.get("normals", [])
+            ]
+        authored_light_network.setdefault("obstacles", [])
         required_device_ids.update({"fjord-gate", "fjord-prism"})
+    if authored_light_network is not None:
+        authored_light_network.setdefault("obstacles", [])
+        authored_light_network.setdefault("prisms", [])
     if level_number == 4:
         authored_light_network = {
             "maxBounces": int(getattr(puzzle_type, "max_bounces", 2)),
@@ -1167,8 +1185,28 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
         mirrors = _sequence(network.get("mirrors", []), "light_network.mirrors")
         receivers = _sequence(network.get("receivers", []), "light_network.receivers")
         obstacles = _sequence(network.get("obstacles", []), "light_network.obstacles")
-        if len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64 or len(obstacles) > 64:
-            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, receiver or obstacle limits"))
+        prisms = _sequence(network.get("prisms", []), "light_network.prisms")
+        if (len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64
+                or len(obstacles) > 64 or len(prisms) > 32):
+            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, prism, receiver or obstacle limits"))
+        prism_ids: set[str] = set()
+        for index, raw_prism in enumerate(prisms):
+            prism = _mapping(raw_prism, f"light_network.prisms[{index}]")
+            prism_id = _required_text(prism, "id", f"light_network.prisms[{index}].id")
+            if prism_id in prism_ids:
+                issues.append(ValidationIssue("error", f"duplicate light prism id {prism_id!r}", prism_id))
+            prism_ids.add(prism_id)
+            for key in ("x", "y"):
+                _number(prism.get(key), f"{prism_id}.{key}")
+            _number(prism.get("radius", 24.0), f"{prism_id}.radius", minimum=1)
+            outputs = _sequence(prism.get("outputs", []), f"{prism_id}.outputs")
+            if not 1 <= len(outputs) <= 8:
+                issues.append(ValidationIssue("error", f"{prism_id} must have 1 to 8 outputs", prism_id))
+            for output_index, raw_output in enumerate(outputs):
+                output = _mapping(raw_output, f"{prism_id}.outputs[{output_index}]")
+                _number(output.get("angle"), f"{prism_id}.outputs[{output_index}].angle")
+                _hex(output.get("color"), f"{prism_id}.outputs[{output_index}].color")
+                _number(output.get("intensity", 1.0), f"{prism_id}.outputs[{output_index}].intensity", minimum=0, maximum=1)
         source_ids: set[str] = set()
         for index, raw_source in enumerate(sources):
             source = _mapping(raw_source, f"light_network.sources[{index}]")
