@@ -35,7 +35,7 @@ class CustomEchoSurface:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, boss_station: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -81,6 +81,9 @@ class CustomLevelPuzzle:
         self.movable_object_stops: dict[str, int] = {}
         self.revealed: set[str] = set()
         self.sonar_range = max(1.0, float(sonar_range))
+        self.boss_station = dict(boss_station or {})
+        self.boss_window_remaining = 0.0
+        self.boss_cooldown_remaining = 0.0
         self.echo_surfaces = tuple(CustomEchoSurface(
             id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
             width=float(item["w"]), height=float(item["h"]), material=str(item["material"]),
@@ -176,6 +179,8 @@ class CustomLevelPuzzle:
     def update(self, dt: float = 0.0, *args: Any, **kwargs: Any) -> None:
         """Advance device transitions and sequence deadlines on simulation time."""
         delta = max(0.0, float(dt))
+        self.boss_window_remaining = max(0.0, self.boss_window_remaining - delta)
+        self.boss_cooldown_remaining = max(0.0, self.boss_cooldown_remaining - delta)
         for device_id, remaining in tuple(self.device_transition_remaining.items()):
             remaining = max(0.0, remaining - delta)
             if remaining > 0.0:
@@ -256,9 +261,29 @@ class CustomLevelPuzzle:
             self.last_hint = "Sonar reveals " + ", ".join(newly_revealed) + "."
         else:
             self.last_hint = "Sonar sweep complete. No echo surfaces in range."
+        if self.boss_station:
+            station = self.boss_station
+            distance = math.hypot(
+                origin_x - float(station["x"]),
+                origin_y - float(station["y"]),
+            )
+            if distance <= float(station["radius"]):
+                requirements_met = all(
+                    self.states.get(str(item["id"])) == item.get("state", True)
+                    for item in station.get("requires", ())
+                )
+                if not requirements_met:
+                    self.last_hint = "The guardian station is still locked by the puzzle."
+                elif self.boss_cooldown_remaining > 0:
+                    self.last_hint = "The guardian station is recharging."
+                else:
+                    self.boss_window_remaining = float(station["window_seconds"])
+                    self.boss_cooldown_remaining = float(station["cooldown_seconds"])
+                    self.last_hint = "GUARDIAN WEAKNESS WINDOW OPEN — fire now."
         return tuple(newly_revealed)
     def update_boss_station(self, *args: Any, **kwargs: Any) -> None: return None
-    def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool: return True
+    def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
+        return not self.boss_station or self.boss_window_remaining > 0.0
     def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
     def update_environment(self, *args: Any, **kwargs: Any) -> None: return None
     def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
