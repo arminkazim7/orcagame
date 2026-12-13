@@ -1450,6 +1450,11 @@ class Editor:
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
             ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
         ])
+        if self.doc.get("light_network") is not None:
+            specs.append((
+                "light_network", "Light Network (JSON)",
+                json.dumps(self.doc["light_network"], separators=(",", ":")), "text", (),
+            ))
         if objective.get("type") == "collect_n":
             specs.extend([
                 ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
@@ -1532,6 +1537,16 @@ class Editor:
 
     def _apply_inspector_value(self, field: str, value: object) -> None:
         previous_message = self.message
+        if not self.selected and field == "light_network":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Light network must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Light network must be a JSON object"
+                return
+            value = parsed
         if self.selected and self.selected[0] == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
             try:
                 parsed = json.loads(str(value))
