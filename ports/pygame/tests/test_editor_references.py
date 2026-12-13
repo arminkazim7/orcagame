@@ -133,3 +133,36 @@ def test_deleting_referenced_movable_object_detaches_mechanic_dependencies(make_
         assert editor.doc["movable_fields"][0]["object_ids"] == ["crate-b"]
     finally:
         editor.running = False
+
+
+
+def test_prerequisite_pickers_expose_only_valid_non_self_references(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "relay-a", "label": "Relay A", "x": 200, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+            {"id": "relay-b", "label": "Relay B", "x": 400, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+        ]
+        editor.doc["movable_objects"] = [
+            {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+        ]
+        editor.doc["current_zones"] = [
+            {"id": "current-a", "x": 100, "y": 250, "w": 200, "h": 100,
+             "flow_x": 80, "flow_y": 0, "requires": []},
+        ]
+        editor.selected = ("current_zones", 0)
+        current_specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
+        assert current_specs["requires"] == ("refs", ("relay-a", "relay-b"))
+
+        editor.selected = ("puzzle_devices", 0)
+        device_specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
+        assert device_specs["requires"] == ("refs", ("relay-b", "object:crate-a"))
+    finally:
+        editor.running = False
