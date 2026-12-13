@@ -1931,6 +1931,11 @@ class Editor:
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
                 ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
             ])
+        if objective.get("type") == "defeat_boss":
+            specs.append((
+                "objective.boss_station", "Boss station (JSON)",
+                json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
+            ))
         specs.append(("boss", "Boss", (self.doc.get("boss") or {}).get("id", "none"), "enum", enum_values["boss"]))
         for group, fields in (("background", ("top", "bottom")), ("theme", ("terrain", "trim", "accent", "detail"))):
             for field in fields:
@@ -2001,6 +2006,8 @@ class Editor:
             self.doc.setdefault("objective", {})["steps"] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field == "objective.boss_station":
+            self.doc.setdefault("objective", {})["boss_station"] = value
         elif field == "boss":
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
@@ -2090,6 +2097,16 @@ class Editor:
                 return
             if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
                 self.message = "Sequence steps must be a JSON array of objects"
+                return
+            value = parsed
+        if not self.selected and field == "objective.boss_station":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Boss station configuration must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Boss station configuration must be a JSON object"
                 return
             value = parsed
         self.snapshot()
