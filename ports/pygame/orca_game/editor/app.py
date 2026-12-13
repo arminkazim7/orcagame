@@ -494,7 +494,11 @@ class Editor:
         if not isinstance(item, dict) or field not in item:
             raise ValueError(f"{field!r} is not editable on this selection.")
         original = item[field]
-        if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
+        if key == "current_zones" and field == "requires":
+            value = json.loads(raw)
+            if not isinstance(value, list):
+                raise ValueError("Current zone requirements must be a JSON array.")
+        elif key == "ecosystem_fields" and field in {"center", "targets", "when"}:
             value = json.loads(raw)
             if field == "center" and (not isinstance(value, list) or len(value) != 2):
                 raise ValueError("Field center must be a JSON pair [x, y].")
@@ -1038,6 +1042,12 @@ class Editor:
             item = movable_fields[i]
             if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
                 return "movable_fields", i
+        current_zones = self.doc.get("current_zones", [])
+        for i in range(len(current_zones) - 1, -1, -1):
+            item = current_zones[i]
+            if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
+                    and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
+                return "current_zones", i
         ecosystem_fields = self.doc.get("ecosystem_fields", [])
         for i in range(len(ecosystem_fields) - 1, -1, -1):
             item = ecosystem_fields[i]
@@ -1242,6 +1252,13 @@ class Editor:
             pygame.draw.circle(self.screen, (225, 203, 255), centre, max(4, round(5 * self.zoom)), 2)
             if ("movable_fields", i) in self.selected_items or self.selected == ("movable_fields", i):
                 pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
+        for i, zone in enumerate(self.doc.get("current_zones", [])):
+            rect = screen_rect(float(zone["x"]), float(zone["y"]), float(zone["w"]), float(zone["h"]))
+            pygame.draw.rect(self.screen, (82, 170, 230), rect, 2, border_radius=4)
+            if ("current_zones", i) in self.selected_items or self.selected == ("current_zones", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 3, border_radius=4)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(zone.get("id", "current"))[:18], True, (170, 220, 255)), (rect.x + 3, rect.y + 3))
         for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
             centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
             radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
@@ -1385,6 +1402,10 @@ class Editor:
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "current_zones" and field == "requires":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))

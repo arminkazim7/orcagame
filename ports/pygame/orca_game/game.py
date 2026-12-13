@@ -115,6 +115,7 @@ class Game:
         self.physics = SwimPhysics()
         self.movable_objects = self._create_custom_movable_objects()
         self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
+        self.current_zones = tuple(dict(item) for item in self.world.current_zones)
         self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
@@ -302,6 +303,24 @@ class Game:
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
 
+    def _update_custom_currents(self, player: Player) -> None:
+        """Apply authored custom current zones using puzzle-state requirements."""
+        if not self.is_custom:
+            return
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+        cx, cy = player.center_x, player.center_y
+        for zone in self.current_zones:
+            if not (float(zone["x"]) <= cx <= float(zone["x"]) + float(zone["w"])
+                    and float(zone["y"]) <= cy <= float(zone["y"]) + float(zone["h"])):
+                continue
+            if any(self.puzzle.states.get(str(req["id"])) != req.get("state", True)
+                   for req in zone.get("requires", ())):
+                continue
+            player.current_flow_x = float(zone["flow_x"])
+            player.current_flow_y = float(zone["flow_y"])
+            return
     def _step_custom_movable_objects(self, dt: float) -> None:
         """Advance custom pushable objects and refresh their authored stop indices."""
         if self.movable_objects is None:
@@ -516,6 +535,7 @@ class Game:
         update_currents = getattr(self.puzzle, "update_currents", None)
         if callable(update_currents):
             update_currents(self.player)
+        self._update_custom_currents(self.player)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
@@ -536,6 +556,7 @@ class Game:
                 partner_was_surfing = self.partner.is_surfing_current
                 if callable(update_currents):
                     update_currents(self.partner)
+                self._update_custom_currents(self.partner)
                 partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
                 if partner_airborne:
                     self.surface_system.update_airborne(self.partner, dt, 1)

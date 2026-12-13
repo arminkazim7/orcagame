@@ -1516,3 +1516,34 @@ def test_ecosystem_field_validation_rejects_missing_sources_and_unmatched_target
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     assert any("missing source device" in message for message in errors)
     assert any("compatible response tags" in message for message in errors)
+
+
+def test_level_six_current_zones_are_extracted_and_state_gated() -> None:
+    authored = create_campaign_level(6)
+    document = from_campaign_level(authored)
+    zones = {zone["id"]: zone for zone in document["current_zones"]}
+    assert set(zones) == {"colossus-upper-current", "colossus-lower-current"}
+    assert zones["colossus-upper-current"]["requires"] == [{"id": "engine-valve-a", "state": True}]
+    assert zones["colossus-lower-current"]["requires"] == [{"id": "engine-valve-b", "state": True}]
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    assert level.current_zones == tuple(document["current_zones"])
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    game.player.x, game.player.y = 3300, 330
+    game.puzzle.states["engine-valve-a"] = False
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
+    game.puzzle.states["engine-valve-a"] = True
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (90.0, -12.0)
+    game.player.x, game.player.y = 3800, 330
+    game.puzzle.states["engine-valve-a"] = True
+    game.puzzle.states["engine-valve-b"] = True
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (105.0, 12.0)
+
+
+def test_current_zone_validation_rejects_missing_valve_device() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["current_zones"][0]["requires"][0]["id"] = "missing-valve"
+    issues = validate_level(document)
+    assert any(issue.severity == "error" and "missing puzzle device" in issue.message for issue in issues)
