@@ -36,6 +36,7 @@ VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 TITLE_ITEMS = (
     ("play", "Expedition World Map", "ENTER"),
+    ("custom_levels", "Custom Levels", "U"),
     ("resume", "Resume Last Run", "R"),
     ("journal", "Expedition Journal", "J"),
     ("badges", "Badge Collection", "B"),
@@ -44,7 +45,7 @@ TITLE_ITEMS = (
     ("tides", "Daily Tide Trials", "T"),
 )
 TITLE_HOTKEYS = {
-    "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
+    "custom_levels": pygame.K_u, "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
 }
 
 
@@ -61,6 +62,11 @@ class Presentation:
         self.stage_index = 0
         self.selected_level = 1
         self.pending_intro_level: int | None = None
+        self.custom_level_entries: list[dict] = []
+        self.custom_level_index = 0
+        self.custom_levels_return_mode = "title"
+        self.pending_custom_level_path: str | None = None
+        self.custom_run_active = False
         self.echo_mode = False
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
@@ -388,6 +394,16 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
                 return None
+            if self.mode == "custom_levels":
+                if key == pygame.K_ESCAPE:
+                    self.mode = self.custom_levels_return_mode
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.custom_level_index = max(0, self.custom_level_index - 1)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    self.custom_level_index = min(max(0, len(self.custom_level_entries) - 1), self.custom_level_index + 1)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.request_custom_level()
+                return None
             if self.mode == "badges":
                 if key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
                     self.mode = "title"
@@ -428,6 +444,8 @@ class Presentation:
                     self.journal_realm_index = 0
                     self.journal_scroll = 0
                     self.mode = "journal"
+                elif key == pygame.K_u:
+                    self.open_custom_levels("atlas")
             elif self.mode == "title":
                 actions = [action for action, _rect in self.title_button_rects()]
                 if key in (pygame.K_DOWN, pygame.K_s):
@@ -546,7 +564,7 @@ class Presentation:
                 if key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_m:
-                    self.mode = "title"
+                    self.mode = "custom_levels" if self.custom_run_active else "title"
                 elif key == pygame.K_r and game is not None:
                     if getattr(game, "is_tide_trial", False):
                         return self._start_tide_trial()
@@ -566,7 +584,9 @@ class Presentation:
                 elif key == pygame.K_m:
                     self.mode = "title"
             elif self.mode == "victory":
-                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if self.custom_run_active and key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE, pygame.K_m):
+                    self.mode = "custom_levels"
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     if game is not None and getattr(game, "is_tide_trial", False):
                         self.mode = "tides"
                     elif game is not None and not game.is_bonus and game.world.number < 21:
@@ -669,6 +689,11 @@ class Presentation:
         elif self.mode == "badges":
             if y > WINDOW_HEIGHT - 58:
                 self.mode = "title"
+        elif self.mode == "custom_levels":
+            row_index = (y - 112) // 48
+            start = min(max(0, self.custom_level_index - 6), max(0, len(self.custom_level_entries) - 7))
+            if 0 <= row_index < min(7, len(self.custom_level_entries)):
+                self.custom_level_index = start + int(row_index)
         elif self.mode == "atlas":
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
@@ -678,10 +703,12 @@ class Presentation:
                 self.selected_level = selected
                 return None
             if y > (WINDOW_WIDTH, WINDOW_HEIGHT)[1] - 58:
-                if x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] // 2:
+                if x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] // 3:
                     self.journal_realm_index = 0
                     self.journal_scroll = 0
                     self.mode = "journal"
+                elif x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] * 2 // 3:
+                    self.open_custom_levels("atlas")
                 else:
                     self.mode = "title"
         elif self.mode == "worlds":
@@ -727,7 +754,9 @@ class Presentation:
                 name = self.option_names[self.option_index][0]
                 self.options[name] = not self.options[name]
         elif self.mode == "victory":
-            if y > 390:
+            if self.custom_run_active:
+                self.mode = "custom_levels"
+            elif y > 390:
                 self.mode = "title"
             elif y > 320:
                 if game is not None and getattr(game, "is_tide_trial", False):
@@ -759,7 +788,14 @@ class Presentation:
     def narration_text(self, game: Game | None = None) -> str:
         """Describe the current screen and selection for spoken UI feedback."""
         if self.mode == "title":
-            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map, J for the Expedition Journal or B for the Badge Collection."
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map, U for Custom Levels, J for the Expedition Journal or B for the Badge Collection."
+        if self.mode == "custom_levels":
+            if not self.custom_level_entries:
+                return "Custom Levels. No user-authored level files found. Save a .orcalevel.json file from the editor. Escape returns to the previous screen."
+            entry = self.custom_level_entries[self.custom_level_index]
+            state = str(entry.get("status") or "Invalid")
+            detail = str(entry.get("detail") or "")
+            return f"Custom Levels. Entry {self.custom_level_index + 1} of {len(self.custom_level_entries)}. {entry.get('name', 'Untitled')}, by {entry.get('author') or 'Unknown author'}. {state}. {detail}. Use up and down to select, Enter to play a valid level, Escape to return."
         if self.mode == "badges":
             earned = len(self.badges.intersection(range(1, 22)))
             return f"Badge Collection. {earned} of 21 campaign badges earned. Each badge is awarded by completing its campaign level. Press Escape to return to the title screen."
@@ -784,7 +820,7 @@ class Presentation:
                 f"Guardian {guardian_state}. {len(self.completed_levels)} of 21 campaign levels cleared. "
                 "Use left and right arrows or A and D to select an unlocked level. "
                 "Click an unlocked marker to select it. Press Enter or Space to open its briefing. "
-                "Press J for the Expedition Journal or Escape for the title screen."
+                "Press J for the Expedition Journal, U for Custom Levels or Escape for the title screen."
             )
         if self.mode == "journal":
             realm, found, total, reward, mark, complete = realm_progress(self.journal_species)[self.journal_realm_index]
@@ -861,6 +897,8 @@ class Presentation:
 
         if self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
+        elif self.mode == "custom_levels":
+            self._draw_custom_levels(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
@@ -1009,9 +1047,9 @@ class Presentation:
         """Menu buttons in logical canvas coordinates (shared by drawing, keys and clicks)."""
         items = [item for item in TITLE_ITEMS if item[0] != "resume" or self.resume_available]
         large = bool(self.options["large_text"])
-        height = 42 if large else 36
-        gap = 4 if large else 5
-        top = 158 if large else 170
+        height = 34 if large else 34
+        gap = 3
+        top = 142 if large else 150
         width = 460
         left = (WINDOW_WIDTH - width) // 2
         return [
@@ -1022,6 +1060,8 @@ class Presentation:
     def _activate_title_action(self, action: str) -> None:
         if action == "play":
             self.mode = "atlas"
+        elif action == "custom_levels":
+            self.open_custom_levels("title")
         elif action == "resume":
             pygame.event.post(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_r, "mod": 0, "unicode": "r"}))
         elif action == "journal":
@@ -1037,6 +1077,64 @@ class Presentation:
             self.mode = "options"
         elif action == "tides":
             self.mode = "tides"
+
+    def set_custom_level_entries(self, entries: list[dict]) -> None:
+        """Replace the discovered catalog while keeping the selected row in range."""
+        self.custom_level_entries = list(entries)
+        self.custom_level_index = min(self.custom_level_index, max(0, len(self.custom_level_entries) - 1))
+
+    def open_custom_levels(self, return_mode: str = "title") -> None:
+        self.custom_levels_return_mode = return_mode if return_mode in {"title", "atlas"} else "title"
+        self.custom_level_index = 0
+        self.pending_custom_level_path = None
+        self.mode = "custom_levels"
+
+    def request_custom_level(self) -> None:
+        if not self.custom_level_entries:
+            self.save_notice = "No custom levels found. Save a level from the editor first."
+            return
+        entry = self.custom_level_entries[self.custom_level_index]
+        if not entry.get("valid"):
+            self.save_notice = str(entry.get("detail") or "This level is invalid and cannot be played.")
+            return
+        self.pending_custom_level_path = str(entry["path"])
+        self.save_notice = ""
+
+    def _draw_custom_levels(self, screen, width, title_font, font, small, primary, accent, muted) -> None:
+        title = title_font.render("CUSTOM LEVELS", True, accent)
+        screen.blit(title, (width // 2 - title.get_width() // 2, 34))
+        subtitle = small.render("USER-AUTHORED ADVENTURES  ·  ENTER TO PLAY  ·  ESC TO RETURN", True, muted)
+        screen.blit(subtitle, (width // 2 - subtitle.get_width() // 2, 84))
+        row_height = 48
+        visible = 7
+        start = min(max(0, self.custom_level_index - visible + 1), max(0, len(self.custom_level_entries) - visible))
+        if not self.custom_level_entries:
+            message = font.render("No custom levels found", True, primary)
+            screen.blit(message, (width // 2 - message.get_width() // 2, 220))
+            detail = small.render("Save a .orcalevel.json file from the Level Editor.", True, muted)
+            screen.blit(detail, (width // 2 - detail.get_width() // 2, 264))
+        for row, entry in enumerate(self.custom_level_entries[start:start + visible]):
+            index = start + row
+            rect = pygame.Rect(88, 112 + row * row_height, width - 176, 42)
+            selected = index == self.custom_level_index
+            pygame.draw.rect(screen, (24, 78, 102) if selected else (8, 39, 57), rect, border_radius=7)
+            pygame.draw.rect(screen, accent if selected else (56, 103, 122), rect, 2 if selected else 1, border_radius=7)
+            name = str(entry.get("name") or entry.get("filename") or "Untitled")[:42]
+            author = str(entry.get("author") or "Unknown author")[:28]
+            label = font.render(name, True, primary)
+            screen.blit(label, (rect.x + 14, rect.y + 3))
+            meta = small.render(f"by {author}", True, muted)
+            screen.blit(meta, (rect.x + 16, rect.y + 25))
+            status_colour = (135, 235, 180) if entry.get("valid") else (255, 164, 145)
+            status = small.render(str(entry.get("status") or "Invalid")[:30], True, status_colour)
+            screen.blit(status, (rect.right - status.get_width() - 12, rect.y + 12))
+        selected_entry = self.custom_level_entries[self.custom_level_index] if self.custom_level_entries else None
+        detail_text = str(selected_entry.get("detail", "")) if selected_entry else self.save_notice
+        if detail_text:
+            detail = small.render(detail_text[:100], True, (255, 190, 145) if selected_entry and not selected_entry.get("valid") else muted)
+            screen.blit(detail, (width // 2 - detail.get_width() // 2, 462))
+        footer = small.render("↑ / ↓ SELECT     ENTER PLAY     ESC BACK", True, accent)
+        screen.blit(footer, (width // 2 - footer.get_width() // 2, 505))
 
     def _draw_level_briefing(self, screen, width, title_font, font, small, primary, accent, muted) -> None:
         level = self.pending_intro_level
