@@ -412,8 +412,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
-            "Supported radial magnetic fields and their target object geometry are "
-            "also exported as editable custom-level data; bespoke campaign logic remains inert."
+            "Supported radial magnetic fields, Level Six ecosystem fields and selected "
+            "Level Seven/Eight sonar-current data are exported as editable custom-level data; bespoke campaign logic remains inert."
         ),
     }
 
