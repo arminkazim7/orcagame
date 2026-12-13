@@ -398,7 +398,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                     "deviceId": str(device_id), "x": float(definition[0]),
                     "y": float(definition[1]), "radius": 26.0,
                     "normals": [[float(vector[0]), float(vector[1])] for vector in definition[2]],
-                }                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
+                }
+                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
             ],
             "receivers": [
                 {"id": str(device_id), "x": float(definition[0]),
@@ -797,7 +798,8 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 issues.append(ValidationIssue(
                     "error", f"puzzle device dependency cycle includes {device_id!r}", device_id
                 ))
-                return            visiting.add(device_id)
+                return
+            visiting.add(device_id)
             for dependency_id in dependency_graph.get(device_id, ()):
                 visit(dependency_id)
             visiting.remove(device_id)
@@ -1196,7 +1198,8 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
 
         for index, item in enumerate(_sequence(data.get("ecosystem_fields", []), "ecosystem_fields")):
             if isinstance(item, Mapping):
-                object_id = str(item.get("id", f"ecosystem-field-{index}"))                center = item.get("center", (0, 0))
+                object_id = str(item.get("id", f"ecosystem-field-{index}"))
+                center = item.get("center", (0, 0))
                 if isinstance(center, (list, tuple)) and len(center) == 2:
                     cx, cy = _number(center[0], f"{object_id}.center.x"), _number(center[1], f"{object_id}.center.y")
                     radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
@@ -1611,5 +1614,3 @@ def save_level(path: str | Path, data: Mapping[str, Any]) -> None:
                     os.unlink(temporary)
                 except FileNotFoundError:
                     pass
-
-
