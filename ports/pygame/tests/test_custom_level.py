@@ -1291,13 +1291,73 @@ def test_custom_magnetic_fields_validate_references_and_drive_movable_objects() 
     data["movable_fields"] = [{
         "id": "north-magnet", "controller_id": "north-polarity",
         "x": 400, "y": 200, "radius": 400, "strength": 120,
-        "object_ids": ["iron-core"],
+        "object_ids": ["iron-core"], "requires": [],
     }]
     level = to_campaign_level(data)
     game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
     before = game.movable_objects.x("iron-core")
     game._step_custom_movable_objects(0.05)
     assert game.movable_objects.x("iron-core") > before
+
+
+def test_campaign_import_extracts_radial_magnetic_fields_and_targets() -> None:
+    forecourt = from_campaign_level(create_campaign_level(4))
+    assert forecourt["movable_fields"] == [{
+        "id": "forecourt-relic-field",
+        "controller_id": "forecourt-magnet",
+        "x": 1650.0, "y": 420.0, "radius": 700.0, "strength": 220.0,
+        "object_ids": ["forecourt-iron-relic"], "stop_radius": 18.0, "requires": [],
+    }]
+    relic = forecourt["movable_objects"][0]
+    assert relic["id"] == "forecourt-iron-relic"
+    assert relic["x"] == 2050.0 and relic["y"] == 420.0
+    assert relic["bounds"] == [1500.0, 2100.0, 380.0, 445.0]
+    assert {device["id"] for device in forecourt["puzzle_devices"]} == {"forecourt-magnet"}
+
+    archive = from_campaign_level(create_campaign_level(5))
+    field = archive["movable_fields"][0]
+    assert field["id"] == "archive-relic-field"
+    assert field["controller_id"] == "archive-polarity-control"
+    assert field["requires"] == [{"id": "west-current-gate", "state": True}]
+    assert {device["id"] for device in archive["puzzle_devices"]} == {
+        "archive-polarity-control", "west-current-gate",
+    }
+    restored = loads_level(dumps_level(archive))
+    assert restored["movable_fields"] == archive["movable_fields"]
+    assert not [issue for issue in validate_level(restored) if issue.severity == "error"]
+
+
+def test_imported_archive_field_obeys_campaign_activation_gate() -> None:
+    document = from_campaign_level(create_campaign_level(5))
+    game = Game(custom_level=to_campaign_level(document))
+    field = game.movable_objects.fields[0]
+    assert field.requires == (("west-current-gate", True),)
+    game.puzzle.states["archive-polarity-control"] = 1
+    before = game.movable_objects.x("archive-iron-relic")
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("archive-iron-relic") == before
+    game.puzzle.states["west-current-gate"] = True
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("archive-iron-relic") > before
+
+
+def test_magnetic_field_activation_dependencies_are_validated() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "polarity", "label": "Polarity", "x": 300, "y": 200,
+        "initial_state": 1,
+    }]
+    data["movable_objects"] = [{
+        "id": "iron", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400], "stops": [[200, 200]],
+    }]
+    data["movable_fields"] = [{
+        "id": "magnet", "controller_id": "polarity", "x": 400, "y": 200,
+        "radius": 400, "strength": 120, "object_ids": ["iron"],
+        "requires": [{"id": "missing-gate", "state": True}],
+    }]
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("activation dependency references missing device" in message for message in errors)
 
 
 def test_custom_magnetic_field_rejects_missing_controller_and_object() -> None:
@@ -1338,8 +1398,11 @@ def test_editor_places_selects_and_edits_magnetic_fields() -> None:
     assert specs["controller_id"][3] == "enum"
     assert specs["controller_id"][4] == ("switch-a",)
     assert specs["object_ids"][2] == '["core-a"]'
+    assert specs["requires"][2] == "[]"
     editor._apply_inspector_value("object_ids", '["core-a"]')
+    editor._apply_inspector_value("requires", '[{"id":"switch-a","state":true}]')
     assert field["object_ids"] == ["core-a"]
+    assert field["requires"] == [{"id": "switch-a", "state": True}]
 
 
 def test_editor_requires_controller_and_object_before_field_placement() -> None:
