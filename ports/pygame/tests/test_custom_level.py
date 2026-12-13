@@ -158,7 +158,7 @@ def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> N
     document = from_campaign_level(create_campaign_level(number))
     if number == 13:
         profile = document["breath_profile"]
-        assert profile["zone"] == [0.0, 70.0, 4800.0, 410.0]
+        assert profile["zone"] == [0.0, 0.0, 4800.0, 540.0]
         assert len(profile["pockets"]) == 5
         assert profile["pockets"][0] == {
             "id": "ice-air-pocket-1", "x": 385.0, "y": 70.0, "w": 190.0, "h": 180.0,
@@ -194,6 +194,21 @@ def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> N
     imported = to_campaign_level(restored)
     assert imported.breath_profile == document.get("breath_profile")
     assert imported.pressure_profile == document.get("pressure_profile")
+    game = Game(custom_level=imported)
+    if number == 13:
+        assert game.breath_system is not None
+        assert len(game.breath_system.pockets) == 5
+    elif number == 16:
+        assert len(game.custom_pressure_fields) == 1
+        assert game.pressure_depth is None
+    else:
+        assert game.pressure_depth is not None
+        assert len(game.custom_pressure_fields) == 2
+        assert len(game.custom_pressure_networks) == 1
+        game.puzzle.states["pressure-coil"] = True
+        game.player.x, game.player.y = 2980.0, 330.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vy < 0.0
 
 
 def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> None:
