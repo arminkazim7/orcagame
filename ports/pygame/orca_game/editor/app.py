@@ -359,17 +359,16 @@ class Editor:
         self.palette_focus_tool = self.tool
         row_height = 27
         visible_rows = max(1, (self.screen.get_height() - STATUS - 110) // row_height)
-        row_top = index * row_height
-        if row_top < self.palette_scroll:
-            self.palette_scroll = row_top
-        elif row_top >= self.palette_scroll + visible_rows * row_height:
-            self.palette_scroll = row_top - (visible_rows - 1) * row_height
+        start, _ = visible_window(len(tools), index, visible_rows)
+        current_start = self.palette_scroll // row_height
+        if not current_start <= index < current_start + visible_rows:
+            self.palette_scroll = start * row_height
         return True
 
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
         mods = pygame.key.get_mods()
         free_rotate = bool(self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT)
-        return world_position(
+        return geometry.world_position(
             pos, zoom=self.zoom, camera_x=self.camera_x, camera_y=self.camera_y,
             sidebar=SIDEBAR, topbar=42, grid=self.grid, snap=self.snap,
             bypass_snap=bool(mods & pygame.KMOD_ALT) or free_rotate,
@@ -791,7 +790,7 @@ class Editor:
             self.message = "The selected boss has no supported arena definition."
             return False
         required_width = float(definition.width) + 40.0
-        if required_width > float(self._required_doc_value("width")):
+        if required_width > float(self._required_doc_value('width')):
             self.message = "The world is too narrow for this boss arena."
             return False
         platform = next((item for item in reversed(self._required_doc_value("platforms"))
@@ -804,10 +803,10 @@ class Editor:
             platform = {
                 "id": self._unique_id("platform"),
                 "x": max(0.0, min(
-                    float(self._required_doc_value("width")) - required_width,
+                    float(self._required_doc_value('width')) - required_width,
                     float(self._required_doc_value("exit")["x"]) - required_width,
                 )),
-                "y": min(480.0, float(self._required_doc_value("height")) - 80.0),
+                "y": min(480.0, float(self._required_doc_value('height')) - 80.0),
                 "w": required_width, "h": 80.0,
                 "one_way": False, "angle": 0.0,
             }
@@ -815,7 +814,7 @@ class Editor:
         else:
             platform["w"] = required_width
             platform["x"] = max(0.0, min(
-                float(platform["x"]), float(self._required_doc_value("width")) - required_width
+                float(platform["x"]), float(self._required_doc_value('width')) - required_width
             ))
         self.message = f"Boss arena fixed: last solid platform is now {required_width:g} px wide"
         return True
@@ -1630,7 +1629,7 @@ class Editor:
                 self.screen.blit(self.small.render(str(zone.get("id", "current"))[:18], True, (170, 220, 255)), (rect.x + 3, rect.y + 3))
         profile = self.doc.get("surface_profile")
         if isinstance(profile, dict):
-            waterline = screen_rect(0, float(profile.get("waterline_y", 0)), float(self._required_doc_value("width")), 2)
+            waterline = screen_rect(0, float(profile.get("waterline_y", 0)), float(self._required_doc_value('width')), 2)
             pygame.draw.line(self.screen, (95, 220, 235), waterline.topleft, waterline.topright, 2)
             for hole in profile.get("holes", []):
                 opening = screen_rect(float(hole.get("x", 0)), float(hole.get("y", 0)), float(hole.get("w", 0)), float(hole.get("h", 0)))
@@ -1687,7 +1686,7 @@ class Editor:
                 try: self.boss_preview_cache[boss_id] = self.boss_sprite_loader.preview(boss_id, 64)
                 except (OSError, pygame.error, RuntimeError): self.boss_preview_cache[boss_id] = None
             sprite = self.boss_preview_cache[boss_id]
-            boss_pos = screen_rect(max(0, self._required_doc_value("width")-100), 400, 48, 48)
+            boss_pos = screen_rect(max(0, self._required_doc_value('width')-100), 400, 48, 48)
             if sprite is not None: self.screen.blit(sprite, sprite.get_rect(center=boss_pos.center))
             else: pygame.draw.circle(self.screen, (173, 125, 218), boss_pos.center, 20, 3)
         if self.selected:
@@ -1729,8 +1728,8 @@ class Editor:
         if self.show_minimap:
             mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
             pygame.draw.rect(self.screen, (8, 20, 32), mini)
-            scale = mini.width / max(1, self._required_doc_value("width"))
-            y_scale = mini.height / max(1, self._required_doc_value("height"))
+            scale = mini.width / max(1, self._required_doc_value('width'))
+            y_scale = mini.height / max(1, self._required_doc_value('height'))
             for platform in self._required_doc_value("platforms"):
                 pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*y_scale, max(1,platform["w"]*scale), max(1,platform["h"]*y_scale)))
             view = pygame.Rect(mini.x+self.camera_x*scale, mini.y+self.camera_y*y_scale, max(2,canvas.width/self.zoom*scale), max(2,canvas.height/self.zoom*y_scale))
@@ -2199,7 +2198,7 @@ class Editor:
         self.inspector_rows = []
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
-        self.screen.blit(self.small.render(f"World: {self._required_doc_value("width")} × {self._required_doc_value("height")}", True, (191, 213, 226)), (x, 104))
+        self.screen.blit(self.small.render(f"World: {self._required_doc_value('width')} × {self._required_doc_value('height')}", True, (191, 213, 226)), (x, 104))
         if self.selected and self.selected[0] == "authored_puzzle_devices":
             badge = self.small.render("PRESERVED · READ ONLY  |  Ctrl+E: convert simple device", True, (255, 205, 125))
             self.screen.blit(badge, (x, 132))
@@ -2846,16 +2845,16 @@ class Editor:
                 step = self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_j else step if event.key == pygame.K_l else 0
                 dy = -step if event.key == pygame.K_i else step if event.key == pygame.K_k else 0
-                cursor_x = max(0.0, min(float(self._required_doc_value("width")), self.cursor_world[0] + dx))
-                cursor_y = max(0.0, min(float(self._required_doc_value("height")), self.cursor_world[1] + dy))
+                cursor_x = max(0.0, min(float(self._required_doc_value('width')), self.cursor_world[0] + dx))
+                cursor_y = max(0.0, min(float(self._required_doc_value('height')), self.cursor_world[1] + dy))
                 self.cursor_world = (cursor_x, cursor_y)
                 canvas = pygame.Rect(SIDEBAR, 42, self.screen.get_width()-SIDEBAR-INSPECTOR, self.screen.get_height()-STATUS-42)
                 screen_x = SIDEBAR + (cursor_x-self.camera_x)*self.zoom
                 screen_y = 42 + (cursor_y-self.camera_y)*self.zoom
                 if screen_x < canvas.left+32: self.camera_x = max(0.0, cursor_x-32/self.zoom)
-                elif screen_x > canvas.right-32: self.camera_x = min(self._required_doc_value("width"), cursor_x-(canvas.width-32)/self.zoom)
+                elif screen_x > canvas.right-32: self.camera_x = min(self._required_doc_value('width'), cursor_x-(canvas.width-32)/self.zoom)
                 if screen_y < canvas.top+32: self.camera_y = max(0.0, cursor_y-32/self.zoom)
-                elif screen_y > canvas.bottom-32: self.camera_y = min(self._required_doc_value("height"), cursor_y-(canvas.height-32)/self.zoom)
+                elif screen_y > canvas.bottom-32: self.camera_y = min(self._required_doc_value('height'), cursor_y-(canvas.height-32)/self.zoom)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -2934,7 +2933,7 @@ class Editor:
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
             elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
-                self.camera_y = max(0, min(self._required_doc_value("height"), self.camera_y - event.y * 80))
+                self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.y * 80))
             else:
                 anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
                 anchor_y = self.camera_y + (mouse_y - 42) / self.zoom
@@ -3043,8 +3042,8 @@ class Editor:
                     if self.show_minimap:
                         mini = pygame.Rect(self.screen.get_width()-INSPECTOR-150, self.screen.get_height()-STATUS-55, 140, 45)
                         if mini.collidepoint(event.pos):
-                            self.camera_x = max(0, min(self._required_doc_value("width"), (event.pos[0]-mini.x)/mini.width*self._required_doc_value("width")))
-                            self.camera_y = max(0, min(self._required_doc_value("height"), (event.pos[1]-mini.y)/mini.height*self._required_doc_value("height")))
+                            self.camera_x = max(0, min(self._required_doc_value('width'), (event.pos[0]-mini.x)/mini.width*self._required_doc_value('width')))
+                            self.camera_y = max(0, min(self._required_doc_value('height'), (event.pos[1]-mini.y)/mini.height*self._required_doc_value('height')))
                             return
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
@@ -3116,7 +3115,7 @@ class Editor:
                 self.dirty = True
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
-            self.camera_y = max(0, min(self._required_doc_value("height"), self.camera_y - event.rel[1] / self.zoom))
+            self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.rel[1] / self.zoom))
         elif event.type == pygame.MOUSEMOTION and self.resize_state:
             self._apply_resize(self.world_pos(event.pos))
         elif event.type == pygame.MOUSEMOTION and self.box_start:
