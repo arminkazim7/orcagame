@@ -233,6 +233,11 @@ class MovableObjectSet:
             _move_axis(spec, pos, "x", velocity[0] * step, solids)
             _move_axis(spec, pos, "y", velocity[1] * step, solids)
 
+    def reset(self) -> None:
+        """Restore every movable object to its authored start and clear momentum."""
+        self.positions = initial_positions(self.specs.values())
+        self.ecosystem_velocities.clear()
+
     def x(self, object_id: str) -> float:
         return self.positions[object_id]["x"]
 
