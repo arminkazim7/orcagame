@@ -966,6 +966,11 @@ class Editor:
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
+        authored_devices = self.doc.get("authored_puzzle", {}).get("devices", [])
+        for i in range(len(authored_devices) - 1, -1, -1):
+            device = authored_devices[i]
+            if abs(x - float(device.get("x", 0))) <= 14 and abs(y - float(device.get("y", 0))) <= 14:
+                return "authored_puzzle_devices", i
         for key in ("puzzle_devices", "collectibles", "enemies", "hazards", "platforms"):
             for i in range(len(self.doc[key]) - 1, -1, -1):
                 obj = self.doc[key][i]
@@ -1140,6 +1145,17 @@ class Editor:
                 pygame.draw.circle(self.screen, (255, 255, 255), pos.center, max(9, pos.width // 2 + 3), 2)
             if self.show_overlays:
                 self.screen.blit(self.small.render(device.get("label", device["id"])[:18], True, (205, 240, 250)), (pos.right + 3, pos.top))
+        # Imported campaign devices use a distinct amber marker: these are
+        # editable authored inventory records, not generic runtime switches.
+        for i, device in enumerate(self.doc.get("authored_puzzle", {}).get("devices", [])):
+            pos = screen_rect(float(device.get("x", 0)) - 9, float(device.get("y", 0)) - 9, 18, 18)
+            pygame.draw.rect(self.screen, (238, 174, 76), pos, 2, border_radius=3)
+            pygame.draw.circle(self.screen, (255, 224, 160), pos.center, max(2, pos.width // 5))
+            if ("authored_puzzle_devices", i) in self.selected_items or self.selected == ("authored_puzzle_devices", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), pos.inflate(8, 8), 2, border_radius=4)
+            if self.show_overlays:
+                label = device.get("label", device.get("id", "device"))
+                self.screen.blit(self.small.render(str(label)[:18], True, (255, 215, 150)), (pos.right + 3, pos.top))
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
@@ -1211,6 +1227,9 @@ class Editor:
     def _property_item(self):
         if not self.selected: return None
         key, index = self.selected
+        if key == "authored_puzzle_devices":
+            devices = self.doc.get("authored_puzzle", {}).get("devices", [])
+            return devices[index] if index < len(devices) else None
         if key in self.doc and isinstance(self.doc[key], list):
             return self.doc[key][index] if index < len(self.doc[key]) else None
         return self.doc.get(key)
@@ -1245,7 +1264,7 @@ class Editor:
                 elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self.doc["platforms"])
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
-                if key == "puzzle_devices" and field == "requires":
+                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             return specs
@@ -1277,7 +1296,7 @@ class Editor:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
-                if key == "puzzle_devices" and field == "requires":
+                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     try:
                         parsed = value if isinstance(value, list) else json.loads(str(value))
                     except (TypeError, json.JSONDecodeError):
@@ -1315,7 +1334,7 @@ class Editor:
 
     def _apply_inspector_value(self, field: str, value: object) -> None:
         previous_message = self.message
-        if self.selected and self.selected[0] == "puzzle_devices" and field == "requires":
+        if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
             try:
                 parsed = json.loads(str(value))
             except (TypeError, json.JSONDecodeError):
