@@ -186,6 +186,19 @@ def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
     }
 
 
+def _requirement_records(raw: Any) -> list[dict[str, Any]]:
+    """Convert authored (device_id, state) pairs to the document's {"id", "state"} objects."""
+    records: list[dict[str, Any]] = []
+    for item in raw or ():
+        if isinstance(item, Mapping):
+            record = _json_snapshot_value(dict(item))
+            if isinstance(record, dict) and isinstance(record.get("id"), str):
+                records.append(record)
+        elif isinstance(item, (tuple, list)) and len(item) == 2 and isinstance(item[0], str):
+            records.append({"id": item[0], "state": _json_snapshot_value(item[1])})
+    return records
+
+
 def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
     """Return a bounded JSON-safe copy of authored puzzle configuration values."""
     if depth > 12:
@@ -257,7 +270,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "hidden": bool(getattr(device, "hidden", False)),
             "shootable": bool(getattr(device, "shootable", False)),
             "external": bool(getattr(device, "external", False)),
-            "requires": _json_snapshot_value(getattr(device, "requires", ())) or [],
+            "requires": _requirement_records(getattr(device, "requires", ())),
         }
         devices.append(record)
 
@@ -1658,6 +1671,24 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
     return document
 
 
+MAX_JSON_NESTING = 100
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+_JSON_BRACKET = re.compile(r"[\[\]{}]")
+
+
+def _json_nesting_exceeds(text: str, limit: int = MAX_JSON_NESTING) -> bool:
+    """True when brackets nest deeper than `limit` (independent of the Python version's recursion limit)."""
+    depth = 0
+    for match in _JSON_BRACKET.finditer(_JSON_STRING.sub('""', text)):
+        if match.group() in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        else:
+            depth -= 1
+    return False
+
+
 def loads_level(text: str) -> dict[str, Any]:
     """Parse bounded UTF-8 JSON and return the full mapping.
 
@@ -1673,6 +1704,8 @@ def loads_level(text: str) -> dict[str, Any]:
         raise LevelFileError(
             f"Level file is too large ({encoded_size} bytes; maximum is {MAX_LEVEL_FILE_BYTES})"
         )
+    if _json_nesting_exceeds(text):
+        raise LevelFileError("Invalid level JSON: nesting is too deep")
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:

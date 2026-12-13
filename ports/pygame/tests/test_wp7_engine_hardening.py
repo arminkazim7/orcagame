@@ -126,7 +126,15 @@ def test_game_level_number_branches_are_fully_audited() -> None:
         )
         if matches:
             audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
-    assert audited_sites == {"game.py": 83, "enemies.py": 1}
+    # Reviewed 2026-12-13. Custom levels use number 0, so every `== N` below is False for them.
+    #   game.py / enemies.py : runtime branches audited earlier (enemies.py handles 0 explicitly).
+    #   hud.py (13), renderer.py (18 x2), resume_data.py (19): campaign-only visuals/snapshots, skipped for 0.
+    #   custom_level.py (5): importer-time branches on the AUTHORED level number, never evaluated at runtime.
+    # Adding a new site must be reviewed the same way and recorded here.
+    assert audited_sites == {
+        "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 2,
+        "resume_data.py": 1, "custom_level.py": 5,
+    }
 
     enemy_source = (package_root / "enemies.py").read_text(encoding="utf-8")
     assert re.findall(r"\bself\.level\.number\s*==\s*0", enemy_source) == [
@@ -341,7 +349,8 @@ def test_custom_app_loop_never_writes_campaign_progress_badges_journal_or_resume
                 "music_enabled": False, "sound_enabled": False,
                 "screen_reader": False,
             }
-            self.control_bindings = {"player1": {}, "player2": {}}
+            from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+            self.control_bindings = {p: dict(v) for p, v in DEFAULT_CONTROL_BINDINGS.items()}
             self.profile_name = "Test"
             self.profile_title = "Ocean Explorer"
             self.profile_palette = "classic"

@@ -143,7 +143,7 @@ class CustomLevelPuzzle:
         if self.kind == "sequence_devices" and not self.completed and self.sequence_timeout > 0:
             if self.sequence_remaining > 0:
                 self.sequence_remaining = max(0.0, self.sequence_remaining - dt)
-                if self.sequence_remaining == 0:
+                if self.sequence_remaining <= 1e-9:
                     self.sequence_index = 0
                     self._reset_sequence_devices()
                     self.sequence_failed = True
@@ -152,7 +152,7 @@ class CustomLevelPuzzle:
         due: list[tuple[str, int]] = []
         for key, remaining in tuple(self.device_transition_timers.items()):
             remaining = max(0.0, remaining - dt)
-            if remaining == 0:
+            if remaining <= 1e-9:
                 due.append(key)
             else:
                 self.device_transition_timers[key] = remaining

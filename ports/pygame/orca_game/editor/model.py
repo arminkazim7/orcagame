@@ -4,12 +4,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..custom_level import FORMAT, VERSION
+from ..custom_level import FORMAT, VERSION, normalize_document
 
 
 def new_document() -> dict[str, Any]:
     """Return a fresh version-1 level document."""
-    return {
+    return normalize_document({
         "format": FORMAT, "version": VERSION, "name": "Untitled Reef",
         "author": "", "description": "", "realm": "coral-coast",
         "width": 4800, "height": 840, "start": {"x": 80, "y": 432},
@@ -24,7 +24,7 @@ def new_document() -> dict[str, Any]:
                        "one_way": False, "angle": 0.0}],
         "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
         "movable_objects": [], "movable_fields": [],
-    }
+    })
 
 
 def next_object_id(document: dict[str, Any], prefix: str) -> str:

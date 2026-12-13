@@ -102,11 +102,11 @@ def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_
     editor._recovery_directory = lambda: tmp_path
     editor._write_recovery_copy = lambda: recovery_attempts.append(True)
 
-    details = "Traceback (most recent call last):\\nRuntimeError: simulated editor failure"
+    details = "Traceback (most recent call last):\nRuntimeError: simulated editor failure"
     editor._capture_editor_error(details)
 
     assert editor.fatal_error == details
-    assert (tmp_path / "editor-errors.log").read_text(encoding="utf-8").endswith(details + "\\n")
+    assert (tmp_path / "editor-errors.log").read_text(encoding="utf-8").endswith(details + "\n")
     assert recovery_attempts == [True]
 
 

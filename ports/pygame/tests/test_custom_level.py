@@ -298,7 +298,7 @@ def test_authored_campaign_spawn_points_keep_implicit_enemy_type() -> None:
 def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.selected = None
     editor.selected_items = set()
@@ -327,7 +327,7 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
 def test_editor_palette_groups_and_search_filter_are_composable() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.palette_group = 3
     editor.palette_search = "lion"
     entries = editor.filtered_palette()
@@ -349,7 +349,7 @@ def test_editor_multi_selection_aligns_and_distributes() -> None:
 
     pygame = pytest.importorskip("pygame")
     pygame.init()
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.selected = ("platforms", 0)
     editor.selected_items = {("platforms", 0), ("hazards", 0), ("collectibles", 0)}
@@ -372,7 +372,7 @@ def test_editor_multi_selection_aligns_and_distributes() -> None:
 def test_editor_drag_rectangle_placement_creates_authored_dimensions() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.tool = "platform"
     editor.grid = 20
@@ -392,7 +392,7 @@ def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
 
     pygame = pytest.importorskip("pygame")
     pygame.init()
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.undo = []
     editor.redo = []
@@ -451,7 +451,7 @@ def test_editor_canvas_box_selection_and_resize_handles() -> None:
 def test_editor_dirty_prompt_supports_discard_and_cancel() -> None:
     from orca_game.editor.app import Editor, new_document
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.path = None
     editor.recovery_path = Path("/tmp/orca-editor-test-autosave.json")
@@ -482,7 +482,7 @@ def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
     from orca_game.editor.app import Editor
 
     pygame.init()
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.icon_cache = {}
     editor.ui_scale = 1.0
     editor.enemy_sprite_loader = EnemySpriteSheets(tmp_path / "missing-enemies")
@@ -535,7 +535,7 @@ def test_editor_right_click_context_menu_can_delete_selection() -> None:
 def test_editor_dirty_prompt_saves_before_discarding_to_new(tmp_path) -> None:
     from orca_game.editor.app import Editor, new_document
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.path = tmp_path / "draft.orcalevel.json"
     editor.recovery_path = tmp_path / ".autosave.json"
@@ -564,7 +564,7 @@ def test_editor_boss_arena_quick_fix_widens_last_solid_platform() -> None:
     from orca_game.bosses import BOSS_DEFINITIONS
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["boss"] = {"id": "hadal-sovereign"}
     editor.selected = None
@@ -591,7 +591,7 @@ def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
     from orca_game.bosses import BOSS_DEFINITIONS
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["boss"] = {"id": "coral-warden"}
     editor.doc["platforms"] = [
@@ -616,7 +616,7 @@ def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
 def test_editor_autosave_paths_are_unique_per_document(tmp_path, monkeypatch) -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.recovery_session_id = "session-a"
     monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
     first = editor._recovery_path_for(tmp_path / "reef-a.orcalevel.json")
@@ -632,7 +632,7 @@ def test_editor_autosave_paths_are_unique_per_document(tmp_path, monkeypatch) ->
 def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     source = tmp_path / "reef.orcalevel.json"
     source.write_text(json.dumps(sample_level()), encoding="utf-8")
@@ -661,7 +661,7 @@ def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, mon
     from orca_game.editor.app import Editor
 
     monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.recovery_session_id = "session-a"
     editor.recovery_path = tmp_path / ".one.autosave.json"
     editor.recovery_candidates = []
@@ -691,7 +691,7 @@ def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, mon
 def test_native_inspector_supports_boolean_numeric_and_enum_values() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.selected = ("platforms", 0)
     editor.selected_items = {editor.selected}
@@ -746,7 +746,7 @@ def test_editor_ui_scale_is_persisted_and_clamped(tmp_path) -> None:
     from orca_game.editor.app import Editor
 
     pygame.init()
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.settings_path = tmp_path / "settings.json"
     editor.icon_cache = {}
     editor.message = ""
@@ -785,7 +785,7 @@ def test_recovery_browser_can_delete_selected_copy(tmp_path) -> None:
 
     candidate = tmp_path / "draft.autosave.json"
     candidate.write_text("recovery", encoding="utf-8")
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.recovery_candidates = [candidate]
     editor.recovery_index = 0
     editor.dialog = "recovery_delete_confirm"
@@ -806,7 +806,7 @@ def test_recovery_cleanup_removes_only_copies_older_than_threshold(tmp_path) -> 
     old.write_text("old", encoding="utf-8")
     recent.write_text("recent", encoding="utf-8")
     os.utime(old, (1, 1))
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.recovery_candidates = [old, recent]
     editor.recovery_index = 0
     editor.message = ""
@@ -821,7 +821,7 @@ def test_recovery_cleanup_removes_only_copies_older_than_threshold(tmp_path) -> 
 def test_editor_draw_order_drag_reorders_objects_within_category() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["platforms"].append({
         "id": "platform-extra", "x": 900, "y": 400, "w": 120, "h": 20,
@@ -845,7 +845,7 @@ def test_editor_draw_order_drag_reorders_objects_within_category() -> None:
 def test_editor_draw_order_moves_multi_selection_as_a_stable_block() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["platforms"] = [
         {"id": f"platform-{index}", "x": index * 100, "y": 400, "w": 80, "h": 20,
@@ -882,7 +882,7 @@ def test_editor_draw_order_moves_multi_selection_as_a_stable_block() -> None:
 def test_editor_context_menu_exposes_all_draw_order_actions() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     assert editor._context_actions() == (
         ("Duplicate", "duplicate"), ("Delete", "delete"),
         ("Bring to front", "front"), ("Send to back", "back"),
@@ -895,7 +895,7 @@ def test_editor_context_menu_exposes_all_draw_order_actions() -> None:
 def test_editor_draw_order_boundary_move_is_a_noop() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["platforms"] = [
         {"id": "platform-0", "x": 0, "y": 400, "w": 80, "h": 20, "one_way": False, "angle": 0.0},
@@ -918,7 +918,7 @@ def test_editor_keyboard_cycles_palette_items_and_wraps_with_focus() -> None:
     pygame = pytest.importorskip("pygame")
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.screen = pygame.Surface((1280, 720))
     editor.palette_group = 1
     editor.palette_search = ""
@@ -940,7 +940,7 @@ def test_editor_keyboard_cycles_palette_items_and_wraps_with_focus() -> None:
 def test_editor_keyboard_palette_navigation_handles_empty_filter() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.palette_group = 1
     editor.palette_search = "no matching palette item"
     editor.tool = "platform"
@@ -956,7 +956,7 @@ def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
     pygame = pytest.importorskip("pygame")
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["platforms"] = [
         {"id": "p0", "x": 0, "y": 400, "w": 80, "h": 20},
@@ -985,7 +985,7 @@ def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
 def test_editor_draw_order_panel_keyboard_focus_handles_empty_layers() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = {key: [] for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")}
     editor.layer_focus_index = 0
     editor.layer_scroll = 4
@@ -1081,7 +1081,7 @@ def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> Non
 def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["authored_puzzle"] = {
         "schema_version": 1,
@@ -1121,7 +1121,7 @@ def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
 def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["authored_puzzle"] = {
         "settings": {
@@ -1159,7 +1159,7 @@ def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:
 def test_editor_places_and_inspects_puzzle_device_records() -> None:
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["puzzle_devices"] = []
     editor.tool = "puzzle_device"
@@ -1398,7 +1398,7 @@ def test_custom_magnetic_field_rejects_missing_controller_and_object() -> None:
 
 
 def test_editor_places_selects_and_edits_magnetic_fields() -> None:
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["puzzle_devices"] = [{"id": "switch-a", "label": "Switch", "x": 100, "y": 100, "initial_state": 1}]
     editor.doc["movable_objects"] = [{"id": "core-a", "x": 200, "y": 100, "w": 30, "h": 30, "bounds": [100, 400, 50, 300]}]
@@ -1427,7 +1427,7 @@ def test_editor_places_selects_and_edits_magnetic_fields() -> None:
 
 
 def test_editor_requires_controller_and_object_before_field_placement() -> None:
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["puzzle_devices"] = []
     editor.doc["movable_objects"] = []
@@ -1743,7 +1743,7 @@ def test_light_network_validation_rejects_broken_device_and_object_references() 
 
 def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
     document = from_campaign_level(create_campaign_level(4))
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = document
     editor.selected = None
     specs = editor._inspector_specs()
@@ -2138,7 +2138,7 @@ def test_sequence_objective_validation_rejects_empty_and_oversized_sequences() -
 
 def test_editor_can_author_ordered_sequence_and_timeout() -> None:
     from orca_game.editor.app import Editor
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.undo = []
     editor.redo = []
@@ -2215,7 +2215,7 @@ def test_puzzle_device_transition_validation_rejects_bad_edges_and_delays() -> N
 
 
 def test_editor_can_edit_and_validate_timed_puzzle_devices_json() -> None:
-    editor = Editor.__new__(Editor)
+    editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.undo = []
     editor.redo = []

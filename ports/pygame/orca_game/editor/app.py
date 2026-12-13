@@ -219,7 +219,15 @@ class Editor:
         return self.doc[key]
 
     def _document_errors(self) -> list:
-        return [issue for issue in validate_level(self.doc) if issue.severity == "error"]
+        """Errors that make the document unsafe to render or edit (malformed data).
+
+        Ordinary design errors (exit unreachable, boss arena too small, ...) are not blocking: they belong in
+        the validation panel so the author can keep editing and undo.
+        """
+        return [
+            issue for issue in validate_level(self.doc)
+            if issue.severity == "error" and issue.message.startswith("Invalid level document:")
+        ]
 
     def _draw_document_error_screen(self, errors: list) -> None:
         """Show validation feedback without rendering malformed document values."""
@@ -1249,6 +1257,10 @@ class Editor:
                 self.dialog_text = self.dialog_text[:self.dialog_cursor] + self.dialog_text[self.dialog_cursor+1:]
         elif event.key == pygame.K_TAB and self.dialog in {"level_text"}:
             fields = ("name", "author", "description", "realm")
+            if self.dialog_field in fields and self.dialog_text != str(self.doc.get(self.dialog_field, "")):
+                self.snapshot()
+                self.doc[self.dialog_field] = self.dialog_text
+                self.message = f"Updated level {self.dialog_field}"
             index = (fields.index(self.dialog_field) + (-1 if shift else 1)) % len(fields)
             self.dialog_field = fields[index]
             self.dialog_text = str(self.doc.get(self.dialog_field, ""))
@@ -2436,12 +2448,62 @@ class Editor:
         return True
 
     def _context_actions(self) -> tuple[tuple[str, str], ...]:
-        return (
+        actions = (
             ("Duplicate", "duplicate"), ("Delete", "delete"),
             ("Bring to front", "front"), ("Send to back", "back"),
             ("Move forward", "forward"), ("Move backward", "backward"),
             ("Properties…", "properties"),
         )
+        if self.selected and self.selected[0] == "authored_puzzle_devices":
+            actions += (("Convert to editable device", "convert-device"),)
+        return actions
+
+    def convert_authored_device(self) -> bool:
+        """Copy the selected read-only authored device into editable puzzle_devices (original is kept)."""
+        if not self.selected or self.selected[0] != "authored_puzzle_devices":
+            self.message = "Select an authored (read-only) puzzle device first"
+            return False
+        authored = self.doc.get("authored_puzzle", {})
+        devices = authored.get("devices", []) if isinstance(authored, dict) else []
+        index = self.selected[1]
+        if not 0 <= index < len(devices) or not isinstance(devices[index], dict):
+            self.message = "That authored device no longer exists"
+            return False
+        source = devices[index]
+        source_id = str(source.get("id", "")).strip()
+        editable = self.doc.setdefault("puzzle_devices", [])
+        for existing_index, existing in enumerate(editable):
+            if isinstance(existing, dict) and existing.get("id") == source_id:
+                self.selected = ("puzzle_devices", existing_index)
+                self.selected_items = {self.selected}
+                self.message = f"{source_id} is already an editable device"
+                return True
+        self.snapshot()
+        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles", "movable_objects", "movable_fields")
+                for item in self.doc.get(key, []) if isinstance(item, dict)}
+        new_id = source_id if source_id and source_id not in used else self._unique_id("device")
+        requires = []
+        for item in source.get("requires", []) or []:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                requires.append({"id": item["id"], "state": item.get("state", True)})
+            elif isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[0], str):
+                requires.append({"id": item[0], "state": item[1]})
+        record = {
+            "id": new_id, "label": str(source.get("label", new_id)),
+            "x": float(source.get("x", 0)), "y": float(source.get("y", 0)),
+            "initial_state": source.get("initial_state", False),
+            "required": bool(source.get("required", True)),
+            "interaction_radius": float(source.get("interaction_radius", 112)),
+            "requires": requires,
+        }
+        for flag in ("hidden", "shootable", "external"):
+            if flag in source:
+                record[flag] = bool(source[flag])
+        editable.append(record)
+        self.selected = ("puzzle_devices", len(editable) - 1)
+        self.selected_items = {self.selected}
+        self.message = f"Converted {source_id} to an editable device (original kept)"
+        return True
 
     def _activate_context_item(self, index: int) -> None:
         actions = tuple(action for _, action in self._context_actions())
@@ -2451,6 +2513,7 @@ class Editor:
         if action == "duplicate": self.duplicate_selection()
         elif action == "delete": self.delete_selection()
         elif action == "properties": self.open_property_dialog()
+        elif action == "convert-device": self.convert_authored_device()
         elif action in {"front", "back", "forward", "backward"}:
             self.reorder_selection(action)
 
@@ -2693,7 +2756,11 @@ class Editor:
         elif self.dialog and event.type == pygame.KEYDOWN:
             if self.dialog == "delete_references":
                 if event.key == pygame.K_d:
-                    self._delete_selection_now(self.pending_delete_targets, detach=True)
+                    targets = set(self.pending_delete_targets)
+                    self.pending_delete_targets.clear()
+                    self.pending_delete_dependents.clear()
+                    self.dialog = ""
+                    self._delete_selection_now(targets, detach=True)
                 elif event.key in (pygame.K_c, pygame.K_ESCAPE):
                     self.pending_delete_targets.clear()
                     self.pending_delete_dependents.clear()
