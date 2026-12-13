@@ -249,3 +249,19 @@ magnetic/ecosystem fields, or reproduce campaign-specific movable-object
 puzzles. Those runtime and editor adapters remain the next work items. Tests
 were added for conversion/round-trip and invalid geometry; execution is not
 claimed.
+
+
+## 16. Movable-object editor visualization and inspection
+
+The Pygame canvas now renders typed custom movable objects as purple
+rectangles, displays authored stop positions and their route lines, highlights
+the selected object, and supports direct hit-testing. The inspector exposes
+object dimensions, movement bounds, stop coordinates, snap radius, and field
+response tags; structured arrays are parsed as JSON before saving. Dragging an
+object translates its bounds and stop coordinates with its centre so the
+authored movement geometry stays in the same relative position.
+
+This is still an authoring/visualization layer. The custom-level runtime does
+not yet instantiate movable-object physics or connect magnetic and ecosystem
+fields, and there is no dedicated palette placement tool yet. An editor test
+covers selection and structured-property edits; execution is not claimed.
