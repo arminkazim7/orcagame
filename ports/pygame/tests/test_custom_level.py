@@ -2778,3 +2778,38 @@ def test_coop_partner_completes_shared_custom_devices_with_custom_feedback() -> 
     assert game.puzzle.states["companion-signal"] is True
     assert game.puzzle.completed is True
     assert game.status_message == "The custom objective is complete. Swim to the exit."
+
+
+
+def test_coop_game_loop_recovers_companion_beside_partner_owner() -> None:
+    objective = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True,
+            "start": {"x": 100, "y": 100},
+            "bounds": [0, 4700, 0, 500],
+            "command_radius": 118,
+            "follow_distance": 98,
+            "recover_distance": 200,
+            "speed": 195,
+        },
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.player.x = 700.0
+    game.partner.x = 120.0
+    game.partner.y = 100.0
+
+    # The partner takes ownership through the same interaction path as play.
+    game.partner_input.press_key("e")
+    for _ in range(3):
+        game._try_interact(game.partner, game.partner_input, was_held=False)
+    assert game.puzzle.companion_owner is game.partner
+    assert game.puzzle.companion_mode == "follow"
+
+    # A long separation should recover the companion beside P2, not at the
+    # authored start where it could remain stranded for the rest of the level.
+    game.partner.x = 3000.0
+    game._step(1 / 60)
+
+    assert game.puzzle.companion_x > 2500.0
