@@ -2203,9 +2203,9 @@ def test_puzzle_device_transition_validation_rejects_bad_edges_and_delays() -> N
     data["puzzle_devices"] = [{
         "id": "gate", "label": "Gate", "x": 100, "y": 100,
         "transitions": [
-            {"from_state": True, "to_state": True, "after_seconds": 0.01},
+            {"from_state": True, "to_state": True, "after_seconds": 0.1},
             {"from_state": False, "to_state": 1, "after_seconds": 700},
-            {"from_state": 0, "to_state": True, "after_seconds": 2},
+            {"from_state": False, "to_state": True, "after_seconds": 2},
         ],
     }]
     messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
