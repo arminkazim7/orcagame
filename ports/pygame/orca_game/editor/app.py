@@ -450,7 +450,7 @@ class Editor:
             authored = document.get("authored_puzzle", {})
             devices = authored.get("devices", []) if isinstance(authored, dict) else []
             source = document.get("campaign_mechanics", {})
-            source_modules = source.get("modules", []) if isinstance(source, dict) else []
+            source_modules = source.get("source_modules", []) if isinstance(source, dict) else []
             preserved = f"{len(devices)} puzzle devices; {len(source_modules)} mechanic source modules"
             editable = f"{len(document.get('platforms', []))} platforms, {len(document.get('enemies', []))} enemies, {len(document.get('hazards', []))} hazards"
             summaries.append({
