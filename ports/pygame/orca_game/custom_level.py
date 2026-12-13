@@ -11,6 +11,7 @@ import math
 import os
 import re
 import tempfile
+from functools import lru_cache
 from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -18,7 +19,7 @@ from typing import Any, Mapping
 from .models import Platform
 from .config import MOVE_SPEED
 from .bosses import BOSS_DEFINITIONS
-from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
+from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard, create_campaign_level
 from .surface import SurfaceProfile
 
 FORMAT = "orca-level"
@@ -47,6 +48,18 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # same-height platform gaps that require more than ~1.68 s at baseline speed.
 RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
 MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
+
+
+@lru_cache(maxsize=1)
+def _known_decoration_kinds() -> frozenset[str]:
+    """Return decoration kinds used by supported campaign content."""
+    kinds: set[str] = set()
+    for number in range(1, 22):
+        try:
+            kinds.update(item.kind for item in create_campaign_level(number).decorations)
+        except (NotImplementedError, ValueError):
+            continue
+    return frozenset(kinds)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1117,7 +1130,14 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             _number(c.get("y"), f"{cid}.y")
         for i, raw in enumerate(_sequence(data.get("decorations", []), "decorations")):
             d = _mapping(raw, f"decorations[{i}]")
-            _required_text(d, "kind", f"decorations[{i}].kind")
+            decoration_kind = _required_text(d, "kind", f"decorations[{i}].kind")
+            if decoration_kind not in _known_decoration_kinds():
+                decoration_id = str(d.get("id", f"decoration-{i + 1}"))
+                issues.append(ValidationIssue(
+                    "warning",
+                    f"unknown decoration kind {decoration_kind!r}; renderer fallback may be used",
+                    decoration_id,
+                ))
             _number(d.get("x"), f"decorations[{i}].x")
             _number(d.get("y"), f"decorations[{i}].y")
             _number(d.get("scale", 1), f"decorations[{i}].scale", minimum=0.01)
