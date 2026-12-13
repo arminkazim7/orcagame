@@ -1333,6 +1333,7 @@ def test_editor_places_selects_and_edits_magnetic_fields() -> None:
     assert field["controller_id"] == "switch-a"
     assert field["object_ids"] == ["core-a"]
     assert editor.hit_test((field["x"], field["y"])) == ("movable_fields", 0)
+    assert editor.hit_test((200, 100)) == ("movable_objects", 0)
     specs = {spec[0]: spec for spec in editor._inspector_specs()}
     assert specs["controller_id"][3] == "enum"
     assert specs["controller_id"][4] == ("switch-a",)
