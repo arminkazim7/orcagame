@@ -53,6 +53,7 @@ def test_catalog_missing_directory_is_an_empty_list(tmp_path: Path) -> None:
 
 
 def test_custom_game_factory_validates_and_starts_the_selected_file(tmp_path: Path) -> None:
+    pygame.init()
     document = new_document()
     document["name"] = "Playable Reef"
     path = tmp_path / "playable.orcalevel.json"
@@ -64,6 +65,7 @@ def test_custom_game_factory_validates_and_starts_the_selected_file(tmp_path: Pa
         assert game.world.number == 0
     finally:
         game.stop()
+        pygame.quit()
 
 
 def test_custom_run_does_not_write_campaign_progress_or_resume(tmp_path: Path) -> None:
