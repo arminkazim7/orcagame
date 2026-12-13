@@ -1711,6 +1711,13 @@ def test_light_network_validation_rejects_broken_device_and_object_references() 
     assert any("missing puzzle device" in message for message in issues)
     assert any("missing movable object" in message for message in issues)
 
+    document = from_campaign_level(create_campaign_level(4))
+    document["light_network"]["maxSegments"] = 129
+    assert any(
+        issue.severity == "error" and "maxSegments" in issue.message
+        for issue in validate_level(document)
+    )
+
 
 def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
     document = from_campaign_level(create_campaign_level(4))
