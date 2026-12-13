@@ -123,6 +123,8 @@ class Game:
                 enemy_count=len(self.world.enemy_spawn_points),
                 devices=custom_puzzle_devices or self.world.puzzle_devices,
                 movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
+                echo_surfaces=self.world.echo_surfaces,
+                sonar_range=self.world.sonar_range,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1

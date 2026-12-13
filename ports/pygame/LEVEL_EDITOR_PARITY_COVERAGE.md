@@ -347,6 +347,12 @@ The Pygame importer now extracts Level Six's upper and lower pressure-current re
 
 This slice adapts the two rectangular player-current zones only. It does not implement the complete Colossus pressure simulation, moving water volumes, light beam solution, or campaign-specific objective transitions.
 
+## 20. Custom sonar surfaces and Level Eight current corridors
+
+Campaign imports extract Level Seven's five authored echo-surface rectangles and Level Eight's three sonar surfaces into typed custom-level data. The custom puzzle adapter reveals nearby material-labelled surfaces and hidden devices when sonar is used; the Pygame renderer draws the revealed surfaces and the editor exposes their geometry and material properties. Level Eight's three rectangular current corridors are also imported using the existing `current_zones` schema, with the original controller IDs and active states preserved.
+
+This is a reusable surface-sonar and current-corridor adapter, not a recreation of Level Seven's timed acoustic recording/replay memory chamber or Level Eight's complete four-device progression. Echo attenuation, occlusion, live acoustic traces, and campaign-specific puzzle completion remain outside this slice.
+
 ## 21. Mechanic reference validation hardening
 
 The custom-level validator now treats current-zone activation requirements as

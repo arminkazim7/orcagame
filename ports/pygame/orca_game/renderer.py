@@ -774,7 +774,11 @@ class Renderer:
             "hollow": (207, 165, 255),
             "stone": (174, 190, 213),
         }
-        for surface in LEVEL_EIGHT_ECHO_SURFACES:
+        surfaces = (
+            game.puzzle.echo_surfaces if getattr(game, "is_custom", False)
+            else LEVEL_EIGHT_ECHO_SURFACES
+        )
+        for surface in surfaces:
             if surface.id not in revealed:
                 continue
             x, y = game.camera.world_to_screen(surface.x, surface.y)

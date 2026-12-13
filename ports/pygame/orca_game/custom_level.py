@@ -353,6 +353,33 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             },
         ]
         required_device_ids.update({"engine-valve-a", "engine-valve-b"})
+    authored_echo_surfaces = []
+    if level_number == 7:
+        for surface_id, x, y, width, height, material in getattr(module, "ECHO_SURFACES", ()):
+            authored_echo_surfaces.append({
+                "id": str(surface_id), "x": float(x), "y": float(y),
+                "w": float(width), "h": float(height), "material": str(material),
+            })
+        required_device_ids.update(
+            device["id"] for device in devices
+            if device.get("hidden") and device["id"] != "memory-cache"
+        )
+    if level_number == 8:
+        for index, zone in enumerate(getattr(module, "LEVEL_EIGHT_CURRENTS", ())):
+            zone_id = f"{zone.device_id}-current-{index + 1}"
+            authored_current_zones.append({
+                "id": zone_id, "x": float(zone.x), "y": float(zone.y),
+                "w": float(zone.width), "h": float(zone.height),
+                "flow_x": float(zone.vx), "flow_y": float(zone.vy),
+                "requires": [{"id": str(zone.device_id), "state": zone.active_value}],
+            })
+            required_device_ids.add(str(zone.device_id))
+        for surface in getattr(module, "LEVEL_EIGHT_ECHO_SURFACES", ()):
+            authored_echo_surfaces.append({
+                "id": str(surface.id), "x": float(surface.x), "y": float(surface.y),
+                "w": float(surface.width), "h": float(surface.height),
+                "material": str(surface.material),
+            })
     field_devices = [
         {
             **device,
@@ -380,12 +407,13 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "movable_fields": authored_fields,
         "ecosystem_fields": authored_ecosystem_fields,
         "current_zones": authored_current_zones,
+        "echo_surfaces": authored_echo_surfaces,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
-            "Supported radial magnetic fields and their target object geometry are "
-            "also exported as editable custom-level data; bespoke campaign logic remains inert."
+            "Supported radial magnetic fields, Level Six ecosystem fields and selected "
+            "Level Seven/Eight sonar-current data are exported as editable custom-level data; bespoke campaign logic remains inert."
         ),
     }
 
@@ -820,6 +848,30 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
     return issues
 
 
+def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    raw = data.get("echo_surfaces")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        surfaces = _sequence(raw, "echo_surfaces")
+        if len(surfaces) > 128:
+            issues.append(ValidationIssue("error", "echo_surfaces supports at most 128 surfaces"))
+        seen: set[str] = set()
+        for index, raw_surface in enumerate(surfaces):
+            surface = _mapping(raw_surface, f"echo_surfaces[{index}]")
+            surface_id = _required_text(surface, "id", f"echo_surfaces[{index}].id")
+            if surface_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate echo surface id {surface_id!r}", surface_id))
+            seen.add(surface_id)
+            for key in ("x", "y"): _number(surface.get(key), f"{surface_id}.{key}")
+            for key in ("w", "h"): _number(surface.get(key), f"{surface_id}.{key}", minimum=0.001)
+            if surface.get("material") not in {"stone", "hollow", "absorbing"}:
+                issues.append(ValidationIssue("error", f"{surface_id} has unsupported echo material", surface_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
+    return issues
+
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
     issues: list[ValidationIssue] = []
@@ -831,6 +883,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             issues.append(ValidationIssue("error", f"unsupported level version: {data.get('version')!r}"))
         width = _number(data.get("width"), "width")
         height = _number(data.get("height"), "height")
+        _number(data.get("sonar_range", 800.0), "sonar_range", minimum=1.0)
         if not MIN_WIDTH <= width <= MAX_WIDTH:
             issues.append(ValidationIssue("error", f"width must be between {MIN_WIDTH} and {MAX_WIDTH}"))
         if not MIN_HEIGHT <= height <= MAX_HEIGHT:
@@ -1029,6 +1082,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_movable_fields(data))
         issues.extend(_validate_ecosystem_fields(data))
         issues.extend(_validate_current_zones(data))
+        issues.extend(_validate_echo_surfaces(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -1094,6 +1148,8 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
         ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
         current_zones=tuple(dict(item) for item in data.get("current_zones", [])),
+        echo_surfaces=tuple(dict(item) for item in data.get("echo_surfaces", [])),
+        sonar_range=float(data.get("sonar_range", 800.0)),
     )
 
 
@@ -1142,6 +1198,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "movable_fields": [dict(item) for item in level.movable_fields],
         "ecosystem_fields": [dict(item) for item in level.ecosystem_fields],
         "current_zones": [dict(item) for item in level.current_zones],
+        "echo_surfaces": [dict(item) for item in level.echo_surfaces],
+        "sonar_range": float(level.sonar_range),
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
@@ -1162,11 +1220,13 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
-        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones"):
+        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
             document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
             document["current_zones"] = list(authored_puzzle.get("current_zones", []))
+            document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
+            document["sonar_range"] = float(authored_puzzle.get("sonar_range") or 800.0)
             existing_devices = {item["id"] for item in document["puzzle_devices"]}
             document["puzzle_devices"].extend(
                 dict(device) for device in authored_puzzle["field_devices"]
