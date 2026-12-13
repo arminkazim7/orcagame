@@ -73,3 +73,15 @@ def test_custom_level_catalog_screen_draws_empty_and_populated_states():
     ])
     ui.draw(screen)
     pygame.quit()
+
+
+def test_atlas_footer_mouse_target_opens_custom_levels():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "atlas"
+    ui.handle_event(pygame.event.Event(
+        pygame.MOUSEBUTTONDOWN, button=1, pos=(480, 520),
+    ))
+    assert ui.mode == "custom_levels"
+    assert ui.custom_levels_return_mode == "atlas"
+    pygame.quit()
