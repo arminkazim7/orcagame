@@ -655,6 +655,41 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate typed ecosystem-field definitions and their source-device links."""
+    raw = data.get("ecosystem_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        from .ecosystem_fields import FieldSpec
+        fields = _sequence(raw, "ecosystem_fields")
+        if len(fields) > 128:
+            issues.append(ValidationIssue("error", "ecosystem_fields supports at most 128 fields"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            item = _mapping(raw_field, f"ecosystem_fields[{index}]")
+            field_id = _required_text(item, "id", f"ecosystem_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate ecosystem field id {field_id!r}", f"ecosystem_fields.{field_id}"))
+            seen.add(field_id)
+            try:
+                field = FieldSpec.from_mapping(item)
+                if field.source_id and field.source_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing source device {field.source_id!r}", f"ecosystem_fields.{field_id}"))
+                if field.when and field.when[0] not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing condition device {field.when[0]!r}", f"ecosystem_fields.{field_id}"))
+            except (TypeError, ValueError, KeyError) as exc:
+                issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "ecosystem_fields"))
+    return issues
+
+
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
     issues: list[ValidationIssue] = []
@@ -860,6 +895,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_puzzle_devices(data))
         issues.extend(_validate_movable_objects(data))
         issues.extend(_validate_movable_fields(data))
+        issues.extend(_validate_ecosystem_fields(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
