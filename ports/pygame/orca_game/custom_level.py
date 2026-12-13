@@ -41,7 +41,7 @@ COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
 HAZARD_KINDS = frozenset({"spikes", "vent"})
 OBJECTIVE_TYPES = frozenset({
     "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
-    "defeat_all_enemies", "complete_devices",
+    "defeat_all_enemies", "complete_devices", "sequence_devices",
 })
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Pygame levels use swimming rather than a ballistic jump arc. Warn about
@@ -1273,6 +1273,31 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             isinstance(item, Mapping) and item.get("kind") == "powerup"
             for item in collectibles
         )
+        if objective_type == "sequence_devices":
+            steps = objective.get("steps")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(steps, list) or not steps:
+                issues.append(ValidationIssue("error", "sequence_devices requires a non-empty steps list", "objective"))
+            else:
+                if len(steps) > 64:
+                    issues.append(ValidationIssue("error", "sequence_devices supports at most 64 steps", "objective"))
+                for index, raw_step in enumerate(steps):
+                    try:
+                        step = _mapping(raw_step, f"objective.steps[{index}]")
+                        device_id = _required_text(step, "id", f"objective.steps[{index}].id")
+                        expected = step.get("state", True)
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue("error", f"sequence references missing puzzle device {device_id!r}", device_id))
+                        if type(expected) not in (bool, int):
+                            issues.append(ValidationIssue("error", f"sequence state for {device_id!r} must be bool or int", device_id))
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
+            timeout = objective.get("timeout_seconds", 0)
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 <= timeout <= 600:
+                issues.append(ValidationIssue("error", "sequence timeout_seconds must be between 0 and 600", "objective"))
         if objective_type == "complete_devices":
             required_states = objective.get("required_states")
             device_ids = {
