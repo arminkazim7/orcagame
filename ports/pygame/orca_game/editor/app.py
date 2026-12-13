@@ -1195,8 +1195,12 @@ class Editor:
         item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if not isinstance(item, dict):
             return
-        field = "id" if key == "boss" else next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
-                      if name in item), None)
+        field = "id" if key == "boss" else next(
+            (name for name in ("label", "name", "description", "kind", "type", "id")
+             if isinstance(item.get(name), str)),
+            next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+                  if name in item), None),
+        )
         if field:
             if isinstance(item.get(field), str):
                 self._begin_text_dialog("property_text", str(item[field]), field)
