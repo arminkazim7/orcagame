@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from pathlib import Path
 import pygame
 
 from .audio import AudioManager
@@ -12,6 +13,7 @@ from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .display_scale import map_event, present
 from .game import Game
 from .custom_level import LevelFileError, load_level, to_campaign_level, validate_level
+from .custom_level_catalog import scan_custom_levels
 from .presentation import Presentation
 from .renderer import Renderer
 from .save_data import (
@@ -24,6 +26,33 @@ from .save_transfer import (
 from .resume_data import ResumeDataStore, restore_game, snapshot_game
 from .import_transaction import commit_import_stores
 from .narration import Narrator
+
+def create_custom_level_game(path: str | Path) -> Game:
+    """Load and validate a custom level before constructing its isolated runtime."""
+    document = load_level(path)
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    if errors:
+        raise LevelFileError("; ".join(errors))
+    return Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document.get("objective", {"type": "reach_exit"}),
+    )
+
+
+def _save_campaign_progress(save_store, presentation: Presentation, custom_mode: bool) -> bool:
+    """Never write profile/progression data while a user-authored level is active."""
+    if custom_mode:
+        return False
+    return save_store.save_if_changed(presentation.export_progress())
+
+
+def _save_campaign_resume(resume_store, game: Game | None, custom_mode: bool) -> bool:
+    """Never snapshot a custom run into the campaign resume slot."""
+    if custom_mode or game is None or game.level_complete or getattr(game, "is_tide_trial", False):
+        return False
+    resume_store.save_if_changed(snapshot_game(game))
+    return True
+
 
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
@@ -63,21 +92,17 @@ async def main(level_path: str | None = None) -> None:
     game: Game | None = None
     if custom_mode:
         try:
-            custom_document = load_level(level_path)
-            errors = [issue.message for issue in validate_level(custom_document) if issue.severity == "error"]
-            if errors:
-                raise LevelFileError("; ".join(errors))
-            game = Game(
-                custom_level=to_campaign_level(custom_document),
-                custom_objective=custom_document.get("objective", {"type": "reach_exit"}),
-            )
+            game = create_custom_level_game(level_path)
         except (OSError, ValueError, TypeError, KeyError) as error:
             pygame.quit()
             raise SystemExit(f"Could not start custom level: {error}") from error
     renderer = Renderer()
     presentation = Presentation()
+    custom_levels_directory = Path(__file__).resolve().parents[1] / "custom_levels"
+    presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
     if custom_mode:
         presentation.mode = "playing"
+        presentation.custom_run_active = True
         presentation.save_notice = "Custom level · campaign progress is disabled"
         game.profile_name = presentation.profile_name
         game.profile_title = presentation.profile_title
@@ -293,11 +318,45 @@ async def main(level_path: str | None = None) -> None:
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue
 
+            previous_mode = presentation.mode
             replacement = presentation.handle_event(event, game)
             if replacement is not None:
                 game = replacement
                 resume_snapshot = None
                 presentation.resume_available = False
+
+            if presentation.mode == "custom_levels" and previous_mode != "custom_levels":
+                presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
+            if presentation.pending_custom_level_path is not None:
+                requested_path = presentation.pending_custom_level_path
+                presentation.pending_custom_level_path = None
+                try:
+                    game = create_custom_level_game(requested_path)
+                    game.profile_name = presentation.profile_name
+                    game.profile_title = presentation.profile_title
+                    game.profile_palette = presentation.profile_palette
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
+                    game.accessibility = {**presentation.options, "palette": presentation.palette}
+                    presentation.mode = "playing"
+                    presentation.custom_run_active = True
+                    presentation._last_deaths = game.deaths
+                    custom_mode = True
+                    resume_save_elapsed = 0.0
+                except (OSError, ValueError, TypeError, KeyError) as error:
+                    presentation.save_notice = "Could not start custom level: " + str(error)
+                    for entry in presentation.custom_level_entries:
+                        if entry.get("path") == requested_path:
+                            entry["valid"] = False
+                            entry["status"] = "Invalid"
+                            entry["detail"] = str(error)
+                            break
+
+            if custom_mode and presentation.mode == "custom_levels":
+                custom_mode = False
+                presentation.custom_run_active = False
+                game = None
+                presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
 
             if game is not None:
                 game.input.configure_bindings(presentation.control_bindings["player1"])
@@ -319,8 +378,8 @@ async def main(level_path: str | None = None) -> None:
                 game.accessibility = {**presentation.options, "palette": presentation.palette}
                 game.profile_name = presentation.profile_name
                 game.profile_title = presentation.profile_title
+            _save_campaign_progress(save_store, presentation, custom_mode)
             if not custom_mode:
-                save_store.save_if_changed(presentation.export_progress())
                 if save_store.last_error:
                     presentation.save_notice = "Save warning: " + save_store.last_error
 
@@ -351,10 +410,10 @@ async def main(level_path: str | None = None) -> None:
                     resume_store.clear()
                     resume_snapshot = None
                     presentation.resume_available = False
-                elif resume_save_elapsed >= 1.0 and not getattr(game, "is_tide_trial", False):
-                    resume_store.save_if_changed(snapshot_game(game))
+                elif resume_save_elapsed >= 1.0:
+                    _save_campaign_resume(resume_store, game, custom_mode)
                     resume_save_elapsed = 0.0
-                save_store.save_if_changed(presentation.export_progress())
+                _save_campaign_progress(save_store, presentation, custom_mode)
                 if save_store.last_error:
                     presentation.save_notice = "Save warning: " + save_store.last_error
         if game is not None and presentation.mode not in MENU_MODES:
@@ -382,9 +441,8 @@ async def main(level_path: str | None = None) -> None:
         await asyncio.sleep(0)
 
     if not custom_mode:
-        if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
-            resume_store.save_if_changed(snapshot_game(game))
-        save_store.save_if_changed(presentation.export_progress())
+        _save_campaign_resume(resume_store, game, custom_mode)
+        _save_campaign_progress(save_store, presentation, custom_mode)
     narrator.close()
     audio.dispose()
     pygame.quit()
