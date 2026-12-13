@@ -419,3 +419,26 @@ Timed per-device transitions, campaign boss-station rules, bespoke light
 network execution, and remaining editor/runtime parity adapters are still
 separate work. Tests have been added but their execution must be verified by
 CI.
+
+
+## WP-8 ordered and timed sequence runtime
+
+The custom objective runtime now executes the existing `sequence_devices`
+schema as an ordered state machine. Each step identifies a puzzle device and
+its expected boolean/integer state. Progress advances only when the expected
+device is interacted with in order and reaches the authored state; a wrong
+device/state resets partial progress. An optional `timeout_seconds` deadline
+resets a partially completed sequence. Progress is exposed through the shared
+objective progress property, and the level editor accepts
+`sequence_devices:device-a=true,device-b=2[:TIMEOUT_SECONDS]` as an objective
+property. The runtime also accepts `complete_sequence` as an equivalent
+objective alias.
+
+Validation checks bounded non-empty steps, device references, supported state
+values, and timeout bounds. Focused tests cover ordered completion, wrong
+order, timeout reset, and invalid references. These tests still require a
+successful CI run before this slice can be considered verified.
+
+This is a reusable sequence primitive, not full campaign-specific parity:
+bespoke timed state machines, boss vulnerability windows/stations, optical
+network execution, and complete editor canvas workflows remain separate work.
