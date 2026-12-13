@@ -112,6 +112,7 @@ class Editor:
         self.selected: tuple[str, int] | None = None
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
+        self.space_pan_held = False
         self.drag_world: tuple[float, float] | None = None
         self.box_start: tuple[float, float] | None = None
         self.box_end: tuple[float, float] | None = None
@@ -673,7 +674,17 @@ class Editor:
         playing = True
         while playing and self.running and not game.level_complete:
             for event in pygame.event.get():
-                if event.type == pygame.QUIT:
+                if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+            self.space_pan_held = False
+            self.drag_start = None
+            return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
+            if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
+                self.space_pan_held = True
+                return
+        if event.type == pygame.QUIT:
                     self.running = False
                     playing = False
                 elif event.type == pygame.KEYDOWN:
@@ -2540,6 +2551,9 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and self.space_pan_held and SIDEBAR <= event.pos[0] < self.screen.get_width() - INSPECTOR and event.pos[1] >= 42:
+                self.drag_start = event.pos
+                return
             if event.button == 1 and self.layer_panel_open:
                 for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
                     if row_rect.collidepoint(event.pos):
