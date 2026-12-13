@@ -959,7 +959,8 @@ def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._move_layer_focus(-1) is True
-    assert editor.layer_focus_index == 2
+    # The layer panel now includes all five placeable categories.
+    assert editor.layer_focus_index == 5
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._activate_layer_focus() is True
