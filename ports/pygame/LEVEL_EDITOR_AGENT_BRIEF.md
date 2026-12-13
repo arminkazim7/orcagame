@@ -462,6 +462,9 @@ Every package: run `cd ports/pygame && python -m compileall -q orca_game && pyth
 2. Errors (invalid file) are shown in the list, never raised.
 **Acceptance:** presentation tests for list, play, return; campaign saves unchanged after playing a custom level (instrumented store test, WP-7).
 
+**WP-5 implementation status (feature branch):** Added a validated catalog for `custom_levels/*.orcalevel.json`, reachable by the title-screen Custom Levels item / U shortcut and by U or the Customs footer target on the Expedition Atlas. The catalog displays name, author, ready/warning/invalid status and a validation detail; malformed files remain visible and cannot be launched. Enter starts a valid custom runtime; Escape returns to the opening title/atlas; pause-menu Menu and custom victory return to the catalog. Campaign progress and resume writes now pass through explicit custom-mode guards. Added catalog, presentation navigation/draw, launch and recording-store isolation tests. Full-suite, CI and manual desktop acceptance remain unverified.
+
+
 ### WP-6 — Architecture and testability (§8)
 Do this incrementally; behaviour must not change.
 1. Extract pure logic out of `Editor` into modules testable without a window: `model.py` (document + selection + id generation), `commands.py` (undo/redo; keep snapshot strategy or switch to commands, but keep ≥250 steps), `geometry.py` (hit-testing, snapping, handles, bounds), `validation_panel.py`, `widgets.py`.
