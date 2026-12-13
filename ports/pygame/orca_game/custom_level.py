@@ -789,8 +789,18 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
                 field = FieldSpec.from_mapping(item)
                 if field.source_id and field.source_id not in device_ids:
                     issues.append(ValidationIssue("error", f"{field_id} references missing source device {field.source_id!r}", f"ecosystem_fields.{field_id}"))
+                if field.source_id and type(field.source_value) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} source_value must match a boolean or integer puzzle-device state",
+                        f"ecosystem_fields.{field_id}",
+                    ))
                 if field.when and field.when[0] not in device_ids:
                     issues.append(ValidationIssue("error", f"{field_id} references missing condition device {field.when[0]!r}", f"ecosystem_fields.{field_id}"))
+                if field.when and type(field.when[1]) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} condition value must match a boolean or integer puzzle-device state",
+                        f"ecosystem_fields.{field_id}",
+                    ))
                 required_tag = {
                     "attract": "attractible", "repel": "repellible",
                     "flee_light": "flee_light", "lure": "lureable",
