@@ -269,6 +269,8 @@ class CustomLevelPuzzle:
                 self.sequence_index = 1 if device_id == first_id and next_state == first_state else 0
                 self.sequence_remaining = self.sequence_timeout if self.sequence_index and self.sequence_timeout > 0 else 0.0
                 self._reset_sequence_devices()
+                if self.sequence_index == 1:
+                    self.states[first_id] = first_state
                 self.sequence_failed = True
                 self.last_hint = "Wrong sequence step. Sequence restarted."
         else:
