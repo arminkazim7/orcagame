@@ -10,12 +10,16 @@ import pygame
 from orca_game.editor.app import Editor
 
 
-def test_space_left_drag_pans_canvas_and_releases_cleanly() -> None:
+def test_space_left_drag_pans_canvas_and_releases_cleanly(monkeypatch) -> None:
     pygame.init()
     editor = Editor()
     editor.dialog = ""
     try:
-        editor.space_pan_held = True
+        monkeypatch.setattr(pygame.mouse, "get_pos", lambda: (400, 180))
+        editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+            "key": pygame.K_SPACE, "mod": 0,
+        }))
+        assert editor.space_pan_held is True
         editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
             "button": 1, "pos": (400, 180),
         }))
@@ -31,7 +35,6 @@ def test_space_left_drag_pans_canvas_and_releases_cleanly() -> None:
         }))
         assert editor.drag_start is None
 
-        editor.space_pan_held = True
         editor.handle(pygame.event.Event(pygame.KEYUP, {"key": pygame.K_SPACE}))
         assert editor.space_pan_held is False
     finally:
