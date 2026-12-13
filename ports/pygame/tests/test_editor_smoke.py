@@ -192,9 +192,15 @@ def test_mechanics_authoring_tools_from_empty_document(make_editor, tmp_path) ->
         editor.place((560, 390))
         assert len(movable["stops"]) == 2
 
+        # Magnetic fields require an existing puzzle-device controller
+        # as well as a movable object; author the controller from the palette.
+        editor.tool = "puzzle_device"
+        editor.place((460, 350))
+
         editor.tool = "magnetic_field"
         editor.place((480, 350))
         assert editor.doc["movable_fields"][0]["object_ids"] == [movable["id"]]
+        assert editor.doc["movable_fields"][0]["controller_id"] == editor.doc["puzzle_devices"][0]["id"]
 
         editor.tool = "current_zone"
         editor.place((700, 360))
