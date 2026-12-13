@@ -869,9 +869,12 @@ class Editor:
         fallback = next((item.get("id") for item in platforms
                          if isinstance(item, dict) and item.get("id") not in target_ids), "")
         for enemy in self.doc.get("enemies", []):
+            if isinstance(enemy, dict) and enemy.get("platform") in target_ids:
+                enemy["platform"] = fallback
+        for enemy in self.doc.get("enemies", []):
             if enemy.get("platform") in target_ids:
                 enemy["platform"] = fallback
-        for collection in ("movable_fields", "current_zones", "puzzle_devices"):
+        for collection in ("movable_fields", "current_zones", "puzzle_devices", "ecosystem_fields"):
             for item in self.doc.get(collection, []):
                 if not isinstance(item, dict):
                     continue
