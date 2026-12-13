@@ -1723,5 +1723,6 @@ def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
     edited = dict(document["light_network"])
     edited["maxBounces"] = 1
     editor.snapshot = lambda: None
-    editor._set_inspector_value("light_network", edited)
+    editor.message = ""
+    editor._apply_inspector_value("light_network", json.dumps(edited))
     assert editor.doc["light_network"]["maxBounces"] == 1
