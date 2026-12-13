@@ -129,7 +129,7 @@ def test_deleting_referenced_movable_object_detaches_mechanic_dependencies(make_
         editor.delete_selection()
         assert editor.dialog == "delete_references"
         editor._delete_selection_now(editor.pending_delete_targets, detach=True)
-        assert editor.doc["movable_objects"] == []
+        assert [item["id"] for item in editor.doc["movable_objects"]] == ["crate-b"]
         assert editor.doc["movable_fields"][0]["object_ids"] == ["crate-b"]
     finally:
         editor.running = False
