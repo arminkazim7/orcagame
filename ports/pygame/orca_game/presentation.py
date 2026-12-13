@@ -1088,6 +1088,7 @@ class Presentation:
         self.custom_levels_return_mode = return_mode if return_mode in {"title", "atlas"} else "title"
         self.custom_level_index = 0
         self.pending_custom_level_path = None
+        self.save_notice = ""
         self.mode = "custom_levels"
 
     def request_custom_level(self) -> None:
@@ -1114,6 +1115,7 @@ class Presentation:
             screen.blit(message, (width // 2 - message.get_width() // 2, 220))
             detail = small.render("Save a .orcalevel.json file from the Level Editor.", True, muted)
             screen.blit(detail, (width // 2 - detail.get_width() // 2, 264))
+        meta_font = pygame.font.Font(None, 18)
         for row, entry in enumerate(self.custom_level_entries[start:start + visible]):
             index = start + row
             rect = pygame.Rect(88, 112 + row * row_height, width - 176, 42)
@@ -1124,7 +1126,6 @@ class Presentation:
             author = str(entry.get("author") or "Unknown author")[:28]
             label = small.render(name, True, primary)
             screen.blit(label, (rect.x + 14, rect.y + 3))
-            meta_font = pygame.font.Font(None, 18)
             meta = meta_font.render(f"by {author}", True, muted)
             screen.blit(meta, (rect.x + 16, rect.y + 26))
             status_colour = (135, 235, 180) if entry.get("valid") else (255, 164, 145)
