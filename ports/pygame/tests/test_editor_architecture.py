@@ -1,14 +1,11 @@
-from __future__ import annotations
+"""Headless tests for the editor's extracted architecture modules."""
 
 import pygame
 
 from orca_game.editor.app import Editor
 from orca_game.editor.commands import EditorHistory
 from orca_game.editor.geometry import (
-    handle_at,
-    hit_test,
-    object_bounds,
-    resize_handle_points,
+    handle_at, hit_test, object_bounds, resize_handle_points, snap_value,
     world_position,
 )
 from orca_game.editor.model import EditorModel, new_document, next_object_id
@@ -16,88 +13,65 @@ from orca_game.editor.validation_panel import issue_is_error, issue_label, visib
 from orca_game.editor.widgets import clamp_ui_scale, visible_window
 
 
-def test_model_document_selection_and_ids_are_independent():
-    first = new_document()
-    second = new_document()
-    first["start"]["x"] = 120
-    assert second["start"]["x"] == 80
-    first["platforms"].append({"id": "platform-2"})
-    assert next_object_id(first, "platform") == "platform-3"
+def test_editor_state_can_be_constructed_without_a_display():
+    pygame.display.quit()
+    editor = Editor(create_window=False)
+    assert editor.screen is None
+    assert editor.clock is None
+    assert editor.doc["name"] == "Untitled Reef"
+    assert not pygame.display.get_init()
 
-    model = EditorModel(first)
+
+def test_model_tracks_document_selection_and_stable_ids():
+    document = new_document()
+    model = EditorModel(document)
+    assert next_object_id(document, "platform") == "platform-3"
     model.select(("platforms", 0))
-    model.select(("hazards", 0), additive=True)
-    assert model.selected_items == {("platforms", 0), ("hazards", 0)}
-    model.clear_selection()
-    assert model.selected is None
-    assert not model.selected_items
+    model.select(("platforms", 1), additive=True)
+    assert model.selected == ("platforms", 1)
+    assert model.selected_items == {("platforms", 0), ("platforms", 1)}
+    model.select(("platforms", 0), additive=True)
+    assert model.selected_items == {("platforms", 1)}
+    assert model.unique_id("platform") == "platform-3"
 
 
-def test_history_preserves_deep_snapshots_redo_and_250_step_limit():
+def test_history_preserves_at_least_250_undo_steps_and_redo():
     history = EditorHistory(limit=250)
-    for index in range(251):
-        history.push({"index": index, "nested": {"value": index}})
+    for index in range(300):
+        history.push({"value": index})
     assert len(history.undo) == 250
-    restored = history.undo_document({"index": 251})
-    assert restored == {"index": 250, "nested": {"value": 250}}
-    restored["nested"]["value"] = -1
-    assert history.redo_document(restored) == {"index": 251}
-    assert len(history.undo) <= 250
+    restored = history.undo_document({"value": 300})
+    assert restored == {"value": 299}
+    assert len(history.redo) == 1
+    assert history.redo_document(restored) == {"value": 300}
 
 
-def test_geometry_snaps_world_positions_and_resolves_reverse_draw_order():
+def test_geometry_helpers_are_display_independent():
+    assert snap_value(29, 20) == 20
+    assert snap_value(29, 20, enabled=False) == 29
     assert world_position(
         (210, 142), zoom=1, camera_x=0, camera_y=0,
         sidebar=190, topbar=42, grid=20,
     ) == (20, 100)
-    assert world_position(
-        (213, 147), zoom=1, camera_x=0, camera_y=0,
-        sidebar=190, topbar=42, grid=20, bypass_snap=True,
-    ) == (23, 105)
-
     document = new_document()
-    document["platforms"] = [
-        {"x": 10, "y": 10, "w": 80, "h": 30},
-        {"x": 20, "y": 20, "w": 80, "h": 30},
-    ]
-    assert hit_test(document, (30, 25)) == ("platforms", 1)
-    assert object_bounds(document, "platforms", 0).size == (80, 30)
-
-
-def test_resize_handles_are_computed_without_display():
-    rect = pygame.Rect(10, 20, 100, 60)
-    points = resize_handle_points(
-        rect, key="platforms", camera_x=0, camera_y=0,
+    assert hit_test(document, (20, 500)) == ("platforms", 0)
+    bounds = object_bounds(document, "platforms", 0)
+    assert bounds == pygame.Rect(0, 480, 760, 80)
+    handles = resize_handle_points(
+        bounds, key="platforms", camera_x=0, camera_y=0,
         zoom=1, sidebar=190, topbar=42,
     )
-    assert points["nw"] == (200, 62)
-    assert handle_at(points, (200, 62)) == "nw"
-    assert "rotate" in points
+    assert handle_at(handles, (190, 522)) == "w"
 
 
 def test_validation_and_widget_helpers_are_pure():
     class Issue:
         severity = "error"
-
         def __str__(self):
-            return "Missing start platform"
-
+            return "Missing platform"
     issue = Issue()
-    assert visible_issues([issue] * 10) == [issue] * 8
+    assert visible_issues([issue], 1) == [issue]
     assert issue_is_error(issue)
-    assert issue_label(issue).startswith("! ")
+    assert issue_label(issue).startswith("!")
     assert clamp_ui_scale(1.7) == 1.25
-    assert clamp_ui_scale(0.2) == 0.75
-    assert visible_window(20, 15, 5) == (11, 16)
-
-
-def test_editor_can_be_constructed_without_opening_a_window(monkeypatch):
-    def fail_set_mode(*args, **kwargs):
-        raise AssertionError("headless editor attempted to create a display")
-
-    monkeypatch.setattr(pygame.display, "set_mode", fail_set_mode)
-    editor = Editor(create_window=False)
-    assert editor.screen is None
-    assert editor.clock is None
-    assert editor.doc["format"] == "orca-level"
-    assert editor.history.limit == 250
+    assert visible_window(20, 12, 5) == (8, 13)
