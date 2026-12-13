@@ -485,6 +485,10 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
         return []
     issues: list[ValidationIssue] = []
     try:
+        movable_ids = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
         devices = _sequence(raw_devices, "puzzle_devices")
         if len(devices) > 256:
             issues.append(ValidationIssue("error", "puzzle_devices supports at most 256 devices"))
@@ -516,14 +520,21 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 dependency = _mapping(raw_dependency, f"{device_id}.requires[{index}]")
                 dependency_id = _required_text(dependency, "id", f"{device_id}.requires[{index}].id")
                 expected = dependency.get("state", True)
-                if type(expected) not in (bool, int):
+                if dependency_id.startswith("object:"):
+                    if type(expected) is not int:
+                        issues.append(ValidationIssue("error", f"{device_id} movable-object dependency state must be an integer stop index", device_id))
+                elif type(expected) not in (bool, int):
                     issues.append(ValidationIssue("error", f"{device_id} dependency state must be a boolean or integer", device_id))
                 if dependency_id == device_id:
                     issues.append(ValidationIssue("error", f"{device_id} cannot depend on itself", device_id))
                 if dependency_id in seen_dependencies:
                     issues.append(ValidationIssue("error", f"{device_id} repeats dependency {dependency_id!r}", device_id))
                 seen_dependencies.add(dependency_id)
-                if dependency_id not in ids:
+                if dependency_id.startswith("object:"):
+                    object_id = dependency_id.removeprefix("object:")
+                    if object_id not in movable_ids:
+                        issues.append(ValidationIssue("error", f"{device_id} references missing movable object {object_id!r}", device_id))
+                elif dependency_id not in ids:
                     issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "puzzle_devices"))
