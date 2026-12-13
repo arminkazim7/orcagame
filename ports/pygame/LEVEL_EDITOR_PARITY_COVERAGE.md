@@ -332,3 +332,10 @@ sequencing are different mechanic families and are not converted into radial
 magnetic fields. Their authored definitions remain in the existing source and
 puzzle snapshots. Tests were added for source-value fidelity, JSON round-trip,
 activation gating and invalid references; execution is not claimed.
+
+
+## 10. Level Six ecosystem-field extraction and custom runtime
+
+The Pygame custom-level importer now exports Level Six's authored CORE_FIELDS as distinct typed ecosystem_fields, retaining field type, centre, radius, strength, falloff, response tags, source IDs and acceleration caps. The Colossus magnetic core is exported with its authored bounds, stops and response tags. The two coil source devices are included in the custom puzzle graph. Custom runtime passes these records through the shared deterministic FieldSpec evaluator and the movable-object physics step; integer coil states map to the authored attract (1) and repel (2) modes. This is separate from the legacy radial movable_fields schema.
+
+This slice covers only Level Six's two circular attract/repel fields and its magnetic core. It does not adapt flee-light/lure actor behaviours, field occlusion editing, or the rest of the Level Six mirror/pressure/valve progression. Generic custom device interactions are not a complete recreation of LevelSixPuzzle's bespoke transitions.
