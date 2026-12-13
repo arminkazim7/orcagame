@@ -464,7 +464,7 @@ class Editor:
         value = self.dialog_text.strip()
         if not value and mode == "open" and self.browser_entries:
             value = self.browser_entries[self.browser_index]
-        if not value and mode != "recover":
+        if not value and mode not in {"recover", "property_text", "level_text"}:
             self.dialog = ""
             return
         try:
@@ -2506,7 +2506,7 @@ class Editor:
         elif action == "open": self.open_dialog()
         elif action == "save": self.save()
         elif action == "save-as": self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
-        elif action == "import": self.dialog, self.dialog_text = "import", "1"
+        elif action == "import": self.import_index = 0; self.dialog, self.dialog_text = "import", ""
         elif action == "quit": self._request_action("quit")
         elif action == "undo" and self.undo: self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
         elif action == "redo" and self.redo: self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
@@ -2602,7 +2602,7 @@ class Editor:
         self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 340 if self.dialog in {"recover", "delete_references"} else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 430 if self.dialog == "import" else 360 if self.dialog == "open" else 340 if self.dialog in {"recover", "delete_references"} else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
@@ -2628,6 +2628,9 @@ class Editor:
                 colour = (255, 225, 145) if index == self.import_index else (210, 225, 235)
                 marker = "› " if index == self.import_index else "  "
                 line = f"{marker}{index + 1:02d}. {item['realm']} · {item['name']}"
+                row_rect = pygame.Rect(rect.x+18, rect.y+44+row*16, rect.width-36, 16)
+                if index == self.import_index:
+                    pygame.draw.rect(self.screen, (95, 145, 170), row_rect, 1, border_radius=2)
                 self.screen.blit(self.small.render(line[:62], True, colour), (rect.x+22, rect.y+48+row*16))
             selected = summaries[self.import_index]
             self.screen.blit(self.small.render(f"Preserved: {selected['preserved'][:62]}", True, (255, 205, 130)), (rect.x+22, rect.bottom-74))
@@ -2756,6 +2759,11 @@ class Editor:
         elif event.type == pygame.TEXTINPUT and self.dialog in {"property_text", "level_text"}:
             self._dialog_insert_text(event.text)
             return
+        elif event.type == pygame.TEXTINPUT and self.palette_search_focus:
+            self.palette_search += event.text
+            entries = self.filtered_palette()
+            self.palette_focus_tool = entries[0][1] if entries else None
+            return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
             if self.inspector_popup:
@@ -2876,6 +2884,20 @@ class Editor:
                 delta = -1 if event.key == pygame.K_UP else 1
                 destination = self.selected[1] + delta if delta < 0 else self.selected[1] + 2
                 self.reorder_draw_order(self.selected[0], self.selected[1], destination)
+            elif event.key in (pygame.K_i, pygame.K_j, pygame.K_k, pygame.K_l):
+                step = self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
+                dx = -step if event.key == pygame.K_j else step if event.key == pygame.K_l else 0
+                dy = -step if event.key == pygame.K_i else step if event.key == pygame.K_k else 0
+                cursor_x = max(0.0, min(float(self._required_doc_value("width")), self.cursor_world[0] + dx))
+                cursor_y = max(0.0, min(float(self._required_doc_value("height")), self.cursor_world[1] + dy))
+                self.cursor_world = (cursor_x, cursor_y)
+                canvas = pygame.Rect(SIDEBAR, 42, self.screen.get_width()-SIDEBAR-INSPECTOR, self.screen.get_height()-STATUS-42)
+                screen_x = SIDEBAR + (cursor_x-self.camera_x)*self.zoom
+                screen_y = 42 + (cursor_y-self.camera_y)*self.zoom
+                if screen_x < canvas.left+32: self.camera_x = max(0.0, cursor_x-32/self.zoom)
+                elif screen_x > canvas.right-32: self.camera_x = min(self._required_doc_value("width"), cursor_x-(canvas.width-32)/self.zoom)
+                if screen_y < canvas.top+32: self.camera_y = max(0.0, cursor_y-32/self.zoom)
+                elif screen_y > canvas.bottom-32: self.camera_y = min(self._required_doc_value("height"), cursor_y-(canvas.height-32)/self.zoom)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
