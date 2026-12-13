@@ -32,6 +32,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
+from .light_beams import trace_light_network
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
 from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
@@ -274,6 +275,7 @@ class Game:
         } if level_number == 10 else {}
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
+        self._update_custom_light_network()
 
     def _create_custom_movable_objects(self) -> MovableObjectSet | None:
         """Build the generic pushable-object simulation for custom-level data."""
@@ -304,6 +306,46 @@ class Game:
             ),
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
+
+    def _update_custom_light_network(self) -> None:
+        """Trace custom optical devices against live movable and static geometry."""
+        if not self.is_custom or not self.world.light_network:
+            return
+        obstacles: list[dict[str, object]] = [
+            {
+                "x": platform.x, "y": platform.y,
+                "w": platform.width, "h": platform.height,
+                "blocksLight": True,
+            }
+            for platform in self.active_platforms
+            if not platform.one_way
+        ]
+        for obstacle in self.world.light_network.get("obstacles", ()):
+            object_id = str(obstacle.get("object_id", ""))
+            spec = self.movable_objects.specs.get(object_id) if self.movable_objects else None
+            position = self.movable_objects.positions.get(object_id) if self.movable_objects else None
+            if spec is None or position is None:
+                continue
+            obstacles.append({
+                "x": float(position["x"]) - spec.w / 2,
+                "y": float(position["y"]) - spec.h / 2,
+                "w": spec.w,
+                "h": spec.h,
+                "blocksLight": bool(obstacle.get("blocksLight", True)),
+                "id": object_id,
+            })
+        result = trace_light_network(
+            self.world.light_network,
+            self.puzzle.states,
+            obstacles,
+        )
+        self.puzzle.light_obstacles = tuple(obstacles)
+        self.puzzle.beam_segments = result["segments"]
+        for receiver in result["receivers"]:
+            self.puzzle.states[str(receiver["id"])] = bool(receiver["active"])
+        refresh = getattr(self.puzzle, "_refresh_completion", None)
+        if callable(refresh):
+            refresh()
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using puzzle-state requirements."""
@@ -579,6 +621,7 @@ class Game:
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
         self._step_custom_movable_objects(dt)
+        self._update_custom_light_network()
         if self.partner is not None:
             partner_ceiling = 0.0 if self.surface_system is not None else 48.0
             self.partner.y = max(partner_ceiling, self.partner.y)
