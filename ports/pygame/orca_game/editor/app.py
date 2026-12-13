@@ -928,7 +928,17 @@ class Editor:
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             if index >= len(devices): return None
             item = devices[index]
-        elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        elif key == "movable_objects":
+            objects = self.doc.get("movable_objects", [])
+            if index >= len(objects): return None
+            item = objects[index]
+            return pygame.Rect(
+                round(float(item["x"]) - float(item.get("w", 32)) / 2),
+                round(float(item["y"]) - float(item.get("h", 32)) / 2),
+                max(1, round(float(item.get("w", 32)))),
+                max(1, round(float(item.get("h", 32)))),
+            )
+        elif key in self.doc and isinstance(self.doc[key], list):
         elif key in ("start", "exit"): item = self.doc[key]
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
