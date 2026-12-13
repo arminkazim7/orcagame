@@ -976,7 +976,17 @@ class Editor:
 
     def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
         ids: set[str] = set()
+        network = self.doc.get("light_network", {})
         for key, index in targets:
+            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+                section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                           "light_receivers": "receivers"}[key]
+                items = network.get(section, [])
+                if 0 <= index < len(items):
+                    object_id = items[index].get("id") or items[index].get("deviceId")
+                    if isinstance(object_id, str):
+                        ids.add(object_id)
+                continue
             items = self.doc.get(key)
             if isinstance(items, list) and 0 <= index < len(items):
                 object_id = items[index].get("id") if isinstance(items[index], dict) else None
@@ -1087,8 +1097,11 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        removable_light = [index for key, index in targets if key == "light_sources"
-                           and 0 <= index < len(self.doc.get("light_network", {}).get("sources", []))]
+        removable_light = [(key, index) for key, index in targets
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           and 0 <= index < len(self.doc.get("light_network", {}).get(
+                               {"light_sources": "sources", "light_mirrors": "mirrors",
+                                "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
         if not removable and not removable_light and not remove_boss:
             return
@@ -1105,8 +1118,20 @@ class Editor:
                                    key=lambda item: item[1], reverse=True):
                 self.doc.get(key, []).pop(index)
         network = self.doc.get("light_network", {})
-        for index in sorted(removable_light, reverse=True):
-            network.get("sources", []).pop(index)
+        removed_device_ids = set()
+        for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
+            section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                       "light_receivers": "receivers"}[key]
+            item = network.get(section, []).pop(index)
+            if key == "light_mirrors" and isinstance(item.get("deviceId"), str):
+                removed_device_ids.add(item["deviceId"])
+            elif key == "light_receivers" and isinstance(item.get("id"), str):
+                removed_device_ids.add(item["id"])
+        if removed_device_ids:
+            self.doc["puzzle_devices"] = [
+                device for device in self.doc.get("puzzle_devices", [])
+                if device.get("id") not in removed_device_ids
+            ]
         if removed_platforms and not detach:
             fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
             for enemy in self.doc.get("enemies", []):
@@ -1124,8 +1149,11 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        removable_light = [index for key, index in targets if key == "light_sources"
-                           and 0 <= index < len(self.doc.get("light_network", {}).get("sources", []))]
+        removable_light = [(key, index) for key, index in targets
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           and 0 <= index < len(self.doc.get("light_network", {}).get(
+                               {"light_sources": "sources", "light_mirrors": "mirrors",
+                                "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
         if not removable and not removable_light and not remove_boss:
             if self.selected:
