@@ -382,6 +382,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             ],
             "obstacles": [{"object_id": "sentinel-shield", "blocksLight": True}],
         }
+        required_device_ids.update(authored_light_network["receivers"][index]["id"] for index in range(len(authored_light_network["receivers"])))
+        required_device_ids.update(mirror["deviceId"] for mirror in authored_light_network["mirrors"])
         shield_spec = object_specs.get("sentinel-shield") if isinstance(object_specs, Mapping) else None
         if shield_spec is not None and not any(item["id"] == "sentinel-shield" for item in authored_objects):
             start_x, start_y = shield_spec.start
