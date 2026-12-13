@@ -78,7 +78,8 @@ def test_coral_coast_level_two_static_layout_matches_source_catalogue():
     assert level.id == "level-02"
     assert level.name == "Coral Coast — Dive 2"
     assert level.width == 4_800
-    assert len(level.platforms) == 13
+    # Includes the authored solid baffle that shields the flee-light source.
+    assert len(level.platforms) == 14
     assert len(level.hazards) == 3
     assert len(level.decorations) == 9
     assert len(level.enemy_spawn_points) == 4
