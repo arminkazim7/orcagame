@@ -1048,8 +1048,8 @@ class Presentation:
         """Menu buttons in logical canvas coordinates (shared by drawing, keys and clicks)."""
         items = [item for item in TITLE_ITEMS if item[0] != "resume" or self.resume_available]
         large = bool(self.options["large_text"])
-        height = 34 if large else 34
-        gap = 3
+        height = 40 if large else 34
+        gap = 0 if large else 3
         top = 152 if large else 160
         width = 460
         left = (WINDOW_WIDTH - width) // 2
@@ -1188,6 +1188,7 @@ class Presentation:
         centred("A journey through seven ocean realms", 98, small, primary)
         centred(f"{self.profile_name}  ·  {self.profile_title}", 128, small, muted)
         labels = {action: (label, hotkey) for action, label, hotkey in TITLE_ITEMS}
+        menu_font = pygame.font.Font(None, 38 if self.options["large_text"] else 34)
         rects = self.title_button_rects()
         for index, (action, rect) in enumerate(rects):
             selected = index == self.title_index_selected % len(rects)
@@ -1198,7 +1199,7 @@ class Presentation:
             badge_rect = pygame.Rect(rect.x + 10, rect.y + 7, max(34, badge.get_width() + 14), rect.height - 14)
             pygame.draw.rect(screen, accent if selected else muted, badge_rect, border_radius=6)
             screen.blit(badge, (badge_rect.centerx - badge.get_width() // 2, badge_rect.centery - badge.get_height() // 2))
-            text = font.render(label, True, primary if selected else (206, 228, 238))
+            text = menu_font.render(label, True, primary if selected else (206, 228, 238))
             screen.blit(text, (badge_rect.right + 16, rect.centery - text.get_height() // 2))
         footer = rects[-1][1].bottom + 14
         centred(f"Saved progress: {len(self.completed_levels)}/21 campaign  ·  {len(self.echo_cleared)}/7 Echo", footer, small, muted)
