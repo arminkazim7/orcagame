@@ -20,12 +20,11 @@ from ..custom_level import (
 )
 from ..world import create_campaign_level
 from .icons import make_icon
-from .commands import EditorHistory
-from .model import EditorModel, new_document
+from .model import EditorModel, new_document as model_new_document
 from .commands import EditorHistory
 from . import geometry
 from .validation_panel import visible_issues, issue_is_error, issue_label
-from .widgets import clamp_ui_scale
+from .widgets import clamp_ui_scale, visible_window
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
@@ -58,6 +57,11 @@ PALETTE = [
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
+
+
+def new_document() -> dict:
+    """Compatibility wrapper for callers importing the editor document factory."""
+    return model_new_document()
 
 
 class Editor:
@@ -3248,6 +3252,7 @@ class Editor:
             except Exception:
                 self._capture_editor_error(traceback.format_exc())
         pygame.quit()
+
 
 
 def main(path: str | None = None) -> None:
