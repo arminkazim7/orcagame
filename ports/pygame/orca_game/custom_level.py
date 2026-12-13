@@ -23,6 +23,7 @@ from .surface import SurfaceProfile
 
 FORMAT = "orca-level"
 VERSION = 1
+MAX_LEVEL_FILE_BYTES = 16 * 1024 * 1024
 MIN_WIDTH, MAX_WIDTH = 1600, 20_000
 MIN_HEIGHT, MAX_HEIGHT = 540, 2_000
 ENEMY_TYPES = frozenset({
@@ -397,8 +398,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                     "deviceId": str(device_id), "x": float(definition[0]),
                     "y": float(definition[1]), "radius": 26.0,
                     "normals": [[float(vector[0]), float(vector[1])] for vector in definition[2]],
-                }
-                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
+                }                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
             ],
             "receivers": [
                 {"id": str(device_id), "x": float(definition[0]),
@@ -797,8 +797,7 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 issues.append(ValidationIssue(
                     "error", f"puzzle device dependency cycle includes {device_id!r}", device_id
                 ))
-                return
-            visiting.add(device_id)
+                return            visiting.add(device_id)
             for dependency_id in dependency_graph.get(device_id, ()):
                 visit(dependency_id)
             visiting.remove(device_id)
@@ -1197,8 +1196,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
 
         for index, item in enumerate(_sequence(data.get("ecosystem_fields", []), "ecosystem_fields")):
             if isinstance(item, Mapping):
-                object_id = str(item.get("id", f"ecosystem-field-{index}"))
-                center = item.get("center", (0, 0))
+                object_id = str(item.get("id", f"ecosystem-field-{index}"))                center = item.get("center", (0, 0))
                 if isinstance(center, (list, tuple)) and len(center) == 2:
                     cx, cy = _number(center[0], f"{object_id}.center.x"), _number(center[1], f"{object_id}.center.y")
                     radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
@@ -1512,49 +1510,104 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
 
 
 def loads_level(text: str) -> dict[str, Any]:
-    """Parse JSON and return the full mapping, retaining unrecognised keys."""
+    """Parse bounded UTF-8 JSON and return the full mapping.
+
+    Unknown keys are intentionally retained for forward-compatible extensions.
+    """
+    if not isinstance(text, str):
+        raise LevelFileError("Level JSON content must be text")
+    try:
+        encoded_size = len(text.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise LevelFileError(f"Level JSON is not valid UTF-8 text: {exc}") from exc
+    if encoded_size > MAX_LEVEL_FILE_BYTES:
+        raise LevelFileError(
+            f"Level file is too large ({encoded_size} bytes; maximum is {MAX_LEVEL_FILE_BYTES})"
+        )
     try:
         data = json.loads(text)
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except json.JSONDecodeError as exc:
         raise LevelFileError(f"Invalid level JSON: {exc}") from exc
+    except RecursionError as exc:
+        raise LevelFileError("Invalid level JSON: nesting is too deep") from exc
     if not isinstance(data, dict):
         raise LevelFileError("Level JSON root must be an object")
     return data
 
 
 def load_level(path: str | Path) -> dict[str, Any]:
+    """Read a bounded UTF-8 level file and normalize optional collections."""
+    source = Path(path)
     try:
-        return normalize_document(loads_level(Path(path).read_text(encoding="utf-8")))
+        with source.open("rb") as stream:
+            raw = stream.read(MAX_LEVEL_FILE_BYTES + 1)
     except OSError as exc:
         raise LevelFileError(f"Could not read level file: {exc}") from exc
+    if len(raw) > MAX_LEVEL_FILE_BYTES:
+        raise LevelFileError(
+            f"Level file is too large (maximum is {MAX_LEVEL_FILE_BYTES} bytes)"
+        )
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise LevelFileError(f"Level file is not valid UTF-8: {exc}") from exc
+    return normalize_document(loads_level(text))
 
 
 def dumps_level(data: Mapping[str, Any]) -> str:
-    """Serialise the document, preserving unknown keys already in its mapping."""
-    return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    """Serialize a document, retaining extensions and rejecting invalid JSON values."""
+    if not isinstance(data, Mapping):
+        raise LevelFileError("Level document must be an object")
+    try:
+        return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\\n"
+    except (TypeError, ValueError, RecursionError) as exc:
+        detail = str(exc).strip() or exc.__class__.__name__
+        raise LevelFileError(f"Could not serialize level document: {detail}") from exc
 
 
 def save_level(path: str | Path, data: Mapping[str, Any]) -> None:
-    """Atomically save a level and retain the previous version as one .bak file."""
+    """Atomically save a level, retaining the previous file as a .bak copy.
+
+    Both temporary files are created beside their destination so replacement stays
+    on the same filesystem. A failed write never replaces the current level.
+    """
     destination = Path(path)
+    payload = dumps_level(data).encode("utf-8")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    payload = dumps_level(data)
-    if destination.exists():
-        backup = destination.with_suffix(destination.suffix + ".bak")
-        temp_backup = backup.with_suffix(backup.suffix + ".tmp")
-        temp_backup.write_bytes(destination.read_bytes())
-        os.replace(temp_backup, backup)
-    fd, temp_name = tempfile.mkstemp(prefix=destination.name + ".", suffix=".tmp",
-                                     dir=str(destination.parent))
+
+    fd, temp_name = tempfile.mkstemp(
+        prefix=destination.name + ".", suffix=".tmp", dir=str(destination.parent)
+    )
+    backup_temp_name: str | None = None
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+        with os.fdopen(fd, "wb") as stream:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
+
+        if destination.exists():
+            backup = destination.with_suffix(destination.suffix + ".bak")
+            backup_fd, backup_temp_name = tempfile.mkstemp(
+                prefix=backup.name + ".", suffix=".tmp", dir=str(backup.parent)
+            )
+            with os.fdopen(backup_fd, "wb") as backup_stream:
+                with destination.open("rb") as current:
+                    while True:
+                        chunk = current.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        backup_stream.write(chunk)
+                backup_stream.flush()
+                os.fsync(backup_stream.fileno())
+            os.replace(backup_temp_name, backup)
+            backup_temp_name = None
+
         os.replace(temp_name, destination)
-    except Exception:
-        try:
-            os.unlink(temp_name)
-        except OSError:
-            pass
-        raise
+        temp_name = ""
+    finally:
+        for temporary in (temp_name, backup_temp_name):
+            if temporary:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass
