@@ -1592,7 +1592,10 @@ class Editor:
             pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
             for index, (label, _) in enumerate(actions):
                 row_y = rect.y+4+index*25
-                if index == self.context_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, row_y, rect.width-8, 23), border_radius=3)
+                if index == self.context_index:
+                    focus_rect = pygame.Rect(rect.x+4, row_y, rect.width-8, 23)
+                    pygame.draw.rect(self.screen, (54, 105, 130), focus_rect, border_radius=3)
+                    pygame.draw.rect(self.screen, (255, 220, 135), focus_rect, 2, border_radius=3)
                 self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, row_y+5))
         if self.menu_open:
             items = self._menu_definitions()[self.menu_open]
@@ -1602,7 +1605,10 @@ class Editor:
             pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
             for index, (label, _) in enumerate(items):
                 y = rect.y+4+index*25
-                if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
+                if index == self.menu_index:
+                    focus_rect = pygame.Rect(rect.x+4, y, rect.width-8, 23)
+                    pygame.draw.rect(self.screen, (54, 105, 130), focus_rect, border_radius=3)
+                    pygame.draw.rect(self.screen, (255, 220, 135), focus_rect, 2, border_radius=3)
                 self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.display.flip()
 
@@ -2298,6 +2304,8 @@ class Editor:
                 control = pygame.Rect(x+94, y+2, INSPECTOR-28-98, 18)
                 selected = self.inspector_focus_index == n
                 pygame.draw.rect(self.screen, (44, 66, 84) if selected else (38, 55, 73), rect, border_radius=3)
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 220, 135), rect, 2, border_radius=3)
                 self.screen.blit(self.small.render(label[:13], True, (210, 221, 229)), (x+5, y+4))
                 minus = pygame.Rect(control.x, control.y, 18, 18)
                 plus = pygame.Rect(control.right-18, control.y, 18, 18)
