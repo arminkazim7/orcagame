@@ -2406,3 +2406,23 @@ def test_custom_shade_plate_occupancy_uses_only_playback_actors() -> None:
     assert puzzle.states["plate"] is True
     puzzle.update_shade_occupancy([])
     assert puzzle.states["plate"] is False
+
+
+def test_editor_places_selects_moves_and_deletes_light_sources() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+    editor.tool = "light_source"
+    editor.place((240, 180))
+    sources = editor.doc["light_network"]["sources"]
+    assert len(sources) == 1
+    source = sources[0]
+    assert source["x"] == 240 and source["y"] == 180
+    assert editor.selected == ("light_sources", 0)
+    assert editor.hit_test((240, 180)) == ("light_sources", 0)
+    bounds = editor.object_bounds("light_sources", 0)
+    assert bounds is not None and bounds.center == (240, 180)
+    editor.nudge_selection(20, -10)
+    assert (source["x"], source["y"]) == (260, 170)
+    editor.selected_items = {("light_sources", 0)}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["sources"] == []

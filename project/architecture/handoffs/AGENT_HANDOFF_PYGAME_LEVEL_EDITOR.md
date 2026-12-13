@@ -136,3 +136,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Files changed: `ports/pygame/orca_game/editor/app.py`, `ports/pygame/tests/test_custom_level.py`, `ports/pygame/LEVEL_EDITOR.md`, and this handoff. No public runtime API or save-format version change.
 - Tests actually executed: none. This environment has GitHub source editing but no local Pygame checkout/test runner; compileall, focused pytest, full pytest, headless smoke and desktop acceptance are not run. CI status must be checked on the PR head before merge.
 - Status: implemented, untested. The array members remain JSON-text edited and optical elements are not yet placeable/movable on the canvas.
+
+
+## Canvas light-source authoring (2026-12-13)
+
+- Added a Light source palette tool. Canvas click creates a source record in the typed `light_network.sources` collection with a unique ID, origin, default direction, range, color and hazard defaults.
+- Added a visible direction/range guide and selected-state marker. Source markers participate in hit testing, selection bounds, drag movement, keyboard nudging and the ordinary Delete workflow.
+- Added regression coverage for placement, selection, bounds, nudging and deletion.
+- Updated `ports/pygame/LEVEL_EDITOR.md`. This remains a source-only authoring slice: mirror/receiver placement, source direction handles, beam tracing preview, multi-select transforms, layer panel integration and clipboard duplication remain future work.
+- Tests actually executed: none; this environment does not provide a local Pygame checkout/test runner. CI and desktop acceptance are required before merge.
