@@ -337,7 +337,11 @@ class CustomLevelPuzzle:
         follow_distance = max(1.0, float(self.companion_config.get("follow_distance", 98.0)))
         speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
         recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
-        if self.companion_mode != "assist" and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance:
+        recovering = (
+            self.companion_mode != "assist"
+            and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
+        )
+        if recovering:
             # Recover beside the current owner. Returning to the authored start
             # can strand the companion there forever on long co-op levels.
             self.companion_mode = "follow"
@@ -353,6 +357,8 @@ class CustomLevelPuzzle:
             bounds = (240.0, 4580.0, 180.0, 470.0)
         min_x, max_x, min_y, max_y = (float(value) for value in bounds)
         tx, ty = max(min_x, min(max_x, target[0])), max(min_y, min(max_y, target[1]))
+        if recovering:
+            self.companion_x, self.companion_y = tx, ty
         dx, dy = tx-self.companion_x, ty-self.companion_y
         distance = math.hypot(dx, dy)
         step = speed * max(0.0, min(float(dt), 0.1))
