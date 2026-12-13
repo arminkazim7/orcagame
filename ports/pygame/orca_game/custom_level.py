@@ -1228,8 +1228,11 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_current_zones(data))
         issues.extend(_validate_echo_surfaces(data))
         issues.extend(_validate_light_network(data))
-    except (LevelFileError, TypeError, KeyError) as exc:
-        issues.append(ValidationIssue("error", str(exc)))
+    except Exception as exc:
+        # Validation is a trust boundary: malformed or truncated JSON must be
+        # reported as a readable issue, never escape into editor rendering.
+        message = str(exc).strip() or exc.__class__.__name__
+        issues.append(ValidationIssue("error", f"Invalid level document: {message}"))
     return issues
 
 
