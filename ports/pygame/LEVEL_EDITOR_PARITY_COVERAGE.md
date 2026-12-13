@@ -431,8 +431,7 @@ device/state resets partial progress. An optional `timeout_seconds` deadline
 resets a partially completed sequence. Progress is exposed through the shared
 objective progress property, and the level editor accepts
 `sequence_devices:device-a=true,device-b=2[:TIMEOUT_SECONDS]` as an objective
-property. The runtime also accepts `complete_sequence` as an equivalent
-objective alias.
+property.
 
 Validation checks bounded non-empty steps, device references, supported state
 values, and timeout bounds. Focused tests cover ordered completion, wrong
