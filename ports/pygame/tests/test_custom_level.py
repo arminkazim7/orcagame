@@ -1910,3 +1910,36 @@ def test_unknown_decoration_validation_issue_selects_decoration(make_editor) -> 
         assert editor._selection_for_issue(warning.object_id) == ("decorations", 0)
     finally:
         editor.running = False
+
+
+
+def test_custom_puzzle_complete_devices_requires_every_declared_state() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100, "initial_state": 1},
+        ],
+    )
+    assert puzzle.completed is False
+    assert puzzle.progress == (0, 2)
+    puzzle.states["switch-a"] = True
+    assert puzzle.progress == (1, 2)
+    puzzle.states["switch-b"] = 2
+    puzzle._refresh_completion()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_campaign_import_uses_required_puzzle_states_as_completion_rule() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    required = document["authored_puzzle"]["required_states"]
+    if required:
+        assert document["objective"]["type"] == "complete_devices"
+        assert document["objective"]["required_states"] == required
+        assert not [issue for issue in validate_level(document) if issue.severity == "error"]
