@@ -406,6 +406,66 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         ]
         required_device_ids.update({"engine-valve-a", "engine-valve-b"})
     authored_light_network = None
+    if level_number == 13:
+        # Three authored lantern routes: shore refraction, blue cavern mirror,
+        # and the aurora mirror. The split is represented as a bounded prism.
+        authored_light_network = {
+            "maxBounces": 4,
+            "maxSegments": 24,
+            "sources": [
+                {"id": "shore-lantern", "x": 180.0, "y": 225.0,
+                 "direction": [520.0, 115.0], "maxDistance": 2300.0, "color": "#e8fbff"},
+                {"id": "blue-lantern", "x": 1500.0, "y": 225.0,
+                 "direction": [630.0, 110.0], "maxDistance": 1900.0, "color": "#d8f6ff"},
+                {"id": "aurora-lantern", "x": 3000.0, "y": 225.0,
+                 "direction": [980.0, 110.0], "maxDistance": 1900.0, "color": "#e8fbff"},
+            ],
+            "mirrors": [
+                {"deviceId": "shore-mirror", "x": 700.0, "y": 340.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [-0.107, 0.994]]},
+                {"deviceId": "blue-mirror", "x": 2130.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0], [-0.085, 0.996]]},
+                {"deviceId": "aurora-mirror", "x": 3980.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [-0.056, 0.998]]},
+            ],
+            "prisms": [
+                {"id": "shore-splitter", "x": 1450.0, "y": 340.0, "radius": 22.0,
+                 "outputs": [
+                     {"angle": -0.18, "color": "#62e7ff", "intensity": 0.5},
+                     {"angle": 0.18, "color": "#ffb45e", "intensity": 0.5},
+                 ]},
+            ],
+            "receivers": [
+                {"id": "shore-prism", "x": 2100.0, "y": 220.0, "radius": 28.0, "color": "#62e7ff"},
+                {"id": "shore-ice-prism", "x": 2100.0, "y": 460.0, "radius": 28.0, "color": "#ffb45e"},
+                {"id": "frost-prism", "x": 2920.0, "y": 335.0, "radius": 28.0},
+                {"id": "aurora-prism", "x": 4500.0, "y": 335.0, "radius": 28.0},
+            ],
+        }
+        required_device_ids.update({"shore-mirror", "blue-mirror", "aurora-mirror",
+                                    "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism"})
+    if level_number == 19:
+        from .level_nineteen import LEVEL_NINETEEN_LIGHT_NETWORK
+        authored_light_network = _json_snapshot_value(LEVEL_NINETEEN_LIGHT_NETWORK)
+        # Normalize the campaign's vector-shaped source and mirror data to the
+        # shared JSON schema used by validation, editor handles and ray tracing.
+        for source in authored_light_network.get("sources", []):
+            direction = source.get("direction", {})
+            if isinstance(direction, Mapping):
+                source["direction"] = [float(direction.get("x", 0.0)), float(direction.get("y", 0.0))]
+            source.setdefault("maxDistance", 1300.0)
+            source.setdefault("color", "#9feaff")
+        for mirror in authored_light_network.get("mirrors", []):
+            mirror["normals"] = [
+                [float(normal.get("x", 0.0)), float(normal.get("y", 0.0))]
+                if isinstance(normal, Mapping) else list(normal)
+                for normal in mirror.get("normals", [])
+            ]
+        authored_light_network.setdefault("obstacles", [])
+        required_device_ids.update({"fjord-gate", "fjord-prism"})
+    if authored_light_network is not None:
+        authored_light_network.setdefault("obstacles", [])
+        authored_light_network.setdefault("prisms", [])
     if level_number == 4:
         authored_light_network = {
             "maxBounces": int(getattr(puzzle_type, "max_bounces", 2)),
@@ -1125,8 +1185,28 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
         mirrors = _sequence(network.get("mirrors", []), "light_network.mirrors")
         receivers = _sequence(network.get("receivers", []), "light_network.receivers")
         obstacles = _sequence(network.get("obstacles", []), "light_network.obstacles")
-        if len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64 or len(obstacles) > 64:
-            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, receiver or obstacle limits"))
+        prisms = _sequence(network.get("prisms", []), "light_network.prisms")
+        if (len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64
+                or len(obstacles) > 64 or len(prisms) > 32):
+            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, prism, receiver or obstacle limits"))
+        prism_ids: set[str] = set()
+        for index, raw_prism in enumerate(prisms):
+            prism = _mapping(raw_prism, f"light_network.prisms[{index}]")
+            prism_id = _required_text(prism, "id", f"light_network.prisms[{index}].id")
+            if prism_id in prism_ids:
+                issues.append(ValidationIssue("error", f"duplicate light prism id {prism_id!r}", prism_id))
+            prism_ids.add(prism_id)
+            for key in ("x", "y"):
+                _number(prism.get(key), f"{prism_id}.{key}")
+            _number(prism.get("radius", 24.0), f"{prism_id}.radius", minimum=1)
+            outputs = _sequence(prism.get("outputs", []), f"{prism_id}.outputs")
+            if not 1 <= len(outputs) <= 8:
+                issues.append(ValidationIssue("error", f"{prism_id} must have 1 to 8 outputs", prism_id))
+            for output_index, raw_output in enumerate(outputs):
+                output = _mapping(raw_output, f"{prism_id}.outputs[{output_index}]")
+                _number(output.get("angle"), f"{prism_id}.outputs[{output_index}].angle")
+                _hex(output.get("color"), f"{prism_id}.outputs[{output_index}].color")
+                _number(output.get("intensity", 1.0), f"{prism_id}.outputs[{output_index}].intensity", minimum=0, maximum=1)
         source_ids: set[str] = set()
         for index, raw_source in enumerate(sources):
             source = _mapping(raw_source, f"light_network.sources[{index}]")
