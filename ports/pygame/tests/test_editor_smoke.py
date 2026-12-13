@@ -110,7 +110,7 @@ def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_
     assert recovery_attempts == [True]
 
 
-def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor) -> None:
+def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_path) -> None:
     """Fixed-seed malformed and incomplete examples stay inside the validation UI."""
     import copy
     import random
@@ -145,6 +145,12 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor) -> None
                 else:
                     # Truncated required collections must produce validation feedback.
                     document["platforms"] = []
+
+                fuzz_path = tmp_path / f"{path.stem}-{seed}.orcalevel.json"
+                fuzz_path.write_text(dumps_level(document), encoding="utf-8")
+                document = load_level(str(fuzz_path))
+                if seed == 7:
+                    assert all(document[key] == [] for key in optional_keys)
 
                 editor.doc = document
                 editor.draw()
