@@ -174,6 +174,9 @@ class CustomLevelPuzzle:
         for device_id, _ in self.sequence_steps:
             if device_id in self.initial_states:
                 self.states[device_id] = self.initial_states[device_id]
+            for key in tuple(self.device_transition_timers):
+                if key[0] == device_id:
+                    self.device_transition_timers.pop(key, None)
 
     def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
         """Publish current nearest authored stop indices for dependency checks."""
