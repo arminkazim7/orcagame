@@ -1143,6 +1143,8 @@ class Game:
                     else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
                     else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
+                    else "The custom objective is complete. Swim to the exit."
+                    if self.is_custom
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
