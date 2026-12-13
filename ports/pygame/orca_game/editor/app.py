@@ -742,6 +742,50 @@ class Editor:
         self.message = f"Boss arena fixed: last solid platform is now {required_width:g} px wide"
         return True
 
+    def fix_start_onto_platform(self) -> bool:
+        """Move the start marker onto the nearest solid platform."""
+        platforms = [item for item in self._required_doc_value("platforms")
+                     if not item.get("one_way", False) and float(item.get("w", 0)) > 66]
+        if not platforms:
+            self.message = "Add a solid platform wide enough for the player first."
+            return False
+        start = self._required_doc_value("start")
+        platform = min(platforms, key=lambda item: abs(
+            (float(item["x"]) + float(item["w"]) / 2) - float(start["x"])
+        ))
+        self.snapshot()
+        margin = 33.0
+        start["x"] = max(float(platform["x"]) + margin,
+                         min(float(start["x"]), float(platform["x"]) + float(platform["w"]) - margin))
+        start["y"] = float(platform["y"]) - 48.0
+        self.selected = ("start", 0)
+        self.selected_items = {self.selected}
+        self.message = f"Moved player start onto {platform.get('id', 'nearest platform')}"
+        return True
+
+    def fix_enemy_platform(self) -> bool:
+        """Attach the selected enemy to the nearest authored platform."""
+        if not self.selected or self.selected[0] != "enemies":
+            self.message = "Select an enemy with a missing platform reference first."
+            return False
+        enemies = self.doc.get("enemies", [])
+        if not 0 <= self.selected[1] < len(enemies):
+            return False
+        platforms = self._required_doc_value("platforms")
+        if not platforms:
+            self.message = "Add a platform before attaching an enemy."
+            return False
+        enemy = enemies[self.selected[1]]
+        ex, ey = float(enemy.get("x", 0)), float(enemy.get("y", 0))
+        platform = min(platforms, key=lambda item: math.hypot(
+            float(item["x"]) + float(item["w"]) / 2 - ex,
+            float(item["y"]) - ey,
+        ))
+        self.snapshot()
+        enemy["platform"] = platform["id"]
+        self.message = f"Attached {enemy.get('id', 'enemy')} to {platform['id']}"
+        return True
+
     def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
         if not object_id:
             return None
@@ -1945,6 +1989,22 @@ class Editor:
             issues = validate_level(self.doc)
             y = max(450, sh - 270)
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            self.validation_fix_rect = None
+            self.validation_fix_action = None
+            start_problem = any(issue.severity == "error" and issue.object_id == "start"
+                                and "supports the start position" in issue.message for issue in issues)
+            enemy_problem = (
+                self.selected and self.selected[0] == "enemies"
+                and any(issue.severity == "error" and issue.object_id == self.doc.get("enemies", [])[self.selected[1]].get("id")
+                        and "references missing platform" in issue.message for issue in issues)
+            )
+            if start_problem or enemy_problem:
+                self.validation_fix_rect = pygame.Rect(x+116, y-2, 112, 22)
+                self.validation_fix_action = "start" if start_problem else "enemy"
+                pygame.draw.rect(self.screen, (62, 112, 101), self.validation_fix_rect, border_radius=4)
+                caption = "Fix start" if start_problem else "Attach enemy"
+                self.screen.blit(self.small.render(caption, True, (250, 250, 245)),
+                                 (self.validation_fix_rect.x+6, self.validation_fix_rect.y+5))
             if self.doc.get("boss") and any(
                 issue.severity == "error" and (
                     "boss arena rule" in issue.message or "last non-one-way arena platform" in issue.message
@@ -2533,6 +2593,11 @@ class Editor:
                     return
                 if self.boss_fix_rect and self.boss_fix_rect.collidepoint(event.pos):
                     self.fix_boss_arena()
+                elif getattr(self, "validation_fix_rect", None) and self.validation_fix_rect.collidepoint(event.pos):
+                    if self.validation_fix_action == "start":
+                        self.fix_start_onto_platform()
+                    elif self.validation_fix_action == "enemy":
+                        self.fix_enemy_platform()
                 elif len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
                     actions = ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
                     index = (event.pos[1]-158)//30*2 + (1 if event.pos[0] >= x+108 else 0)
