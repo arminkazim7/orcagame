@@ -116,7 +116,19 @@ def test_game_level_number_branches_are_fully_audited() -> None:
     }
     assert actual == expected
 
-    enemy_source = (Path(__file__).resolve().parents[1] / "orca_game" / "enemies.py").read_text()
+    package_root = Path(__file__).resolve().parents[1] / "orca_game"
+    audited_sites = {}
+    for path in package_root.rglob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        matches = re.findall(
+            r"\b(?:level_number|(?:self\.)?world\.number|(?:self\.)?level\.number)\s*==\s*\d+",
+            source,
+        )
+        if matches:
+            audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
+    assert audited_sites == {"game.py": 83, "enemies.py": 1}
+
+    enemy_source = (package_root / "enemies.py").read_text(encoding="utf-8")
     assert re.findall(r"\bself\.level\.number\s*==\s*0", enemy_source) == [
         "self.level.number == 0"
     ]
