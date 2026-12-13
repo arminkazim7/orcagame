@@ -1926,6 +1926,14 @@ class Editor:
                 "light_network", "Light Network (JSON)",
                 json.dumps(self.doc.get("light_network", {}), separators=(",", ":")), "text", (),
             ))
+        for profile_key, label in (
+            ("breath_profile", "Breath Profile (JSON)"),
+            ("pressure_profile", "Pressure Profile (JSON)"),
+        ):
+            specs.append((
+                profile_key, label,
+                json.dumps(self.doc.get(profile_key) or {}, separators=(",", ":")), "text", (),
+            ))
         if objective.get("type") in {"sequence_devices", "complete_sequence"}:
             specs.extend([
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
@@ -2036,6 +2044,16 @@ class Editor:
                 self.message = "Light network must be a JSON object"
                 return
             value = parsed
+        if not self.selected and field in {"breath_profile", "pressure_profile"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.replace('_', ' ').title()} must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
+                return
+            value = parsed or None
         if not self.selected and field == "objective.steps":
             try:
                 parsed = json.loads(str(value))

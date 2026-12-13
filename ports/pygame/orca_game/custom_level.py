@@ -988,6 +988,117 @@ def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
     return issues
 
+def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate reusable breath and crush-depth zones for custom levels."""
+    issues: list[ValidationIssue] = []
+    device_ids = {
+        str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
+
+    def validate_zone(profile: Mapping[str, Any], label: str) -> None:
+        zone = _sequence(profile.get("zone"), f"{label}.zone")
+        if len(zone) != 4:
+            raise LevelFileError(f"{label}.zone must be [x,y,width,height]")
+        _number(zone[0], f"{label}.zone.x")
+        _number(zone[1], f"{label}.zone.y")
+        if _number(zone[2], f"{label}.zone.width") <= 0 or _number(zone[3], f"{label}.zone.height") <= 0:
+            raise LevelFileError(f"{label}.zone width and height must be positive")
+
+    def validate_rectangles(
+        raw_items: Any, label: str, *, device_gate: bool = False,
+    ) -> None:
+        items = _sequence(raw_items, label)
+        if len(items) > 64:
+            issues.append(ValidationIssue("error", f"{label} supports at most 64 rectangles", label))
+        seen: set[str] = set()
+        for index, raw_item in enumerate(items):
+            item = _mapping(raw_item, f"{label}[{index}]")
+            item_id = _required_text(item, "id", f"{label}[{index}].id")
+            if item_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate {label} id {item_id!r}", item_id))
+            seen.add(item_id)
+            for key in ("x", "y"):
+                _number(item.get(key), f"{item_id}.{key}")
+            for key in ("w", "h"):
+                _number(item.get(key), f"{item_id}.{key}", minimum=0.001)
+            if device_gate and item.get("device_id") is not None:
+                device_id = _required_text(item, "device_id", f"{item_id}.device_id")
+                if device_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id} references missing puzzle device {device_id!r}", item_id
+                    ))
+                expected = item.get("device_value", True)
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id}.device_value must be boolean or integer", item_id
+                    ))
+
+    for key in ("breath_profile", "pressure_profile"):
+        raw = data.get(key)
+        if raw is None:
+            continue
+        try:
+            profile = _mapping(raw, key)
+            validate_zone(profile, key)
+            if key == "breath_profile":
+                validate_rectangles(profile.get("pockets", []), "breath_profile.pockets")
+                numeric = (
+                    ("max_air", 100.0, 0.001),
+                    ("drain_per_second", 4.0, 0.0),
+                    ("refill_per_second", 40.0, 0.0),
+                    ("warning_at", 30.0, 0.0),
+                    ("grace_seconds", 5.0, 0.0),
+                    ("damage_interval_seconds", 2.5, 0.001),
+                )
+                values = {}
+                for name, default, minimum in numeric:
+                    values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
+                if values["warning_at"] > values["max_air"]:
+                    issues.append(ValidationIssue("error", "breath_profile.warning_at cannot exceed max_air", key))
+            else:
+                validate_rectangles(profile.get("domes", []), "pressure_profile.domes", device_gate=True)
+                fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
+                if len(fields) > 64:
+                    issues.append(ValidationIssue("error", "pressure_profile.fields supports at most 64 fields", key))
+                field_ids: set[str] = set()
+                for index, raw_field in enumerate(fields):
+                    field = _mapping(raw_field, f"pressure_profile.fields[{index}]")
+                    field_id = _required_text(field, "id", f"pressure_profile.fields[{index}].id")
+                    if field_id in field_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure field id {field_id!r}", field_id))
+                    field_ids.add(field_id)
+                    for name in ("x", "y", "vx", "vy"):
+                        _number(field.get(name), f"{field_id}.{name}")
+                    for name in ("w", "h"):
+                        _number(field.get(name), f"{field_id}.{name}", minimum=0.001)
+                    strength = _number(field.get("strength", 1.0), f"{field_id}.strength", minimum=0.0)
+                    if strength > 5.0:
+                        issues.append(ValidationIssue("error", f"{field_id}.strength must not exceed 5", field_id))
+                    if field.get("device_id") is not None:
+                        device_id = _required_text(field, "device_id", f"{field_id}.device_id")
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue("error", f"{field_id} references missing puzzle device {device_id!r}", field_id))
+                        if type(field.get("device_value", True)) not in (bool, int):
+                            issues.append(ValidationIssue("error", f"{field_id}.device_value must be boolean or integer", field_id))
+                numeric = (
+                    ("max_exposure", 100.0, 0.001),
+                    ("exposure_per_second", 16.0, 0.0),
+                    ("recovery_per_second", 32.0, 0.0),
+                    ("warning_at", 60.0, 0.0),
+                    ("grace_seconds", 5.0, 0.0),
+                    ("damage_interval_seconds", 2.5, 0.001),
+                )
+                values = {}
+                for name, default, minimum in numeric:
+                    values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
+                if values["warning_at"] > values["max_exposure"]:
+                    issues.append(ValidationIssue("error", "pressure_profile.warning_at cannot exceed max_exposure", key))
+        except (LevelFileError, TypeError, KeyError) as exc:
+            issues.append(ValidationIssue("error", str(exc), key))
+    return issues
+
+
 def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
     raw = data.get("light_network")
     if raw is None:
@@ -1524,6 +1635,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_current_zones(data))
         issues.extend(_validate_echo_surfaces(data))
         issues.extend(_validate_light_network(data))
+        issues.extend(_validate_environment_profiles(data))
     except Exception as exc:
         # Validation is a trust boundary: malformed or truncated JSON must be
         # reported as a readable issue, never escape into editor rendering.
@@ -1595,6 +1707,8 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         echo_surfaces=tuple(dict(item) for item in data.get("echo_surfaces", [])),
         sonar_range=float(data.get("sonar_range", 800.0)),
         light_network=(dict(data["light_network"]) if isinstance(data.get("light_network"), Mapping) else None),
+        breath_profile=(dict(data["breath_profile"]) if isinstance(data.get("breath_profile"), Mapping) else None),
+        pressure_profile=(dict(data["pressure_profile"]) if isinstance(data.get("pressure_profile"), Mapping) else None),
     )
 
 
@@ -1646,6 +1760,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "echo_surfaces": [dict(item) for item in level.echo_surfaces],
         "sonar_range": float(level.sonar_range),
         **({"light_network": dict(level.light_network)} if level.light_network is not None else {}),
+        **({"breath_profile": dict(level.breath_profile)} if level.breath_profile is not None else {}),
+        **({"pressure_profile": dict(level.pressure_profile)} if level.pressure_profile is not None else {}),
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
