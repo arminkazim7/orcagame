@@ -2562,3 +2562,30 @@ def test_custom_companion_task_respects_device_prerequisites() -> None:
 
     assert puzzle.states["root-gate"] is True
     assert puzzle.completed is True
+
+
+def test_custom_companion_follows_the_diver_who_issued_the_command() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 200, "y": 100},
+            "bounds": [0, 1000, 0, 300], "command_radius": 118,
+            "speed": 200, "follow_distance": 98,
+        }},
+    )
+    player_one = type("Actor", (), {
+        "x": 800.0, "y": 100.0, "center_x": 810.0, "center_y": 110.0,
+        "facing": 1,
+    })()
+    partner = type("Actor", (), {
+        "x": 290.0, "y": 90.0, "center_x": 300.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+
+    puzzle.interact(partner)  # wait
+    puzzle.interact(partner)  # assist
+    puzzle.interact(partner)  # follow, retaining partner ownership
+    puzzle.update_companion(0.1, player_one)
+
+    assert puzzle.companion_owner is partner
+    assert puzzle.companion_x == pytest.approx(202.0)
+    assert puzzle.companion_y == pytest.approx(82.0)
