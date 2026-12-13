@@ -2153,3 +2153,84 @@ def test_editor_can_author_ordered_sequence_and_timeout() -> None:
         ],
         "timeout_seconds": 12.0,
     }
+
+
+
+def test_puzzle_device_timed_transition_changes_state_after_delay() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "gate", "state": False}]},
+        devices=[{
+            "id": "gate", "label": "Gate", "x": 100, "y": 100,
+            "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    assert puzzle.states["gate"] is True
+    assert puzzle.completed is False
+    puzzle.update(1.9)
+    assert puzzle.states["gate"] is True
+    puzzle.update(0.1)
+    assert puzzle.states["gate"] is False
+    assert puzzle.completed is True
+
+
+def test_puzzle_device_timed_transition_can_chain_and_rearm() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=[{
+            "id": "lamp", "label": "Lamp", "x": 100, "y": 100,
+            "transitions": [
+                {"from_state": True, "to_state": False, "after_seconds": 1.0},
+                {"from_state": False, "to_state": True, "after_seconds": 3.0},
+            ],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    puzzle.update(1.0)
+    assert puzzle.states["lamp"] is False
+    puzzle.update(2.9)
+    assert puzzle.states["lamp"] is False
+    puzzle.update(0.1)
+    assert puzzle.states["lamp"] is True
+
+
+def test_puzzle_device_transition_validation_rejects_bad_edges_and_delays() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 100, "y": 100,
+        "transitions": [
+            {"from_state": True, "to_state": True, "after_seconds": 0.01},
+            {"from_state": False, "to_state": 1, "after_seconds": 700},
+            {"from_state": 0, "to_state": True, "after_seconds": 2},
+        ],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("must change state" in message for message in messages)
+    assert any("delay cannot exceed 600" in message for message in messages)
+    assert any("multiple transitions from the same state" in message for message in messages)
+
+
+def test_editor_can_edit_and_validate_timed_puzzle_devices_json() -> None:
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    devices = [{
+        "id": "gate", "label": "Gate", "x": 100, "y": 100,
+        "transitions": [{"from_state": True, "to_state": False, "after_seconds": 4.0}],
+    }]
+    editor._apply_level_property("puzzle_devices=" + json.dumps(devices))
+    assert editor.doc["puzzle_devices"] == devices
+    with pytest.raises(ValueError, match="delay cannot exceed"):
+        editor._apply_level_property(
+            "puzzle_devices=" + json.dumps([{
+                "id": "bad", "label": "Bad", "x": 100, "y": 100,
+                "transitions": [{"from_state": True, "to_state": False, "after_seconds": 999}],
+            }])
+        )
