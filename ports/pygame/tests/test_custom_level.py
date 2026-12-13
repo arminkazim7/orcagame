@@ -133,8 +133,16 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert mechanics["editable"] is False
     assert mechanics["source_kind"] == "inert-python-source-snapshot"
     assert len(mechanics["source_modules"]) == 8
+    authored_puzzle = document["authored_puzzle"]
+    assert authored_puzzle["campaign_level"] == number
+    assert authored_puzzle["source_kind"] == "typed-authored-puzzle-data"
+    assert authored_puzzle["puzzle_class"]
+    assert isinstance(authored_puzzle["devices"], list)
+    assert isinstance(authored_puzzle["initial_states"], dict)
+    assert isinstance(authored_puzzle["module_constants"], dict)
     restored = loads_level(dumps_level(document))
     assert restored["campaign_mechanics"] == mechanics
+    assert restored["authored_puzzle"] == authored_puzzle
     assert not [
         issue for issue in validate_level(restored)
         if issue.severity == "error"
