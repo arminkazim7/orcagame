@@ -394,3 +394,28 @@ been executed locally in this environment.
 The first WP-8 slice adds a data-driven `complete_devices` objective. Campaign import promotes the authored puzzle snapshot's extracted `required_states` into that objective instead of unconditionally assigning `reach_exit`. The custom runtime tracks the required ID/state pairs, exposes solved/total progress, and completes only when every required state matches. Validation rejects empty requirements, missing device references, duplicate IDs and unsupported state value types. This keeps campaign puzzle classes out of the custom runtime.
 
 This is deliberately a foundation, not a claim of full completion-rule parity. Ordered puzzle sequences, timed transitions, movable-object prerequisites, boss-station/weakness rules and the editor's complete create/edit/undo/save/reload workflow remain outstanding. Campaign levels whose snapshots do not expose a usable required-state list still import with the legacy `reach_exit` objective. The source snapshot remains preserved as a fallback.
+
+
+## 23. WP-8 ordered puzzle sequences and timed reset
+
+The custom objective runtime now supports ordered `sequence_devices` objectives.
+Each step names a puzzle device and its required post-interaction state. Steps
+must be completed in authored order; an incorrect interaction restarts the
+sequence, and an optional whole-sequence deadline resets progress when it
+expires. Reset restores the participating devices to their authored initial
+states so the sequence can be replayed deterministically. Progress is exposed
+as completed steps / total steps.
+
+The level validator checks non-empty sequences bounded to 64 steps, known
+device references, bool or integer target states, and a timeout between zero
+and 600 seconds. The editor inspector accepts
+`sequence_devices:device-a=true,device-b=2:12` to author the same structure
+with a twelve-second deadline. Regression tests cover ordered completion,
+wrong-step reset, timeout/retry, invalid references and states, size limits,
+and editor authoring.
+
+This is a reusable progression primitive, not complete WP-8 campaign parity.
+Timed per-device transitions, campaign boss-station rules, bespoke light
+network execution, and remaining editor/runtime parity adapters are still
+separate work. Tests have been added but their execution must be verified by
+CI.

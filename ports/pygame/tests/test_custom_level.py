@@ -2018,3 +2018,138 @@ def test_switchgate_example_starts_with_incomplete_required_device_objective() -
     assert game.puzzle.kind == "complete_devices"
     assert game.puzzle.completed is False
     assert game.puzzle.progress == (0, 1)
+
+
+def test_custom_sequence_objective_requires_order_and_completes_in_order() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_custom_sequence_wrong_step_restarts_and_timeout_resets_progress() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "timeout_seconds": 0.5, "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.6)
+    assert puzzle.progress == (0, 2)
+    assert puzzle.sequence_failed is True
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.completed is True
+
+
+def test_custom_sequence_can_restart_from_first_step_after_wrong_order() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)  # second interaction is out of order
+    assert puzzle.progress == (0, 2)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    assert puzzle.states["switch-a"] is True
+
+
+def test_custom_sequence_wrong_device_resets_all_sequence_states() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.progress == (0, 2)
+    assert puzzle.states == {"switch-a": False, "switch-b": False}
+
+
+def test_sequence_objective_validation_rejects_empty_missing_and_invalid_steps() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "switch-a", "x": 100, "y": 100}]
+    data["objective"] = {"type": "sequence_devices", "steps": [
+        {"id": "switch-a", "state": True},
+        {"id": "missing", "state": "yes"},
+    ], "timeout_seconds": 900}
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("missing puzzle device" in message for message in errors)
+    assert any("must be bool or int" in message for message in errors)
+    assert any("timeout_seconds" in message for message in errors)
+
+
+def test_sequence_objective_validation_rejects_empty_and_oversized_sequences() -> None:
+    data = sample_level()
+    data["objective"] = {"type": "sequence_devices", "steps": []}
+    assert any("non-empty steps" in issue.message for issue in validate_level(data))
+    data["puzzle_devices"] = [{"id": f"switch-{i}", "x": 100, "y": 100} for i in range(65)]
+    data["objective"] = {
+        "type": "sequence_devices",
+        "steps": [{"id": f"switch-{i}", "state": True} for i in range(65)],
+    }
+    assert any("at most 64 steps" in issue.message for issue in validate_level(data))
+
+
+def test_editor_can_author_ordered_sequence_and_timeout() -> None:
+    from orca_game.editor.app import Editor
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("objective=sequence_devices:switch-a=true,switch-b=2:12")
+    assert editor.doc["objective"] == {
+        "type": "sequence_devices",
+        "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ],
+        "timeout_seconds": 12.0,
+    }

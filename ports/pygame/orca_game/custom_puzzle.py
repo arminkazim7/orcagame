@@ -47,6 +47,14 @@ class CustomLevelPuzzle:
             (str(item["id"]), item.get("state", True))
             for item in self.objective.get("required_states", ())
         )
+        self.sequence_steps = tuple(
+            (str(item["id"]), item.get("state", True))
+            for item in self.objective.get("steps", ())
+        )
+        self.sequence_index = 0
+        self.sequence_timeout = max(0.0, float(self.objective.get("timeout_seconds", 0.0)))
+        self.sequence_remaining = 0.0
+        self.sequence_failed = False
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
@@ -63,6 +71,7 @@ class CustomLevelPuzzle:
             shootable=bool(device.get("shootable", False)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
             self.completed = self._required_devices_complete()
         self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
@@ -92,6 +101,8 @@ class CustomLevelPuzzle:
             return min(self.progress_count, self.target), self.target
         if self.kind == "defeat_all_enemies":
             return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
+        if self.kind == "complete_sequence":
+            return self.sequence_index, len(self.sequence_steps)
         if self.kind == "complete_devices":
             total = len(self.required_states)
             solved = sum(
@@ -99,6 +110,8 @@ class CustomLevelPuzzle:
                 for device_id, expected in self.required_states
             )
             return solved, total
+        if self.kind == "sequence_devices":
+            return self.sequence_index, len(self.sequence_steps)
         return (1, 1) if self.completed else (0, 1)
 
     def _required_devices_complete(self) -> bool:
@@ -110,6 +123,26 @@ class CustomLevelPuzzle:
     def _refresh_completion(self) -> None:
         if self.kind == "complete_devices":
             self.completed = self._required_devices_complete()
+        elif self.kind == "sequence_devices":
+            self.completed = bool(self.sequence_steps) and self.sequence_index >= len(self.sequence_steps)
+
+    def update(self, delta_time: float = 0.0, *args: Any, **kwargs: Any) -> None:
+        """Advance an optional whole-sequence deadline using simulation time."""
+        if self.kind != "sequence_devices" or self.completed or self.sequence_timeout <= 0:
+            return
+        if self.sequence_remaining <= 0:
+            return
+        self.sequence_remaining = max(0.0, self.sequence_remaining - max(0.0, float(delta_time)))
+        if self.sequence_remaining == 0:
+            self.sequence_index = 0
+            self._reset_sequence_devices()
+            self.sequence_failed = True
+            self.last_hint = "Puzzle sequence timed out. Start the sequence again."
+
+    def _reset_sequence_devices(self) -> None:
+        for device_id, _ in self.sequence_steps:
+            if device_id in self.initial_states:
+                self.states[device_id] = self.initial_states[device_id]
 
     def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
         """Publish current nearest authored stop indices for dependency checks."""
@@ -150,7 +183,43 @@ class CustomLevelPuzzle:
         if self.kind == "defeat_boss":
             self.completed = True
 
-    def update(self, *args: Any, **kwargs: Any) -> None: return None
+    def update(self, dt: float = 0.0, *args: Any, **kwargs: Any) -> None:
+        """Advance timed custom-objective state using the game delta."""
+        if self.completed or self.kind != "complete_sequence" or self.sequence_index == 0:
+            return
+        if self.sequence_timeout_seconds <= 0:
+            return
+        self.sequence_elapsed += max(0.0, float(dt))
+        if self.sequence_elapsed >= self.sequence_timeout_seconds:
+            self.sequence_index = 0
+            self.sequence_elapsed = 0.0
+            self.last_hint = "Sequence timed out. Start again from the first device."
+
+    def _record_sequence_interaction(self, device_id: str) -> None:
+        if self.kind != "complete_sequence" or self.completed or not self.sequence_steps:
+            return
+        expected_id, expected_state = self.sequence_steps[self.sequence_index]
+        if device_id == expected_id and self.states.get(device_id) == expected_state:
+            self.sequence_index += 1
+            self.sequence_elapsed = 0.0
+            if self.sequence_index >= len(self.sequence_steps):
+                self.completed = True
+                self.last_hint = "Puzzle sequence complete."
+            else:
+                self.last_hint = f"Correct. Next: {self.sequence_steps[self.sequence_index][0]}."
+            return
+        self.sequence_index = 0
+        self.sequence_elapsed = 0.0
+        first_id, first_state = self.sequence_steps[0]
+        if device_id == first_id and self.states.get(device_id) == first_state:
+            self.sequence_index = 1
+            if len(self.sequence_steps) == 1:
+                self.completed = True
+                self.last_hint = "Puzzle sequence complete."
+            else:
+                self.last_hint = f"Sequence started. Next: {self.sequence_steps[1][0]}."
+        else:
+            self.last_hint = "Wrong device or state. Sequence reset."
 
     def sonar(self, actor: Any, *args: Any, **kwargs: Any) -> tuple[str, ...]:
         origin_x, origin_y = float(actor.center_x), float(actor.center_y)
@@ -220,10 +289,32 @@ class CustomLevelPuzzle:
             return "This device is still locked by another puzzle mechanism."
         device_id = device.id
         current = self.states.get(device_id, False)
-        self.states[device_id] = not current if isinstance(current, bool) else int(current) + 1
-        self._refresh_completion()
+        next_state = not current if isinstance(current, bool) else int(current) + 1
+        self.states[device_id] = next_state
+        if self.kind == "sequence_devices" and not self.completed:
+            expected_id, expected_state = self.sequence_steps[self.sequence_index]
+            if device_id == expected_id and next_state == expected_state:
+                self.sequence_index += 1
+                self.sequence_failed = False
+                if self.sequence_index == 1 and self.sequence_timeout > 0:
+                    self.sequence_remaining = self.sequence_timeout
+                if self.sequence_index >= len(self.sequence_steps):
+                    self.sequence_remaining = 0.0
+                    self.completed = True
+                self.last_hint = f"Sequence step {self.sequence_index}/{len(self.sequence_steps)} complete"
+            else:
+                first_id, first_state = self.sequence_steps[0]
+                self.sequence_index = 1 if device_id == first_id and next_state == first_state else 0
+                self.sequence_remaining = self.sequence_timeout if self.sequence_index and self.sequence_timeout > 0 else 0.0
+                self._reset_sequence_devices()
+                if self.sequence_index == 1:
+                    self.states[first_id] = first_state
+                self.sequence_failed = True
+                self.last_hint = "Wrong sequence step. Sequence restarted."
+        else:
+            self._refresh_completion()
+            self.last_hint = f"{device.label} activated"
         self.last_interaction_id = device_id
-        self.last_hint = f"{device.label} activated"
         return self.last_hint
     def interact_from_shade(self, *args: Any, **kwargs: Any) -> str: return self.interact(*args, **kwargs)
     def update_shade_occupancy(self, *args: Any, **kwargs: Any) -> None: return None
