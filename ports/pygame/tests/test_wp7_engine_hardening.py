@@ -117,7 +117,7 @@ def test_game_level_number_branches_are_fully_audited() -> None:
     assert actual == expected
 
     enemy_source = (Path(__file__).resolve().parents[1] / "orca_game" / "enemies.py").read_text()
-    assert re.findall(r"\\bself\\.level\\.number\\s*==\\s*0", enemy_source) == [
+    assert re.findall(r"\bself\.level\.number\s*==\s*0", enemy_source) == [
         "self.level.number == 0"
     ]
 
