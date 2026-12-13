@@ -32,9 +32,14 @@ class ObjectSpec:
     stops: tuple[tuple[float, float], ...] = ()
     snap_radius: float = 34.0
     field_response_tags: frozenset[str] = frozenset()
+    initial_position: tuple[float, float] | None = None
 
     @property
     def start(self) -> tuple[float, float]:
+        if self.initial_position is not None:
+            return self.initial_position
+        if not self.stops:
+            raise ValueError(f"movable object {self.id!r} needs an initial position or at least one stop")
         return self.stops[0]
 
 
