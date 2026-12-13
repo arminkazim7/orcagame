@@ -402,6 +402,18 @@ def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
     assert editor.doc["theme"]["accent"] == "#123456"
     editor._apply_level_property("objective=collect_n:3:badge")
     assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+    editor.doc["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+        {"id": "switch-b", "label": "Switch B", "x": 200, "y": 100},
+    ]
+    editor._apply_level_property("objective=complete_devices:switch-a=true,switch-b=2")
+    assert editor.doc["objective"] == {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ],
+    }
     pygame.quit()
 
 
