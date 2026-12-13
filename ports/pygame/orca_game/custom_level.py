@@ -380,6 +380,58 @@ def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_movable_objects(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate declarative movable-object geometry before runtime construction."""
+    raw = data.get("movable_objects")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        objects = _sequence(raw, "movable_objects")
+        if len(objects) > 128:
+            issues.append(ValidationIssue("error", "movable_objects supports at most 128 objects"))
+        seen: set[str] = set()
+        for index, raw_object in enumerate(objects):
+            item = _mapping(raw_object, f"movable_objects[{index}]")
+            object_id = _required_text(item, "id", f"movable_objects[{index}].id")
+            if object_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate movable object id {object_id!r}", object_id))
+            seen.add(object_id)
+            for key in ("x", "y"):
+                _number(item.get(key), f"{object_id}.{key}")
+            for key in ("w", "h"):
+                if _number(item.get(key), f"{object_id}.{key}", minimum=0) <= 0:
+                    issues.append(ValidationIssue("error", f"{object_id}.{key} must be positive", object_id))
+            bounds = _sequence(item.get("bounds"), f"{object_id}.bounds")
+            if len(bounds) != 4:
+                issues.append(ValidationIssue("error", f"{object_id}.bounds must be [min_x,max_x,min_y,max_y]", object_id))
+                min_x = max_x = min_y = max_y = 0.0
+            else:
+                min_x, max_x, min_y, max_y = (_number(value, f"{object_id}.bounds[{axis}]") for axis, value in enumerate(bounds))
+                if min_x > max_x or min_y > max_y:
+                    issues.append(ValidationIssue("error", f"{object_id}.bounds minimums must not exceed maximums", object_id))
+                if not (min_x <= float(item["x"]) <= max_x and min_y <= float(item["y"]) <= max_y):
+                    issues.append(ValidationIssue("error", f"{object_id} start position must be inside its bounds", object_id))
+            stops = _sequence(item.get("stops", []), f"{object_id}.stops")
+            if len(stops) > 64:
+                issues.append(ValidationIssue("error", f"{object_id} supports at most 64 authored stops", object_id))
+            for stop_index, raw_stop in enumerate(stops):
+                stop = _sequence(raw_stop, f"{object_id}.stops[{stop_index}]")
+                if len(stop) != 2:
+                    issues.append(ValidationIssue("error", f"{object_id}.stops[{stop_index}] must be [x,y]", object_id))
+                    continue
+                sx = _number(stop[0], f"{object_id}.stops[{stop_index}].x")
+                sy = _number(stop[1], f"{object_id}.stops[{stop_index}].y")
+                if len(bounds) == 4 and not (min_x <= sx <= max_x and min_y <= sy <= max_y):
+                    issues.append(ValidationIssue("error", f"{object_id}.stops[{stop_index}] is outside object bounds", object_id))
+            _number(item.get("snap_radius", 34), f"{object_id}.snap_radius", minimum=0)
+            tags = _sequence(item.get("field_response_tags", []), f"{object_id}.field_response_tags")
+            if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
+                issues.append(ValidationIssue("error", f"{object_id}.field_response_tags must contain non-empty strings", object_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "movable_objects"))
+    return issues
+
 def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate editable, data-only puzzle devices and their state dependencies."""
     raw_devices = data.get("puzzle_devices")
@@ -635,6 +687,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_campaign_mechanics(data))
         issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
+        issues.extend(_validate_movable_objects(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -696,6 +749,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
         surface_profile=surface_profile,
         puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
+        movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
     )
 
 
@@ -740,6 +794,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                           **({"power_up": c.power_up} if c.power_up else {})}
                          for c in level.collectibles],
         "puzzle_devices": [dict(device) for device in level.puzzle_devices],
+        "movable_objects": [dict(item) for item in level.movable_objects],
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
