@@ -380,6 +380,52 @@ def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_movable_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate magnetic-field controllers and movable-object references."""
+    raw = data.get("movable_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        fields = _sequence(raw, "movable_fields")
+        if len(fields) > 128:
+            issues.append(ValidationIssue("error", "movable_fields supports at most 128 fields"))
+        object_ids = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            item = _mapping(raw_field, f"movable_fields[{index}]")
+            field_id = _required_text(item, "id", f"movable_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate movable field id {field_id!r}", field_id))
+            seen.add(field_id)
+            controller = _required_text(item, "controller_id", f"{field_id}.controller_id")
+            if controller not in device_ids:
+                issues.append(ValidationIssue("error", f"{field_id} references missing controller {controller!r}", field_id))
+            for key in ("x", "y"):
+                _number(item.get(key), f"{field_id}.{key}")
+            _number(item.get("radius"), f"{field_id}.radius", minimum=1)
+            _number(item.get("strength"), f"{field_id}.strength", minimum=0)
+            _number(item.get("stop_radius", 18), f"{field_id}.stop_radius", minimum=0)
+            targets = _sequence(item.get("object_ids"), f"{field_id}.object_ids")
+            if not targets:
+                issues.append(ValidationIssue("error", f"{field_id}.object_ids must not be empty", field_id))
+            if len(set(str(target) for target in targets)) != len(targets):
+                issues.append(ValidationIssue("error", f"{field_id}.object_ids contains duplicates", field_id))
+            for target in targets:
+                if not isinstance(target, str) or target not in object_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing movable object {target!r}", field_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "movable_fields"))
+    return issues
+
+
 def _validate_movable_objects(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate declarative movable-object geometry before runtime construction."""
     raw = data.get("movable_objects")
@@ -688,6 +734,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
         issues.extend(_validate_movable_objects(data))
+        issues.extend(_validate_movable_fields(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -750,6 +797,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         surface_profile=surface_profile,
         puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
         movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
+        movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
     )
 
 
@@ -795,6 +843,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                          for c in level.collectibles],
         "puzzle_devices": [dict(device) for device in level.puzzle_devices],
         "movable_objects": [dict(item) for item in level.movable_objects],
+        "movable_fields": [dict(item) for item in level.movable_fields],
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
