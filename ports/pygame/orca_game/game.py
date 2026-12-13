@@ -1434,6 +1434,8 @@ class Game:
                 self.surface_system.reset(1)
             if self.pressure_depth_partner is not None:
                 self.pressure_depth_partner.reset()
+        if self.is_custom and hasattr(self.puzzle, "reset_runtime"):
+            self.puzzle.reset_runtime()
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
