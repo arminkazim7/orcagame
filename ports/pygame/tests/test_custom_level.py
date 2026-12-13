@@ -2703,3 +2703,59 @@ def test_custom_companion_configuration_validation_rejects_non_object_and_oversi
         "companion": {"plates": [{} for _ in range(33)]},
     }
     assert any("at most 32 entries" in issue.message for issue in validate_level(data))
+
+
+def _custom_companion_game(objective: dict) -> Game:
+    data = sample_level()
+    data["start"] = {"x": 100, "y": 100}
+    data["puzzle_devices"] = [{
+        "id": "companion-signal", "label": "Companion signal",
+        "x": 100, "y": 100, "initial_state": False,
+    }]
+    data["objective"] = objective
+    return Game(custom_level=to_campaign_level(data), custom_objective=objective)
+
+
+def test_custom_companion_task_feedback_is_shown_in_game_loop() -> None:
+    objective = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "task_range": 20,
+            "task": {
+                "x": 100, "y": 100, "device_id": "companion-signal",
+                "state": True, "hint": "The companion has opened the signal gate.",
+            },
+        },
+    }
+    game = _custom_companion_game(objective)
+    game.puzzle.interact(game.player)  # wait
+    game.puzzle.interact(game.player)  # assist
+
+    game._step(1 / 60)
+
+    assert game.puzzle.states["companion-signal"] is True
+    assert game.status_message == "The companion has opened the signal gate."
+
+
+def test_custom_companion_completion_uses_custom_objective_message() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "task_range": 20,
+            "task": {
+                "x": 100, "y": 100, "device_id": "companion-signal",
+                "state": True,
+            },
+        },
+    }
+    game = _custom_companion_game(objective)
+    game.puzzle.interact(game.player)  # wait
+    game.puzzle.interact(game.player)  # assist
+
+    game._step(1 / 60)
+
+    assert game.puzzle.completed is True
+    assert game.status_message == "The custom objective is complete. Swim to the exit."
