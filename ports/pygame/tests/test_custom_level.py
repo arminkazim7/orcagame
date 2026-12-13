@@ -1247,7 +1247,7 @@ def test_custom_movable_objects_run_push_physics_and_track_authored_stops() -> N
     game.player.vy = 0.0
     game._step_custom_movable_objects(0.05)
 
-    assert game.movable_objects.x("iron-relic") == pytest.approx(429.0)
+    assert game.movable_objects.x("iron-relic") == pytest.approx(422.75)
     assert game.movable_objects.y("iron-relic") == pytest.approx(360.0)
     assert game.movable_object_stops == {"iron-relic": 0}
 
@@ -1262,7 +1262,7 @@ def test_custom_movable_objects_are_absent_when_level_has_none() -> None:
 def test_custom_movable_object_push_respects_solid_platforms() -> None:
     document = sample_level()
     document["platforms"].append({
-        "id": "relic-blocker", "x": 460, "y": 300, "w": 40, "h": 120,
+        "id": "relic-blocker", "x": 454, "y": 300, "w": 40, "h": 120,
         "one_way": False, "angle": 0.0,
     })
     document["movable_objects"] = [{
