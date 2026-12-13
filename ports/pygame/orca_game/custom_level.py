@@ -57,6 +57,27 @@ class LevelFileError(ValueError):
     """Readable custom-level file error, suitable for showing in the editor."""
 
 
+_OPTIONAL_LIST_KEYS = (
+    "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+    "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
+    "collectibles",
+)
+
+
+def normalize_document(document: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy a level document and supply absent optional collections.
+
+    Existing values and unknown extension keys are preserved verbatim; malformed
+    present values are deliberately left for validation to report.
+    """
+    if not isinstance(document, Mapping):
+        raise LevelFileError("Level document must be an object")
+    normalized = dict(document)
+    for key in _OPTIONAL_LIST_KEYS:
+        normalized.setdefault(key, [])
+    return normalized
+
+
 def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise LevelFileError(f"{label} must be a number")
@@ -1376,7 +1397,7 @@ def loads_level(text: str) -> dict[str, Any]:
 
 def load_level(path: str | Path) -> dict[str, Any]:
     try:
-        return loads_level(Path(path).read_text(encoding="utf-8"))
+        return normalize_document(loads_level(Path(path).read_text(encoding="utf-8")))
     except OSError as exc:
         raise LevelFileError(f"Could not read level file: {exc}") from exc
 
