@@ -1734,6 +1734,26 @@ def test_echo_surface_validation_rejects_unknown_material_and_duplicate_ids() ->
     assert any("unsupported echo material" in message for message in errors)
     assert any("duplicate echo surface id" in message for message in errors)
 
+def test_levels_thirteen_and_nineteen_extract_authored_light_networks() -> None:
+    from orca_game.world import create_campaign_level
+
+    level_thirteen = from_campaign_level(create_campaign_level(13))
+    network_thirteen = level_thirteen["light_network"]
+    assert {item["deviceId"] for item in network_thirteen["mirrors"]} == {
+        "shore-mirror", "blue-mirror", "aurora-mirror",
+    }
+    assert {item["id"] for item in network_thirteen["receivers"]} == {
+        "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism",
+    }
+    assert len(network_thirteen["prisms"]) == 1
+
+    level_nineteen = from_campaign_level(create_campaign_level(19))
+    network_nineteen = level_nineteen["light_network"]
+    assert network_nineteen["sources"][0]["id"] == "fjord-lantern"
+    assert network_nineteen["mirrors"][0]["deviceId"] == "fjord-gate"
+    assert network_nineteen["receivers"][0]["id"] == "fjord-prism"
+
+
 def test_level_four_light_network_is_extracted_as_editable_typed_data() -> None:
     document = from_campaign_level(create_campaign_level(4))
     network = document["light_network"]
