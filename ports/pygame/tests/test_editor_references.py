@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import pygame
+
+from orca_game.editor.app import new_document
+
+
+def test_reference_inspector_fields_offer_valid_id_pickers(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "relay-a", "label": "Relay A", "x": 200, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+        ]
+        editor.doc["movable_objects"] = [
+            {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+        ]
+        editor.doc["movable_fields"] = [
+            {"id": "field-a", "controller_id": "relay-a", "x": 250, "y": 300,
+             "radius": 120, "strength": 80, "object_ids": [], "stop_radius": 18,
+             "requires": []},
+        ]
+        editor.selected = ("movable_fields", 0)
+        specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
+
+        assert specs["object_ids"] == ("refs", ("crate-a",))
+        assert specs["requires"] == ("refs", ("relay-a",))
+        assert specs["controller_id"] == ("enum", ("relay-a",))
+    finally:
+        editor.running = False
+
+
+def test_reference_picker_toggles_object_and_device_dependencies(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "relay-a", "label": "Relay A", "x": 200, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+        ]
+        editor.doc["movable_objects"] = [
+            {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+        ]
+        editor.doc["movable_fields"] = [
+            {"id": "field-a", "controller_id": "relay-a", "x": 250, "y": 300,
+             "radius": 120, "strength": 80, "object_ids": [], "stop_radius": 18,
+             "requires": []},
+        ]
+        editor.selected = ("movable_fields", 0)
+
+        editor._toggle_reference_option("object_ids", "crate-a")
+        editor._toggle_reference_option("requires", "relay-a")
+        field = editor.doc["movable_fields"][0]
+        assert field["object_ids"] == ["crate-a"]
+        assert field["requires"] == [{"id": "relay-a", "state": True}]
+
+        editor._toggle_reference_option("object_ids", "crate-a")
+        editor._toggle_reference_option("requires", "relay-a")
+        assert field["object_ids"] == []
+        assert field["requires"] == []
+    finally:
+        editor.running = False
+
+
+def test_deleting_referenced_platform_offers_detach_and_preserves_enemy_validity(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["platforms"] = [
+            {"id": "floor-a", "x": 0, "y": 480, "w": 400, "h": 60,
+             "one_way": False, "angle": 0.0},
+            {"id": "floor-b", "x": 600, "y": 480, "w": 400, "h": 60,
+             "one_way": False, "angle": 0.0},
+        ]
+        editor.doc["enemies"] = [
+            {"id": "enemy-a", "type": "walker", "x": 200, "y": 420,
+             "platform": "floor-a"},
+        ]
+        editor.selected = ("platforms", 0)
+        editor.selected_items = {editor.selected}
+
+        editor.delete_selection()
+        assert editor.dialog == "delete_references"
+        assert editor.doc["platforms"][0]["id"] == "floor-a"
+        assert any("enemies[0].platform" in item for item in editor.pending_delete_dependents)
+
+        editor.handle(pygame.event.Event(
+            pygame.KEYDOWN, {"key": pygame.K_d, "mod": 0, "unicode": "d"}
+        ))
+        assert editor.dialog == ""
+        assert [item["id"] for item in editor.doc["platforms"]] == ["floor-b"]
+        assert editor.doc["enemies"][0]["platform"] == "floor-b"
+    finally:
+        editor.running = False
+
+
+def test_deleting_referenced_movable_object_detaches_mechanic_dependencies(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["movable_objects"] = [
+            {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+        ]
+        editor.doc["movable_fields"] = [
+            {"id": "field-a", "controller_id": "device-a", "x": 300, "y": 300,
+             "radius": 120, "strength": 80, "object_ids": ["crate-a"], "stop_radius": 18,
+             "requires": []},
+        ]
+        editor.selected = ("movable_objects", 0)
+        editor.selected_items = {editor.selected}
+
+        editor.delete_selection()
+        assert editor.dialog == "delete_references"
+        editor._delete_selection_now(editor.pending_delete_targets, detach=True)
+        assert editor.doc["movable_objects"] == []
+        assert editor.doc["movable_fields"][0]["object_ids"] == []
+    finally:
+        editor.running = False
