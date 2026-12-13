@@ -371,7 +371,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "ecosystem_field", "surface_profile", "surface_opening"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "ecosystem_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -982,10 +982,6 @@ class Editor:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
                            "light_receivers": "receivers"}[key]
                 items = network.get(section, [])
-                if 0 <= index < len(items):
-                    object_id = items[index].get("id") or items[index].get("deviceId")
-                    if isinstance(object_id, str):
-                        ids.add(object_id)
                 continue
             items = self.doc.get(key)
             if isinstance(items, list) and 0 <= index < len(items):
