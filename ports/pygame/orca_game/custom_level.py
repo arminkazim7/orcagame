@@ -1559,7 +1559,7 @@ def dumps_level(data: Mapping[str, Any]) -> str:
     if not isinstance(data, Mapping):
         raise LevelFileError("Level document must be an object")
     try:
-        return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\\n"
+        return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     except (TypeError, ValueError, RecursionError) as exc:
         detail = str(exc).strip() or exc.__class__.__name__
         raise LevelFileError(f"Could not serialize level document: {detail}") from exc
