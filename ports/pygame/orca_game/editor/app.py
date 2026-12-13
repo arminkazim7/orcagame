@@ -195,6 +195,10 @@ class Editor:
             self.model = EditorModel(normalize_document(value))
         else:
             self.model.document = value
+        if not hasattr(self, "history"):
+            self.history = EditorHistory(limit=250)
+            self.undo = self.history.undo
+            self.redo = self.history.redo
 
     @property
     def selected(self):
@@ -1318,7 +1322,7 @@ class Editor:
         if tool == "magnetic_field" and (
             not self.doc.get("puzzle_devices") or not self.doc.get("movable_objects")
         ):
-            self.message = "Add a puzzle controller and movable object before placing a magnetic field"
+            self.message = "Add a puzzle device controller and movable object before placing a magnetic field"
             return
         if tool == "select":
             self.selected = self.hit_test(world)
