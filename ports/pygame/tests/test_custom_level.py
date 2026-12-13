@@ -1547,3 +1547,50 @@ def test_current_zone_validation_rejects_missing_valve_device() -> None:
     document["current_zones"][0]["requires"][0]["id"] = "missing-valve"
     issues = validate_level(document)
     assert any(issue.severity == "error" and "missing puzzle device" in issue.message for issue in issues)
+
+def test_puzzle_device_validation_rejects_dependency_cycles() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 400, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-b", "state": True}]},
+        {"id": "switch-b", "label": "Switch B", "x": 600, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-a", "state": True}]},
+    ]
+    assert any(
+        issue.severity == "error" and "dependency cycle" in issue.message
+        for issue in validate_level(data)
+    )
+
+
+def test_puzzle_device_validation_accepts_acyclic_dependency_chain() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 400, "y": 350,
+         "initial_state": True},
+        {"id": "switch-b", "label": "Switch B", "x": 600, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-a", "state": True}]},
+        {"id": "switch-c", "label": "Switch C", "x": 800, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-b", "state": True}]},
+    ]
+    assert not [
+        issue for issue in validate_level(data)
+        if issue.severity == "error"
+    ]
+
+
+def test_puzzle_device_validation_rejects_negative_movable_stop_index() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 350, "w": 40, "h": 40,
+        "bounds": [400, 700, 300, 500], "stops": [[450, 350], [650, 350]],
+        "snap_radius": 30, "field_response_tags": [],
+    }]
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 900, "y": 350,
+        "initial_state": False,
+        "requires": [{"id": "object:relic", "state": -1}],
+    }]
+    assert any(
+        issue.severity == "error" and "non-negative integer stop index" in issue.message
+        for issue in validate_level(data)
+    )
