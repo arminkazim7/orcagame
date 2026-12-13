@@ -2705,7 +2705,7 @@ def test_custom_companion_configuration_validation_rejects_non_object_and_oversi
     assert any("at most 32 entries" in issue.message for issue in validate_level(data))
 
 
-def _custom_companion_game(objective: dict) -> Game:
+def _custom_companion_game(objective: dict, *, coop: bool = False) -> Game:
     data = sample_level()
     data["start"] = {"x": 100, "y": 100}
     data["puzzle_devices"] = [{
@@ -2713,7 +2713,7 @@ def _custom_companion_game(objective: dict) -> Game:
         "x": 100, "y": 100, "initial_state": False,
     }]
     data["objective"] = objective
-    return Game(custom_level=to_campaign_level(data), custom_objective=objective)
+    return Game(custom_level=to_campaign_level(data), custom_objective=objective, coop=coop)
 
 
 def test_custom_companion_task_feedback_is_shown_in_game_loop() -> None:
@@ -2757,5 +2757,24 @@ def test_custom_companion_completion_uses_custom_objective_message() -> None:
 
     game._step(1 / 60)
 
+    assert game.puzzle.completed is True
+    assert game.status_message == "The custom objective is complete. Swim to the exit."
+
+
+
+def test_coop_partner_completes_shared_custom_devices_with_custom_feedback() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.partner.x = 100.0
+    game.partner.y = 100.0
+    game.partner_input.press_key("e")
+
+    game._try_interact(game.partner, game.partner_input)
+
+    assert game.puzzle.states["companion-signal"] is True
     assert game.puzzle.completed is True
     assert game.status_message == "The custom objective is complete. Swim to the exit."
