@@ -71,6 +71,7 @@ class CampaignLevel:
     puzzle_devices: tuple[dict, ...] = ()
     movable_objects: tuple[dict, ...] = ()
     movable_fields: tuple[dict, ...] = ()
+    ecosystem_fields: tuple[dict, ...] = ()
 
 
 def _checkpoint_position(
