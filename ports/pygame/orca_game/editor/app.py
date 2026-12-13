@@ -532,7 +532,7 @@ class Editor:
             self.snapshot()
             self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
         elif field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
-            _, _, section, name = field.split(".", 3)
+            _, section, name = field.split(".", 2)
             authored = self.doc.get("authored_puzzle", {})
             values = authored.get(section, {})
             if not isinstance(values, dict) or name not in values:
