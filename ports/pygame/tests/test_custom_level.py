@@ -2462,3 +2462,61 @@ def test_editor_places_moves_and_deletes_light_mirrors_and_receivers() -> None:
     editor.delete_selection()
     assert editor.doc["light_network"]["mirrors"] == []
     assert all(device["id"] != mirror_device_id for device in editor.doc["puzzle_devices"])
+
+
+def test_custom_companion_cycles_modes_and_holds_its_wait_position() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 500, 0, 300], "command_radius": 80,
+        }},
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+    assert puzzle.interact(actor) == "Companion: hold position."
+    wait_position = (puzzle.companion_x, puzzle.companion_y)
+    actor.center_x = 350.0
+    puzzle.update_companion(0.1, actor)
+    assert (puzzle.companion_x, puzzle.companion_y) == wait_position
+    actor.center_x = 100.0
+    assert puzzle.interact(actor) == "Companion: complete the assigned task."
+    assert puzzle.interact(actor) == "Companion: follow."
+
+
+def test_custom_companion_assist_completes_its_configured_device_task() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "root-gate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300], "command_radius": 80,
+             "speed": 200, "task_range": 12,
+             "task": {"x": 200, "y": 100, "device_id": "root-gate",
+                      "state": True, "hint": "The companion opens the root gate."},
+         }},
+        devices=[{"id": "root-gate", "x": 200, "y": 100}],
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+    assert puzzle.states["root-gate"] is True
+    assert puzzle.completed is True
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.last_hint == "The companion opens the root gate."
+
+
+def test_custom_companion_is_opt_in_and_does_not_change_default_puzzles() -> None:
+    puzzle = CustomLevelPuzzle({"type": "reach_exit"})
+    assert puzzle.companion_enabled is False
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.interact(type("Actor", (), {
+        "x": 100.0, "y": 100.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()) == "There is no puzzle device within reach."
