@@ -26,7 +26,7 @@ new_document = model_new_document
 from .commands import EditorHistory
 from . import geometry
 from .validation_panel import visible_issues, issue_is_error, issue_label
-from .widgets import clamp_ui_scale
+from .widgets import clamp_ui_scale, visible_window
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
