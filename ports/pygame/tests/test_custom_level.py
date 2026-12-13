@@ -1325,6 +1325,10 @@ def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
         "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
     }]
     game = Game(custom_level=to_campaign_level(document))
-    renderer = Renderer(960, 540)
+    renderer = Renderer.__new__(Renderer)
+    renderer.width = 960
+    renderer.small_font = pygame.font.Font(None, 20)
     screen = pygame.Surface((960, 540))
     renderer._draw_custom_movable_objects(screen, game)
+    centre_x, centre_y = game.camera.world_to_screen(420, 360)
+    assert screen.get_at((round(centre_x), round(centre_y)))[:3] == (157, 145, 190)
