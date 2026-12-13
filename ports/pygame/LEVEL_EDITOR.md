@@ -83,7 +83,7 @@ For the authoritative implementation audit, remaining gaps and verification requ
 
 ## Keyboard-only acceptance walkthrough
 
-See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the deterministic, mouse-free authoring sequence and the headless regression test that executes it. Space + left-drag pans the canvas; the I/J/K/L cursor makes placement possible without positioning a mouse. The editor reports selection, validation and play-test state in its persistent status line. No screen-reader speech backend is bundled; the optional spoken-output request therefore degrades to visible announcements without adding a mandatory TTS dependency.
+See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the documented mouse-free authoring sequence and the corresponding regression-test name. That test was not run for this handoff. The documented controls include Space + left-drag panning and I/J/K/L cursor placement; neither desktop operation nor assistive-technology behaviour is claimed as manually verified. No screen-reader speech backend is bundled.
 
 ## Playing custom levels from the game
 
@@ -91,6 +91,16 @@ The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition At
 
 The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
 
+
+## Example levels
+
+- [Tutorial Reef](examples/tutorial_reef.orcalevel.json) — compact starter layout.
+- [Guardian Arena](examples/guardian_arena.orcalevel.json) — Coral Warden boss encounter.
+- [Ruin Colossus Arena](examples/ruin_colossus_arena.orcalevel.json) — second boss-arena example.
+- [Enemy Showcase](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types and representative pickups/hazards.
+- [Switchgate Reef](examples/switchgate_reef.orcalevel.json) — WP-8 required-device completion objective.
+
+These files are format examples; their inclusion does not assert runtime, desktop, browser or screen-reader acceptance. Examples for additional mechanic families should be added alongside their typed schema/editor/runtime support rather than implying unsupported mechanics are ready.
 
 ## Device-based completion requirements (WP-8 foundation)
 
