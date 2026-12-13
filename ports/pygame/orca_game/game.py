@@ -363,6 +363,13 @@ class Game:
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
 
+    def _apply_custom_pressure_fields(self, dt: float) -> None:
+        """Apply state-gated pressure currents to all active custom-level divers."""
+        if not self.custom_pressure_fields:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using puzzle-state requirements."""
         if not self.is_custom:
@@ -596,9 +603,7 @@ class Game:
         if callable(update_currents):
             update_currents(self.player)
         self._update_custom_currents(self.player)
-        if self.custom_pressure_fields:
-            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        self._apply_custom_pressure_fields(dt)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
