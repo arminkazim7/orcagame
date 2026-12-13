@@ -2520,3 +2520,45 @@ def test_custom_companion_is_opt_in_and_does_not_change_default_puzzles() -> Non
         "x": 100.0, "y": 100.0, "center_x": 100.0, "center_y": 100.0,
         "facing": 1,
     })()) == "There is no puzzle device within reach."
+
+
+def test_custom_companion_task_respects_device_prerequisites() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "root-gate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300], "command_radius": 118,
+             "speed": 200, "task_range": 12,
+             "task": {"x": 200, "y": 100, "device_id": "root-gate",
+                      "state": True},
+         }},
+        devices=[
+            {"id": "root-key", "x": 50, "y": 100},
+            {"id": "root-gate", "x": 200, "y": 100,
+             "requires": [{"id": "root-key", "state": True}]},
+        ],
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+
+    assert puzzle.states["root-gate"] is False
+    assert puzzle.completed is False
+    assert puzzle.companion_mode == "follow"
+    assert "prerequisite" in puzzle.last_hint
+
+    puzzle.states["root-key"] = True
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+
+    assert puzzle.states["root-gate"] is True
+    assert puzzle.completed is True
