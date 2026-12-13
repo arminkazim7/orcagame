@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .models import Platform
+from .config import MOVE_SPEED
 from .bosses import BOSS_DEFINITIONS
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
 from .surface import SurfaceProfile
@@ -41,6 +42,10 @@ OBJECTIVE_TYPES = frozenset({
     "defeat_all_enemies",
 })
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Pygame levels use swimming rather than a ballistic jump arc. Warn about
+# same-height platform gaps that require more than ~1.68 s at baseline speed.
+RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
+MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -1115,6 +1120,125 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             _number(d.get("x"), f"decorations[{i}].x")
             _number(d.get("y"), f"decorations[{i}].y")
             _number(d.get("scale", 1), f"decorations[{i}].scale", minimum=0.01)
+
+        # Gameplay warnings are advisory: retain valid authored geometry while
+        # pointing out likely playability and placement problems.
+        def warn_point_bounds(object_id: str, x_value: Any, y_value: Any, label: str) -> None:
+            x_pos = _number(x_value, f"{label}.x")
+            y_pos = _number(y_value, f"{label}.y")
+            if not (0 <= x_pos <= width and 0 <= y_pos <= height):
+                issues.append(ValidationIssue("warning", f"{label} is outside the world", object_id))
+
+        def warn_rect_bounds(object_id: str, item: Mapping[str, Any], label: str) -> tuple[float, float, float, float]:
+            x_pos = _number(item.get("x"), f"{label}.x")
+            y_pos = _number(item.get("y"), f"{label}.y")
+            w_pos = _number(item.get("w", 0), f"{label}.w")
+            h_pos = _number(item.get("h", 0), f"{label}.h")
+            if x_pos < 0 or y_pos < 0 or x_pos + w_pos > width or y_pos + h_pos > height:
+                issues.append(ValidationIssue("warning", f"{label} extends outside the world", object_id))
+            return x_pos, y_pos, w_pos, h_pos
+
+        # A long horizontal swim between nearby-height platforms is a useful
+        # authoring warning, not a hard error. At the configured 250 px/s move
+        # speed, 420 px is about 1.7 seconds of uninterrupted horizontal travel.
+        recommended_platform_gap = MAX_RECOMMENDED_PLATFORM_GAP
+        solid_rects = [
+            (
+                str(item.get("id", f"platform-{index}")),
+                _number(item.get("x"), f"platforms[{index}].x"),
+                _number(item.get("y"), f"platforms[{index}].y"),
+                _number(item.get("w"), f"platforms[{index}].w"),
+                _number(item.get("h"), f"platforms[{index}].h"),
+            )
+            for index, item in enumerate(platforms)
+            if isinstance(item, Mapping) and not item.get("one_way", False)
+        ]
+        for index, (left_id, lx, ly, lw, lh) in enumerate(solid_rects):
+            for right_id, rx, ry, rw, rh in solid_rects[index + 1:]:
+                vertical_gap = max(0.0, max(ly, ry) - min(ly + lh, ry + rh))
+                horizontal_gap = max(0.0, max(lx, rx) - min(lx + lw, rx + rw))
+                if vertical_gap <= 180 and recommended_platform_gap < horizontal_gap <= width:
+                    issues.append(ValidationIssue(
+                        "warning",
+                        f"platform gap between {left_id!r} and {right_id!r} is {horizontal_gap:g} px; review traversal",
+                        right_id,
+                    ))
+
+        for collection_key in ("enemies", "puzzle_devices", "decorations", "collectibles"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if not isinstance(item, Mapping):
+                    continue
+                object_id = str(item.get("id", f"{collection_key}-{index}"))
+                warn_point_bounds(object_id, item.get("x"), item.get("y"), object_id)
+
+        for collection_key in ("hazards", "current_zones", "echo_surfaces"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if isinstance(item, Mapping):
+                    object_id = str(item.get("id", f"{collection_key}-{index}"))
+                    warn_rect_bounds(object_id, item, object_id)
+
+        for index, item in enumerate(_sequence(data.get("movable_objects", []), "movable_objects")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"movable-{index}"))
+                cx, cy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                object_width = _number(item.get("w"), f"{object_id}.w")
+                object_height = _number(item.get("h"), f"{object_id}.h")
+                if (cx-object_width/2 < 0 or cy-object_height/2 < 0
+                        or cx+object_width/2 > width or cy+object_height/2 > height):
+                    issues.append(ValidationIssue("warning", f"{object_id} extends outside the world", object_id))
+
+        for index, item in enumerate(_sequence(data.get("movable_fields", []), "movable_fields")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"field-{index}"))
+                cx, cy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
+                if cx-radius < 0 or cy-radius < 0 or cx+radius > width or cy+radius > height:
+                    issues.append(ValidationIssue("warning", f"{object_id} influence radius extends outside the world", object_id))
+
+        for index, item in enumerate(_sequence(data.get("ecosystem_fields", []), "ecosystem_fields")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"ecosystem-field-{index}"))
+                center = item.get("center", (0, 0))
+                if isinstance(center, (list, tuple)) and len(center) == 2:
+                    cx, cy = _number(center[0], f"{object_id}.center.x"), _number(center[1], f"{object_id}.center.y")
+                    radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
+                    if cx-radius < 0 or cy-radius < 0 or cx+radius > width or cy+radius > height:
+                        issues.append(ValidationIssue("warning", f"{object_id} influence radius extends outside the world", object_id))
+
+        surface_profile = data.get("surface_profile")
+        if isinstance(surface_profile, Mapping):
+            waterline_y = _number(surface_profile.get("waterline_y"), "surface_profile.waterline_y")
+            if not 0 <= waterline_y <= height:
+                issues.append(ValidationIssue("warning", "surface waterline is outside the world", "surface_profile"))
+            for index, opening in enumerate(_sequence(surface_profile.get("holes", []), "surface_profile.holes")):
+                if isinstance(opening, Mapping):
+                    opening_id = str(opening.get("id", f"surface-opening-{index}"))
+                    warn_rect_bounds(opening_id, opening, opening_id)
+
+        # Keep dangerous spawn placements visible to authors without rejecting them.
+        for collection_key in ("enemies", "hazards"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if not isinstance(item, Mapping):
+                    continue
+                object_id = str(item.get("id", f"{collection_key}-{index}"))
+                ox, oy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                if math.hypot(ox-sx, oy-sy) < 120:
+                    issues.append(ValidationIssue("warning", f"{object_id} is very close to the player start", object_id))
+                if ex-120 <= ox <= ex+ew+120 and ey-120 <= oy <= ey+eh+120:
+                    issues.append(ValidationIssue("warning", f"{object_id} is very close to the exit", object_id))
+
+        for collectible in collectibles:
+            if not isinstance(collectible, Mapping):
+                continue
+            cid = str(collectible.get("id", "collectible"))
+            cx, cy = _number(collectible.get("x"), f"{cid}.x"), _number(collectible.get("y"), f"{cid}.y")
+            if any(
+                not platform.get("one_way", False)
+                and _number(platform.get("x"), "platform.x") < cx < _number(platform.get("x"), "platform.x") + _number(platform.get("w"), "platform.w")
+                and _number(platform.get("y"), "platform.y") < cy < _number(platform.get("y"), "platform.y") + _number(platform.get("h"), "platform.h")
+                for platform in platforms if isinstance(platform, Mapping)
+            ):
+                issues.append(ValidationIssue("warning", f"{cid} is embedded inside solid platform geometry", cid))
 
         objective = _mapping(data.get("objective", {"type": "reach_exit"}), "objective")
         objective_type = objective.get("type", "reach_exit")

@@ -1762,3 +1762,66 @@ def test_load_level_normalizes_optional_collections_and_preserves_extensions(tmp
     assert loaded["future_extension"] == {"enabled": True}
     assert "puzzle_devices" not in document
     assert normalize_document(document)["future_extension"] == document["future_extension"]
+
+
+def test_validation_warns_about_gaps_spawn_proximity_embedded_and_bounds() -> None:
+    data = sample_level()
+    data["enemies"][0]["x"] = 90
+    data["enemies"][0]["y"] = 430
+    data["hazards"][0].update({"x": 4700, "y": 410})
+    data["collectibles"][0].update({"x": 120, "y": 500})
+    data["movable_objects"] = [{
+        "id": "off-map-crate", "x": 4900, "y": 350, "w": 40, "h": 40,
+        "bounds": [4800, 5000, 300, 400], "stops": [],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "warning"]
+    assert any("platform gap" in message for message in messages)
+    assert any("close to the player start" in message for message in messages)
+    assert any("close to the exit" in message for message in messages)
+    assert any("embedded inside solid platform" in message for message in messages)
+    assert any("off-map-crate extends outside the world" in message for message in messages)
+
+
+def test_validation_warning_click_selects_the_referenced_object(make_editor) -> None:
+    import pygame
+    from orca_game.editor.app import INSPECTOR
+
+    data = sample_level()
+    data["enemies"][0].update({"x": 90, "y": 430})
+    editor = make_editor()
+    try:
+        editor.doc = data
+        editor.draw()
+        panel_y = max(450, editor.screen.get_height() - 270)
+        issue_index = next(
+            index for index, issue in enumerate(validate_level(data)[:8])
+            if issue.object_id == "e1" and issue.severity == "warning"
+        )
+        editor.handle(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN,
+            {"pos": (editor.screen.get_width() - INSPECTOR + 20, panel_y + 25 + issue_index * 18), "button": 1},
+        ))
+        assert editor.selected == ("enemies", 0)
+    finally:
+        editor.running = False
+
+
+def test_validation_quick_fixes_place_start_and_attach_enemy(make_editor) -> None:
+    data = sample_level()
+    data["start"] = {"x": 1800, "y": 120}
+    data["enemies"][0]["platform"] = "missing-platform"
+    editor = make_editor()
+    try:
+        editor.doc = data
+        assert editor.fix_start_onto_platform()
+        start_floor = editor.doc["platforms"][0]
+        assert start_floor["x"] <= editor.doc["start"]["x"] <= start_floor["x"] + start_floor["w"]
+        assert editor.doc["start"]["y"] == start_floor["y"] - 48
+
+        editor.selected = ("enemies", 0)
+        assert editor.fix_enemy_platform()
+        assert editor.doc["enemies"][0]["platform"] in {
+            platform["id"] for platform in editor.doc["platforms"]
+        }
+    finally:
+        editor.running = False
