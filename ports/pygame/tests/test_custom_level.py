@@ -152,6 +152,31 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     ]
 
 
+
+def test_level_three_campaign_import_requires_all_four_hearts() -> None:
+    document = from_campaign_level(create_campaign_level(3))
+    expected = [
+        {"id": "tide-heart", "state": True},
+        {"id": "glow-heart", "state": True},
+        {"id": "deep-echo-shell", "state": True},
+        {"id": "root-heart", "state": True},
+    ]
+
+    assert document["objective"] == {
+        "type": "complete_devices",
+        "required_states": expected,
+    }
+
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+    )
+    assert game.puzzle.completed is False
+    for requirement in expected:
+        game.puzzle.states[requirement["id"]] = requirement["state"]
+    assert game.puzzle.completed is True
+
+
 def test_surface_profile_is_editable_and_round_trips() -> None:
     authored = create_campaign_level(13)
     document = from_campaign_level(authored)
