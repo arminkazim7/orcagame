@@ -436,3 +436,24 @@ invalid state types, no-op edges, ambiguous duplicate source states, excessive
 edge counts and out-of-range delays. Tests cover delayed completion, chained
 transitions, invalid definitions and editor authoring. Execution remains
 subject to CI verification.
+
+## 25. WP-8 executable custom optical networks
+
+Custom levels now execute their typed `light_network` configuration through
+the shared bounded `trace_light_network` evaluator. Each simulation update
+traces source rays through state-indexed mirrors and optional prisms, activates
+matching receivers, and publishes world-space beam segments to the existing
+renderer and harmful-beam collision path. The trace uses current custom
+movable-object positions for authored light-blocking obstacles and solid
+platform geometry for static occlusion. Re-tracing after puzzle interactions
+makes mirror changes affect the current frame.
+
+The validator now also accepts and checks optional prisms with two to four
+coloured outputs, bounded intensity, valid geometry and finite angles. Tests
+cover reflected receiver activation, prism splitting, live movable-object
+occlusion, receiver state propagation and harmful-beam damage.
+
+This executes the generic optical graph; it does not yet recreate all
+campaign-specific light puzzle side effects, magnetic relic sequences or
+every authored level's optical configuration. Tests have not been executed
+locally in this environment; CI remains the verification gate.
