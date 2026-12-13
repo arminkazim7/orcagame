@@ -2778,3 +2778,37 @@ def test_coop_partner_completes_shared_custom_devices_with_custom_feedback() -> 
     assert game.puzzle.states["companion-signal"] is True
     assert game.puzzle.completed is True
     assert game.status_message == "The custom objective is complete. Swim to the exit."
+
+
+
+def test_coop_game_loop_keeps_companion_following_partner_owner() -> None:
+    objective = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True,
+            "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500],
+            "command_radius": 118,
+            "follow_distance": 98,
+            "speed": 195,
+        },
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.player.x = 700.0
+    game.partner.x = 120.0
+    game.partner.y = 100.0
+
+    # The partner takes ownership while cycling wait -> assist -> follow.
+    game.puzzle.interact(game.partner)
+    game.puzzle.interact(game.partner)
+    game.puzzle.interact(game.partner)
+    assert game.puzzle.companion_owner is game.partner
+    assert game.puzzle.companion_mode == "follow"
+
+    # Move the owner to the left; P1 remains far to the right. The regular
+    # game update passes P1 to update_companion, so ownership must be honored.
+    game.partner.x = 0.0
+    game._step(1 / 60)
+
+    assert game.puzzle.companion_x < 100.0
