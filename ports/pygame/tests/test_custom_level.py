@@ -2344,3 +2344,54 @@ def test_boss_station_validation_and_editor_inspector_round_trip() -> None:
     editor.selected = ("puzzle_devices", 0)
     editor._apply_inspector_value("transitions", '[{"from_state":true,"to_state":false,"after_seconds":2}]')
     assert editor.doc["puzzle_devices"][0]["transitions"][0]["after_seconds"] == 2
+
+
+def test_custom_shade_replay_only_activates_configured_nearby_devices() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "sigil", "state": True}],
+         "shade": {"interactions": ["sigil"]}},
+        devices=[{"id": "sigil", "label": "Memory sigil", "x": 120, "y": 120}],
+    )
+    actor = {"x": 80.0, "y": 80.0, "width": 40.0, "height": 40.0}
+    assert puzzle.interact_from_shade("unconfigured", actor) is False
+    assert puzzle.states["sigil"] is False
+    assert puzzle.interact_from_shade("sigil", actor) is True
+    assert puzzle.states["sigil"] is True
+    assert puzzle.completed is True
+
+
+def test_custom_shade_replay_checks_device_requirements_and_range() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "shade": {"interactions": ["cache"]}},
+        devices=[
+            {"id": "switch", "label": "Switch", "x": 100, "y": 100},
+            {"id": "cache", "label": "Cache", "x": 400, "y": 100,
+             "requires": [{"id": "switch", "state": True}]},
+        ],
+    )
+    actor = {"x": 380.0, "y": 80.0, "width": 40.0, "height": 40.0}
+    assert puzzle.interact_from_shade("cache", actor) is False
+    puzzle.states["switch"] = True
+    assert puzzle.interact_from_shade("cache", actor) is True
+    assert puzzle.states["cache"] is True
+    assert puzzle.interact_from_shade(
+        "cache", {"x": 2000.0, "y": 2000.0, "width": 40.0, "height": 40.0}
+    ) is False
+
+
+def test_custom_shade_plate_occupancy_uses_only_playback_actors() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "shade": {"plates": [{
+            "device_id": "plate", "x": 100, "y": 100, "w": 80, "h": 40,
+        }]}},
+        devices=[{"id": "plate", "label": "Memory plate", "x": 140, "y": 120}],
+    )
+    puzzle.update_shade_occupancy([])
+    assert puzzle.states["plate"] is False
+    puzzle.update_shade_occupancy([{
+        "x": 120.0, "y": 105.0, "width": 30.0, "height": 30.0,
+        "alive": True, "shade": True,
+    }])
+    assert puzzle.states["plate"] is True
+    puzzle.update_shade_occupancy([])
+    assert puzzle.states["plate"] is False
