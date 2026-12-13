@@ -362,12 +362,26 @@ class CustomLevelPuzzle:
             task_range = max(1.0, float(self.companion_config.get("task_range", 48.0)))
             if math.hypot(tx-self.companion_x, ty-self.companion_y) <= task_range:
                 device_id = str(self.companion_task.get("device_id", ""))
-                if device_id in self.states:
-                    self.states[device_id] = self.companion_task.get("state", True)
-                    self._schedule_device_transitions(device_id, self.states[device_id])
-                    self._record_sequence_state(device_id, self.states[device_id])
-                    self._refresh_completion()
-                    self.last_hint = str(self.companion_task.get("hint", "Your companion completes its assigned task."))
+                device = next((item for item in self.devices if item.id == device_id), None)
+                if device is None:
+                    self.last_hint = "The companion has no valid device task configured."
+                else:
+                    unmet = [
+                        requirement for requirement in device.requires
+                        if self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+                    ]
+                    if unmet:
+                        self.last_hint = "The companion cannot complete this task until its prerequisite is met."
+                    else:
+                        next_state = self.companion_task.get("state", True)
+                        self.states[device_id] = next_state
+                        self._schedule_device_transitions(device_id, next_state)
+                        self._arm_boss_station(device_id, next_state)
+                        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+                            self._record_sequence_state(device_id, next_state)
+                        else:
+                            self._refresh_completion()
+                        self.last_hint = str(self.companion_task.get("hint", "Your companion completes its assigned task."))
                 self.companion_mode = "follow"
 
     def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
