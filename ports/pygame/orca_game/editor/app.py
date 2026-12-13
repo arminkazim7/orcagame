@@ -1337,23 +1337,17 @@ class Editor:
             self.selected_items = {self.selected}
 
     def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
-        if not self.selected: return None
+        if not self.selected:
+            return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if not bounds or not (key == "exit" or key in {"platforms", "hazards"}): return None
-        left = SIDEBAR + (bounds.left-self.camera_x)*self.zoom
-        right = SIDEBAR + (bounds.right-self.camera_x)*self.zoom
-        top = 42 + (bounds.top-self.camera_y)*self.zoom
-        bottom = 42 + (bounds.bottom-self.camera_y)*self.zoom
-        points = {
-            "nw": (left, top), "n": ((left+right)/2, top), "ne": (right, top),
-            "e": (right, (top+bottom)/2), "se": (right, bottom),
-            "s": ((left+right)/2, bottom), "sw": (left, bottom), "w": (left, (top+bottom)/2),
-        }
-        if key == "platforms":
-            points["rotate"] = ((left+right)/2, top-20)
-        return next((name for name, point in points.items()
-                     if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7), None)
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards"}):
+            return None
+        points = geometry.resize_handle_points(
+            bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
+            zoom=self.zoom, sidebar=SIDEBAR, topbar=42,
+        )
+        return geometry.handle_at(points, pos)
 
     def _apply_resize(self, world: tuple[float, float]) -> None:
         if not self.resize_state: return
@@ -1387,45 +1381,7 @@ class Editor:
         item.update({"x": left, "y": top, "w": width, "h": height})
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
-        if key == "authored_puzzle_devices":
-            devices = self.doc.get("authored_puzzle", {}).get("devices", [])
-            if index >= len(devices): return None
-            item = devices[index]
-        elif key in {"movable_fields", "ecosystem_fields"}:
-            fields = self.doc.get(key, [])
-            if index >= len(fields): return None
-            item = fields[index]
-            radius = float(item.get("radius", 0))
-            cx, cy = item.get("center", (item.get("x", 0), item.get("y", 0)))
-            return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
-                               max(1, round(radius * 2)), max(1, round(radius * 2)))
-        elif key == "echo_surfaces":
-            surfaces = self.doc.get("echo_surfaces", [])
-            if index >= len(surfaces): return None
-            item = surfaces[index]
-            return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
-                               max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
-        elif key == "movable_objects":
-            objects = self.doc.get("movable_objects", [])
-            if index >= len(objects): return None
-            item = objects[index]
-            return pygame.Rect(
-                round(float(item["x"]) - float(item.get("w", 32)) / 2),
-                round(float(item["y"]) - float(item.get("h", 32)) / 2),
-                max(1, round(float(item.get("w", 32)))),
-                max(1, round(float(item.get("h", 32)))),
-            )
-        elif isinstance(self.doc.get(key), list):
-            if index >= len(self.doc.get(key, [])): return None
-            item = self.doc.get(key, [])[index]
-        elif key in ("start", "exit"): item = self._required_doc_value(key)
-        elif key == "boss" and self.doc.get("boss"):
-            return pygame.Rect(max(0, self._required_doc_value("width")-100), 400, 48, 48)
-        else: return None
-        width = item.get("w", 32 if key == "enemies" else 24)
-        height = item.get("h", 24)
-        if key == "decorations": width = height = 48 * item.get("scale", 1.0)
-        return pygame.Rect(item["x"], item["y"], max(1, width), max(1, height))
+        return geometry.object_bounds(self.doc, key, index)
 
     def align_selection(self, mode: str) -> None:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
@@ -1483,11 +1439,9 @@ class Editor:
         self.selected_items = {self.selected} if self.selected else set()
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
-        """Find the topmost editable object using pure geometry helpers."""
         if self._document_errors():
             return None
-        return geometry_hit_test(self.doc, point)
-
+        return geometry.hit_test(self.doc, point)
 
     def draw(self) -> None:
         errors = self._document_errors()
@@ -5747,12 +5701,12 @@ class Editor:
     def _load_ui_scale(self) -> float:
         try:
             value = float(json.loads(self.settings_path.read_text(encoding="utf-8")).get("ui_scale", 1.0))
-            return max(0.75, min(1.25, value))
+            return clamp_ui_scale(value)
         except (OSError, ValueError, TypeError, AttributeError):
             return 1.0
 
     def set_ui_scale(self, value: float) -> None:
-        self.ui_scale = max(0.75, min(1.25, round(value, 2)))
+        self.ui_scale = clamp_ui_scale(value)
         self.font = pygame.font.Font(None, round(22*self.ui_scale))
         self.small = pygame.font.Font(None, round(17*self.ui_scale))
         self.icon_cache.clear()
