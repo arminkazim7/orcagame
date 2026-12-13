@@ -61,7 +61,7 @@ def test_geometry_helpers_are_display_independent():
         bounds, key="platforms", camera_x=0, camera_y=0,
         zoom=1, sidebar=190, topbar=42,
     )
-    assert handle_at(handles, (190, 522)) == "w"
+    assert handle_at(handles, (190, 562)) == "w"
 
 
 def test_validation_and_widget_helpers_are_pure():
