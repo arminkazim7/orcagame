@@ -320,7 +320,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     authored_pressure_profile = None
     if level_number == 13:
         authored_breath_profile = {
-            "zone": [0.0, 70.0, 4800.0, 410.0],
+            "zone": [0.0, 0.0, 4800.0, 540.0],
             "pockets": [
                 {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
@@ -1199,8 +1199,9 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                     if emitter_id in emitter_ids:
                         issues.append(ValidationIssue("error", f"duplicate pressure emitter id {emitter_id!r}", emitter_id))
                     emitter_ids.add(emitter_id)
-                    for name in ("x", "y", "range", "half_angle", "strength", "cooldown"):
+                    for name in ("x", "y", "range", "half_angle", "strength"):
                         _number(emitter.get(name), f"{emitter_id}.{name}", minimum=0.0)
+                    _number(emitter.get("cooldown", 0.0), f"{emitter_id}.cooldown", minimum=0.0)
                     direction = _sequence(emitter.get("direction"), f"{emitter_id}.direction")
                     if len(direction) != 2 or math.hypot(*(_number(value, f"{emitter_id}.direction") for value in direction)) <= 1e-6:
                         issues.append(ValidationIssue("error", f"{emitter_id} direction must be a non-zero [x,y] vector", emitter_id))
