@@ -457,7 +457,7 @@ class CustomResumeDataStore:
         self.path = Path(path)
         self.level_id = level_id
         self._storage = browser_storage
-        self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
+        self._browser = browser_storage is not None or sys.platform == "emscripten"
         self.enabled = True
         self.last_error: str | None = None
         self._last = None
