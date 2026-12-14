@@ -6081,6 +6081,7 @@ def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> No
 
 def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
     from orca_game.editor.app import Editor
+    from orca_game.editor.shared import SIDEBAR
 
     editor = Editor(create_window=False)
     editor.doc = sample_level()
@@ -6095,6 +6096,7 @@ def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
         editor.selected = (key, index)
         bounds = editor.object_bounds(key, index)
         assert bounds is not None
+        assert editor.resize_handle_at((SIDEBAR + bounds.right, 42 + bounds.centery)) == "e"
         editor.resize_state = (
             (key, index), "e", bounds.copy(),
             (float(bounds.right), float(bounds.centery)),
