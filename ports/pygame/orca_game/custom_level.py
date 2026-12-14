@@ -745,6 +745,44 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             }],
         }
         required_device_ids.update({"shade-memory-sigil", "shade-memory-plate"})
+
+    authored_gravity_fields = []
+    if level_number == 19:
+        from .level_nineteen import FJORD_GRAVITY_FIELD
+        gx, gy, radius, strength, stop_radius = FJORD_GRAVITY_FIELD
+        authored_gravity_fields.append({
+            "id": "fjord-gravity-field", "x": float(gx), "y": float(gy),
+            "radius": float(radius), "strength": float(strength),
+            "stop_radius": float(stop_radius), "gate_device": "tide-rune",
+            "gate_state": True, "polarity_device": "fjord-gravity-anchor",
+            "attract_state": 1, "repel_state": 2,
+            "max_vx": 300.0, "max_vy": 260.0, "max_delta_time": 1.0 / 15.0,
+        })
+        required_device_ids.update({"tide-rune", "fjord-gravity-anchor"})
+    elif level_number == 20:
+        from .level_twenty import PLAYER_GRAVITY_FIELD
+        gx, gy, radius, strength = PLAYER_GRAVITY_FIELD
+        authored_gravity_fields.append({
+            "id": "world-tree-gravity-field", "x": float(gx), "y": float(gy),
+            "radius": float(radius), "strength": float(strength),
+            "stop_radius": 1.0, "gate_device": "root-current-valve",
+            "gate_state": True, "polarity_device": "yggdrasil-gravity-anchor",
+            "attract_state": 1, "repel_state": 2,
+            "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
+        })
+        required_device_ids.update({"root-current-valve", "yggdrasil-gravity-anchor"})
+    elif level_number == 21:
+        from .level_twenty_one import PLAYER_GRAVITY_FIELD
+        gx, gy, radius, strength = PLAYER_GRAVITY_FIELD
+        authored_gravity_fields.append({
+            "id": "ragnarok-gravity-field", "x": float(gx), "y": float(gy),
+            "radius": float(radius), "strength": float(strength),
+            "stop_radius": 1.0, "gate_device": "root-valve",
+            "gate_state": True, "polarity_device": "ragnarok-gravity-anchor",
+            "attract_state": 1, "repel_state": 2,
+            "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
+        })
+        required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
     field_devices = [
         {
             **device,
@@ -778,6 +816,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "pressure_profile": authored_pressure_profile,
         "boss_station": authored_boss_station,
         "shade": authored_shade,
+        "gravity_fields": authored_gravity_fields,
+        "moving_platforms": [],
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -2205,6 +2245,8 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         light_network=(dict(data["light_network"]) if isinstance(data.get("light_network"), Mapping) else None),
         breath_profile=(dict(data["breath_profile"]) if isinstance(data.get("breath_profile"), Mapping) else None),
         pressure_profile=(dict(data["pressure_profile"]) if isinstance(data.get("pressure_profile"), Mapping) else None),
+        gravity_fields=tuple(dict(item) for item in data.get("gravity_fields", [])),
+        moving_platforms=tuple(dict(item) for item in data.get("moving_platforms", [])),
     )
 
 
@@ -2297,6 +2339,10 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
         if authored_puzzle.get("shade"):
             document["objective"]["shade"] = dict(authored_puzzle["shade"])
+        if authored_puzzle.get("gravity_fields"):
+            document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
+        if authored_puzzle.get("moving_platforms"):
+            document["moving_platforms"] = [dict(item) for item in authored_puzzle["moving_platforms"]]
         if authored_puzzle.get("light_network"):
             document["light_network"] = dict(authored_puzzle["light_network"])
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
