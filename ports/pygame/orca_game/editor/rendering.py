@@ -1,0 +1,495 @@
+"""Pygame canvas and editor error-screen rendering."""
+from __future__ import annotations
+
+# Shared editor state remains on Editor; these mixins isolate cohesive workflows.
+from .shared import *  # noqa: F401,F403
+
+
+class EditorRenderingMixin:
+    def _draw_document_error_screen(self, errors: list) -> None:
+        """Show validation feedback without rendering malformed document values."""
+        self.screen.fill((24, 30, 42))
+        title = self.font.render("This level needs repair before it can be edited", True, (255, 190, 130))
+        self.screen.blit(title, (28, 28))
+        self.screen.blit(
+            self.small.render("Open another file with Ctrl+O, or close the editor.", True, (205, 218, 230)),
+            (28, 58),
+        )
+        for index, issue in enumerate(errors[:24]):
+            line = self.small.render(f"• {issue.message}"[:145], True, (235, 220, 205))
+            self.screen.blit(line, (32, 92 + index * 21))
+        if len(errors) > 24:
+            extra = self.small.render(f"…and {len(errors) - 24} more validation errors", True, (205, 218, 230))
+            self.screen.blit(extra, (32, 92 + 24 * 21))
+        pygame.display.flip()
+
+    def draw(self) -> None:
+        errors = self._document_errors()
+        if errors:
+            self._draw_document_error_screen(errors)
+            return
+        self.screen.fill((15, 27, 43))
+        sw, sh = self.screen.get_size()
+        canvas = pygame.Rect(SIDEBAR, 42, sw - SIDEBAR - INSPECTOR, sh - STATUS - 42)
+        pygame.draw.rect(self.screen, (19, 51, 70), canvas)
+        pygame.draw.rect(self.screen, (35, 44, 58), (0, 0, sw, 42))
+        menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+        for name, x in menu_positions.items():
+            active = self.menu_open == name
+            if active: pygame.draw.rect(self.screen, (54, 105, 130), (x-5, 7, 54, 28), border_radius=4)
+            self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
+        pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
+        pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
+        search_rect = pygame.Rect(8, 48, SIDEBAR - 16, 25)
+        pygame.draw.rect(self.screen, (10, 18, 29), search_rect, border_radius=4)
+        pygame.draw.rect(
+            self.screen, (255, 218, 92) if self.palette_search_focus else (76, 105, 126),
+            search_rect, 2 if self.palette_search_focus else 1, border_radius=4,
+        )
+        search_label = self.palette_search or ("Type to filter…" if self.palette_search_focus else "Search palette…")
+        search_surface = self.small.render(search_label[:24], True, (245, 248, 250))
+        self.screen.blit(search_surface, (14, 54))
+        if self.palette_search_focus:
+            caret_x = min(search_rect.right - 5, 16 + search_surface.get_width())
+            pygame.draw.line(self.screen, (255, 238, 170), (caret_x, 53), (caret_x, 68), 2)
+        group_names = ("Select", "Terrain", "Hazards", "Enemies", "Items", "Decor", "Markers", "Boss")
+        self.screen.blit(self.small.render(f"{self.palette_group + 1}/8 {group_names[self.palette_group]} · 1–8 groups", True, (160, 205, 220)), (10, 78))
+        self.screen.set_clip(pygame.Rect(0, 100, SIDEBAR, sh - STATUS - 100))
+        palette_entries = self.filtered_palette()
+        for i, (label, tool) in enumerate(palette_entries):
+            y = 104 + i * 27 - self.palette_scroll
+            if y < 46 or y > sh - STATUS - 24:
+                continue
+            active = tool == self.tool
+            rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
+            pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
+            if tool == self.palette_focus_tool:
+                pygame.draw.rect(self.screen, (255, 220, 135), rect, 2, border_radius=4)
+            icon = self.palette_icon(tool)
+            self.screen.blit(pygame.transform.smoothscale(icon, (round(22*self.ui_scale), round(22*self.ui_scale))), (10, y + 1))
+            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
+        self.screen.set_clip(None)
+        if self.hovered_tool and pygame.time.get_ticks()-self.hover_started >= 500:
+            label = next((name for name, tool in PALETTE if tool == self.hovered_tool), self.hovered_tool)
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            tip = self.small.render(f"{label} · {self.hovered_tool}", True, (245, 248, 250))
+            tip_rect = tip.get_rect(topleft=(min(sw-220, mouse_x+12), min(sh-40, mouse_y+12)))
+            pygame.draw.rect(self.screen, (12, 22, 36), tip_rect.inflate(12, 8), border_radius=4)
+            self.screen.blit(tip, tip_rect)
+        self._draw_world(canvas)
+        self._draw_inspector(sw, sh)
+        self._draw_layer_panel(sw, sh)
+        issues = validate_level(self.doc)
+        errors = sum(i.severity == "error" for i in issues)
+        warnings = sum(i.severity == "warning" for i in issues)
+        status = f"{self.message}    Zoom {self.zoom:.1f}×    Grid {self.grid}    Errors {errors} / Warnings {warnings}"
+        pygame.draw.rect(self.screen, (10, 17, 28), (0, sh - STATUS, sw, STATUS))
+        self.screen.blit(self.small.render(status[:180], True, (215, 225, 233)), (10, sh - STATUS + 7))
+        if self.dialog:
+            self._draw_dialog(sw, sh)
+        if self.help_open:
+            self._draw_help(sw, sh)
+        if self.context_open:
+            actions = self._context_actions()
+            x, y = self.context_pos
+            context_height = len(actions) * 25 + 8
+            rect = pygame.Rect(min(sw-170, x), min(sh-context_height-6, y), 160, context_height)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, (label, _) in enumerate(actions):
+                row_y = rect.y+4+index*25
+                if index == self.context_index:
+                    focus_rect = pygame.Rect(rect.x+4, row_y, rect.width-8, 23)
+                    pygame.draw.rect(self.screen, (54, 105, 130), focus_rect, border_radius=3)
+                    pygame.draw.rect(self.screen, (255, 220, 135), focus_rect, 2, border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, row_y+5))
+        if self.menu_open:
+            items = self._menu_definitions()[self.menu_open]
+            menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+            rect = pygame.Rect(menu_positions[self.menu_open]-5, 42, 190, len(items)*25+8)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, (label, _) in enumerate(items):
+                y = rect.y+4+index*25
+                if index == self.menu_index:
+                    focus_rect = pygame.Rect(rect.x+4, y, rect.width-8, 23)
+                    pygame.draw.rect(self.screen, (54, 105, 130), focus_rect, border_radius=3)
+                    pygame.draw.rect(self.screen, (255, 220, 135), focus_rect, 2, border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
+        pygame.display.flip()
+
+    def _draw_world(self, canvas: pygame.Rect) -> None:
+        top = pygame.Color(self._required_doc_value("background")["top"])
+        bottom = pygame.Color(self._required_doc_value("background")["bottom"])
+        for y in range(canvas.height):
+            t = y / max(1, canvas.height)
+            colour = tuple(round(top[i] * (1-t) + bottom[i] * t) for i in range(3))
+            pygame.draw.line(self.screen, colour, (canvas.left, canvas.top+y), (canvas.right, canvas.top+y))
+        def screen_rect(x, y, w, h):
+            return pygame.Rect(round(canvas.left + (x-self.camera_x)*self.zoom),
+                               round(canvas.top + (y-self.camera_y)*self.zoom),
+                               max(1, round(w*self.zoom)), max(1, round(h*self.zoom)))
+        if self.show_grid and self.zoom >= .35:
+            step = max(10, self.grid)
+            first = int(self.camera_x // step) * step
+            for x in range(first, int(self.camera_x + canvas.width/self.zoom) + step, step):
+                sx = round(canvas.left + (x-self.camera_x)*self.zoom)
+                pygame.draw.line(self.screen, (55, 94, 108), (sx, canvas.top), (sx, canvas.bottom), 1)
+            first_y = int(self.camera_y // step) * step
+            for y in range(first_y, int(self.camera_y + canvas.height/self.zoom) + step, step):
+                sy = round(canvas.top + (y-self.camera_y)*self.zoom)
+                if canvas.top <= sy <= canvas.bottom:
+                    pygame.draw.line(self.screen, (55, 94, 108), (canvas.left, sy), (canvas.right, sy), 1)
+        for i, p in enumerate(self._required_doc_value("platforms")):
+            rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
+            colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
+            angle = float(p.get("angle", 0.0))
+            if abs(angle) > 0.001:
+                cx, cy = rect.center
+                half_w, half_h = rect.width/2, rect.height/2
+                corners = [(-half_w,-half_h),(half_w,-half_h),(half_w,half_h),(-half_w,half_h)]
+                points = [(round(cx+dx*math.cos(angle)-dy*math.sin(angle)),
+                           round(cy+dx*math.sin(angle)+dy*math.cos(angle))) for dx,dy in corners]
+                pygame.draw.polygon(self.screen, colour, points)
+            else:
+                pygame.draw.rect(self.screen, colour, rect, border_radius=4)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(p["id"], True, (245, 240, 200)), (rect.x+4, rect.y-15))
+            if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+        for i, h in enumerate(self.doc.get("hazards", [])):
+            rect = screen_rect(h["x"], h["y"], h["w"], h["h"])
+            pygame.draw.rect(self.screen, (240, 91, 93), rect)
+            if self.selected == ("hazards", i) or ("hazards", i) in self.selected_items: pygame.draw.rect(self.screen, (255,255,255), rect, 2)
+        for i, e in enumerate(self.doc.get("enemies", [])):
+            rect = screen_rect(e["x"], e["y"], 32, 24)
+            if e["type"] not in self.enemy_preview_cache:
+                try: self.enemy_preview_cache[e["type"]] = self.enemy_sprite_loader.preview(e["type"], 36)
+                except (OSError, pygame.error, RuntimeError): self.enemy_preview_cache[e["type"]] = None
+            sprite = self.enemy_preview_cache[e["type"]]
+            if sprite is not None:
+                self.screen.blit(sprite, sprite.get_rect(center=rect.center))
+            else:
+                pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
+                self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
+            if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
+            if self.show_overlays:
+                host = next((platform for platform in self._required_doc_value("platforms") if platform["id"] == e.get("platform")), None)
+                if host:
+                    y_line = rect.centery
+                    pygame.draw.line(self.screen, (255, 235, 155), (round(canvas.left+(host["x"]-self.camera_x)*self.zoom), y_line), (round(canvas.left+(host["x"]+host["w"]-self.camera_x)*self.zoom), y_line), 1)
+        for i, item in enumerate(self.doc.get("movable_objects", [])):
+            pos = screen_rect(float(item["x"]) - float(item.get("w", 32)) / 2,
+                              float(item["y"]) - float(item.get("h", 32)) / 2,
+                              float(item.get("w", 32)), float(item.get("h", 32)))
+            pygame.draw.rect(self.screen, (183, 142, 235), pos, border_radius=5)
+            pygame.draw.rect(self.screen, (238, 224, 255), pos, 2, border_radius=5)
+            for stop in item.get("stops", []):
+                if len(stop) == 2:
+                    stop_pos = screen_rect(float(stop[0]) - 4, float(stop[1]) - 4, 8, 8)
+                    pygame.draw.circle(self.screen, (226, 190, 255), stop_pos.center, max(3, stop_pos.width // 2), 1)
+                    pygame.draw.line(self.screen, (161, 130, 205), pos.center, stop_pos.center, 1)
+            if ("movable_objects", i) in self.selected_items or self.selected == ("movable_objects", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), pos.inflate(8, 8), 2, border_radius=6)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(item.get("id", "movable"))[:18], True, (230, 210, 255)), (pos.right + 3, pos.top))
+        for i, field in enumerate(self.doc.get("movable_fields", [])):
+            centre = screen_rect(float(field["x"]) - 4, float(field["y"]) - 4, 8, 8).center
+            radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
+            pygame.draw.circle(self.screen, (183, 132, 255), centre, radius, 1)
+            pygame.draw.circle(self.screen, (225, 203, 255), centre, max(4, round(5 * self.zoom)), 2)
+            if ("movable_fields", i) in self.selected_items or self.selected == ("movable_fields", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
+        for i, zone in enumerate(self.doc.get("current_zones", [])):
+            rect = screen_rect(float(zone["x"]), float(zone["y"]), float(zone["w"]), float(zone["h"]))
+            pygame.draw.rect(self.screen, (82, 170, 230), rect, 2, border_radius=4)
+            if ("current_zones", i) in self.selected_items or self.selected == ("current_zones", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 3, border_radius=4)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(zone.get("id", "current"))[:18], True, (170, 220, 255)), (rect.x + 3, rect.y + 3))
+        profile = self.doc.get("surface_profile")
+        if isinstance(profile, dict):
+            waterline = screen_rect(0, float(profile.get("waterline_y", 0)), float(self._required_doc_value('width')), 2)
+            pygame.draw.line(self.screen, (95, 220, 235), waterline.topleft, waterline.topright, 2)
+            for hole in profile.get("holes", []):
+                opening = screen_rect(float(hole.get("x", 0)), float(hole.get("y", 0)), float(hole.get("w", 0)), float(hole.get("h", 0)))
+                pygame.draw.rect(self.screen, (255, 220, 130), opening, 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render(str(hole.get("id", "opening")), True, (255, 220, 130)), opening.topleft)
+        for i, surface in enumerate(self.doc.get("echo_surfaces", [])):
+            rect = screen_rect(float(surface["x"]), float(surface["y"]), float(surface["w"]), float(surface["h"]))
+            pygame.draw.rect(self.screen, (180, 155, 225), rect, 2)
+            if ("echo_surfaces", i) in self.selected_items or self.selected == ("echo_surfaces", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+        network = self.doc.get("light_network", {})
+        # Show the same bounded ray solution used by the custom runtime.
+        mirror_states = {
+            str(device.get("id")): device.get("initial_state", False)
+            for device in self.doc.get("puzzle_devices", []) if isinstance(device, dict)
+        }
+        movable_by_id = {
+            str(item.get("id")): item for item in self.doc.get("movable_objects", [])
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        preview_obstacles = []
+        for obstacle in network.get("obstacles", []):
+            object_id = str(obstacle.get("object_id", ""))
+            movable = movable_by_id.get(object_id)
+            if movable is not None:
+                width, height = float(movable.get("w", 32)), float(movable.get("h", 32))
+                preview_obstacles.append({
+                    "id": object_id,
+                    "x": float(movable.get("x", 0)) - width / 2,
+                    "y": float(movable.get("y", 0)) - height / 2,
+                    "w": width, "h": height,
+                    "blocksLight": obstacle.get("blocksLight", True),
+                })
+            elif all(key in obstacle for key in ("x", "y", "w", "h")):
+                preview_obstacles.append(dict(obstacle))
+        preview = trace_light_network(network, mirror_states, preview_obstacles)
+        for segment in preview["segments"]:
+            start = screen_rect(float(segment["from"][0]), float(segment["from"][1]), 1, 1).center
+            end = screen_rect(float(segment["to"][0]), float(segment["to"][1]), 1, 1).center
+            try:
+                beam_colour = pygame.Color(str(segment.get("colour", "#9feaff")))
+                beam_colour.a = 190
+            except ValueError:
+                beam_colour = pygame.Color("#9feaff")
+            pygame.draw.line(self.screen, beam_colour, start, end,
+                             max(1, round(float(segment.get("width", 4.0)) * self.zoom)))
+        for i, source in enumerate(network.get("sources", [])):
+            origin = screen_rect(float(source.get("x", 0)) - 5, float(source.get("y", 0)) - 5, 10, 10).center
+            direction = source.get("direction", [1.0, 0.0])
+            try:
+                dx, dy = float(direction[0]), float(direction[1])
+                magnitude = math.hypot(dx, dy) or 1.0
+                distance = min(float(source.get("maxDistance", 520)), 520.0)
+                endpoint = screen_rect(
+                    float(source.get("x", 0)) + dx / magnitude * distance - 1,
+                    float(source.get("y", 0)) + dy / magnitude * distance - 1, 2, 2,
+                ).center
+                colour = pygame.Color(str(source.get("color", "#ffe28a")))
+            except (TypeError, ValueError, IndexError):
+                endpoint, colour = origin, pygame.Color("#ffe28a")
+            pygame.draw.line(self.screen, colour, origin, endpoint, max(1, round(2 * self.zoom)))
+            pygame.draw.circle(self.screen, colour, origin, max(5, round(7 * self.zoom)))
+            if ("light_sources", i) in self.selected_items or self.selected == ("light_sources", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), origin, max(9, round(11 * self.zoom)), 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(source.get("id", "light"))[:18], True, (255, 230, 160)), (origin[0] + 8, origin[1] - 14))
+        for key, section, colour in (("light_mirrors", "mirrors", (135, 205, 255)),
+                                     ("light_receivers", "receivers", (130, 245, 190))):
+            for i, item in enumerate(network.get(section, [])):
+                centre = screen_rect(float(item.get("x", 0)) - 4, float(item.get("y", 0)) - 4, 8, 8).center
+                radius = max(5, round(float(item.get("radius", 20)) * self.zoom))
+                if key == "light_mirrors":
+                    pygame.draw.circle(self.screen, colour, centre, radius, 3)
+                    pygame.draw.line(self.screen, colour, (centre[0]-radius, centre[1]),
+                                     (centre[0]+radius, centre[1]), 2)
+                    device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                   if entry.get("id") == item.get("deviceId")), {})
+                    state = device.get("initial_state", 0)
+                    normals = item.get("normals", [])
+                    if type(state) is int and 0 <= state < len(normals):
+                        normal = normals[state]
+                        try:
+                            nx, ny = (float(normal.get("x")), float(normal.get("y"))) if isinstance(normal, dict) else (float(normal[0]), float(normal[1]))
+                            length = math.hypot(nx, ny)
+                            if length > 1e-8:
+                                handle = (round(centre[0] + nx / length * max(28, radius * 1.8)),
+                                          round(centre[1] + ny / length * max(28, radius * 1.8)))
+                                pygame.draw.line(self.screen, (255, 235, 155), centre, handle, 2)
+                                pygame.draw.circle(self.screen, (255, 235, 155), handle, 6)
+                        except (TypeError, ValueError, IndexError, KeyError):
+                            pass
+                else:
+                    pygame.draw.rect(self.screen, colour,
+                                     pygame.Rect(centre[0]-radius, centre[1]-radius, radius*2, radius*2),
+                                     3, border_radius=4)
+                    pygame.draw.circle(self.screen, colour, centre, max(2, radius//3))
+                if (key, i) in self.selected_items or self.selected == (key, i):
+                    pygame.draw.circle(self.screen, (255, 255, 255), centre, radius+5, 2)
+                if self.show_overlays:
+                    label = item.get("deviceId", item.get("id", key))
+                    self.screen.blit(self.small.render(str(label)[:18], True, colour),
+                                     (centre[0] + radius + 3, centre[1] - 8))
+        for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
+            centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
+            radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
+            pygame.draw.circle(self.screen, (95, 220, 195), centre, radius, 1)
+            pygame.draw.circle(self.screen, (180, 255, 232), centre, max(4, round(5 * self.zoom)), 2)
+            if ("ecosystem_fields", i) in self.selected_items or self.selected == ("ecosystem_fields", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
+        for i, device in enumerate(self.doc.get("puzzle_devices", [])):
+            pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
+            pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)
+            pygame.draw.circle(self.screen, (235, 248, 255), pos.center, max(2, pos.width // 5))
+            if ("puzzle_devices", i) in self.selected_items or self.selected == ("puzzle_devices", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), pos.center, max(9, pos.width // 2 + 3), 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(device.get("label", device["id"])[:18], True, (205, 240, 250)), (pos.right + 3, pos.top))
+        # Imported campaign devices use a distinct amber marker: these are
+        # editable authored inventory records, not generic runtime switches.
+        for i, device in enumerate(self.doc.get("authored_puzzle", {}).get("devices", [])):
+            pos = screen_rect(float(device.get("x", 0)) - 9, float(device.get("y", 0)) - 9, 18, 18)
+            pygame.draw.rect(self.screen, (238, 174, 76), pos, 2, border_radius=3)
+            pygame.draw.circle(self.screen, (255, 224, 160), pos.center, max(2, pos.width // 5))
+            if ("authored_puzzle_devices", i) in self.selected_items or self.selected == ("authored_puzzle_devices", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), pos.inflate(8, 8), 2, border_radius=4)
+            if self.show_overlays:
+                label = device.get("label", device.get("id", "device"))
+                self.screen.blit(self.small.render(str(label)[:18], True, (255, 215, 150)), (pos.right + 3, pos.top))
+        for i, c in enumerate(self.doc.get("collectibles", [])):
+            pos = screen_rect(c["x"], c["y"], 24, 24)
+            pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
+            if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(6, pos.width//2), 2)
+        for i, d in enumerate(self.doc.get("decorations", [])):
+            pos = screen_rect(d["x"], d["y"], 18, 24)
+            pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
+            if ("decorations", i) in self.selected_items or self.selected == ("decorations", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
+        start = screen_rect(self._required_doc_value("start")["x"], self._required_doc_value("start")["y"], 18, 26)
+        pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
+        ex = self._required_doc_value("exit")
+        pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        boss = self.doc.get("boss")
+        if boss:
+            boss_id = boss.get("id", "")
+            if boss_id not in self.boss_preview_cache:
+                try: self.boss_preview_cache[boss_id] = self.boss_sprite_loader.preview(boss_id, 64)
+                except (OSError, pygame.error, RuntimeError): self.boss_preview_cache[boss_id] = None
+            sprite = self.boss_preview_cache[boss_id]
+            boss_pos = screen_rect(max(0, self._required_doc_value('width')-100), 400, 48, 48)
+            if sprite is not None: self.screen.blit(sprite, sprite.get_rect(center=boss_pos.center))
+            else: pygame.draw.circle(self.screen, (173, 125, 218), boss_pos.center, 20, 3)
+        if self.selected:
+            selected_bounds = self.object_bounds(*self.selected)
+            if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards"}):
+                left = canvas.left + (selected_bounds.left-self.camera_x)*self.zoom
+                right = canvas.left + (selected_bounds.right-self.camera_x)*self.zoom
+                top = canvas.top + (selected_bounds.top-self.camera_y)*self.zoom
+                bottom = canvas.top + (selected_bounds.bottom-self.camera_y)*self.zoom
+                handle_points = [(left,top),((left+right)/2,top),(right,top),(right,(top+bottom)/2),
+                                 (right,bottom),((left+right)/2,bottom),(left,bottom),(left,(top+bottom)/2)]
+                for hx, hy in handle_points:
+                    pygame.draw.rect(self.screen, (250,250,250), pygame.Rect(hx-4,hy-4,8,8))
+                if self.selected[0] == "platforms":
+                    pygame.draw.circle(self.screen, (255, 215, 120), (round((left+right)/2), round(top-20)), 5)
+        if self.placement_start and self.placement_end:
+            left = canvas.left + (min(self.placement_start[0], self.placement_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.placement_start[1], self.placement_end[1])-self.camera_y)*self.zoom
+            width = max(1, abs(self.placement_end[0]-self.placement_start[0])*self.zoom)
+            height = max(1, abs(self.placement_end[1]-self.placement_start[1])*self.zoom)
+            pygame.draw.rect(self.screen, (255, 255, 255), pygame.Rect(left, top, width, height), 2)
+        if self.box_start and self.box_end:
+            left = canvas.left + (min(self.box_start[0], self.box_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.box_start[1], self.box_end[1])-self.camera_y)*self.zoom
+            width = abs(self.box_end[0]-self.box_start[0])*self.zoom
+            height = abs(self.box_end[1]-self.box_start[1])*self.zoom
+            pygame.draw.rect(self.screen, (150, 225, 255), pygame.Rect(left, top, width, height), 1)
+        if self.show_overlays:
+            self.screen.blit(self.small.render("Jump reach · camera viewport · patrol ranges · platform IDs", True, (240, 240, 210)), (canvas.left+8, canvas.top+8))
+            cursor_x = canvas.left + (self.cursor_world[0]-self.camera_x)*self.zoom
+            cursor_y = canvas.top + (self.cursor_world[1]-self.camera_y)*self.zoom
+            pygame.draw.circle(self.screen, (180, 225, 245), (round(cursor_x), round(cursor_y)), max(1, round(200*self.zoom)), 1)
+            pygame.draw.rect(self.screen, (180, 225, 245), (round(cursor_x-480*self.zoom), round(cursor_y-270*self.zoom), round(960*self.zoom), round(540*self.zoom)), 1)
+            if self.doc.get("boss"):
+                arena = next((p for p in reversed(self._required_doc_value("platforms")) if not p.get("one_way")), None)
+                if arena:
+                    arena_rect = screen_rect(arena["x"], arena["y"], arena["w"], 210)
+                    pygame.draw.rect(self.screen, (255, 190, 130), arena_rect, 2)
+        if self.show_minimap:
+            mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
+            pygame.draw.rect(self.screen, (8, 20, 32), mini)
+            scale = mini.width / max(1, self._required_doc_value('width'))
+            y_scale = mini.height / max(1, self._required_doc_value('height'))
+            for platform in self._required_doc_value("platforms"):
+                pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*y_scale, max(1,platform["w"]*scale), max(1,platform["h"]*y_scale)))
+            view = pygame.Rect(mini.x+self.camera_x*scale, mini.y+self.camera_y*y_scale, max(2,canvas.width/self.zoom*scale), max(2,canvas.height/self.zoom*y_scale))
+            pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
+
+    def _draw_help(self, sw: int, sh: int) -> None:
+        lines = (
+            "EDITOR SHORTCUTS",
+            "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
+            "Ctrl+I Import   Ctrl+Z/Y Undo/Redo   Ctrl+C/X/V Copy/Cut/Paste   Ctrl+D Duplicate",
+            "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
+            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
+            "Home Start   End Exit   I/J/K/L Cursor   Enter Place   Tab/Shift+Tab Cycle objects",
+            "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette   P Edit string property",
+            "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
+            "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order (↑/↓, Enter, Esc)",
+            "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
+            "PageUp/PageDown move selection in draw order · Right-click offers front/back/step actions",
+            "Ctrl+Tab focuses inspector · Tab cycles fields · Arrows adjust · Space toggles · Enter selects",
+            "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
+            "Ctrl+Plus/Minus changes UI scale (saved); Ctrl+0 resets it",
+            "F1 or ? Close this help   Esc Clear selection / return from test",
+        )
+        panel = pygame.Rect(60, 55, min(1120, sw - 120), min(590, sh - 90))
+        pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
+        pygame.draw.rect(self.screen, (128, 191, 205), panel, 2, border_radius=10)
+        for index, line in enumerate(lines):
+            self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
+
+    def _draw_level_thumbnail(self, filename: str, rect: pygame.Rect) -> None:
+        cached = self.browser_thumbnail_cache.get(filename)
+        if cached:
+            surface, name, description = cached
+            self.screen.blit(surface, rect)
+            pygame.draw.rect(self.screen,(128,191,205),rect,1,border_radius=5)
+            self.screen.blit(self.small.render(name[:28],True,(245,248,250)),(rect.x,rect.bottom+5))
+            self.screen.blit(self.small.render(description[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
+            return
+        try:
+            directory = Path(__file__).resolve().parents[2] / "custom_levels"
+            doc = load_level(directory / filename)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            pygame.draw.rect(self.screen, (16, 25, 38), rect, border_radius=5)
+            self.screen.blit(self.small.render(f"Preview unavailable: {str(error)[:28]}", True, (255,170,150)), (rect.x+8,rect.y+8))
+            return
+        surface = pygame.Surface(rect.size)
+        try:
+            top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
+            bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        except ValueError:
+            top, bottom = pygame.Color("#0b7189"), pygame.Color("#43c6ac")
+        for y in range(rect.height):
+            t = y/max(1,rect.height-1)
+            colour = tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
+            pygame.draw.line(surface, colour, (0,y), (rect.width,y))
+        margin = 8
+        scale = min((rect.width-2*margin)/max(1,doc["width"]), (rect.height-2*margin)/max(1,doc["height"]))
+        world_w, world_h = doc["width"]*scale, doc["height"]*scale
+        ox, oy = (rect.width-world_w)/2, (rect.height-world_h)/2
+        def box(x: float, y: float, w: float, h: float) -> pygame.Rect:
+            return pygame.Rect(round(ox+x*scale),round(oy+y*scale),max(1,round(w*scale)),max(1,round(h*scale)))
+        try: terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        except ValueError: terrain = pygame.Color("#a94f54")
+        for platform in doc.get("platforms",[]): pygame.draw.rect(surface,terrain,box(platform["x"],platform["y"],platform["w"],platform["h"]))
+        for hazard in doc.get("hazards",[]): pygame.draw.rect(surface,(235,100,100),box(hazard["x"],hazard["y"],hazard["w"],hazard["h"]))
+        for enemy in doc.get("enemies",[]): pygame.draw.circle(surface,(235,145,120),box(enemy["x"],enemy["y"],24,24).center,max(2,round(5*scale)))
+        for item in doc.get("collectibles",[]): pygame.draw.circle(surface,(255,220,120),box(item["x"],item["y"],18,18).center,max(2,round(4*scale)))
+        exit_box = doc["exit"]
+        pygame.draw.rect(surface,(110,245,190),box(exit_box["x"],exit_box["y"],exit_box["w"],exit_box["h"]),1)
+        start = doc["start"]
+        pygame.draw.circle(surface,(130,210,255),box(start["x"],start["y"],12,12).center,max(2,round(4*scale)))
+        self.browser_thumbnail_cache[filename] = (surface.copy(), doc.get("name",filename), doc.get("description",""))
+        self.screen.blit(surface,rect)
+        pygame.draw.rect(self.screen,(128,191,205),rect,1,border_radius=5)
+        self.screen.blit(self.small.render(doc.get("name",filename)[:28],True,(245,248,250)),(rect.x,rect.bottom+5))
+        self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
+
+    def _draw_error_screen(self) -> None:
+        self.screen.fill((24, 30, 42))
+        title = self.font.render("The editor encountered an unexpected error", True, (255, 190, 130))
+        self.screen.blit(title, (32, 32))
+        lines = [
+            "Your window is still open. A recovery copy was attempted.",
+            "Press C to copy diagnostic details, or Q / close to exit.",
+            *self.fatal_error.splitlines()[-18:],
+        ]
+        for index, line in enumerate(lines):
+            surface = self.small.render(line[:150], True, (220, 226, 236))
+            self.screen.blit(surface, (32, 78 + index * 22))
+        pygame.display.flip()

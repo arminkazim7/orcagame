@@ -1,0 +1,1099 @@
+"""Level editing commands, object placement and file workflows."""
+from __future__ import annotations
+
+# Shared editor state remains on Editor; these mixins isolate cohesive workflows.
+from .shared import *  # noqa: F401,F403
+
+
+class EditorEditingMixin:
+    def _perform_pending_action(self) -> None:
+        if not self.pending_action: return
+        action, payload = self.pending_action
+        self.pending_action = None
+        if action == "new":
+            try: self.recovery_path.unlink(missing_ok=True)
+            except OSError: pass
+            self.doc = normalize_document(new_document())
+            self.path = None
+            self._reset_recovery_for_document(None)
+            self.selected = None
+            self.selected_items.clear()
+            self.history.clear()
+            self.dirty = False
+            self.message = "New level"
+        elif action == "open" and payload:
+            try:
+                loaded = load_level(Path(payload))
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                self.message = f"Could not open level: {error}"
+            else:
+                try: self.recovery_path.unlink(missing_ok=True)
+                except OSError: pass
+                self.doc = loaded
+                self.path = Path(payload)
+                self._reset_recovery_for_document(self.path)
+                self.selected = None
+                self.selected_items.clear()
+                self.history.clear()
+                self.dirty = False
+                self.message = f"Opened {self.path.name}"
+        elif action == "quit":
+            try: self.recovery_path.unlink(missing_ok=True)
+            except OSError: pass
+            self.running = False
+        self.dialog = ""
+
+    def _request_action(self, action: str, payload: str | None = None) -> None:
+        if self.dirty:
+            self.pending_action = (action, payload)
+            self.dialog = "unsaved"
+            self.dialog_text = "S Save · D Discard · C Cancel"
+        else:
+            self.pending_action = (action, payload)
+            self._perform_pending_action()
+
+    def _resolve_unsaved(self, choice: str) -> None:
+        if choice == "c":
+            self.pending_action = None
+            self.dialog = ""
+            return
+        if choice == "d":
+            self._perform_pending_action()
+            return
+        if choice == "s":
+            if self.path is None:
+                self.save_then_continue = True
+                self.dialog = "save"
+                self.dialog_text = "my-level.orcalevel.json"
+            else:
+                try:
+                    save_level(self.path, self.doc)
+                    self.recovery_path.unlink(missing_ok=True)
+                except (OSError, ValueError) as error:
+                    self.message = f"Could not save before continuing: {error}"
+                    return
+                self.dirty = False
+                self._perform_pending_action()
+
+    def save(self) -> None:
+        if self.path is None:
+            self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+            return
+        save_level(self.path, self.doc)
+        self.browser_thumbnail_cache.pop(self.path.name, None)
+        self.recovery_path.unlink(missing_ok=True)
+        self.dirty = False
+        self.message = f"Saved {self.path.name}"
+        if self.pending_action and self.save_then_continue:
+            self.save_then_continue = False
+            self._perform_pending_action()
+
+    def open_dialog(self) -> None:
+        directory = Path(__file__).resolve().parents[2] / "custom_levels"
+        directory.mkdir(parents=True, exist_ok=True)
+        self.browser_entries = sorted(path.name for path in directory.glob("*.orcalevel.json"))
+        self.browser_index = 0
+        self.browser_scroll = 0
+        self.dialog, self.dialog_text = "open", ""
+
+    def _apply_property(self, expression: str) -> None:
+        if not self.selected or "=" not in expression:
+            raise ValueError("Property format is field=value; select an object first.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        key, index = self.selected
+        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key)
+        if not isinstance(item, dict) or field not in item:
+            raise ValueError(f"{field!r} is not editable on this selection.")
+        original = item[field]
+        if key == "current_zones" and field == "requires":
+            value = json.loads(raw)
+            if not isinstance(value, list):
+                raise ValueError("Current zone requirements must be a JSON array.")
+        elif key == "ecosystem_fields" and field in {"center", "targets", "when"}:
+            value = json.loads(raw)
+            if field == "center" and (not isinstance(value, list) or len(value) != 2):
+                raise ValueError("Field center must be a JSON pair [x, y].")
+            if field == "targets" and not isinstance(value, list):
+                raise ValueError("Field targets must be a JSON array.")
+        elif isinstance(original, bool):
+            if raw.lower() not in {"true", "false"}:
+                raise ValueError("Boolean properties accept true or false.")
+            value = raw.lower() == "true"
+        elif isinstance(original, float):
+            value = float(raw)
+        elif isinstance(original, int):
+            value = int(raw)
+        else:
+            value = raw
+        self.snapshot()
+        item[field] = value
+        self.message = f"Updated {field}"
+
+    def _apply_level_property(self, expression: str) -> None:
+        if "=" not in expression:
+            raise ValueError("Level property format is field=value.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        if field in {"name", "author", "description", "realm"}:
+            value = raw
+            self.snapshot()
+            self.doc[field] = value
+        elif field in {"width", "height"}:
+            value = int(raw)
+            self.snapshot()
+            self.doc[field] = value
+        elif field == "objective":
+            parts = raw.split(":")
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"}:
+                raise ValueError("Unknown objective type.")
+            value = {"type": parts[0]}
+            if parts[0] == "collect_n":
+                if len(parts) != 3: raise ValueError("Use collect_n:COUNT:badge|powerup|either")
+                value.update({"count": int(parts[1]), "target": parts[2]})
+            elif parts[0] == "complete_devices":
+                if len(parts) != 2 or not parts[1]:
+                    raise ValueError("Use complete_devices:device-id=true,other-id=2")
+                required_states = []
+                for entry in parts[1].split(","):
+                    if "=" not in entry:
+                        raise ValueError("Each device requirement must be id=true|false|INTEGER")
+                    device_id, raw_state = (part.strip() for part in entry.split("=", 1))
+                    if not device_id or not raw_state:
+                        raise ValueError("Device IDs and required states cannot be empty")
+                    if raw_state.lower() in {"true", "false"}:
+                        expected = raw_state.lower() == "true"
+                    else:
+                        expected = int(raw_state)
+                    required_states.append({"id": device_id, "state": expected})
+                value["required_states"] = required_states
+            elif parts[0] in {"sequence_devices", "complete_sequence"}:
+                if len(parts) not in (2, 3) or not parts[1]:
+                    raise ValueError("Use sequence_devices:device-a=true,device-b=2[:TIMEOUT_SECONDS]")
+                steps = []
+                for entry in parts[1].split(","):
+                    if "=" not in entry:
+                        raise ValueError("Each sequence step must be id=true|false|INTEGER")
+                    device_id, raw_state = (part.strip() for part in entry.split("=", 1))
+                    if not device_id or not raw_state:
+                        raise ValueError("Sequence device IDs and states cannot be empty")
+                    expected = raw_state.lower() == "true" if raw_state.lower() in {"true", "false"} else int(raw_state)
+                    steps.append({"id": device_id, "state": expected})
+                value["steps"] = steps
+                if len(parts) == 3:
+                    value["timeout_seconds"] = float(parts[2])
+            self.snapshot()
+            self.doc[field] = value
+        elif field == "puzzle_devices":
+            value = json.loads(raw)
+            if not isinstance(value, list):
+                raise ValueError("puzzle_devices must be a JSON array.")
+            candidate = dict(self.doc)
+            candidate["puzzle_devices"] = value
+            errors = [issue for issue in validate_level(candidate) if issue.severity == "error"]
+            if errors:
+                raise ValueError(errors[0].message)
+            self.snapshot()
+            self.doc["puzzle_devices"] = value
+        elif field == "boss":
+            self.snapshot()
+            self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
+        elif field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
+            _, section, name = field.split(".", 2)
+            authored = self.doc.get("authored_puzzle", {})
+            values = authored.get(section, {})
+            if not isinstance(values, dict) or name not in values:
+                raise ValueError(f"{field!r} is not present in the imported mechanic data.")
+            original = values[name]
+            if isinstance(original, bool):
+                if raw.lower() not in {"true", "false"}:
+                    raise ValueError("Boolean mechanic settings accept true or false.")
+                value = raw.lower() == "true"
+            elif isinstance(original, int) and not isinstance(original, bool):
+                value = int(raw)
+            elif isinstance(original, float):
+                value = float(raw)
+            elif isinstance(original, (dict, list)):
+                value = json.loads(raw)
+                if isinstance(original, dict) and not isinstance(value, dict):
+                    raise ValueError("This mechanic setting must remain a JSON object.")
+                if isinstance(original, list) and not isinstance(value, list):
+                    raise ValueError("This mechanic setting must remain a JSON array.")
+            else:
+                value = raw
+            self.snapshot()
+            values[name] = value
+        elif field.startswith("background.") and field.split(".", 1)[1] in {"top", "bottom"}:
+            colour = raw.strip()
+            if not colour.startswith("#") or len(colour) not in {4, 7}: raise ValueError("Use a hex colour such as #0b7189.")
+            pygame.Color(colour)
+            self.snapshot()
+            self._required_doc_value("background")[field.split(".", 1)[1]] = colour
+        elif field.startswith("theme.") and field.split(".", 1)[1] in {"terrain", "trim", "accent", "detail", "style"}:
+            subfield = field.split(".", 1)[1]
+            if subfield == "style" and raw not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
+                raise ValueError("Unknown theme style.")
+            if subfield != "style":
+                if not raw.startswith("#") or len(raw) not in {4, 7}: raise ValueError("Use a hex colour such as #a94f54.")
+                pygame.Color(raw)
+            self.snapshot()
+            self._required_doc_value("theme")[subfield] = raw
+        else:
+            raise ValueError("Editable fields: name, author, description, realm, width, height, objective, puzzle_devices (JSON), boss, background.top/bottom, theme.terrain/trim/accent/detail/style.")
+        self.message = f"Updated level {field}"
+
+    def playtest(self, *, from_cursor: bool = False) -> None:
+        """Run the real Game and Renderer in this window without touching campaign stores."""
+        issues = validate_level(self.doc)
+        errors = [issue for issue in issues if issue.severity == "error"]
+        if errors:
+            first = errors[0]
+            self.message = f"Play-test blocked: {first.message}"
+            self.selected = self._selection_for_issue(first.object_id)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        from ..config import WINDOW_HEIGHT, WINDOW_WIDTH, TARGET_FPS
+        from ..game import Game
+        from ..renderer import Renderer
+
+        try:
+            world = to_campaign_level(self.doc)
+            game = Game(
+                custom_level=world,
+                custom_objective=self.doc.get("objective", {"type": "reach_exit"}),
+            )
+        except (ValueError, TypeError, KeyError) as error:
+            self.message = f"Play-test could not start: {error}"
+            return
+
+        if from_cursor:
+            position = self.cursor_world
+            if self.selected and self.selected[0] == "collectibles":
+                item = self.doc.get("collectibles", [])[self.selected[1]]
+                if item.get("kind") == "checkpoint":
+                    position = (float(item["x"]), float(item["y"]))
+            game.player.x, game.player.y = position
+            game.player.vx = game.player.vy = 0.0
+            game.camera.follow(game.player, game.partner)
+
+        editor_window_size = self.screen.get_size()
+        logical = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        renderer = Renderer()
+        clock = pygame.time.Clock()
+        game.input.release_all()
+        self.message = "Play-test · Esc returns to editor"
+        playing = True
+        while playing and self.running and not game.level_complete:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+                    playing = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        playing = False
+                    else:
+                        game.input.press_key(pygame.key.name(event.key))
+                elif event.type == pygame.KEYUP:
+                    game.input.release_key(pygame.key.name(event.key))
+                elif event.type == pygame.WINDOWFOCUSLOST:
+                    game.input.release_all()
+            dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
+            if playing:
+                game.update(dt)
+                renderer.draw(logical, game)
+                self.screen = pygame.display.get_surface() or self.screen
+                window_size = self.screen.get_size()
+                scaled = pygame.transform.smoothscale(logical, window_size)
+                self.screen.blit(scaled, (0, 0))
+                pygame.display.flip()
+        game.stop()
+        self.screen = pygame.display.set_mode(editor_window_size, pygame.RESIZABLE)
+        self.clock = pygame.time.Clock()
+        self.message = (
+            "Play-test complete · campaign progress was not changed"
+            if game.level_complete else "Returned from play-test · editor state restored"
+        )
+
+    def fix_boss_arena(self) -> bool:
+        """Widen the last solid platform, or create one, for the selected boss."""
+        boss = self.doc.get("boss")
+        if not isinstance(boss, dict):
+            self.message = "Choose a supported boss before fixing its arena."
+            return False
+        definition = BOSS_DEFINITIONS.get(boss.get("id"))
+        if definition is None:
+            self.message = "The selected boss has no supported arena definition."
+            return False
+        required_width = float(definition.width) + 40.0
+        if required_width > float(self._required_doc_value('width')):
+            self.message = "The world is too narrow for this boss arena."
+            return False
+        platform = next((item for item in reversed(self._required_doc_value("platforms"))
+                         if not item.get("one_way", False)), None)
+        if platform is not None and float(platform.get("w", 0)) > float(definition.width):
+            self.message = "The boss arena platform is already wide enough."
+            return False
+        self.snapshot()
+        if platform is None:
+            platform = {
+                "id": self._unique_id("platform"),
+                "x": max(0.0, min(
+                    float(self._required_doc_value('width')) - required_width,
+                    float(self._required_doc_value("exit")["x"]) - required_width,
+                )),
+                "y": min(480.0, float(self._required_doc_value('height')) - 80.0),
+                "w": required_width, "h": 80.0,
+                "one_way": False, "angle": 0.0,
+            }
+            self._required_doc_value("platforms").append(platform)
+        else:
+            platform["w"] = required_width
+            platform["x"] = max(0.0, min(
+                float(platform["x"]), float(self._required_doc_value('width')) - required_width
+            ))
+        self.message = f"Boss arena fixed: last solid platform is now {required_width:g} px wide"
+        return True
+
+    def fix_start_onto_platform(self) -> bool:
+        """Move the start marker onto the nearest solid platform."""
+        platforms = [item for item in self._required_doc_value("platforms")
+                     if not item.get("one_way", False) and float(item.get("w", 0)) > 66]
+        if not platforms:
+            self.message = "Add a solid platform wide enough for the player first."
+            return False
+        start = self._required_doc_value("start")
+        platform = min(platforms, key=lambda item: abs(
+            (float(item["x"]) + float(item["w"]) / 2) - float(start["x"])
+        ))
+        self.snapshot()
+        margin = 33.0
+        start["x"] = max(float(platform["x"]) + margin,
+                         min(float(start["x"]), float(platform["x"]) + float(platform["w"]) - margin))
+        start["y"] = float(platform["y"]) - 48.0
+        self.selected = ("start", 0)
+        self.selected_items = {self.selected}
+        self.message = f"Moved player start onto {platform.get('id', 'nearest platform')}"
+        return True
+
+    def fix_enemy_platform(self) -> bool:
+        """Attach the selected enemy to the nearest authored platform."""
+        if not self.selected or self.selected[0] != "enemies":
+            self.message = "Select an enemy with a missing platform reference first."
+            return False
+        enemies = self.doc.get("enemies", [])
+        if not 0 <= self.selected[1] < len(enemies):
+            return False
+        platforms = self._required_doc_value("platforms")
+        if not platforms:
+            self.message = "Add a platform before attaching an enemy."
+            return False
+        enemy = enemies[self.selected[1]]
+        ex, ey = float(enemy.get("x", 0)), float(enemy.get("y", 0))
+        platform = min(platforms, key=lambda item: math.hypot(
+            float(item["x"]) + float(item["w"]) / 2 - ex,
+            float(item["y"]) - ey,
+        ))
+        self.snapshot()
+        enemy["platform"] = platform["id"]
+        self.message = f"Attached {enemy.get('id', 'enemy')} to {platform['id']}"
+        return True
+
+    def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
+        if not object_id:
+            return None
+        for key in (
+            "platforms", "hazards", "enemies", "collectibles", "puzzle_devices",
+            "movable_objects", "movable_fields", "ecosystem_fields", "current_zones",
+            "echo_surfaces", "decorations",
+        ):
+            for index, item in enumerate(self.doc.get(key, [])):
+                if item.get("id") == object_id:
+                    return key, index
+        # Decorations historically have no persisted IDs; validation uses a
+        # stable one-based synthetic ID so their warnings remain actionable.
+        if object_id.startswith("decoration-"):
+            try:
+                index = int(object_id.removeprefix("decoration-")) - 1
+            except ValueError:
+                index = -1
+            if 0 <= index < len(self.doc.get("decorations", [])):
+                return "decorations", index
+        if object_id == "start":
+            return "start", 0
+        if object_id == "exit":
+            return "exit", 0
+        if self.doc.get("boss") and object_id == self.doc.get("boss").get("id"):
+            return "boss", 0
+        return None
+
+    def select_all(self) -> None:
+        candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
+                      for index in range(len(self.doc.get(key, [])))]
+        self.selected_items = set(candidates)
+        self.selected = candidates[0] if candidates else None
+        self.message = f"Selected {len(candidates)} objects"
+
+    def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
+        ids: set[str] = set()
+        for key, index in targets:
+            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+                continue
+            items = self.doc.get(key)
+            if isinstance(items, list) and 0 <= index < len(items):
+                object_id = items[index].get("id") if isinstance(items[index], dict) else None
+                if isinstance(object_id, str):
+                    ids.add(object_id)
+            elif key == "boss" and self.doc.get("boss"):
+                boss_id = self.doc["boss"].get("id")
+                if isinstance(boss_id, str):
+                    ids.add(boss_id)
+        return ids
+
+    def _reference_dependents(self, target_ids: set[str]) -> list[str]:
+        references: list[str] = []
+        reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId"}
+        list_reference_keys = {"object_ids"}
+        dependency_keys = {"requires"}
+
+        def visit(value: object, path: str = "", parent_key: str = "") -> None:
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    child_path = f"{path}.{key}" if path else key
+                    if key in scalar_reference_keys and isinstance(child, str) and child in reference_ids:
+                        references.append(child_path)
+                    elif key in list_reference_keys and isinstance(child, list):
+                        for index, entry in enumerate(child):
+                            if isinstance(entry, str) and entry in reference_ids:
+                                references.append(f"{child_path}[{index}]")
+                    elif key in dependency_keys and isinstance(child, list):
+                        for index, entry in enumerate(child):
+                            if isinstance(entry, dict) and entry.get("id") in reference_ids:
+                                references.append(f"{child_path}[{index}].id")
+                    visit(child, child_path, key)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    visit(child, f"{path}[{index}]", parent_key)
+
+        for key, value in self.doc.items():
+            if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
+                           "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
+                           "ecosystem_fields", "light_network"}:
+                continue
+            visit(value, key)
+        network = self.doc.get("light_network", {})
+        for index, receiver in enumerate(network.get("receivers", [])):
+            if isinstance(receiver, dict) and receiver.get("id") in target_ids:
+                references.append(f"light_network.receivers[{index}].id")
+        return sorted(set(references))
+
+    def _detach_references(self, target_ids: set[str]) -> None:
+        platforms = self.doc.get("platforms", [])
+        fallback = next((item.get("id") for item in platforms
+                         if isinstance(item, dict) and item.get("id") not in target_ids), "")
+        reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+        for enemy in self.doc.get("enemies", []):
+            if isinstance(enemy, dict) and enemy.get("platform") in target_ids:
+                if fallback:
+                    enemy["platform"] = fallback
+                else:
+                    enemy["__detach_for_delete__"] = True
+        self.doc["enemies"] = [
+            enemy for enemy in self.doc.get("enemies", [])
+            if not enemy.pop("__detach_for_delete__", False)
+        ]
+        remaining_devices = [
+            item.get("id") for item in self.doc.get("puzzle_devices", [])
+            if isinstance(item, dict) and item.get("id") not in target_ids
+        ]
+        retained_fields = []
+        for item in self.doc.get("movable_fields", []):
+            if not isinstance(item, dict):
+                continue
+            if item.get("controller_id") in target_ids:
+                if not remaining_devices:
+                    continue
+                item["controller_id"] = remaining_devices[0]
+            if isinstance(item.get("object_ids"), list):
+                item["object_ids"] = [value for value in item["object_ids"] if value not in target_ids]
+                if not item["object_ids"]:
+                    continue
+            if isinstance(item.get("requires"), list):
+                item["requires"] = [
+                    requirement for requirement in item["requires"]
+                    if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
+                ]
+            retained_fields.append(item)
+        self.doc["movable_fields"] = retained_fields
+        for collection in ("current_zones", "puzzle_devices", "ecosystem_fields"):
+            for item in self.doc.get(collection, []):
+                if not isinstance(item, dict):
+                    continue
+                if item.get("source_id") in target_ids:
+                    item["source_id"] = None
+                if isinstance(item.get("requires"), list):
+                    item["requires"] = [
+                        requirement for requirement in item["requires"]
+                        if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
+                    ]
+        network = self.doc.get("light_network")
+        if isinstance(network, dict):
+            network["mirrors"] = [
+                item for item in network.get("mirrors", [])
+                if not isinstance(item, dict) or item.get("deviceId") not in target_ids
+            ]
+            network["receivers"] = [
+                item for item in network.get("receivers", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
+            network["obstacles"] = [
+                item for item in network.get("obstacles", [])
+                if not isinstance(item, dict) or item.get("object_id") not in target_ids
+            ]
+
+    def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
+        removable = [(key, index) for key, index in targets
+                     if isinstance(self.doc.get(key), list)
+                     and 0 <= index < len(self.doc.get(key, []))]
+        removable_light = [(key, index) for key, index in targets
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           and 0 <= index < len(self.doc.get("light_network", {}).get(
+                               {"light_sources": "sources", "light_mirrors": "mirrors",
+                                "light_receivers": "receivers"}[key], []))]
+        remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
+        if not removable and not removable_light and not remove_boss:
+            return
+        target_ids = self._selected_reference_ids(targets)
+        self.snapshot()
+        if detach:
+            self._detach_references(target_ids)
+        if remove_boss:
+            self.doc["boss"] = None
+        removed_platforms = {self.doc.get(key, [])[index].get("id")
+                             for key, index in removable if key == "platforms"}
+        for key in {key for key, _ in removable}:
+            for _, index in sorted((item for item in removable if item[0] == key),
+                                   key=lambda item: item[1], reverse=True):
+                self.doc.get(key, []).pop(index)
+        network = self.doc.get("light_network", {})
+        removed_device_ids = set()
+        for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
+            section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                       "light_receivers": "receivers"}[key]
+            item = network.get(section, []).pop(index)
+            if key == "light_mirrors" and isinstance(item.get("deviceId"), str):
+                removed_device_ids.add(item["deviceId"])
+            elif key == "light_receivers" and isinstance(item.get("id"), str):
+                removed_device_ids.add(item["id"])
+        if removed_device_ids:
+            self.doc["puzzle_devices"] = [
+                device for device in self.doc.get("puzzle_devices", [])
+                if device.get("id") not in removed_device_ids
+            ]
+        if removed_platforms and not detach:
+            fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
+            for enemy in self.doc.get("enemies", []):
+                if enemy.get("platform") in removed_platforms:
+                    enemy["platform"] = fallback
+        self.message = f"Deleted {len(removable) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.selected = None
+        self.selected_items.clear()
+        self.pending_delete_targets.clear()
+        self.pending_delete_dependents.clear()
+        self.dialog = ""
+
+    def delete_selection(self) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        removable = [(key, index) for key, index in targets
+                     if isinstance(self.doc.get(key), list)
+                     and 0 <= index < len(self.doc.get(key, []))]
+        removable_light = [(key, index) for key, index in targets
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           and 0 <= index < len(self.doc.get("light_network", {}).get(
+                               {"light_sources": "sources", "light_mirrors": "mirrors",
+                                "light_receivers": "receivers"}[key], []))]
+        remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
+        if not removable and not removable_light and not remove_boss:
+            if self.selected:
+                self.message = "Start and exit markers cannot be deleted; move or replace them"
+            return
+        target_ids = self._selected_reference_ids(targets)
+        dependents = self._reference_dependents(target_ids)
+        if dependents:
+            self.pending_delete_targets = targets
+            self.pending_delete_dependents = dependents
+            self.dialog = "delete_references"
+            self.dialog_text = "D detach references and delete · C cancel"
+            self.message = "Referenced by: " + ", ".join(dependents[:6])
+            return
+        self._delete_selection_now(targets)
+
+    def copy_selection(self) -> None:
+        self.clipboard = []
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        for key, index in targets:
+            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                self.clipboard.append((key, copy.deepcopy(self.doc.get(key, [])[index])))
+        if self.clipboard:
+            self.message = f"Copied {len(self.clipboard)} object(s)"
+
+    def paste_selection(self) -> None:
+        if not self.clipboard:
+            return
+        self.snapshot()
+        self.selected_items.clear()
+        for key, original in self.clipboard:
+            item = copy.deepcopy(original)
+            item["x"] = float(item.get("x", 0)) + self.grid
+            item["y"] = float(item.get("y", 0)) + self.grid
+            if "id" in item:
+                prefix = {"platforms": "platform", "hazards": "hazard",
+                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                item["id"] = self._unique_id(prefix)
+            if key == "enemies" and self._required_doc_value("platforms"):
+                item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
+            self.doc.setdefault(key, []).append(item)
+            self.selected = (key, len(self.doc.get(key, [])) - 1)
+            self.selected_items.add(self.selected)
+        self.message = f"Pasted {len(self.selected_items)} object(s)"
+
+    def duplicate_selection(self) -> None:
+        self.copy_selection()
+        self.paste_selection()
+
+    def _unique_id(self, prefix: str) -> str:
+        return self.model.unique_id(prefix)
+
+    def nudge_selection(self, dx: float, dy: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        if not targets:
+            return
+        self.snapshot()
+        for key, index in targets:
+            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+                section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                           "light_receivers": "receivers"}[key]
+                items = self.doc.get("light_network", {}).get(section, [])
+                if 0 <= index < len(items):
+                    items[index]["x"] = float(items[index].get("x", 0)) + dx
+                    items[index]["y"] = float(items[index].get("y", 0)) + dy
+                    if key != "light_sources":
+                        ref_key = "deviceId" if key == "light_mirrors" else "id"
+                        device_id = items[index].get(ref_key)
+                        device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                       if entry.get("id") == device_id), None)
+                        if device is not None:
+                            device["x"], device["y"] = items[index]["x"], items[index]["y"]
+            elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                item = self.doc.get(key, [])[index]
+                item["x"] = float(item.get("x", 0)) + dx
+                item["y"] = float(item.get("y", 0)) + dy
+            elif key in ("start", "exit"):
+                self._required_doc_value(key)["x"] += dx
+                self._required_doc_value(key)["y"] += dy
+
+    def cycle_selection(self, *, reverse: bool = False) -> None:
+        objects = []
+        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+            objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
+        objects.sort(key=lambda item: item[2])
+        if not objects:
+            self.selected = None
+            return
+        current = next((i for i, item in enumerate(objects)
+                        if self.selected == (item[0], item[1])), -1)
+        current = (current + (-1 if reverse else 1)) % len(objects)
+        self.selected = objects[current][:2]
+        self.selected_items = {self.selected}
+
+    def place(self, world: tuple[float, float]) -> None:
+        x, y = world
+        tool = self.tool
+        if tool in {"pan", "erase"}:
+            return
+        if tool in ENEMY_TYPES and not self._required_doc_value("platforms"):
+            self.message = "Add a platform before placing an enemy"
+            return
+        if tool == "magnetic_field" and (
+            not self.doc.get("puzzle_devices") or not self.doc.get("movable_objects")
+        ):
+            self.message = "Add a puzzle device controller and movable object before placing a magnetic field"
+            return
+        if tool == "select":
+            self.selected = self.hit_test(world)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        self.snapshot()
+        if tool in ("platform", "one_way", "slope"):
+            pid = self._unique_id("platform")
+            self._required_doc_value("platforms").append({
+                "id": pid, "x": x, "y": y, "w": 180, "h": 20,
+                "one_way": tool != "platform", "angle": 0.18 if tool == "slope" else 0.0,
+            })
+            self.selected = ("platforms", len(self._required_doc_value("platforms")) - 1)
+        elif tool in ("spikes", "vent"):
+            self.doc.get("hazards", []).append({"id": self._unique_id("hazard"),
+                "kind": tool, "x": x, "y": y, "w": 70, "h": 24 if tool == "spikes" else 60})
+            self.selected = ("hazards", len(self.doc.get("hazards", [])) - 1)
+        elif tool in ENEMY_TYPES:
+            platforms = self._required_doc_value("platforms")
+            host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
+            self.doc.get("enemies", []).append({"id": self._unique_id("enemy"),
+                "type": tool, "x": x, "y": y, "platform": host["id"]})
+            self.selected = ("enemies", len(self.doc.get("enemies", [])) - 1)
+        elif tool in {"light_source", "light_mirror", "light_receiver"}:
+            network = self.doc.setdefault("light_network", {
+                "maxBounces": 0, "maxSegments": 64,
+                "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+            })
+            for section in ("sources", "mirrors", "receivers", "obstacles"):
+                network.setdefault(section, [])
+            if tool == "light_source":
+                network["sources"].append({
+                    "id": self._unique_id("light-source"), "x": x, "y": y,
+                    "direction": [1.0, 0.0], "maxDistance": 520.0,
+                    "color": "#ffe28a", "harmful": False, "hazardWidth": 18.0,
+                })
+                self.selected = ("light_sources", len(network["sources"]) - 1)
+            else:
+                device_id = self._unique_id("light-mirror" if tool == "light_mirror" else "light-receiver")
+                self.doc.setdefault("puzzle_devices", []).append({
+                    "id": device_id,
+                    "label": "Light mirror" if tool == "light_mirror" else "Light receiver",
+                    "x": x, "y": y, "initial_state": False, "interaction_radius": 112,
+                    "required": True, "transitions": [], "requires": [],
+                })
+                if tool == "light_mirror":
+                    network["mirrors"].append({
+                        "deviceId": device_id, "x": x, "y": y, "radius": 26.0,
+                        "normals": [[1.0, 0.0]],
+                    })
+                    self.selected = ("light_mirrors", len(network["mirrors"]) - 1)
+                else:
+                    network["receivers"].append({"id": device_id, "x": x, "y": y, "radius": 22.0})
+                    self.selected = ("light_receivers", len(network["receivers"]) - 1)
+        elif tool == "magnetic_field":
+            devices = self.doc.setdefault("puzzle_devices", [])
+            objects = self.doc.setdefault("movable_objects", [])
+            self.doc.setdefault("movable_fields", []).append({"id": self._unique_id("field"), "controller_id": devices[0]["id"], "x": x, "y": y, "radius": 180, "strength": 120, "object_ids": [objects[0]["id"]], "stop_radius": 18, "requires": []})
+            self.selected = ("movable_fields", len(self.doc.get("movable_fields", [])) - 1)
+        elif tool == "movable_object":
+            oid = self._unique_id("movable")
+            self.doc.setdefault("movable_objects", []).append({"id": oid, "x": x, "y": y, "w": 48, "h": 48, "bounds": [max(0, x-160), x+160, max(0, y-80), y+80], "stops": [], "snap_radius": 34, "field_response_tags": ["attractible", "repellible"]})
+            self.selected = ("movable_objects", len(self.doc.get("movable_objects", []))-1)
+        elif tool == "movable_stop":
+            if not self.selected or self.selected[0] != "movable_objects":
+                self.message = "Select a movable object, then click to add a stop"
+                return
+            obj = self.doc.get("movable_objects", [])[self.selected[1]]
+            stops = obj.setdefault("stops", [])
+            nearby = next((index for index, stop in enumerate(stops)
+                           if len(stop) == 2 and math.hypot(float(stop[0])-x, float(stop[1])-y) <= 14), None)
+            if nearby is not None:
+                stop = stops.pop(nearby)
+                if pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                    stops.insert(0, stop)
+                    self.message = f"Moved stop {nearby+1} to the start of the route"
+                else:
+                    self.message = f"Removed stop {nearby+1}"
+            else:
+                stops.append([float(x), float(y)])
+                self.message = f"Added stop {len(stops)} to {obj['id']}"
+        elif tool == "current_zone":
+            self.doc.setdefault("current_zones", []).append({"id": self._unique_id("current"), "x": x-90, "y": y-50, "w": 180, "h": 100, "flow_x": 80.0, "flow_y": 0.0, "mode": "center", "surf_multiplier": 1.0, "exclusions": [], "requires": []})
+            self.selected = ("current_zones", len(self.doc.get("current_zones", []))-1)
+        elif tool == "echo_surface":
+            self.doc.setdefault("echo_surfaces", []).append({
+                "id": self._unique_id("echo"), "x": x-45.0, "y": y-25.0,
+                "w": 90.0, "h": 50.0, "material": "stone",
+            })
+            self.selected = ("echo_surfaces", len(self.doc.get("echo_surfaces", []))-1)
+        elif tool == "moving_platform":
+            platform_id = self._unique_id("floe")
+            mooring_id = self._unique_id("floe-mooring")
+            self.doc.setdefault("puzzle_devices", []).append({
+                "id": mooring_id, "label": "Floe mooring", "x": x + 120.0, "y": y,
+                "initial_state": False, "required": True, "interaction_radius": 112,
+                "requires": [],
+            })
+            self.doc.setdefault("moving_platforms", []).append({
+                "id": platform_id, "x": x, "y": y, "w": 96.0, "h": 48.0,
+                "target_x": x + 180.0, "min_x": max(0.0, x - 64.0),
+                "max_x": min(float(self.doc.get("width", 4800)) - 48.0, x + 244.0),
+                "min_y": max(24.0, y - 22.0),
+                "max_y": min(float(self.doc.get("height", 840)) - 24.0, y + 22.0),
+                "mooring_device": mooring_id, "mooring_radius": 12.0,
+                "dock_speed": 22.0, "max_speed": 185.0, "damping": 3.6,
+                "buoyancy_stiffness": 15.0, "max_push_acceleration": 520.0,
+                "water": None, "current": None,
+            })
+            self.selected = ("moving_platforms", len(self.doc.get("moving_platforms", []))-1)
+        elif tool == "gravity_field":
+            self.doc.setdefault("gravity_fields", []).append({
+                "id": self._unique_id("gravity"), "x": x, "y": y,
+                "radius": 180.0, "strength": 150.0, "stop_radius": 4.0,
+                "gate_device": None, "gate_state": True,
+                "polarity_device": None, "attract_state": 1, "repel_state": 2,
+                "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
+            })
+            self.selected = ("gravity_fields", len(self.doc.get("gravity_fields", []))-1)
+        elif tool == "ecosystem_field":
+            self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
+            self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
+        elif tool == "surface_profile":
+            self.doc["surface_profile"] = {"waterline_y": y, "holes": []}
+            self.selected = ("surface_profile", 0)
+        elif tool == "surface_opening":
+            profile = self.doc.setdefault("surface_profile", {"waterline_y": y, "holes": []})
+            profile.setdefault("holes", []).append({"id": self._unique_id("opening"), "x": x-24, "y": y-8, "w": 48, "h": 16})
+            self.selected = ("surface_profile", 0)
+        elif tool == "puzzle_device":
+            self.doc.setdefault("puzzle_devices", []).append({
+                "id": self._unique_id("device"), "label": "Puzzle device",
+                "x": x, "y": y, "initial_state": False, "required": True,
+                "interaction_radius": 112, "requires": [],
+            })
+            self.selected = ("puzzle_devices", len(self.doc.get("puzzle_devices", [])) - 1)
+        elif tool.startswith("boss:"):
+            self.doc["boss"] = {"id": tool.split(":", 1)[1]}
+            self.selected = ("boss", 0)
+        elif tool in ("start", "exit"):
+            self.doc[tool] = ({"x": x, "y": y} if tool == "start"
+                              else {"x": x, "y": y, "w": 70, "h": 90})
+            self.selected = (tool, 0)
+        elif tool in ("sea-berry", "golden-krill", "bubble-shell", "double-shot"):
+            self.doc.get("collectibles", []).append({"id": self._unique_id("collectible"),
+                "kind": "powerup", "power_up": tool, "x": x, "y": y})
+            self.selected = ("collectibles", len(self.doc.get("collectibles", [])) - 1)
+        elif tool in ("life", "checkpoint", "badge"):
+            self.doc.get("collectibles", []).append({"id": self._unique_id("collectible"),
+                "kind": tool, "x": x, "y": y})
+            self.selected = ("collectibles", len(self.doc.get("collectibles", [])) - 1)
+        elif tool.startswith("decoration:"):
+            kind = tool.split(":", 1)[1]
+            self.doc.get("decorations", []).append({"kind": kind, "x": x, "y": y, "scale": 1.0})
+            self.selected = ("decorations", len(self.doc.get("decorations", [])) - 1)
+        if self.selected is not None:
+            self.selected_items = {self.selected}
+
+    def light_normal_handle_at(self, pos: tuple[int, int]) -> tuple[int, int] | None:
+        """Return the selected mirror's state-indexed normal handle under the cursor."""
+        if self.selected is None or self.selected[0] != "light_mirrors":
+            return None
+        index = self.selected[1]
+        mirrors = self.doc.get("light_network", {}).get("mirrors", [])
+        if not 0 <= index < len(mirrors):
+            return None
+        mirror = mirrors[index]
+        device = next((item for item in self.doc.get("puzzle_devices", [])
+                       if item.get("id") == mirror.get("deviceId")), {})
+        state = device.get("initial_state", 0)
+        if type(state) is not int:
+            return None
+        normals = mirror.setdefault("normals", [])
+        if not 0 <= state < len(normals):
+            return None
+        normal = normals[state]
+        try:
+            nx, ny = (float(normal.get("x")), float(normal.get("y"))) if isinstance(normal, dict) else (float(normal[0]), float(normal[1]))
+        except (TypeError, ValueError, IndexError, KeyError):
+            return None
+        magnitude = math.hypot(nx, ny)
+        if magnitude <= 1e-8:
+            return None
+        centre = (SIDEBAR + (float(mirror["x"]) - self.camera_x) * self.zoom,
+                  42 + (float(mirror["y"]) - self.camera_y) * self.zoom)
+        radius = max(28.0, float(mirror.get("radius", 26.0)) * self.zoom * 1.8)
+        handle = (round(centre[0] + nx / magnitude * radius),
+                  round(centre[1] + ny / magnitude * radius))
+        return (index, state) if math.hypot(pos[0] - handle[0], pos[1] - handle[1]) <= 12 else None
+
+    def _apply_light_normal_drag(self, pos: tuple[int, int]) -> None:
+        if self.light_normal_drag is None:
+            return
+        index, state = self.light_normal_drag
+        mirrors = self.doc.get("light_network", {}).get("mirrors", [])
+        if not 0 <= index < len(mirrors):
+            return
+        world_x, world_y = self.world_pos(pos)
+        mirror = mirrors[index]
+        dx, dy = world_x - float(mirror["x"]), world_y - float(mirror["y"])
+        magnitude = math.hypot(dx, dy)
+        if magnitude <= 1e-8:
+            return
+        normals = mirror.setdefault("normals", [])
+        while len(normals) <= state:
+            normals.append([1.0, 0.0])
+        normals[state] = [round(dx / magnitude, 6), round(dy / magnitude, 6)]
+        self.dirty = True
+
+    def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
+        if not self.selected:
+            return None
+        key, index = self.selected
+        bounds = self.object_bounds(key, index)
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces"}):
+            return None
+        points = geometry.resize_handle_points(
+            bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
+            zoom=self.zoom, sidebar=SIDEBAR, topbar=42,
+        )
+        return geometry.handle_at(points, pos)
+
+    def _apply_resize(self, world: tuple[float, float]) -> None:
+        if not self.resize_state: return
+        (key, index), handle, original, origin = self.resize_state
+        dx, dy = world[0]-origin[0], world[1]-origin[1]
+        if not (dx or dy): return
+        if not self.resize_snapshotted:
+            self.snapshot()
+            self.resize_snapshotted = True
+        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
+        if handle == "rotate":
+            centre = (original.x+original.width/2, original.y+original.height/2)
+            start_angle = math.atan2(origin[1]-centre[1], origin[0]-centre[0])
+            current_angle = math.atan2(world[1]-centre[1], world[0]-centre[0])
+            angle = float(item.get("angle", 0.0)) + current_angle - start_angle
+            if not (pygame.key.get_mods() & pygame.KMOD_SHIFT):
+                angle = round(angle / math.radians(5)) * math.radians(5)
+            item["angle"] = angle
+            return
+        left, top, width, height = original.x, original.y, original.width, original.height
+        if "w" in handle: left += dx; width -= dx
+        if "e" in handle: width += dx
+        if "n" in handle: top += dy; height -= dy
+        if "s" in handle: height += dy
+        if width < self.grid:
+            if "w" in handle: left -= self.grid-width
+            width = self.grid
+        if height < self.grid:
+            if "n" in handle: top -= self.grid-height
+            height = self.grid
+        item.update({"x": left, "y": top, "w": width, "h": height})
+
+    def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
+        section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                   "light_receivers": "receivers"}.get(key)
+        if section:
+            items = self.doc.get("light_network", {}).get(section, [])
+            if not 0 <= index < len(items):
+                return None
+            item = items[index]
+            radius = float(item.get("radius", 10))
+            return pygame.Rect(round(float(item["x"]) - radius), round(float(item["y"]) - radius),
+                               max(1, round(radius * 2)), max(1, round(radius * 2)))
+        return geometry.object_bounds(self.doc, key, index)
+
+    def align_selection(self, mode: str) -> None:
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        targets = [target for target in targets if target[0] != "boss"]
+        bounds = [(target, self.object_bounds(*target)) for target in targets]
+        bounds = [(target, rect) for target, rect in bounds if rect]
+        if len(bounds) < 2: self.message = "Select at least two objects to align"; return
+        self.snapshot()
+        lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
+        tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
+        for (key, index), rect in bounds:
+            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
+            if mode == "left": item["x"] = min(lefts)
+            elif mode == "right": item["x"] = max(rights) - rect.width
+            elif mode == "top": item["y"] = min(tops)
+            elif mode == "bottom": item["y"] = max(bottoms) - rect.height
+            elif mode == "center-x": item["x"] = (min(lefts)+max(rights))/2 - rect.width/2
+            elif mode == "center-y": item["y"] = (min(tops)+max(bottoms))/2 - rect.height/2
+        self.message = f"Aligned selection: {mode}"
+
+    def distribute_selection(self, axis: str = "x") -> None:
+        targets = [target for target in (self.selected_items or ({self.selected} if self.selected else set()))
+                   if target[0] != "boss" and self.object_bounds(*target) is not None]
+        targets.sort(key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
+        if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
+        rects = [self.object_bounds(*target) for target in targets]
+        if any(rect is None for rect in rects): return
+        self.snapshot()
+        first = rects[0].centerx if axis == "x" else rects[0].centery
+        last = rects[-1].centerx if axis == "x" else rects[-1].centery
+        step = (last-first)/(len(rects)-1)
+        for i, (key, index) in enumerate(targets[1:-1], 1):
+            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
+            extent = rects[i].width if axis == "x" else rects[i].height
+            item["x" if axis == "x" else "y"] = first + step*i - extent/2
+        self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
+
+    def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        width, height = max(self.grid, right-left), max(self.grid, bottom-top)
+        self.snapshot()
+        if self.tool in {"platform", "one_way", "slope"}:
+            self._required_doc_value("platforms").append({"id": self._unique_id("platform"), "x": left, "y": top,
+                "w": width, "h": height, "one_way": self.tool != "platform",
+                "angle": 0.18 if self.tool == "slope" else 0.0})
+            self.selected = ("platforms", len(self._required_doc_value("platforms"))-1)
+        elif self.tool in {"spikes", "vent"}:
+            self.doc.get("hazards", []).append({"id": self._unique_id("hazard"), "kind": self.tool,
+                "x": left, "y": top, "w": width, "h": height})
+            self.selected = ("hazards", len(self.doc.get("hazards", []))-1)
+        elif self.tool == "exit":
+            self.doc["exit"] = {"x": left, "y": top, "w": width, "h": height}
+            self.selected = ("exit", 0)
+        self.selected_items = {self.selected} if self.selected else set()
+
+    def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
+        if self._document_errors():
+            return None
+        network = self.doc.get("light_network", {})
+        for key, section in (("light_receivers", "receivers"), ("light_mirrors", "mirrors"),
+                             ("light_sources", "sources")):
+            items = network.get(section, [])
+            for index in range(len(items) - 1, -1, -1):
+                item = items[index]
+                if math.hypot(point[0] - float(item.get("x", 0)),
+                              point[1] - float(item.get("y", 0))) <= max(14, float(item.get("radius", 10))):
+                    return key, index
+        return geometry.hit_test(self.doc, point)
+
+    def convert_authored_device(self) -> bool:
+        """Copy the selected read-only authored device into editable puzzle_devices (original is kept)."""
+        if not self.selected or self.selected[0] != "authored_puzzle_devices":
+            self.message = "Select an authored (read-only) puzzle device first"
+            return False
+        authored = self.doc.get("authored_puzzle", {})
+        devices = authored.get("devices", []) if isinstance(authored, dict) else []
+        index = self.selected[1]
+        if not 0 <= index < len(devices) or not isinstance(devices[index], dict):
+            self.message = "That authored device no longer exists"
+            return False
+        source = devices[index]
+        source_id = str(source.get("id", "")).strip()
+        editable = self.doc.setdefault("puzzle_devices", [])
+        for existing_index, existing in enumerate(editable):
+            if isinstance(existing, dict) and existing.get("id") == source_id:
+                self.selected = ("puzzle_devices", existing_index)
+                self.selected_items = {self.selected}
+                self.message = f"{source_id} is already an editable device"
+                return True
+        self.snapshot()
+        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles", "movable_objects", "movable_fields")
+                for item in self.doc.get(key, []) if isinstance(item, dict)}
+        new_id = source_id if source_id and source_id not in used else self._unique_id("device")
+        requires = []
+        for item in source.get("requires", []) or []:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                requires.append({"id": item["id"], "state": item.get("state", True)})
+            elif isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[0], str):
+                requires.append({"id": item[0], "state": item[1]})
+        record = {
+            "id": new_id, "label": str(source.get("label", new_id)),
+            "x": float(source.get("x", 0)), "y": float(source.get("y", 0)),
+            "initial_state": source.get("initial_state", False),
+            "required": bool(source.get("required", True)),
+            "interaction_radius": float(source.get("interaction_radius", 112)),
+            "requires": requires,
+        }
+        for flag in ("hidden", "shootable", "external"):
+            if flag in source:
+                record[flag] = bool(source[flag])
+        editable.append(record)
+        self.selected = ("puzzle_devices", len(editable) - 1)
+        self.selected_items = {self.selected}
+        self.message = f"Converted {source_id} to an editable device (original kept)"
+        return True

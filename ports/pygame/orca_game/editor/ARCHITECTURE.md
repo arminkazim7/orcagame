@@ -1,25 +1,33 @@
 # Pygame editor architecture
 
-The editor is split at the boundary between document/editing logic and the interactive
-Pygame shell:
+The editor separates document state, pure helpers, interaction workflows and the
+interactive Pygame shell.
 
-- `editor/model.py` owns the versioned document factory, stable object IDs, and
-  selection state. It has no Pygame dependency.
-- `editor/commands.py` owns bounded snapshot undo/redo history. It has no Pygame
-  dependency and retains 250 undo steps.
+- `editor/model.py` owns the versioned document factory, stable object IDs and
+  selection state.
+- `editor/commands.py` owns bounded snapshot undo/redo history (250 steps).
 - `editor/geometry.py` owns coordinate transforms, snapping, hit-testing, object
-  bounds, and resize handles. It uses Pygame's value-only `Rect` type, but never
-  initializes or opens a display.
-- `editor/validation_panel.py` formats validation issues for the inspector without
-  creating UI surfaces or opening a display.
-- `editor/widgets.py` owns small, deterministic layout/value helpers.
-- `editor/app.py` remains the event loop, drawing, dialog, and inspector controller.
-  It is still larger than 1,200 lines because those presentation paths share extensive
-  mutable interaction state; moving them wholesale would create broad cross-module
-  coupling and raise behaviour-regression risk. The document, history, geometry,
-  validation presentation, and widget calculations have been extracted and are
-  directly testable without a display.
+  bounds and resize handles.
+- `editor/validation_panel.py` and `editor/widgets.py` own deterministic,
+  display-independent validation and layout helpers.
+- `editor/shared.py` is the dependency and constant boundary shared by the shell
+  and its controller mixins. It does not initialize a display.
+- `editor/rendering.py` owns the canvas, world, help, thumbnail and error-screen
+  rendering methods.
+- `editor/inspector.py` owns property editing, inspector navigation, layer
+  ordering and inspector/layer-panel rendering.
+- `editor/dialogs.py` owns text-entry, campaign-import and modal-dialog flows.
+- `editor/menus.py` owns menu/context actions and persisted UI-scale settings.
+- `editor/editing.py` owns file workflows, object placement, selection editing,
+  reference-safe deletion and play-test actions.
+- `editor/app.py` is the compact `Editor` composition root and event-loop shell.
+  Its controller mixins preserve the existing `Editor` methods and shared state
+  while keeping each workflow in a focused module.
 
-`Editor(path, create_window=False)` initializes the real editor model and interaction
-state without calling `pygame.init()` or `pygame.display.set_mode()`. Interactive
-launches keep the default `create_window=True` behaviour.
+The extracted mixins import shared dependencies from `shared.py`, not from
+`app.py`; this avoids a circular import and keeps the composition root as the
+public import location.
+
+`Editor(path, create_window=False)` initializes the real editor model and
+interaction state without opening a display. Interactive launches retain the
+default `create_window=True` behaviour.
