@@ -5576,3 +5576,88 @@ def test_level_seven_acoustic_material_attenuation_and_absorbing_wall_occlusion_
         assert custom_echo["intensity"] == pytest.approx(
             campaign_echo["intensity"]
         )
+
+
+
+def test_level_ten_kelp_fields_match_custom_runtime_growth_gate_and_entanglement() -> None:
+    from orca_game.level_ten import LEVEL_TEN_FIELDS, LevelTenPuzzle
+
+    document = from_campaign_level(create_campaign_level(10))
+    assert len(document["kelp_fields"]) == len(LEVEL_TEN_FIELDS)
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    game = Game(custom_level=imported)
+    custom = game.puzzle
+    campaign = LevelTenPuzzle()
+
+    for field in LEVEL_TEN_FIELDS:
+        record = next(item for item in document["kelp_fields"] if item["id"] == field.id)
+        assert record["gate"] == (list(field.gate) if field.gate is not None else None)
+        assert record["gate_threshold"] == field.gate_threshold
+        assert custom.kelp_growth[field.id] == pytest.approx(campaign.fields[field.id])
+
+    # The fan starts inactive: growth retreats from 1.0 and releases the authored gate.
+    custom.states["kelp-fan"] = 0
+    campaign.states["kelp-fan"] = 0
+    custom.update_environment((game.player,), 0.1)
+    campaign.update(0.1)
+    assert custom.kelp_growth["fan-root-gate"] == pytest.approx(campaign.fields["fan-root-gate"])
+    assert custom.kelp_gate_blocked("fan-root-gate") == campaign.gate_blocked()
+
+    # Re-activate the fan; the current response accelerates growth in both runtimes.
+    custom.states["kelp-fan"] = 1
+    campaign.states["kelp-fan"] = 1
+    for _ in range(12):
+        custom.update_environment((game.player,), 0.1)
+        campaign.update(0.1)
+    assert custom.kelp_growth["fan-root-gate"] == pytest.approx(campaign.fields["fan-root-gate"])
+    assert custom.kelp_gate_blocked("fan-root-gate") == campaign.gate_blocked()
+
+    # Side-root growth and actor damping are represented in both runtimes.
+    custom.states["side-root-switch"] = True
+    campaign.states["side-root-switch"] = True
+    actor = Player(x=2500, y=390)
+    actor.vx = 100.0
+    custom.update_environment((actor,), 0.1)
+    campaign.update(0.1)
+    assert custom.kelp_growth["side-root-tangle"] == pytest.approx(campaign.fields["side-root-tangle"])
+    assert "side-root-tangle" in custom.kelp_contacts
+    assert actor.vx < 100.0
+
+
+def test_kelp_inspector_exposes_native_gate_controls_and_validates_geometry() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{"id": "fan", "label": "Fan", "x": 100, "y": 100, "initial_state": 0}]
+    editor.doc["kelp_fields"] = [{
+        "id": "root-kelp", "x": 300, "y": 180, "w": 120, "h": 200,
+        "initial_growth": 0.2, "growth_rate": 0.5, "entangle_strength": 0.7,
+        "flow_response": 0.8, "device_id": "fan", "active_value": 1,
+        "gate": [340, 180, 24, 200], "gate_threshold": 0.94,
+    }]
+    editor.selected = ("kelp_fields", 0)
+    specs = {spec[0]: spec for spec in editor._inspector_specs()}
+    assert specs["gate.enabled"][2:4] == (True, "bool")
+    assert specs["gate.x"][2:4] == (340.0, "number")
+    assert specs["gate.w"][2:4] == (24.0, "number")
+    assert specs["gate_threshold"][2:4] == (0.94, "number")
+
+    editor._apply_inspector_value("gate.x", "352")
+    editor._apply_inspector_value("gate.w", "32")
+    editor._apply_inspector_value("gate_threshold", "0.8")
+    field = editor.doc["kelp_fields"][0]
+    assert field["gate"] == [352.0, 180.0, 32.0, 200.0]
+    assert field["gate_threshold"] == pytest.approx(0.8)
+
+    editor._apply_inspector_value("gate.w", "0")
+    assert field["gate"][2] == 32.0
+    assert "positive" in editor.message.lower()
+    editor._apply_inspector_value("gate_threshold", "1.5")
+    assert field["gate_threshold"] == pytest.approx(0.8)
+    assert "between 0 and 1" in editor.message.lower()
+
+    editor._apply_inspector_value("gate.enabled", False)
+    assert field["gate"] is None
+    editor._apply_inspector_value("gate.enabled", True)
+    assert field["gate"] == [300.0, 180.0, 28.0, 200.0]
