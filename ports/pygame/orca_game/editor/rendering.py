@@ -211,9 +211,12 @@ class EditorRenderingMixin:
         if isinstance(profile, dict):
             waterline = screen_rect(0, float(profile.get("waterline_y", 0)), float(self._required_doc_value('width')), 2)
             pygame.draw.line(self.screen, (95, 220, 235), waterline.topleft, waterline.topright, 2)
-            for hole in profile.get("holes", []):
+            for index, hole in enumerate(profile.get("holes", [])):
                 opening = screen_rect(float(hole.get("x", 0)), float(hole.get("y", 0)), float(hole.get("w", 0)), float(hole.get("h", 0)))
                 pygame.draw.rect(self.screen, (255, 220, 130), opening, 2)
+                if (("surface_openings", index) in self.selected_items
+                        or self.selected == ("surface_openings", index)):
+                    pygame.draw.rect(self.screen, (255, 255, 255), opening, 3)
                 if self.show_overlays:
                     self.screen.blit(self.small.render(str(hole.get("id", "opening")), True, (255, 220, 130)), opening.topleft)
         for i, surface in enumerate(self.doc.get("echo_surfaces", [])):
