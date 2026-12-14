@@ -56,6 +56,7 @@ PALETTE = [
     ("Magnetic field", "magnetic_field"), ("Light source", "light_source"),
     ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"),
     ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
+    ("Moving platform / Floe", "moving_platform"),
     ("Current zone", "current_zone"), ("Echo surface", "echo_surface"),
     ("Ecosystem field", "ecosystem_field"), ("Gravity field", "gravity_field"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
@@ -374,7 +375,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "echo_surface", "ecosystem_field", "gravity_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "gravity_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -1469,6 +1470,26 @@ class Editor:
                 "w": 90.0, "h": 50.0, "material": "stone",
             })
             self.selected = ("echo_surfaces", len(self.doc.get("echo_surfaces", []))-1)
+        elif tool == "moving_platform":
+            platform_id = self._unique_id("floe")
+            mooring_id = self._unique_id("floe-mooring")
+            self.doc.setdefault("puzzle_devices", []).append({
+                "id": mooring_id, "label": "Floe mooring", "x": x + 120.0, "y": y,
+                "initial_state": False, "required": True, "interaction_radius": 112,
+                "requires": [],
+            })
+            self.doc.setdefault("moving_platforms", []).append({
+                "id": platform_id, "x": x, "y": y, "w": 96.0, "h": 48.0,
+                "target_x": x + 180.0, "min_x": max(0.0, x - 64.0),
+                "max_x": min(float(self.doc.get("width", 4800)) - 48.0, x + 244.0),
+                "min_y": max(24.0, y - 22.0),
+                "max_y": min(float(self.doc.get("height", 840)) - 24.0, y + 22.0),
+                "mooring_device": mooring_id, "mooring_radius": 12.0,
+                "dock_speed": 22.0, "max_speed": 185.0, "damping": 3.6,
+                "buoyancy_stiffness": 15.0, "max_push_acceleration": 520.0,
+                "water": None, "current": None,
+            })
+            self.selected = ("moving_platforms", len(self.doc.get("moving_platforms", []))-1)
         elif tool == "gravity_field":
             self.doc.setdefault("gravity_fields", []).append({
                 "id": self._unique_id("gravity"), "x": x, "y": y,
@@ -2110,6 +2131,8 @@ class Editor:
             return ("none", *devices)
         if key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
             return ("none", *devices)
+        if key == "moving_platforms" and field == "mooring_device":
+            return devices
         if key == "movable_fields" and field == "object_ids":
             return objects
         if key in {"movable_fields", "current_zones"} and field == "requires":
@@ -2175,6 +2198,8 @@ class Editor:
                     kind, options = "enum", ("center", "overlap")
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
                     kind, options = "enum", self._reference_options(key, field)
+                elif key == "moving_platforms" and field == "mooring_device":
+                    kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
                 elif key == "ecosystem_fields" and field == "type":
                     kind, options = "enum", ("attract", "repel", "flee_light", "lure")
                 elif key == "ecosystem_fields" and field == "falloff":
@@ -2198,6 +2223,8 @@ class Editor:
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "current_zones" and field in {"requires", "exclusions"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
@@ -2432,6 +2459,16 @@ class Editor:
                 return
             if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
                 self.message = "Field response tags must be an array of non-empty strings"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "moving_platforms" and field in {"water", "current"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.title()} must be valid JSON"
+                return
+            if parsed is not None and not isinstance(parsed, dict):
+                self.message = f"{field.title()} must be a JSON object or null"
                 return
             value = parsed
         if self.selected and self.selected[0] == "current_zones" and field in {"requires", "exclusions"}:
