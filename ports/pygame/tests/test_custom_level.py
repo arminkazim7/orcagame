@@ -5845,3 +5845,22 @@ def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates()
     assert "x" not in field and "y" not in field
     station = editor.doc["objective"]["boss_station"]
     assert (station["x"], station["y"]) == (660.0, 225.0)
+
+
+
+def test_editor_hit_test_uses_authored_centres_for_movable_and_gravity_fields() -> None:
+    from orca_game.editor.geometry import hit_test
+
+    document = sample_level()
+    document["movable_fields"] = [{
+        "id": "magnetic-field", "center": [720.0, 260.0], "radius": 140.0,
+        "strength": 80.0, "targets": [],
+    }]
+    document["gravity_fields"] = [{
+        "id": "gravity-field", "center": [1120.0, 320.0], "radius": 90.0,
+        "strength": 1.0,
+    }]
+
+    assert hit_test(document, (720.0, 260.0)) == ("movable_fields", 0)
+    assert hit_test(document, (1120.0, 320.0)) == ("gravity_fields", 0)
+    assert hit_test(document, (0.0, 0.0)) is None
