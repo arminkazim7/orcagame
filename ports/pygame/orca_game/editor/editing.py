@@ -679,8 +679,25 @@ class EditorEditingMixin:
     def copy_selection(self) -> None:
         self.clipboard = []
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        light_sections = {
+            "light_sources": "sources", "light_mirrors": "mirrors",
+            "light_receivers": "receivers",
+        }
         for key, index in targets:
-            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+            if key in light_sections:
+                network = self.doc.get("light_network", {})
+                items = network.get(light_sections[key], []) if isinstance(network, dict) else []
+                if not isinstance(items, list) or not 0 <= index < len(items):
+                    continue
+                payload = {"__editor_light_item__": copy.deepcopy(items[index])}
+                if key in {"light_mirrors", "light_receivers"}:
+                    reference = items[index].get("deviceId" if key == "light_mirrors" else "id")
+                    device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                   if isinstance(entry, dict) and entry.get("id") == reference), None)
+                    if device is not None:
+                        payload["__editor_device__"] = copy.deepcopy(device)
+                self.clipboard.append((key, payload))
+            elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 self.clipboard.append((key, copy.deepcopy(self.doc.get(key, [])[index])))
         if self.clipboard:
             self.message = f"Copied {len(self.clipboard)} object(s)"
@@ -691,18 +708,57 @@ class EditorEditingMixin:
         self.snapshot()
         self.selected_items.clear()
         for key, original in self.clipboard:
-            item = copy.deepcopy(original)
-            item["x"] = float(item.get("x", 0)) + self.grid
-            item["y"] = float(item.get("y", 0)) + self.grid
-            if "id" in item:
-                prefix = {"platforms": "platform", "hazards": "hazard",
-                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
-                item["id"] = self._unique_id(prefix)
-            if key == "enemies" and self._required_doc_value("platforms"):
-                item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
-            self.doc.setdefault(key, []).append(item)
-            self.selected = (key, len(self.doc.get(key, [])) - 1)
-            self.selected_items.add(self.selected)
+            if key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+                section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                           "light_receivers": "receivers"}[key]
+                network = self.doc.setdefault("light_network", {
+                    "maxBounces": 0, "maxSegments": 64,
+                    "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+                })
+                items = network.setdefault(section, [])
+                item = copy.deepcopy(original["__editor_light_item__"])
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if key == "light_sources":
+                    used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                    number = 1
+                    while f"light-source-{number}" in used:
+                        number += 1
+                    item["id"] = f"light-source-{number}"
+                else:
+                    devices = self.doc.setdefault("puzzle_devices", [])
+                    used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
+                    number = 1
+                    while f"light-device-{number}" in used:
+                        number += 1
+                    device_id = f"light-device-{number}"
+                    device = copy.deepcopy(original.get("__editor_device__"))
+                    if isinstance(device, dict):
+                        device["id"] = device_id
+                        device["x"] = item["x"]
+                        device["y"] = item["y"]
+                        devices.append(device)
+                    if key == "light_mirrors":
+                        item["deviceId"] = device_id
+                    else:
+                        item["id"] = device_id
+                items.append(item)
+                target = (key, len(items) - 1)
+            else:
+                item = copy.deepcopy(original)
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if "id" in item:
+                    prefix = {"platforms": "platform", "hazards": "hazard",
+                              "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                    item["id"] = self._unique_id(prefix)
+                if key == "enemies" and self._required_doc_value("platforms"):
+                    item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
+                items = self.doc.setdefault(key, [])
+                items.append(item)
+                target = (key, len(items) - 1)
+            self.selected = target
+            self.selected_items.add(target)
         self.message = f"Pasted {len(self.selected_items)} object(s)"
 
     def duplicate_selection(self) -> None:
