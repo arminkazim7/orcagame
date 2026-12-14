@@ -3589,7 +3589,7 @@ def test_rw6_campaign_surface_profile_matches_imported_custom_runtime() -> None:
 
 @pytest.mark.parametrize(
     ("number", "expected_count"),
-    [(1, 4), (2, 1), (3, 1), (6, 2), (8, 3), (10, 3),
+    [(1, 4), (2, 1), (3, 1), (5, 4), (6, 2), (8, 3), (10, 3),
      (11, 1), (12, 2), (14, 3), (19, 1), (20, 2), (21, 1)],
 )
 def test_campaign_current_zones_are_imported_and_validate(number: int, expected_count: int) -> None:
@@ -3601,6 +3601,49 @@ def test_campaign_current_zones_are_imported_and_validate(number: int, expected_
         issue for issue in validate_level(restored)
         if issue.severity == "error"
     ], (number, validate_level(restored))
+
+
+def test_level_five_archive_current_lanes_match_campaign_after_import_round_trip() -> None:
+    document = from_campaign_level(create_campaign_level(5))
+    assert [zone["id"] for zone in document["current_zones"]] == [
+        "archive-reservoir-current",
+        "archive-west-sluice-current",
+        "archive-east-waterwheel-current",
+        "archive-east-exit-current",
+    ]
+    restored = loads_level(dumps_level(document))
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+    campaign = Game(level_number=5)
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    expected = (
+        ("reservoir-gate", 1050.0, 285.0, 760.0, 170.0, 115.0),
+        ("west-current-gate", 1950.0, 285.0, 760.0, 170.0, -130.0),
+        ("east-waterwheel-gate", 2850.0, 285.0, 720.0, 170.0, 145.0),
+        ("east-waterwheel-gate", 4000.0, 280.0, 280.0, 175.0, 130.0),
+    )
+    for device_id, x, y, width, height, flow_x in expected:
+        campaign.puzzle.states[device_id] = True
+        custom.puzzle.states[device_id] = True
+        px = x + width / 2 - campaign.player.width / 2
+        py = y + height / 2 - campaign.player.height / 2
+        campaign.player.x = custom.player.x = px
+        campaign.player.y = custom.player.y = py
+
+        campaign.puzzle.update_currents(campaign.player)
+        custom._update_custom_currents(custom.player)
+        assert custom.player.current_flow_x == pytest.approx(flow_x)
+        assert custom.player.current_flow_x == pytest.approx(campaign.player.current_flow_x)
+        assert custom.player.current_flow_y == pytest.approx(campaign.player.current_flow_y)
+        assert custom.player.current_surf_multiplier == pytest.approx(
+            campaign.player.current_surf_multiplier
+        )
 
 
 def test_custom_current_zones_support_campaign_overlap_exclusions_and_gates() -> None:

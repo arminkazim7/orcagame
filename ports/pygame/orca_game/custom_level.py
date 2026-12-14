@@ -520,6 +520,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "heart-of-reef-restored-current", 2420.0, 300.0, 800.0, 170.0,
             105.0, -12.0, "glow-heart", True, surf_multiplier=1.3,
         )
+    elif level_number == 5:
+        # The Archive's four player-current lanes are gated by the reservoir
+        # and east/west sluices. Export them as editable, state-gated zones so
+        # custom play matches LevelFivePuzzle.update_currents.
+        add_current(
+            "archive-reservoir-current", 1050.0, 285.0, 760.0, 170.0,
+            115.0, 0.0, "reservoir-gate",
+        )
+        add_current(
+            "archive-west-sluice-current", 1950.0, 285.0, 760.0, 170.0,
+            -130.0, 0.0, "west-current-gate",
+        )
+        add_current(
+            "archive-east-waterwheel-current", 2850.0, 285.0, 720.0, 170.0,
+            145.0, 0.0, "east-waterwheel-gate",
+        )
+        add_current(
+            "archive-east-exit-current", 4000.0, 280.0, 280.0, 175.0,
+            130.0, 0.0, "east-waterwheel-gate",
+        )
     elif level_number == 6:
         authored_current_zones = [
             {
