@@ -1097,7 +1097,6 @@ def test_custom_puzzle_ecosystem_checkpoint_round_trips_school_companion_and_hun
     source.companion_mode = "wait"
     source.companion_wait_position = (230.0, 215.0)
     source.companion_owner = player
-    source.states[next(iter(source.states))] = True if source.states else False
     checkpoint = source.snapshot_ecosystem_state((player,))
 
     restored = CustomLevelPuzzle(objective, predator_prey=profile)
