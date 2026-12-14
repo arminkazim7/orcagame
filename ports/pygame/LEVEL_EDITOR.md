@@ -263,7 +263,7 @@ inspector. See the RW-4 import and runtime regression coverage in
 - [`examples/switchgate_reef.orcalevel.json`](examples/switchgate_reef.orcalevel.json) — device-based `complete_devices` objective with an interactive switch.
 - [`examples/mechanics_showcase.orcalevel.json`](examples/mechanics_showcase.orcalevel.json) — combined authoring reference for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles.
 
-These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The mechanics showcase is a combined schema example; it does not yet demonstrate a boss-station encounter or replace per-family interactive play-test evidence.
+These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The mechanics showcase is a combined schema example and includes a sonar-triggered boss station; it does not replace per-family interactive play-test evidence.
 
 ## Automated editor acceptance checks
 
