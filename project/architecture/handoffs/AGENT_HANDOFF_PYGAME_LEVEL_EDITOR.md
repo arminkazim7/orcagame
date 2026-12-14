@@ -319,3 +319,13 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added regression tests for round-trip fidelity, rejection of malformed actor state without partial mutation, and rejection of duplicate hunt ownership.
 - This is a runtime checkpoint primitive, not a campaign save-slot integration. No Pygame campaign predator/prey roster is authored in the current campaign source, so no campaign roster was invented or imported. Campaign-level parity and a caller that persists custom encounter checkpoints remain distinct acceptance items.
 - Verification: tests added; local execution unavailable in this environment. PR CI result is pending.
+
+
+## 2026-12-14 — Custom ecosystem save/resume API integration
+
+- Extended the optional custom encounter checkpoint into a combined school/companion/predator-prey checkpoint on `CustomLevelPuzzle`, including device states, school route/lure/plate timers, companion mode/wait position and stable player-owner indices.
+- Added atomic validation for schema, device-state identity and values, actor bounds, lifecycle timers, companion mode, owner indices and predator/prey checkpoint compatibility before committing restored state.
+- Exposed `Game.snapshot_custom_ecosystem_state()` and `Game.restore_custom_ecosystem_state()` for custom levels, so a save-slot layer can persist and restore the ecosystem payload without reaching into puzzle internals.
+- Added round-trip and failed-restore atomicity tests for the custom puzzle API. This is now a Game-level save/resume API, but the repository still has no general save-slot writer/reader wired to it; this does not claim complete save-game persistence.
+- Campaign Level 2 remains without source-authored predator/prey roster data. No campaign roster has been fabricated. Full campaign school/companion parity, complete refuge navigation acceptance and the wider RW-5 matrix remain open.
+- Verification: tests added; local execution unavailable in this source-editing environment. CI must run before merge.
