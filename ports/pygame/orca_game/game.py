@@ -873,13 +873,15 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
-        if (self.world.number == 11 or self.is_custom) and hasattr(self.puzzle, "update_entities_current"):
+        if self.is_custom and hasattr(self.puzzle, "update_entities_current"):
             solid_occluders = tuple(
                 (float(platform.x), float(platform.y), float(platform.width), float(platform.height))
                 for platform in self.active_platforms if not platform.one_way
             )
-            self.puzzle.update_entities_current(dt, (self.player, self.partner) if self.partner is not None else (self.player,),
-                                               occluders=solid_occluders)
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
+        elif self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
+            self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
             old_floe_transforms = {
                 floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
