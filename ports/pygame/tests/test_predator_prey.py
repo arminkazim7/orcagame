@@ -1058,3 +1058,17 @@ def test_predator_prey_runtime_restore_rejects_conflicting_hunt_ownership():
         runtime.restore_state(invalid)
 
     assert runtime.snapshot_state()["assignments"] == []
+
+
+def test_custom_puzzle_exposes_predator_prey_checkpoint_hooks():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        predator_prey=_runtime_profile(),
+    )
+    checkpoint = puzzle.snapshot_predator_prey_state()
+    assert checkpoint is not None
+    puzzle.predator_prey_runtime.roster[0]["x"] = 130.0
+    puzzle.restore_predator_prey_state(checkpoint)
+    assert puzzle.predator_prey_runtime.roster[0]["x"] == 100
