@@ -80,6 +80,7 @@ class CampaignLevel:
     pressure_profile: dict | None = None
     gravity_fields: tuple[dict, ...] = ()
     moving_platforms: tuple[dict, ...] = ()
+    kelp_fields: tuple[dict, ...] = ()
 
 
 def _checkpoint_position(
