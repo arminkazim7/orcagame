@@ -498,7 +498,7 @@ class CustomResumeDataStore:
         if not valid:
             self.last_error = reason
             return False
-        serialized = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\\n"
+        serialized = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         if len(serialized.encode("utf-8")) > 1_000_000:
             self.last_error = "Custom resume file exceeds 1 MB."
             return False
@@ -516,7 +516,7 @@ class CustomResumeDataStore:
                     prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent
                 )
                 try:
-                    with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+                    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
                         stream.write(serialized)
                         stream.flush()
                         os.fsync(stream.fileno())
