@@ -24,6 +24,15 @@ def world_position(
 
 
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key == "surface_openings":
+        holes = document.get("surface_profile", {}).get("holes", [])
+        if not isinstance(holes, list) or index < 0 or index >= len(holes):
+            return None
+        item = holes[index]
+        return pygame.Rect(
+            round(float(item["x"])), round(float(item["y"])),
+            max(1, round(float(item["w"]))), max(1, round(float(item["h"]))),
+        )
     if key == "authored_puzzle_devices":
         devices = document.get("authored_puzzle", {}).get("devices", [])
         if index < 0 or index >= len(devices):
@@ -152,6 +161,13 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             if (float(refuge["x"]) <= x <= float(refuge["x"]) + float(refuge["w"])
                     and float(refuge["y"]) <= y <= float(refuge["y"]) + float(refuge["h"])):
                 return "predator_prey_refuges", i
+    holes = document.get("surface_profile", {}).get("holes", [])
+    if isinstance(holes, list):
+        for i in range(len(holes) - 1, -1, -1):
+            item = holes[i]
+            if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
+                    and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
+                return "surface_openings", i
     for key in ("current_zones", "echo_surfaces", "kelp_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
