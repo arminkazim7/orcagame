@@ -4135,6 +4135,7 @@ def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -
         "objective.acoustic_memory.bounds.x",
         "objective.acoustic_memory.console.radius",
         "objective.acoustic_memory.max_pulses",
+        "objective.acoustic_memory.max_echoes_per_pulse",
         "objective.acoustic_memory.required_surface_ids",
     ):
         assert field in specs
@@ -4156,4 +4157,15 @@ def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -
     )
     assert boss_document["objective"]["boss_station"]["window_seconds"] == pytest.approx(
         original_window + 0.1
+    )
+
+
+def test_acoustic_memory_schema_bounds_echoes_per_pulse() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    document["objective"]["acoustic_memory"]["max_echoes_per_pulse"] = 33
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error"
+        and "max_echoes_per_pulse" in issue.message
+        for issue in issues
     )
