@@ -450,7 +450,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id"}
         list_reference_keys = {"object_ids"}
         dependency_keys = {"requires"}
 
