@@ -6192,3 +6192,21 @@ def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
         ("boss", 0), ("boss_station", 0), ("start", 0), ("exit", 0),
     }
     assert expected <= visited
+
+
+
+def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [
+        {"id": "first-switch", "x": 180, "y": 120},
+        {"id": "last-switch", "x": 480, "y": 120},
+    ]
+    editor.selected = None
+    editor.selected_items.clear()
+
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 1)
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 0)
+
