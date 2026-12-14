@@ -3413,16 +3413,16 @@ def test_custom_surface_profile_drives_surface_and_breath_runtime() -> None:
     assert breath.air == pytest.approx(86.0)
 
     controls = InputState()
-    diver = Player(x=130.0, y=20.0, vy=-190.0)
+    diver = Player(x=130.0, y=170.0, vy=-190.0)
     result = game.surface_system.update_after_swim(
-        diver, controls, 1 / 60, 0, previous_bottom=75.0,
+        diver, controls, 1 / 60, 0, previous_bottom=225.0, previous_top=170.0,
     )
     assert result["airborne"] is True
     assert result["breached"] is True
 
-    blocked = Player(x=500.0, y=20.0, vy=-190.0)
+    blocked = Player(x=500.0, y=170.0, vy=-190.0)
     result = game.surface_system.update_after_swim(
-        blocked, controls, 1 / 60, 0, previous_bottom=75.0, previous_top=20.0,
+        blocked, controls, 1 / 60, 0, previous_bottom=225.0, previous_top=170.0,
     )
     assert result["airborne"] is False
     assert blocked.vy == 0.0
