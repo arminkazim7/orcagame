@@ -40,6 +40,10 @@ def test_editor_exposes_predator_prey_profile_sections_and_updates_them():
     try:
         assert any(row[0] == "predator_prey" for row in editor._inspector_specs())
         editor._apply_inspector_value("predator_prey", "{}")
+        assert {item["species_id"] for item in editor.doc["predator_prey"]["species"]} == {
+            "reef-hunter", "reef-minnow"
+        }
+        assert editor.doc["predator_prey"]["relationships"][0]["id"] == "reef-hunter-minnow"
         fields = {row[0] for row in editor._inspector_specs()}
         assert {
             "predator_prey.species", "predator_prey.relationships",
