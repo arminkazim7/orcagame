@@ -567,6 +567,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         authored_companion = {
             "enabled": True,
             "name": "Kelp sprite",
+            "recover_to_start": True,
+            "recover_during_assist": True,
             "start": {
                 "x": float(LevelTenPuzzle.companion_recovery[0]),
                 "y": float(LevelTenPuzzle.companion_recovery[1]),
@@ -1019,6 +1021,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         authored_companion = {
             "enabled": True,
             "name": "Spore sprite",
+            "recover_to_start": True,
+            "recover_during_assist": True,
             "start": {"x": float(LevelElevenPuzzle.companion_recovery[0]),
                       "y": float(LevelElevenPuzzle.companion_recovery[1])},
             "bounds": [float(value) for value in LevelElevenPuzzle.companion_bounds],
@@ -1047,6 +1051,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         task_x, task_y = COMPANION_TASK
         authored_companion = {
             "enabled": True,
+            "recover_to_start": True,
+            "recover_during_assist": False,
             "start": {
                 "x": float(LevelTwelvePuzzle.companion_recovery[0]),
                 "y": float(LevelTwelvePuzzle.companion_recovery[1]),
@@ -2740,6 +2746,12 @@ def validate_level(
                 }
                 if "enabled" in config and type(config["enabled"]) is not bool:
                     issues.append(ValidationIssue("error", "companion enabled must be boolean", "objective.companion.enabled"))
+                for key in ("recover_to_start", "recover_during_assist"):
+                    if key in config and type(config[key]) is not bool:
+                        issues.append(ValidationIssue(
+                            "error", f"companion {key} must be boolean",
+                            f"objective.companion.{key}",
+                        ))
                 start = config.get("start", {})
                 if not isinstance(start, Mapping):
                     issues.append(ValidationIssue("error", "companion start must be an object", "objective.companion.start"))
