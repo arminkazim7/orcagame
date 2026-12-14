@@ -598,9 +598,12 @@ class Game:
                 inside = x <= cx <= x + width and y <= cy <= y + height
             if not inside:
                 continue
+            # Campaign current exclusions are point tests against the diver's
+            # centre, not whole-body overlap tests. Keep the custom adapter's
+            # semantics aligned so a diver can skim an exclusion boundary.
             if any(
-                _overlaps(px, py, pw, ph, float(exclusion[0]), float(exclusion[1]),
-                          float(exclusion[2]), float(exclusion[3]))
+                float(exclusion[0]) <= cx <= float(exclusion[0]) + float(exclusion[2])
+                and float(exclusion[1]) <= cy <= float(exclusion[1]) + float(exclusion[3])
                 for exclusion in zone.get("exclusions", ())
             ):
                 continue

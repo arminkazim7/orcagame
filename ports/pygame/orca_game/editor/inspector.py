@@ -105,8 +105,6 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
-                if key == "kelp_fields" and field in {"gate", "gate_threshold"}:
-                    continue
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
                     continue
@@ -160,6 +158,8 @@ class EditorInspectorMixin:
                     kind, options = "enum", ("none", *(device["id"] for device in self.doc.get("puzzle_devices", [])))
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                if key == "kelp_fields" and field == "gate":
+                    value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
@@ -519,7 +519,7 @@ class EditorInspectorMixin:
             expected = list if field == "objective.diver_plates" else dict
             if not isinstance(parsed, expected):
                 shape = "a JSON array" if expected is list else "a JSON object"
-                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
+                self.message = f"Diver plates must be {shape}" if field == "objective.diver_plates" else f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
                 return
             if expected is list and any(not isinstance(item, dict) for item in parsed):
                 self.message = "Diver plates must be a JSON array of objects"

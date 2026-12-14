@@ -326,9 +326,9 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     authored_pressure_profile = None
     if level_number == 13:
         authored_breath_profile = {
-            "zone": [0.0, 70.0, 4800.0, 770.0],
+            "zone": [0.0, 0.0, 4800.0, 540.0],
             "pockets": [
-                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
+                {"id": f"arctic-surface-hole-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
                 for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
             ],
@@ -562,6 +562,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
+    authored_companion = None
     if level_number == 10:
         from .level_ten import LevelTenPuzzle
         authored_companion = {
@@ -976,7 +977,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         })
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
 
-    authored_companion = None
     authored_school = None
     authored_diver_plates = []
     authored_duet = None
@@ -1047,7 +1047,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                  "state": 1 if device_id == "crosswind-fan" else True}
                 for point, device_id in zip(GLOWFISH_ROUTE, GLOWFISH_ROUTE_DEVICES)
             ],
-            "bounds": [float(value) for value in LevelElevenPuzzle.school_bounds],
+            "bounds": [float(LevelElevenPuzzle.school_bounds[0]), float(LevelElevenPuzzle.school_bounds[2]), float(LevelElevenPuzzle.school_bounds[1]), float(LevelElevenPuzzle.school_bounds[3])],
             "speed": float(LevelElevenPuzzle.school_speed),
             "member_count": 5,
             "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
@@ -1192,6 +1192,18 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             for requirement in task.get("prerequisites", ()):
                 if isinstance(requirement, Mapping) and requirement.get("id"):
                     required_device_ids.add(str(requirement["id"]))
+    if isinstance(authored_school, Mapping) and isinstance(authored_school.get("plate"), Mapping):
+        plate = authored_school["plate"]
+        for device in devices:
+            if device["id"] == plate.get("device_id"):
+                # The school occupies this plate; diver interaction would bypass
+                # the authored five-member dwell requirement.
+                device["interaction_enabled"] = False
+            elif device["id"] == plate.get("cache_device_id"):
+                device["hidden"] = True
+                device["requires"] = [{"id": str(plate["device_id"]), "state": True}]
+                device["reveal_requires"] = [{"id": str(plate["device_id"]), "state": True}]
+
     field_devices = [
         {
             **device,
@@ -3390,8 +3402,11 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
-            document["ecosystem_fields"] = _fields_with_a_target(
-                authored_puzzle.get("ecosystem_fields", []), document["movable_objects"],
+            imported_ecosystem_fields = authored_puzzle.get("ecosystem_fields", [])
+            document["ecosystem_fields"] = (
+                list(imported_ecosystem_fields)
+                if authored_puzzle.get("campaign_level") == 2
+                else _fields_with_a_target(imported_ecosystem_fields, document["movable_objects"])
             )
             document["current_zones"] = list(authored_puzzle.get("current_zones", []))
             document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
