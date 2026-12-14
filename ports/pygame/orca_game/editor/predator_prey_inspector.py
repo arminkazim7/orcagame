@@ -113,16 +113,14 @@ def install_predator_prey_inspector(Editor: type) -> None:
             if not isinstance(parsed, dict):
                 self.message = "Predator/prey profile must be a JSON object"
                 return
-            if not parsed:
-                parsed = {
-                    "schema_version": 1,
-                    "bounds": [0, 0, self.doc.get("width", 4800), self.doc.get("height", 840)],
-                    "species": [], "relationships": [], "roster": [],
-                    "refuges": [], "occluders": [], "puzzle_tags": [],
-                    "recovery_targets": {}, "recovery_speed": 90.0,
-                }
             self.snapshot()
-            set_inspector_value(self, field, parsed)
+            if not parsed:
+                # Reuse the editor's established starter species and explicit
+                # hunt relationship, so the first placed actors are playable.
+                self.doc.pop("predator_prey", None)
+                self._ensure_predator_prey_profile()
+            else:
+                set_inspector_value(self, field, parsed)
             self.message = "Updated predator/prey profile"
             return
         if field.startswith("predator_prey."):
