@@ -237,6 +237,7 @@ class EditorInspectorMixin:
                         ))
             for field, label, default in (
                 ("max_pulses", "Acoustic max pulses", 4),
+                ("max_echoes_per_pulse", "Acoustic max echoes per pulse", 12),
                 ("min_pulses", "Acoustic minimum pulses", 2),
                 ("replay_interval_seconds", "Acoustic replay interval", 0.65),
                 ("reveal_duration_seconds", "Acoustic reveal duration", 9.0),
