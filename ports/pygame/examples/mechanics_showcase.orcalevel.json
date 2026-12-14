@@ -29,7 +29,22 @@
     "style": "coral"
   },
   "objective": {
-    "type": "reach_exit"
+    "type": "complete_sequence",
+    "steps": [
+      {
+        "id": "current-switch",
+        "state": true
+      },
+      {
+        "id": "mirror-control",
+        "state": true
+      },
+      {
+        "id": "light-receiver",
+        "state": true
+      }
+    ],
+    "timeout_seconds": 45
   },
   "boss": null,
   "platforms": [
