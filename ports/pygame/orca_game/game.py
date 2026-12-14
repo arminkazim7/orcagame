@@ -835,6 +835,18 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
+        if self.is_custom:
+            # Custom predator/prey profiles share the campaign runtime contract.
+            # Advance them from the main simulation loop (not only when a caller
+            # invokes the puzzle adapter directly), using the level's solid
+            # platform geometry for line-of-sight and movement blocking.
+            update_predator_prey = getattr(self.puzzle, "update_predator_prey", None)
+            if callable(update_predator_prey):
+                solid_occluders = tuple(
+                    (platform.x, platform.y, platform.width, platform.height)
+                    for platform in self.world.platforms if not platform.one_way
+                )
+                update_predator_prey(dt, occluders=solid_occluders)
         if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
