@@ -245,7 +245,9 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             if isinstance(present, list):
                 for key in ("puzzle_devices", "movable_objects", "movable_fields",
                             "ecosystem_fields", "current_zones", "echo_surfaces",
-                            "hazards", "decorations", "enemies", "collectibles"):
+                            "gravity_fields", "moving_platforms", "kelp_fields",
+                            "predator_prey", "hazards", "decorations", "enemies",
+                            "collectibles"):
                     if key not in present:
                         recovered.pop(key, None)
         source = metadata.get("source", "") if isinstance(metadata, dict) else ""
