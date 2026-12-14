@@ -994,6 +994,15 @@ class EditorEditingMixin:
                 "gate": None, "gate_threshold": 0.94,
             })
             self.selected = ("kelp_fields", len(self.doc.get("kelp_fields", []))-1)
+        elif tool == "predator_prey_refuge":
+            profile = self._ensure_predator_prey_profile()
+            refuges = profile.setdefault("refuges", [])
+            refuges.append({
+                "id": self._unique_id("refuge"),
+                "x": float(x) - 60.0, "y": float(y) - 40.0,
+                "w": 120.0, "h": 80.0,
+            })
+            self.selected = ("predator_prey_refuges", len(refuges) - 1)
         elif tool in {"predator_actor", "prey_actor"}:
             profile = self._ensure_predator_prey_profile()
             role = "predator" if tool == "predator_actor" else "prey"
