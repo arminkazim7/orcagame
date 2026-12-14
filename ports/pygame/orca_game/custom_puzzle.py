@@ -1077,12 +1077,12 @@ class CustomLevelPuzzle:
                 self.revealed.add(cache_id)
             else:
                 self.revealed.discard(cache_id)
-            if cache_active and not was_cache_active:
+            if self.duet_ready and not was_duet_ready:
+                self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache opens!"
+            elif cache_active and not was_cache_active:
                 self.last_hint = "Solo release opens the optional sanctum cache."
             elif was_cache_active and not cache_active:
-                self.last_hint = "The sanctum cache's solo release is no longer active."
-            elif self.duet_ready and not was_duet_ready:
-                self.last_hint = "Dawn and dusk resonate together. The sanctum duet is ready."
+                self.last_hint = "The sanctum cache's release condition is no longer active."
 
         if changed:
             self._refresh_completion()
