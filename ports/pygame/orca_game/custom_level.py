@@ -1675,6 +1675,216 @@ def _validate_gravity_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+
+
+def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate the versioned custom-level predator/prey profile and its references."""
+    raw = data.get("predator_prey")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        profile = _mapping(raw, "predator_prey")
+        allowed = {
+            "schema_version", "bounds", "species", "relationships", "roster",
+            "refuges", "occluders", "puzzle_tags", "recovery_targets", "recovery_speed",
+        }
+        unknown = set(profile) - allowed
+        if unknown:
+            issues.append(ValidationIssue(
+                "error", f"predator_prey has unknown properties: {', '.join(sorted(unknown))}",
+                "predator_prey",
+            ))
+        if profile.get("schema_version") != 1:
+            issues.append(ValidationIssue(
+                "error", "predator_prey.schema_version must be 1", "predator_prey"
+            ))
+        bounds = _sequence(profile.get("bounds"), "predator_prey.bounds")
+        bound_values: tuple[float, ...] = ()
+        if len(bounds) != 4:
+            issues.append(ValidationIssue(
+                "error", "predator_prey.bounds must be [min_x,min_y,max_x,max_y]",
+                "predator_prey",
+            ))
+        else:
+            bound_values = tuple(
+                _number(value, f"predator_prey.bounds[{index}]")
+                for index, value in enumerate(bounds)
+            )
+            if (
+                bound_values[0] < 0 or bound_values[1] < 0
+                or bound_values[2] <= bound_values[0]
+                or bound_values[3] <= bound_values[1]
+                or bound_values[2] > float(data.get("width", 0))
+                or bound_values[3] > float(data.get("height", 0))
+            ):
+                issues.append(ValidationIssue(
+                    "error", "predator_prey.bounds must be a positive rectangle inside the level",
+                    "predator_prey",
+                ))
+        species = _sequence(profile.get("species"), "predator_prey.species")
+        relationships = _sequence(profile.get("relationships"), "predator_prey.relationships")
+        roster = _sequence(profile.get("roster"), "predator_prey.roster")
+        if len(species) > 24 or len(relationships) > 32 or len(roster) > 256:
+            issues.append(ValidationIssue(
+                "error", "predator_prey exceeds species, relationship or roster limits",
+                "predator_prey",
+            ))
+        try:
+            from .predator_prey import create_species_registry, create_hunt_relationships
+            registry = create_species_registry(species)
+            parsed_relationships = create_hunt_relationships(relationships, registry)
+        except (TypeError, ValueError, KeyError) as exc:
+            registry, parsed_relationships = {}, ()
+            issues.append(ValidationIssue(
+                "error", f"predator_prey definitions: {exc}", "predator_prey"
+            ))
+        actor_ids: set[str] = set()
+        actor_species: dict[str, str] = {}
+        for index, raw_actor in enumerate(roster):
+            actor = _mapping(raw_actor, f"predator_prey.roster[{index}]")
+            actor_allowed = {
+                "id", "species_id", "x", "y", "active", "protected", "huntable",
+                "group_id", "vx", "vy", "heading",
+            }
+            actor_unknown = set(actor) - actor_allowed
+            if actor_unknown:
+                issues.append(ValidationIssue(
+                    "error",
+                    f"predator_prey.roster[{index}] has unknown properties: {', '.join(sorted(actor_unknown))}",
+                    "predator_prey",
+                ))
+            actor_id = _required_text(actor, "id", f"predator_prey.roster[{index}].id")
+            species_id = _required_text(actor, "species_id", f"{actor_id}.species_id")
+            if actor_id in actor_ids:
+                issues.append(ValidationIssue(
+                    "error", f"duplicate predator/prey actor ID {actor_id!r}", actor_id
+                ))
+            actor_ids.add(actor_id)
+            actor_species[actor_id] = species_id
+            if species_id not in registry:
+                issues.append(ValidationIssue(
+                    "error", f"{actor_id} references unknown species {species_id!r}", actor_id
+                ))
+            if type(actor.get("active")) is not bool:
+                issues.append(ValidationIssue("error", f"{actor_id}.active must be boolean", actor_id))
+            x = _number(actor.get("x"), f"{actor_id}.x")
+            y = _number(actor.get("y"), f"{actor_id}.y")
+            for key in ("vx", "vy", "heading"):
+                if key in actor:
+                    _number(actor[key], f"{actor_id}.{key}")
+            if len(bound_values) == 4 and (
+                not bound_values[0] <= x <= bound_values[2]
+                or not bound_values[1] <= y <= bound_values[3]
+            ):
+                issues.append(ValidationIssue(
+                    "error", f"{actor_id} is outside predator_prey.bounds", actor_id
+                ))
+            for flag in ("protected", "huntable"):
+                if flag in actor and type(actor[flag]) is not bool:
+                    issues.append(ValidationIssue("error", f"{actor_id}.{flag} must be boolean", actor_id))
+            if actor.get("group_id") is not None and (
+                not isinstance(actor["group_id"], str) or not actor["group_id"].strip()
+            ):
+                issues.append(ValidationIssue("error", f"{actor_id}.group_id must be non-empty text", actor_id))
+        devices = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping)
+        }
+        tags = profile.get("puzzle_tags", [])
+        if (
+            not isinstance(tags, list)
+            or len(tags) > 64
+            or any(not isinstance(tag, str) or not tag for tag in tags)
+            or len(set(tags)) != len(tags)
+        ):
+            issues.append(ValidationIssue(
+                "error", "predator_prey.puzzle_tags must be a unique array of device IDs",
+                "predator_prey",
+            ))
+        else:
+            for tag in tags:
+                if tag not in devices:
+                    issues.append(ValidationIssue(
+                        "error", f"predator_prey references missing puzzle device {tag!r}", "predator_prey"
+                    ))
+        for relationship in parsed_relationships:
+            prey_ids = {
+                actor_id for actor_id, species_id in actor_species.items()
+                if species_id == relationship.prey_species
+            }
+            if relationship.enabled and not any(
+                species_id == relationship.predator_species for species_id in actor_species.values()
+            ):
+                issues.append(ValidationIssue(
+                    "warning", f"relationship {relationship.id!r} has no authored predator actors",
+                    relationship.id,
+                ))
+            if relationship.prey_recovery == "return_to_school":
+                recovery = profile.get("recovery_targets", {})
+                if not isinstance(recovery, Mapping) or not prey_ids.issubset(recovery):
+                    issues.append(ValidationIssue(
+                        "error", f"relationship {relationship.id!r} needs recovery targets for every prey actor",
+                        relationship.id,
+                    ))
+        for label in ("refuges", "occluders"):
+            rectangles = _sequence(profile.get(label, []), f"predator_prey.{label}")
+            if len(rectangles) > 32:
+                issues.append(ValidationIssue(
+                    "error", f"predator_prey.{label} supports at most 32 rectangles", "predator_prey"
+                ))
+            for index, raw_rect in enumerate(rectangles):
+                rect = _sequence(raw_rect, f"predator_prey.{label}[{index}]")
+                if len(rect) != 4:
+                    issues.append(ValidationIssue(
+                        "error", f"predator_prey.{label}[{index}] must be [x,y,w,h]", "predator_prey"
+                    ))
+                    continue
+                rx, ry, rw, rh = (
+                    _number(rect[0], f"{label}[{index}].x"),
+                    _number(rect[1], f"{label}[{index}].y"),
+                    _number(rect[2], f"{label}[{index}].w", minimum=0),
+                    _number(rect[3], f"{label}[{index}].h", minimum=0),
+                )
+                if (
+                    rx < 0 or ry < 0 or rw <= 0 or rh <= 0
+                    or rx + rw > float(data.get("width", 0))
+                    or ry + rh > float(data.get("height", 0))
+                ):
+                    issues.append(ValidationIssue(
+                        "error", f"{label}[{index}] must be a positive rectangle inside the level",
+                        "predator_prey",
+                    ))
+        recovery_targets = profile.get("recovery_targets", {})
+        if not isinstance(recovery_targets, Mapping) or len(recovery_targets) > 256:
+            issues.append(ValidationIssue(
+                "error", "predator_prey.recovery_targets must be an object", "predator_prey"
+            ))
+        else:
+            for actor_id, target in recovery_targets.items():
+                species_id = actor_species.get(actor_id)
+                if species_id not in registry:
+                    issues.append(ValidationIssue(
+                        "error", f"recovery target references unknown prey actor {actor_id!r}", "predator_prey"
+                    ))
+                    continue
+                if registry[species_id].ecosystem_role != "prey":
+                    issues.append(ValidationIssue(
+                        "error", f"recovery target {actor_id!r} is not a prey actor", "predator_prey"
+                    ))
+                target = _mapping(target, f"predator_prey.recovery_targets.{actor_id}")
+                tx = _number(target.get("x"), f"{actor_id}.recovery.x")
+                ty = _number(target.get("y"), f"{actor_id}.recovery.y")
+                if tx < 0 or ty < 0 or tx > float(data.get("width", 0)) or ty > float(data.get("height", 0)):
+                    issues.append(ValidationIssue(
+                        "error", f"recovery target for {actor_id!r} is outside the level", actor_id
+                    ))
+        _number(profile.get("recovery_speed", 90.0), "predator_prey.recovery_speed", minimum=1, maximum=260)
+    except (LevelFileError, TypeError, KeyError, ValueError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "predator_prey"))
+    return issues
+
+
 def _validate_kelp_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate bounded rectangular kelp growth/entanglement fields."""
     raw = data.get("kelp_fields")
@@ -2794,6 +3004,7 @@ def validate_level(
         issues.extend(_validate_gravity_fields(data))
         issues.extend(_validate_moving_platforms(data))
         issues.extend(_validate_kelp_fields(data))
+        issues.extend(_validate_predator_prey(data))
         issues.extend(_validate_light_network(data))
         issues.extend(_validate_environment_profiles(data))
     except Exception as exc:
@@ -2872,6 +3083,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         gravity_fields=tuple(dict(item) for item in data.get("gravity_fields", [])),
         moving_platforms=tuple(dict(item) for item in data.get("moving_platforms", [])),
         kelp_fields=tuple(dict(item) for item in data.get("kelp_fields", [])),
+        predator_prey=(dict(data["predator_prey"]) if isinstance(data.get("predator_prey"), Mapping) else None),
     )
 
 
@@ -2925,6 +3137,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         **({"light_network": dict(level.light_network)} if level.light_network is not None else {}),
         **({"breath_profile": dict(level.breath_profile)} if level.breath_profile is not None else {}),
         **({"pressure_profile": dict(level.pressure_profile)} if level.pressure_profile is not None else {}),
+        **({"predator_prey": dict(level.predator_prey)} if level.predator_prey is not None else {}),
     }
     if level.surface_profile is not None:
         profile = level.surface_profile

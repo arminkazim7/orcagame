@@ -140,6 +140,7 @@ class Game:
                 ecosystem_fields=self.ecosystem_fields,
                 current_zones=self.current_zones,
                 kelp_fields=self.kelp_fields,
+                predator_prey=self.world.predator_prey,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -891,6 +892,7 @@ class Game:
             )
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
+            self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
         elif self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:

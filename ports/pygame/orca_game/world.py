@@ -81,6 +81,7 @@ class CampaignLevel:
     gravity_fields: tuple[dict, ...] = ()
     moving_platforms: tuple[dict, ...] = ()
     kelp_fields: tuple[dict, ...] = ()
+    predator_prey: dict | None = None
 
 
 def _checkpoint_position(

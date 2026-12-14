@@ -6,6 +6,7 @@ import math
 from typing import Any, Mapping
 
 from .light_beams import trace_light_network
+from .predator_prey_runtime import PredatorPreyRuntime
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +59,7 @@ def _segment_hits_rect(start, end, rect) -> bool:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=()) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -121,6 +122,7 @@ class CustomLevelPuzzle:
             for item in self.kelp_fields
         }
         self.kelp_contacts: set[str] = set()
+        self.predator_prey_runtime = PredatorPreyRuntime(predator_prey) if isinstance(predator_prey, Mapping) else None
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -226,6 +228,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        if self.predator_prey_runtime is not None:
+            self.predator_prey_runtime.reset()
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
@@ -909,6 +913,15 @@ class CustomLevelPuzzle:
                 self.school_x, self.school_y = proposed
             else:
                 self.companion_x, self.companion_y = proposed
+
+    def update_predator_prey(self, delta_time: float, *, occluders=()) -> tuple[dict[str, Any], ...]:
+        """Advance the optional custom-level predator/prey roster."""
+        if self.predator_prey_runtime is None:
+            return ()
+        return self.predator_prey_runtime.update(
+            delta_time, self.states, ecosystem_fields=self.ecosystem_fields,
+            occluders=occluders,
+        )
 
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
