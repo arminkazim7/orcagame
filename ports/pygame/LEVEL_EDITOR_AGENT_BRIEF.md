@@ -18,7 +18,7 @@
 
 | Item | Result |
 |---|---|
-| Tests | **1,153 tests, 1 failing** (`test_campaign_import_extracts_radial_magnetic_fields_and_targets`; needs an owner decision, see RW-1). Read counts from `test-reports/junit.xml`: pytest prints no summary line here because `addopts` contains `-q`. |
+| Tests | The committed `test-reports/junit.xml` records **1,162 tests, 0 failures** (timestamp 2026-12-14 08:55 UTC). This is a repository report, not a fresh run at every later commit; use CI for the PR head result. |
 | Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
@@ -30,7 +30,7 @@
 
 ## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
 
-**RW-1 Green suite and CI.** Decide the failing test: after "Import authored puzzle completion requirements" Level 5 imports all 8 authored devices (incl. `archive-weight`, `archive-iron-relic`, `archive-cradle`, `archive-magnetic-cradle`, `reservoir-gate`), but the test asserts exactly `{archive-polarity-control, west-current-gate}`. If importing every completion-relevant device is intended, relax the assertion to a subset check and document it; otherwise fix the importer. Make the Pygame workflow a **required** status check (it would have caught the earlier breakage). Remove stray one-off scripts from the repo root (`patch_editor_review.py`, `patch_editor_final.py`) — they are not part of the product.
+**RW-1 Green suite and CI — partly resolved.** The Level 5 regression now asserts that `archive-polarity-control` and `west-current-gate` are present as a subset, while preserving all imported authored devices. The latest committed JUnit report records 1,162 tests and 0 failures; the report predates the RW-3/RW-4 merge and is not a CI result for the current merge SHA. The two obsolete root scripts (`patch_editor_review.py`, `patch_editor_final.py`) are absent. Remaining: a repository administrator must configure the Pygame workflow's stable check (`Pygame port tests / test`) as a required status check; the connected GitHub integration cannot read or change branch-protection settings.
 
 **RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated and editable (inspector + canvas authoring). The bounded `trace_light_network` evaluator is now connected to custom puzzle state, live movable-object blockers and receiver states; existing beam rendering and harmful-beam collision consume the resulting segments. Regression tests cover receiver activation and a movable shield blocking/releasing a ray. The editor now previews the bounded traced rays and exposes draggable, state-indexed mirror-normal handles. Authored optical networks are extracted for Levels 13 and 19, including the Level 13 shore splitter and all four receivers.
 
@@ -38,7 +38,7 @@
 
 **RW-5 Remaining mechanic families** (see C4 for levels): directional currents beyond L6/L8, echo surfaces beyond L7/L8, ecosystem/school/predator behaviour, moving ice floes (L14), boss stations from authored guardians (the `boss_station` objective exists but no import produces it), Norn's Shade and gravity fields (L19–L21), companion parity against an authored level. Each family follows the five-point definition of done in C1.
 
-**RW-6 Surface profiles.** `surface_profile` (L13–L15) is typed and validated, but has **no editor tool** and its runtime effect in custom levels is **unverified**. Add the editor UI and a test that waterline/openings change breath behaviour.
+**RW-6 Surface profiles — implementation present; custom-runtime coverage added in the current follow-up.** The mechanics palette already provides Surface profile and Surface opening tools; the inspector edits `waterline_y` and the JSON `holes` array. `to_campaign_level` constructs `SurfaceProfile`, `Game` runs `SurfaceSystem` for custom levels, and derives the default `BreathSystem` zone/pockets from the waterline/openings when no explicit `breath_profile` is supplied. Regression tests now cover custom-level waterline, refill-pocket, breach-through-opening and solid-ice blocking behaviour, plus editor placement/inspector editing. Run CI before closing this item.
 
 **RW-7 Validation warnings:** the same-height platform-gap warning already exists and is covered for both long and acceptable gaps. Checkpoint support validation now warns when no solid or one-way platform top is within 80 px below the checkpoint; positive/negative and clickable-navigation tests are added. Remaining: make the platform-gap reach configurable rather than a fixed travel-time constant.
 

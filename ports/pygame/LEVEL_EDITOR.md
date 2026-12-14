@@ -119,8 +119,8 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `movable_objects`, `movable_fields` | Pushable bodies with stops; magnetic fields driven by a device | tools for object, stop and field |
 | `ecosystem_fields`, `current_zones` | Attract/repel fields and flow rectangles gated by device state | tools / inspector |
 | `echo_surfaces` | Sonar-revealed surfaces with material labels | inspector |
-| `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools (no runtime execution yet) |
-| `surface_profile` | Waterline and surface openings | typed and validated; no editor tool yet |
+| `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools; traced rays execute in the custom runtime |
+| `surface_profile` | Waterline, ice cover and authored air openings | Surface profile/opening canvas tools, numeric waterline and JSON opening inspector fields; custom surface and breath runtime |
 | `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
 | `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
 
@@ -131,6 +131,21 @@ Additional objective types beyond the five above: `complete_devices` (inspector 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
 This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+
+### Surface profiles
+
+Choose **Surface profile** in the mechanics palette and click the canvas to set the
+waterline. Choose **Surface opening** and click to add an air opening in the ice
+cover. Select the profile to edit its numeric `waterline_y` and the `holes`
+array in the inspector; the array is JSON containing each opening's `id`,
+`x`, `y`, `w` and `h`.
+
+A custom level with a surface profile uses the same surface-crossing system as
+the Arctic campaign and derives its default breath zone from the waterline and
+its refill pockets from the openings. An explicit `breath_profile` overrides
+that derived breath zone. Save, reopen and play-test the level after changing
+the profile; automated parity coverage exercises both a successful opening
+breach and solid-ice blocking.
 
 ### Light-network inspector
 

@@ -3376,3 +3376,93 @@ def test_rw4_imported_environment_profiles_match_campaign_system(number: int) ->
             campaign_result = campaign_system.update(authored.player, 0.5, states)
             custom_result = custom_system.update(custom.player, 0.5, states)
             assert custom_result == campaign_result
+
+
+def test_custom_surface_profile_drives_surface_and_breath_runtime() -> None:
+    from orca_game.controls import InputState
+    from orca_game.models import Player
+
+    document = sample_level()
+    document["surface_profile"] = {
+        "waterline_y": 220.0,
+        "holes": [{
+            "id": "custom-air-opening",
+            "x": 100.0, "y": 220.0, "w": 190.0, "h": 180.0,
+        }],
+    }
+    restored = loads_level(dumps_level(document))
+    game = Game(custom_level=to_campaign_level(restored))
+
+    assert game.surface_system is not None
+    assert game.surface_system.profile.waterline_y == 220.0
+    assert game.breath_system is not None
+    assert game.breath_system.zone == (
+        0.0, 220.0, float(game.world.width), float(game.world.height - 220.0),
+    )
+    assert len(game.breath_system.pockets) == 1
+    assert game.breath_system.pockets[0].id == "custom-air-opening"
+
+    diver = Player(x=130.0, y=230.0)
+    breath = game.breath_system.state_for(0)
+    breath.air = 50.0
+    game.breath_system.update(diver, 1.0, 0)
+    assert breath.air == pytest.approx(90.0)
+
+    diver.x = 500.0
+    game.breath_system.update(diver, 1.0, 0)
+    assert breath.air == pytest.approx(86.0)
+
+    controls = InputState()
+    diver = Player(x=130.0, y=170.0, vy=-190.0)
+    result = game.surface_system.update_after_swim(
+        diver, controls, 1 / 60, 0, previous_bottom=225.0, previous_top=170.0,
+    )
+    assert result["airborne"] is True
+    assert result["breached"] is True
+
+    blocked = Player(x=500.0, y=170.0, vy=-190.0)
+    result = game.surface_system.update_after_swim(
+        blocked, controls, 1 / 60, 0, previous_bottom=225.0, previous_top=170.0,
+    )
+    assert result["airborne"] is False
+    assert blocked.vy == 0.0
+
+
+def test_editor_places_and_inspects_surface_profile_and_openings() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    editor.tool = "surface_profile"
+    editor.place((700.0, 240.0))
+    assert editor.selected == ("surface_profile", 0)
+    assert editor.doc["surface_profile"] == {"waterline_y": 240.0, "holes": []}
+
+    editor.tool = "surface_opening"
+    editor.place((900.0, 240.0))
+    profile = editor.doc["surface_profile"]
+    assert len(profile["holes"]) == 1
+    assert profile["holes"][0]["x"] == 876.0
+
+    editor.selected = ("surface_profile", 0)
+    editor.selected_items = {editor.selected}
+    specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
+    assert specs["waterline_y"] == (240.0, "number")
+    assert specs["holes"][1] == "text"
+
+    editor._apply_inspector_value("waterline_y", 260.0)
+    updated_holes = [{
+        "id": "edited-opening", "x": 850.0, "y": 260.0, "w": 90.0, "h": 160.0,
+    }]
+    editor._apply_inspector_value("holes", json.dumps(updated_holes))
+    assert profile["waterline_y"] == 260.0
+    assert profile["holes"] == updated_holes
+
+    editor._apply_inspector_value("holes", "not-json")
+    assert profile["holes"] == updated_holes
+    assert "valid JSON" in editor.message

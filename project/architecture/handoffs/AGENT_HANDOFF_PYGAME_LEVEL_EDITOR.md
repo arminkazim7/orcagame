@@ -185,3 +185,13 @@ These are exact counts for this handoff's execution environment, not claims abou
 - RW-4's campaign importer and custom runtime were already present for Level 13 breath, Level 16 gated pressure fields and Level 18 crush-depth/dome/field/emitter-relay profiles. Documented the current editor boundary accurately: profile editing is inspector-based and does not yet have dedicated canvas palette tools.
 - Added a campaign-versus-imported-custom runtime parity regression for Level 13 breath-system geometry and responses, and Level 18 pressure-zone/dome geometry and responses, including save-format round-trip.
 - Verification in this source-editing environment: tests and compile checks have not been executed. The new parity tests are not claimed as passing; GitHub Actions on this branch must establish the result. Desktop/browser acceptance remains separate and unverified.
+
+
+## WP-6 — Custom surface-profile runtime coverage (2026-12-14)
+
+- Follow-up branch: `feature/pygame-editor-rw6-surface-profiles`.
+- Audited the current implementation before changing code. The Surface profile and Surface opening palette tools, profile inspector fields, JSON validation, `SurfaceProfile` conversion, custom-game `SurfaceSystem` integration and derived `BreathSystem` were already present on `main`; the brief and user guide had stale statements saying otherwise.
+- Added a custom-runtime regression in `ports/pygame/tests/test_custom_level.py`. It round-trips a custom surface profile, verifies the waterline-derived breath zone and opening-derived refill pocket, checks that air drains outside the pocket, and exercises both a successful breach through an authored opening and collision with solid ice.
+- Added editor regression coverage for placing a surface profile/opening and editing the waterline and opening JSON through the inspector, including rejection of malformed JSON without replacing the existing openings.
+- Updated `ports/pygame/LEVEL_EDITOR.md` and this agent brief to describe the actual palette, inspector and runtime behaviour. Updated RW-1's status: the Level 5 subset assertion is already fixed and the obsolete scripts are absent; making the Pygame check required still needs repository-administrator branch-protection access.
+- Verification: the new tests have **not** been run in this editing environment. No passing result is claimed. GitHub Actions must run against the PR head before RW-6 is marked green. Desktop and Pygbag/browser acceptance remain separate outstanding checks.
