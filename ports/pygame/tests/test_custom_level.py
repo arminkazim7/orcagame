@@ -5428,8 +5428,9 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
     editor.doc = sample_level()
     editor.selected = None
     editor.selected_items = set()
-    editor.undo = []
-    editor.redo = []
+    editor.history = type("History", (), {"push": lambda self, document: None})()
+    editor.pending_delete_targets = []
+    editor.pending_delete_dependents = []
     editor.dirty = False
     editor.message = ""
     editor.tool = "boss_station"
@@ -5446,15 +5447,13 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
     editor._apply_inspector_value("window_seconds", 2.8)
     editor._apply_inspector_value("trigger", "device")
     editor._apply_inspector_value("device_id", "station-switch")
+    specs = {row[0]: row for row in editor._inspector_specs()}
+    assert specs["trigger"][3] == "enum"
+    assert specs["device_id"][3] == "enum"
     assert station["radius"] == 160.0
     assert station["window_seconds"] == 2.8
     assert station["trigger"] == "device"
     assert station["device_id"] == "station-switch"
 
-    editor.drag_world = (1800.0, 320.0)
-    editor.selected_items = {("boss_station", 0)}
-    editor.screen = type("Screen", (), {"get_width": lambda self: 1280})()
-    # The drag commit path is covered by the editor interaction regression;
-    # the geometry and selection APIs above prove the canvas marker is editable.
     editor.delete_selection()
     assert "boss_station" not in editor.doc["objective"]
