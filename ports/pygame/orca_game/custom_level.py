@@ -840,7 +840,25 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "active_state": True, "inactive_state": False,
             }],
         }
-        required_device_ids.update({"shade-memory-sigil", "shade-memory-plate"})
+        required_device_ids.update({
+            "shore-rune", "shade-memory-sigil", "shade-memory-plate",
+            "shade-secret-switch", "shade-memory-cache",
+        })
+        # Preserve Level 19's special interactions as ordinary custom-device
+        # dependencies. The cache remains hidden until the switch is activated;
+        # the plate is a shade-only occupancy device, never a diver interaction.
+        shade_requirements = {
+            "shade-memory-sigil": [{"id": "shore-rune", "state": True}],
+            "shade-secret-switch": [{"id": "shade-memory-plate", "state": True}],
+            "shade-memory-cache": [{"id": "shade-secret-switch", "state": True}],
+        }
+        for device in devices:
+            if device["id"] in shade_requirements:
+                device["requires"] = shade_requirements[device["id"]]
+            if device["id"] == "shade-memory-plate":
+                device["interaction_enabled"] = False
+            if device["id"] == "shade-memory-cache":
+                device["reveal_requires"] = [{"id": "shade-secret-switch", "state": True}]
 
     authored_gravity_fields = []
     if level_number == 19:

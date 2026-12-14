@@ -22,6 +22,8 @@ class CustomPuzzleDevice:
     hidden: bool = False
     shootable: bool = False
     transitions: tuple[dict[str, Any], ...] = ()
+    interaction_enabled: bool = True
+    reveal_requires: tuple[dict[str, Any], ...] = ()
 
 
 
@@ -144,6 +146,8 @@ class CustomLevelPuzzle:
             hidden=bool(device.get("hidden", False)),
             shootable=bool(device.get("shootable", False)),
             transitions=tuple(dict(item) for item in device.get("transitions", [])),
+            interaction_enabled=bool(device.get("interaction_enabled", True)),
+            reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -1111,7 +1115,8 @@ class CustomLevelPuzzle:
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
         candidates = [
             device for device in self.devices
-            if (not device.hidden or device.id in self.revealed)
+            if device.interaction_enabled
+            and (not device.hidden or device.id in self.revealed)
             and (device.x - float(actor.x)) ** 2
             + (device.y - float(actor.y)) ** 2
             <= device.interaction_radius ** 2
@@ -1126,6 +1131,20 @@ class CustomLevelPuzzle:
             f"Interact: {self._nearest_device.label}"
             if self._nearest_device else ""
         )
+
+    def _reveal_dependency_gated_devices(self) -> tuple[str, ...]:
+        """Reveal authored hidden devices only when every reveal dependency is met."""
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed or not device.reveal_requires:
+                continue
+            if all(
+                self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                for requirement in device.reveal_requires
+            ):
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+        return tuple(newly_revealed)
 
     def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
         if self.companion_enabled and actor is not None:
@@ -1193,6 +1212,7 @@ class CustomLevelPuzzle:
         current = self.states.get(device_id, False)
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
+        self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
         if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
@@ -1230,6 +1250,7 @@ class CustomLevelPuzzle:
             True,
         )
         self.states[device_id] = next_state
+        self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
         if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
