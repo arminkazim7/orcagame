@@ -542,6 +542,11 @@ class CustomLevelPuzzle:
                 surface.x + surface.width / 2,
                 surface.y + surface.height / 2,
             )
+            if not (
+                left <= target[0] <= left + width
+                and top <= target[1] <= top + height
+            ):
+                continue
             distance = math.hypot(origin[0] - target[0], origin[1] - target[1])
             if distance > self.sonar_range:
                 continue
