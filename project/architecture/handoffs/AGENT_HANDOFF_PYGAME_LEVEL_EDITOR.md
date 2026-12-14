@@ -176,3 +176,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added tests for unsupported checkpoints, valid support above solid and one-way platforms, and validation-panel navigation to the checkpoint collectible. The gap warning test also verifies the issue points to the second platform for click-to-select navigation.
 - Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md`.
 - Verification: tests and compile checks have not been run in this environment. No passing result is claimed.
+
+
+## 2026-12-14 — RW-3 / RW-4 parity regression follow-up
+
+- Branch: `feature/pygame-editor-rw3-rw4-completion`, based on `main` at `c6b5021fa9e8ed084e77e4193a249f32e9b570ae`.
+- RW-3's light-network runtime, source/mirror/receiver canvas tools, bounded ray preview and state-indexed mirror-normal handles were already present in the current implementation. Corrected the user guide, which still incorrectly described the preview and mirror handles as future work.
+- RW-4's campaign importer and custom runtime were already present for Level 13 breath, Level 16 gated pressure fields and Level 18 crush-depth/dome/field/emitter-relay profiles. Documented the current editor boundary accurately: profile editing is inspector-based and does not yet have dedicated canvas palette tools.
+- Added a campaign-versus-imported-custom runtime parity regression for Level 13 breath-system geometry and responses, and Level 18 pressure-zone/dome geometry and responses, including save-format round-trip.
+- Verification in this source-editing environment: tests and compile checks have not been executed. The new parity tests are not claimed as passing; GitHub Actions on this branch must establish the result. Desktop/browser acceptance remains separate and unverified.

@@ -134,20 +134,31 @@ This supports required-state completion only. Ordered puzzle sequences, timed tr
 
 ### Light-network inspector
 
-Imported optical networks expose their bounce and segment limits as native numeric
+Imported optical networks expose bounce and segment limits as native numeric
 inspector controls. Sources, mirrors, receivers and light-blocking obstacle
-references are separated into their own JSON-array fields, so a designer can
-update one collection without replacing the entire network. Canvas authoring is
-available for light sources, mirrors and receivers; ray-tracing preview and
-mirror-normal manipulation are still outstanding.
+references are separated into their own collections. The canvas supports source,
+mirror and receiver placement, selection, movement and deletion. It also draws
+the bounded traced-ray preview and provides draggable, state-indexed mirror-normal
+handles. Collection-level advanced edits remain available in the inspector.
 
 ### Canvas optical-component authoring
 
-The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
+The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. The editor also exposes draggable, state-indexed mirror-normal handles and a bounded optical ray-tracing preview; these are authoring aids, while the custom runtime remains responsible for evaluating the live network.
 
 ### Canvas light-source authoring
 
 The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
+
+### Breath and pressure profiles
+
+Campaign import extracts the authored Level 13 breath zone and five air pockets,
+Level 16's device-gated directional pressure field, and Level 18's crush-depth
+zone, conditional safety domes, directional fields and pressure-coil/relay network.
+The custom runtime builds the shared breath and pressure systems from these
+versioned profile records. These mechanics currently have no dedicated canvas
+palette tools; their profile collections are edited through the advanced
+inspector. See the RW-4 import and runtime regression coverage in
+`tests/test_custom_level.py`.
 
 ## Examples
 
