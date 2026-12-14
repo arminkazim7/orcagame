@@ -447,6 +447,8 @@ class CustomLevelPuzzle:
     def _open_boss_station(self) -> bool:
         if not self.boss_station or self.boss_station_cooldown_remaining > 0.0:
             return False
+        if self.boss_station.get("requires_complete") and not self.completed:
+            return False
         if self.boss_station.get("requires_boss_recovery") and not self.boss_station_ready:
             self.last_hint = "Wait for the guardian's recovery before activating its station."
             return False
