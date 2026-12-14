@@ -1,0 +1,804 @@
+"""Inspector, property editing and layer-panel controller."""
+from __future__ import annotations
+
+# Shared editor state remains on Editor; these mixins isolate cohesive workflows.
+from .app import *  # noqa: F401,F403
+
+
+class EditorInspectorMixin:
+    def _property_item(self):
+        if not self.selected: return None
+        key, index = self.selected
+        if key == "authored_puzzle_devices":
+            devices = self.doc.get("authored_puzzle", {}).get("devices", [])
+            return devices[index] if index < len(devices) else None
+        if key == "surface_profile":
+            return self.doc.get("surface_profile")
+        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                       "light_receivers": "receivers"}[key]
+            items = self.doc.get("light_network", {}).get(section, [])
+            return items[index] if 0 <= index < len(items) else None
+        if isinstance(self.doc.get(key), list):
+            return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
+        return self.doc.get(key)
+
+    def _reference_options(self, key: str, field: str) -> tuple[str, ...]:
+        platforms = tuple(str(item.get("id")) for item in self.doc.get("platforms", [])
+                          if isinstance(item, dict) and item.get("id"))
+        devices = tuple(str(item.get("id")) for item in self.doc.get("puzzle_devices", [])
+                        if isinstance(item, dict) and item.get("id"))
+        objects = tuple(str(item.get("id")) for item in self.doc.get("movable_objects", [])
+                        if isinstance(item, dict) and item.get("id"))
+        if key == "enemies" and field == "platform":
+            return platforms
+        if key == "movable_fields" and field == "controller_id":
+            return devices
+        if key == "ecosystem_fields" and field == "source_id":
+            return ("none", *devices)
+        if key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+            return ("none", *devices)
+        if key == "moving_platforms" and field == "mooring_device":
+            return devices
+        if key == "movable_fields" and field == "object_ids":
+            return objects
+        if key in {"movable_fields", "current_zones"} and field == "requires":
+            return devices
+        if key == "puzzle_devices" and field == "requires":
+            return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
+        return ()
+
+    def _toggle_reference_option(self, field: str, option: str) -> None:
+        if not self.selected:
+            return
+        key, _ = self.selected
+        item = self._property_item()
+        if not isinstance(item, dict):
+            return
+        current = item.get(field, [])
+        if not isinstance(current, list):
+            current = []
+        if field == "object_ids":
+            updated = [value for value in current if isinstance(value, str)]
+            if option in updated:
+                updated.remove(option)
+            else:
+                updated.append(option)
+        else:
+            updated = [dict(value) for value in current if isinstance(value, dict)]
+            existing = next((entry for entry in updated if entry.get("id") == option), None)
+            if existing is not None:
+                updated.remove(existing)
+            else:
+                state: object = 1 if option.startswith("object:") else True
+                updated.append({"id": option, "state": state})
+        self.snapshot()
+        item[field] = updated
+        self.message = f"Updated {field} references"
+
+    def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
+        enum_values = {
+            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence"),
+            "objective.target": ("badge", "powerup", "either"),
+            "boss": ("none", *sorted(BOSS_IDS)),
+            "id": tuple(sorted(BOSS_IDS)),
+            "type": tuple(sorted(ENEMY_TYPES)),
+            "power_up": ("sea-berry", "golden-krill", "bubble-shell", "double-shot"),
+            "theme.style": ("coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"),
+        }
+        specs: list[tuple[str, str, object, str, tuple[str, ...]]] = []
+        if self.selected:
+            key, _ = self.selected
+            item = self._property_item()
+            if not isinstance(item, dict): return specs
+            for field, value in item.items():
+                if field == "id" and key != "boss": continue
+                kind, options = "text", ()
+                reference_options = self._reference_options(key, field)
+                if reference_options and field in {"object_ids", "requires"}:
+                    kind, options = "refs", reference_options
+                if isinstance(value, bool): kind = "bool"
+                elif isinstance(value, (int, float)): kind = "number"
+                elif key == "echo_surfaces" and field == "material":
+                    kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
+                elif key == "current_zones" and field == "mode":
+                    kind, options = "enum", ("center", "overlap")
+                elif key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+                    kind, options = "enum", self._reference_options(key, field)
+                elif key == "moving_platforms" and field == "mooring_device":
+                    kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
+                elif key == "ecosystem_fields" and field == "type":
+                    kind, options = "enum", ("attract", "repel", "flee_light", "lure")
+                elif key == "ecosystem_fields" and field == "falloff":
+                    kind, options = "enum", ("linear", "smoothstep", "constant")
+                elif field == "type": kind, options = "enum", enum_values["type"]
+                elif field == "kind":
+                    options = (("spikes", "vent") if key == "hazards" else
+                               ("powerup", "life", "checkpoint", "badge") if key == "collectibles" else
+                               tuple(_decoration_kinds()))
+                    kind = "enum"
+                elif field == "power_up": kind, options = "enum", enum_values["power_up"]
+                elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self._required_doc_value("platforms"))
+                elif key == "movable_fields" and field == "controller_id":
+                    kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
+                elif key == "ecosystem_fields" and field == "source_id":
+                    kind, options = "enum", ("none", *(device["id"] for device in self.doc.get("puzzle_devices", [])))
+                elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
+                elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "movable_fields" and field in {"object_ids", "requires"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "current_zones" and field in {"requires", "exclusions"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "moving_platforms" and field in {"water", "current"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "moving_platforms" and field in {"water", "current"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "current_zones" and field == "requires":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "surface_profile" and field == "holes":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            return specs
+        objective = self.doc.get("objective", {"type": "reach_exit"})
+        specs.extend([
+            ("name", "Name", self.doc.get("name", ""), "text", ()),
+            ("author", "Author", self.doc.get("author", ""), "text", ()),
+            ("description", "Description", self.doc.get("description", ""), "text", ()),
+            ("width", "Width", self.doc.get("width", 4800), "number", ()),
+            ("height", "Height", self.doc.get("height", 840), "number", ()),
+            ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
+            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
+        ])
+        light_network = self.doc.get("light_network")
+        if isinstance(light_network, dict):
+            specs.extend([
+                ("light_network.maxBounces", "Light max bounces", light_network.get("maxBounces", 0), "number", ()),
+                ("light_network.maxSegments", "Light max segments", light_network.get("maxSegments", 64), "number", ()),
+            ])
+            for section in ("sources", "mirrors", "receivers", "obstacles"):
+                specs.append((
+                    f"light_network.{section}", f"Light {section}",
+                    json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
+                ))
+        for profile_key, label in (
+            ("breath_profile", "Breath Profile (JSON)"),
+            ("pressure_profile", "Pressure Profile (JSON)"),
+        ):
+            specs.append((
+                profile_key, label,
+                json.dumps(self.doc.get(profile_key) or {}, separators=(",", ":")), "text", (),
+            ))
+        if objective.get("type") in {"sequence_devices", "complete_sequence"}:
+            specs.extend([
+                ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
+                ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
+            ])
+        if objective.get("type") == "defeat_boss":
+            specs.append((
+                "objective.boss_station", "Boss station (JSON)",
+                json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
+            ))
+        if objective.get("type") == "collect_n":
+            specs.extend([
+                ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
+                ("objective.target", "Objective target", objective.get("target", "either"), "enum", enum_values["objective.target"]),
+            ])
+        specs.append(("boss", "Boss", (self.doc.get("boss") or {}).get("id", "none"), "enum", enum_values["boss"]))
+        for group, fields in (("background", ("top", "bottom")), ("theme", ("terrain", "trim", "accent", "detail"))):
+            for field in fields:
+                name = f"{group}.{field}"
+                specs.append((name, name.replace(".", " ").title(), self.doc.get(group, {}).get(field, ""), "color", ()))
+        specs.append(("theme.style", "Theme style", self._required_doc_value("theme").get("style", "coral"), "enum", enum_values["theme.style"]))
+        authored = self.doc.get("authored_puzzle")
+        if isinstance(authored, dict):
+            for section in ("settings", "module_constants"):
+                values = authored.get(section, {})
+                if not isinstance(values, dict):
+                    continue
+                for setting_name, setting_value in sorted(values.items()):
+                    field = f"authored_puzzle.{section}.{setting_name}"
+                    label = f"{section[:-1].title()}: {setting_name}"
+                    if isinstance(setting_value, bool):
+                        kind = "bool"
+                        display_value = setting_value
+                    elif isinstance(setting_value, (int, float)):
+                        kind = "number"
+                        display_value = setting_value
+                    elif isinstance(setting_value, (dict, list)):
+                        kind = "text"
+                        display_value = json.dumps(setting_value, separators=(",", ":"), sort_keys=True)
+                    else:
+                        kind = "text"
+                        display_value = setting_value
+                    specs.append((field, label, display_value, kind, ()))
+        return specs
+
+    def _set_inspector_value(self, field: str, value: object) -> None:
+        if self.selected:
+            key, _ = self.selected
+            item = self._property_item()
+            if isinstance(item, dict):
+                if key == "ecosystem_fields" and field == "source_id" and value == "none":
+                    item[field] = None
+                elif key == "gravity_fields" and field in {"gate_device", "polarity_device"} and value == "none":
+                    item[field] = None
+                elif key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = f"{field.replace('_', ' ').title()} must be a valid JSON array"
+                        return
+                    if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                        self.message = f"{field.replace('_', ' ').title()} must be a JSON array of objects"
+                        return
+                    item[field] = parsed
+                else:
+                    item[field] = value
+            return
+        if field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
+            _, section, name = field.split(".", 2)
+            authored = self.doc.setdefault("authored_puzzle", {})
+            authored.setdefault(section, {})[name] = value
+        elif field.startswith("background.") or field.startswith("theme."):
+            group, name = field.split(".", 1)
+            self._required_doc_value(group)[name] = value
+        elif field == "objective":
+            previous = self.doc.get("objective", {})
+            self.doc["objective"] = {"type": value}
+            if value == "collect_n":
+                self.doc.get("objective", {}).update({"count": previous.get("count", 1), "target": previous.get("target", "either")})
+        elif field == "objective.count":
+            self.doc.setdefault("objective", {})["count"] = int(value)
+        elif field == "objective.target":
+            self.doc.setdefault("objective", {})["target"] = value
+        elif field.startswith("light_network."):
+            network = self.doc.setdefault("light_network", {
+                "maxBounces": 0, "maxSegments": 64,
+                "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+            })
+            name = field.split(".", 1)[1]
+            if name in {"maxBounces", "maxSegments"}:
+                network[name] = int(value)
+            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+                network[name] = value
+        elif field == "objective.steps":
+            self.doc.setdefault("objective", {})["steps"] = value
+        elif field == "objective.timeout_seconds":
+            self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field == "objective.boss_station":
+            self.doc.setdefault("objective", {})["boss_station"] = value
+        elif field == "boss":
+            self.doc["boss"] = None if value == "none" else {"id": value}
+        else:
+            self.doc[field] = value
+
+    def _inspector_step(self, field: str) -> float:
+        if field in {"width", "height", "x", "y", "w", "h"}: return 10.0
+        if field == "angle": return math.radians(5)
+        if field == "scale": return 0.1
+        return 1.0
+
+    def _apply_inspector_value(self, field: str, value: object) -> None:
+        previous_message = self.message
+        if not self.selected and field.startswith("light_network."):
+            name = field.split(".", 1)[1]
+            if name in {"maxBounces", "maxSegments"}:
+                try:
+                    value = int(value)
+                except (TypeError, ValueError):
+                    self.message = f"Light {name} must be an integer"
+                    return
+                limits = {"maxBounces": (0, 32), "maxSegments": (1, 128)}
+                minimum, maximum = limits[name]
+                if not minimum <= value <= maximum:
+                    self.message = f"Light {name} must be from {minimum} to {maximum}"
+                    return
+            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+                try:
+                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = f"Light {name} must be valid JSON"
+                    return
+                if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
+                    self.message = f"Light {name} must be a JSON array of objects"
+                    return
+                value = parsed
+            else:
+                self.message = f"Unknown light network property: {name}"
+                return
+        if not self.selected and field in {"breath_profile", "pressure_profile"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.replace('_', ' ').title()} must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
+                return
+            value = parsed or None
+        if not self.selected and field == "objective.steps":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Sequence steps must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
+                self.message = "Sequence steps must be a JSON array of objects"
+                return
+            value = parsed
+        if not self.selected and field == "objective.boss_station":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Boss station configuration must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Boss station configuration must be a JSON object"
+                return
+            value = parsed
+        # Imported authored devices are editable in place. The raw campaign
+        # mechanics snapshot remains preserved independently for provenance.
+        if self.selected and self.selected[0] == "surface_profile" and field == "holes":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Surface openings must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(hole, dict) for hole in parsed):
+                self.message = "Surface openings must be an array of opening objects"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field} must be valid JSON"
+                return
+            if field == "bounds" and (not isinstance(parsed, list) or len(parsed) != 4):
+                self.message = "Bounds must be [min_x,max_x,min_y,max_y]"
+                return
+            if field == "stops" and (not isinstance(parsed, list) or any(not isinstance(stop, list) or len(stop) != 2 for stop in parsed)):
+                self.message = "Stops must be an array of [x,y] pairs"
+                return
+            if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
+                self.message = "Field response tags must be an array of non-empty strings"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "moving_platforms" and field in {"water", "current"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.title()} must be valid JSON"
+                return
+            if parsed is not None and not isinstance(parsed, dict):
+                self.message = f"{field.title()} must be a JSON object or null"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "current_zones" and field in {"requires", "exclusions"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.title()} must be valid JSON"
+                return
+            if field == "requires":
+                valid = isinstance(parsed, list) and all(
+                    isinstance(item, dict) and isinstance(item.get("id"), str)
+                    and item.get("id") and type(item.get("state", True)) in (bool, int)
+                    for item in parsed
+                )
+                if not valid:
+                    self.message = 'Current dependencies must be an array of {"id","state"} objects'
+                    return
+            else:
+                valid = isinstance(parsed, list) and all(
+                    isinstance(item, list) and len(item) == 4
+                    and all(type(number) in (int, float) and math.isfinite(float(number)) for number in item)
+                    and item[2] > 0 and item[3] > 0 for item in parsed
+                )
+                if not valid:
+                    self.message = "Current exclusions must be an array of [x,y,w,h] rectangles"
+                    return
+            value = parsed
+        if self.selected and self.selected[0] == "movable_fields" and field in {"object_ids", "requires"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{'Object IDs' if field == 'object_ids' else 'Field activation dependencies'} must be a valid JSON array"
+                return
+            if field == "object_ids":
+                if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
+                    self.message = "Object IDs must be an array of non-empty strings"
+                    return
+            elif not isinstance(parsed, list) or any(
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str) or not item["id"].strip()
+                or type(item.get("state", True)) not in (bool, int)
+                for item in parsed
+            ):
+                self.message = 'Field activation dependencies must be an array of {"id","state"} objects'
+                return
+            value = parsed
+        if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Dependencies must be a valid JSON array"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                self.message = "Dependencies must be a JSON array of objects"
+                return
+            value = parsed
+        self.snapshot()
+        self._set_inspector_value(field, value)
+        if self.message == previous_message:
+            self.message = f"Updated {field}"
+
+    def _adjust_inspector_number(self, field: str, delta: float) -> None:
+        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        if row is None: return
+        value = float(row["value"]) + delta
+        if field in {"width", "height", "w", "h", "objective.count"}: value = max(10 if field != "objective.count" else 1, value)
+        if field == "scale": value = max(0.1, min(5.0, value))
+        if field == "angle": value = max(-math.pi, min(math.pi, value))
+        if field == "width": value = min(20000, value)
+        if field == "height": value = min(2000, value)
+        if field in {"x", "y"}: value = max(0, value)
+        cast_value = int(round(value)) if isinstance(row["value"], int) else value
+        self._apply_inspector_value(field, cast_value)
+
+    def _open_inspector_popup(self, field: str, options: tuple[str, ...], kind: str) -> None:
+        value = next((row["value"] for row in self.inspector_rows if row["field"] == field), None)
+        self.inspector_popup = {"field": field, "options": options, "kind": kind,
+                                "index": options.index(str(value)) if str(value) in options else 0, "scroll": 0}
+        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        if row:
+            control = row["control"]
+            self.inspector_popup_rect = pygame.Rect(control.x, control.bottom+2, max(120, control.width), min(180, max(1, len(options))*23+8))
+        else:
+            self.inspector_popup_rect = None
+
+    def _choose_inspector_popup(self, index: int) -> None:
+        if not self.inspector_popup: return
+        options = self.inspector_popup["options"]
+        if 0 <= index < len(options):
+            if self.inspector_popup["kind"] == "refs":
+                self._toggle_reference_option(self.inspector_popup["field"], options[index])
+            else:
+                self._apply_inspector_value(self.inspector_popup["field"], options[index])
+        self.inspector_popup = None
+        self.inspector_popup_rect = None
+
+    def _handle_inspector_click(self, pos: tuple[int, int]) -> bool:
+        if self.inspector_popup and self.inspector_popup_rect:
+            rect = self.inspector_popup_rect
+            if rect.collidepoint(pos):
+                if self.inspector_popup["kind"] == "color":
+                    col = max(1, rect.width//26)
+                    index = ((pos[1]-rect.y-4)//24)*col + (pos[0]-rect.x-4)//24
+                else:
+                    index = self.inspector_popup.get("scroll", 0) + (pos[1]-rect.y-4)//23
+                self._choose_inspector_popup(index)
+                return True
+            self.inspector_popup = None
+            self.inspector_popup_rect = None
+        for index, row in enumerate(self.inspector_rows):
+            if row["rect"].collidepoint(pos):
+                self.inspector_focus_index = index
+                field, kind = row["field"], row["kind"]
+                if kind == "bool":
+                    self._apply_inspector_value(field, not bool(row["value"]))
+                elif kind == "enum":
+                    self._open_inspector_popup(field, row["options"], kind)
+                elif kind == "refs":
+                    self._open_inspector_popup(field, row["options"], kind)
+                elif kind == "color":
+                    self._open_inspector_popup(field, ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8"), "color")
+                elif kind == "number":
+                    if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
+                    elif row["plus"].collidepoint(pos): self._adjust_inspector_number(field, self._inspector_step(field))
+                    else:
+                        self.inspector_drag = (field, pos[0], float(row["value"]))
+                        self.inspector_drag_snapshotted = False
+                else:
+                    self.dialog = "property" if self.selected else "level"
+                    self.dialog_text = f"{field}={row['value']}"
+                return True
+        return False
+
+    def _activate_inspector_focus(self) -> None:
+        row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
+        if row is None: return
+        if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
+        elif row["kind"] in {"enum", "color", "refs"}:
+            options = row["options"] if row["kind"] in {"enum", "refs"} else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
+            self._open_inspector_popup(row["field"], options, row["kind"])
+        elif row["kind"] == "number":
+            self.dialog = "property" if self.selected else "level"
+            self.dialog_text = f"{row['field']}={row['value']}"
+        else:
+            self.dialog = "property" if self.selected else "level"
+            self.dialog_text = f"{row['field']}={row['value']}"
+
+    def _move_inspector_focus(self, delta: int) -> None:
+        specs = self._inspector_specs()
+        if not specs: self.inspector_focus_index = None; return
+        if self.inspector_focus_index is None:
+            self.inspector_focus_index = 0
+        else:
+            self.inspector_focus_index = (self.inspector_focus_index+delta) % len(specs)
+        visible_height = max(0, self.screen.get_height()-330-158)
+        top = self.inspector_focus_index*24
+        if top < self.inspector_scroll: self.inspector_scroll = top
+        elif top+24 > self.inspector_scroll+visible_height: self.inspector_scroll = max(0,top+24-visible_height)
+
+    def reorder_draw_order(self, key: str, source_index: int, destination_index: int) -> None:
+        if not isinstance(self.doc.get(key), list): return
+        items = self.doc.get(key, [])
+        if not (0 <= source_index < len(items) and 0 <= destination_index < len(items)) or source_index == destination_index: return
+        self.snapshot()
+        item = items.pop(source_index)
+        if source_index < destination_index: destination_index -= 1
+        destination_index = max(0,min(destination_index,len(items)))
+        items.insert(destination_index, item)
+        self.selected = (key, destination_index)
+        self.selected_items = {self.selected}
+        self.message = f"Reordered {key[:-1]} draw order"
+
+    def _layer_items(self) -> list[tuple[str, int, dict]]:
+        return [(key, index, obj) for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")
+                for index, obj in enumerate(self.doc.get(key, []))]
+
+    def _move_layer_focus(self, delta: int) -> bool:
+        items = self._layer_items()
+        if not items:
+            self.layer_focus_index = None
+            self.layer_scroll = 0
+            return False
+        current = self.layer_focus_index
+        self.layer_focus_index = 0 if current is None else (current + delta) % len(items)
+        visible = max(1, (min(300, self.screen.get_height()-STATUS-120)-40)//24)
+        if self.layer_focus_index < self.layer_scroll:
+            self.layer_scroll = self.layer_focus_index
+        elif self.layer_focus_index >= self.layer_scroll + visible:
+            self.layer_scroll = self.layer_focus_index - visible + 1
+        return True
+
+    def _activate_layer_focus(self) -> bool:
+        items = self._layer_items()
+        if self.layer_focus_index is None or not 0 <= self.layer_focus_index < len(items):
+            return False
+        key, index, _ = items[self.layer_focus_index]
+        self.selected = (key, index)
+        self.selected_items = {self.selected}
+        self.message = f"Selected {key[:-1]} from draw order"
+        return True
+
+    def _draw_layer_panel(self, sw: int, sh: int) -> None:
+        self.layer_rows = []
+        if not self.layer_panel_open: return
+        rect = pygame.Rect(sw-INSPECTOR-210, 100, 200, min(300, sh-STATUS-120))
+        pygame.draw.rect(self.screen, (18,30,47), rect, border_radius=6)
+        pygame.draw.rect(self.screen, (128,191,205), rect, 1, border_radius=6)
+        self.screen.blit(self.small.render("Draw order · ↑/↓ focus · Enter select · Esc close",True,(245,248,250)),(rect.x+8,rect.y+8))
+        items = self._layer_items()
+        visible = max(1,(rect.height-40)//24)
+        self.layer_scroll = max(0,min(self.layer_scroll,max(0,len(items)-visible)))
+        for row_index,(key,index,obj) in enumerate(items[self.layer_scroll:self.layer_scroll+visible]):
+            y = rect.y+32+row_index*24
+            row = pygame.Rect(rect.x+6,y,rect.width-12,22)
+            absolute_index = self.layer_scroll + row_index
+            if self.selected == (key,index): pygame.draw.rect(self.screen,(54,105,130),row,border_radius=3)
+            elif self.layer_drag == (key,index): pygame.draw.rect(self.screen,(79,115,93),row,border_radius=3)
+            if self.layer_focus_index == absolute_index:
+                pygame.draw.rect(self.screen,(255,220,135),row,2,border_radius=3)
+            label = str(obj.get("id",obj.get("kind",obj.get("type",key[:-1]))))
+            self.screen.blit(self.small.render(f"{key[:-1]} · {label}"[:25],True,(225,233,238)),(row.x+5,row.y+4))
+            self.layer_rows.append((row,key,index))
+            if self.layer_drop_index == row_index and self.layer_drag:
+                pygame.draw.line(self.screen,(255,220,135),(row.x,row.y),(row.right,row.y),2)
+        if not items: self.screen.blit(self.small.render("No drawable objects",True,(190,205,215)),(rect.x+8,rect.y+40))
+
+    def _draw_inspector(self, sw: int, sh: int) -> None:
+        x = sw - INSPECTOR + 14
+        self.boss_fix_rect = None
+        self.inspector_rows = []
+        self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
+        self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
+        self.screen.blit(self.small.render(f"World: {self._required_doc_value('width')} × {self._required_doc_value('height')}", True, (191, 213, 226)), (x, 104))
+        if self.selected and self.selected[0] == "authored_puzzle_devices":
+            badge = self.small.render("PRESERVED · READ ONLY  |  Ctrl+E: convert simple device", True, (255, 205, 125))
+            self.screen.blit(badge, (x, 132))
+        if len(self.selected_items) > 1:
+            self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
+            actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
+                       ("Align B", "bottom"), ("Center X", "center-x"), ("Center Y", "center-y"),
+                       ("Dist X", "dist-x"), ("Dist Y", "dist-y"))
+            for index, (label, action) in enumerate(actions):
+                row, col = divmod(index, 2)
+                rect = pygame.Rect(x + col*108, 158 + row*30, 100, 24)
+                pygame.draw.rect(self.screen, (49, 83, 105), rect, border_radius=4)
+                self.screen.blit(self.small.render(label, True, (245, 248, 250)), (rect.x+8, rect.y+5))
+        else:
+            if self.selected:
+                key, index = self.selected
+                self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
+            else:
+                self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
+            specs = self._inspector_specs()
+            row_height = 24
+            clip_rect = pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158))
+            old_clip = self.screen.get_clip()
+            self.screen.set_clip(clip_rect)
+            for n, (field, label, value, kind, options) in enumerate(specs):
+                y = 158+n*row_height-self.inspector_scroll
+                if y < 158-row_height or y > sh-330: continue
+                rect = pygame.Rect(x, y, INSPECTOR-28, 22)
+                control = pygame.Rect(x+94, y+2, INSPECTOR-28-98, 18)
+                selected = self.inspector_focus_index == n
+                pygame.draw.rect(self.screen, (44, 66, 84) if selected else (38, 55, 73), rect, border_radius=3)
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 220, 135), rect, 2, border_radius=3)
+                self.screen.blit(self.small.render(label[:13], True, (210, 221, 229)), (x+5, y+4))
+                minus = pygame.Rect(control.x, control.y, 18, 18)
+                plus = pygame.Rect(control.right-18, control.y, 18, 18)
+                if kind == "number":
+                    pygame.draw.rect(self.screen, (62, 91, 112), minus, border_radius=3)
+                    pygame.draw.rect(self.screen, (62, 91, 112), plus, border_radius=3)
+                    self.screen.blit(self.small.render("−", True, (245,245,245)), (minus.x+5, minus.y+2))
+                    self.screen.blit(self.small.render("+", True, (245,245,245)), (plus.x+5, plus.y+2))
+                    text = f"{value:.2f}" if isinstance(value, float) else str(value)
+                    self.screen.blit(self.small.render(text[:8], True, (250, 230, 170)), (minus.right+5, control.y+2))
+                elif kind == "bool":
+                    box = pygame.Rect(control.x+3, control.y+2, 14, 14)
+                    pygame.draw.rect(self.screen, (225, 230, 232), box, 1, border_radius=2)
+                    if value: pygame.draw.line(self.screen, (130, 225, 175), box.topleft, box.bottomright, 2)
+                    self.screen.blit(self.small.render("On" if value else "Off", True, (235,240,245)), (box.right+7, control.y+2))
+                elif kind == "enum":
+                    pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
+                    self.screen.blit(self.small.render(str(value)[:12], True, (245, 235, 190)), (control.x+5, control.y+2))
+                    self.screen.blit(self.small.render("▾", True, (220,230,240)), (control.right-14, control.y+1))
+                elif kind == "color":
+                    colour_rect = pygame.Rect(control.x+3, control.y+2, 24, 14)
+                    try: pygame.draw.rect(self.screen, pygame.Color(str(value)), colour_rect)
+                    except ValueError: pygame.draw.rect(self.screen, (120,120,120), colour_rect)
+                    pygame.draw.rect(self.screen, (220,230,235), colour_rect, 1)
+                    self.screen.blit(self.small.render(str(value)[:9], True, (235,240,245)), (colour_rect.right+5, control.y+2))
+                else:
+                    pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
+                    self.screen.blit(self.small.render(str(value)[:13], True, (245, 235, 190)), (control.x+5, control.y+2))
+                self.inspector_rows.append({"rect": rect, "control": control, "minus": minus,
+                                            "plus": plus, "field": field, "label": label,
+                                            "kind": kind, "options": options, "value": value,
+                                            "index": n})
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 220, 135), rect, 1, border_radius=3)
+            self.screen.set_clip(old_clip)
+        if self.validation_visible:
+            issues = validate_level(self.doc)
+            y = max(450, sh - 270)
+            self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            self.validation_fix_rect = None
+            self.validation_fix_action = None
+            start_problem = any(issue.severity == "error" and issue.object_id == "start"
+                                and "supports the start position" in issue.message for issue in issues)
+            selected_enemies = self.doc.get("enemies", [])
+            enemy_problem = (
+                self.selected is not None and self.selected[0] == "enemies"
+                and 0 <= self.selected[1] < len(selected_enemies)
+                and any(issue.severity == "error" and issue.object_id == selected_enemies[self.selected[1]].get("id")
+                        and "references missing platform" in issue.message for issue in issues)
+            )
+            if start_problem or enemy_problem:
+                self.validation_fix_rect = pygame.Rect(x+116, y-2, 112, 22)
+                self.validation_fix_action = "start" if start_problem else "enemy"
+                pygame.draw.rect(self.screen, (62, 112, 101), self.validation_fix_rect, border_radius=4)
+                caption = "Fix start" if start_problem else "Attach enemy"
+                self.screen.blit(self.small.render(caption, True, (250, 250, 245)),
+                                 (self.validation_fix_rect.x+6, self.validation_fix_rect.y+5))
+            if self.doc.get("boss") and any(
+                issue.severity == "error" and (
+                    "boss arena rule" in issue.message or "last non-one-way arena platform" in issue.message
+                ) for issue in issues
+            ):
+                self.boss_fix_rect = pygame.Rect(x+116, y-2, 112, 22)
+                pygame.draw.rect(self.screen, (62, 112, 101), self.boss_fix_rect, border_radius=4)
+                self.screen.blit(self.small.render("Fix boss arena", True, (250, 250, 245)),
+                                 (self.boss_fix_rect.x+6, self.boss_fix_rect.y+5))
+            for i, issue in enumerate(visible_issues(issues)):
+                colour = (255, 150, 150) if issue_is_error(issue) else (255, 220, 135)
+                self.screen.blit(self.small.render(issue_label(issue), True, colour), (x, y+25+i*18))
+        if self.inspector_popup and self.inspector_popup_rect:
+            rect = self.inspector_popup_rect
+            pygame.draw.rect(self.screen, (17, 29, 43), rect, border_radius=4)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=4)
+            if self.inspector_popup["kind"] == "color":
+                for i, colour in enumerate(self.inspector_popup["options"]):
+                    col, row = i%4, i//4
+                    swatch = pygame.Rect(rect.x+6+col*28, rect.y+6+row*24, 22, 18)
+                    pygame.draw.rect(self.screen, pygame.Color(colour), swatch)
+                    if i == self.inspector_popup["index"]: pygame.draw.rect(self.screen, (255,255,255), swatch, 2)
+            else:
+                options = self.inspector_popup["options"]
+                visible = max(1, (rect.height-8)//23)
+                scroll = self.inspector_popup.get("scroll", 0)
+                selected_refs: set[str] = set()
+                if self.inspector_popup["kind"] == "refs" and self.selected:
+                    current_item = self._property_item()
+                    current_values = current_item.get(self.inspector_popup["field"], []) if isinstance(current_item, dict) else []
+                    if self.inspector_popup["field"] == "object_ids":
+                        selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                    else:
+                        selected_refs = {str(value.get("id")) for value in current_values
+                                         if isinstance(value, dict) and value.get("id")}
+                for i, option in enumerate(options[scroll:scroll+visible]):
+                    row_y = rect.y+4+i*23
+                    if scroll+i == self.inspector_popup["index"]:
+                        pygame.draw.rect(self.screen, (54,105,130), (rect.x+3,row_y,rect.width-6,22), border_radius=3)
+                    prefix = "✓ " if option in selected_refs else "  "
+                    self.screen.blit(self.small.render((prefix + str(option))[:20], True, (242,247,250)), (rect.x+8,row_y+4))
+
+    def reorder_selection(self, direction: str) -> bool:
+        """Reorder selected objects within their own draw-order collections."""
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        grouped: dict[str, set[int]] = {}
+        for key, index in targets:
+            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                grouped.setdefault(key, set()).add(index)
+        if not grouped or direction not in {"front", "back", "forward", "backward"}:
+            return False
+
+        changes: dict[str, tuple[list[dict], set[int]]] = {}
+        changed = False
+        for key, indices in grouped.items():
+            items = self.doc.get(key, [])
+            reordered_items = list(items)
+            selected_indices = set(indices)
+            if direction in {"front", "back"}:
+                moving = [items[index] for index in sorted(indices)]
+                remaining = [item for index, item in enumerate(items) if index not in indices]
+                if direction == "front":
+                    reordered_items = remaining + moving
+                    new_indices = set(range(len(remaining), len(items)))
+                else:
+                    reordered_items = moving + remaining
+                    new_indices = set(range(len(moving)))
+            elif direction == "forward":
+                for index in range(len(reordered_items)-2, -1, -1):
+                    if index in selected_indices and index+1 not in selected_indices:
+                        reordered_items[index], reordered_items[index+1] = reordered_items[index+1], reordered_items[index]
+                        selected_indices.remove(index)
+                        selected_indices.add(index+1)
+                new_indices = selected_indices
+            else:
+                for index in range(1, len(reordered_items)):
+                    if index in selected_indices and index-1 not in selected_indices:
+                        reordered_items[index], reordered_items[index-1] = reordered_items[index-1], reordered_items[index]
+                        selected_indices.remove(index)
+                        selected_indices.add(index-1)
+                new_indices = selected_indices
+
+            changed = changed or any(before is not after for before, after in zip(items, reordered_items))
+            changes[key] = (reordered_items, new_indices)
+
+        if not changed:
+            return False
+        self.snapshot()
+        reordered: set[tuple[str, int]] = set()
+        for key, (items, indices) in changes.items():
+            self.doc.setdefault(key, [])[:] = items
+            reordered.update((key, index) for index in indices)
+        self.selected_items = reordered
+        self.selected = min(reordered) if reordered else None
+        self.message = {
+            "front": "Moved selection to front",
+            "back": "Moved selection to back",
+            "forward": "Moved selection forward",
+            "backward": "Moved selection backward",
+        }[direction]
+        return True
