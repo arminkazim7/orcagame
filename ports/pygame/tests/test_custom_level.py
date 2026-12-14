@@ -3853,6 +3853,110 @@ def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:
     assert moving["water"]["surface_y"] == 320.0
 
 
+def test_level_ten_kelp_fields_import_growth_entangle_and_gate_geometry() -> None:
+    document = from_campaign_level(create_campaign_level(10))
+    assert {field["id"] for field in document["kelp_fields"]} == {
+        "fan-root-gate", "side-root-tangle",
+    }
+    gate = next(field for field in document["kelp_fields"] if field["id"] == "fan-root-gate")
+    assert gate["gate"] == [1640.0, 190.0, 28.0, 270.0]
+    assert gate["gate_threshold"] == pytest.approx(0.94)
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+
+    restored = loads_level(dumps_level(document))
+    game = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=document["objective"],
+    )
+    puzzle = game.puzzle
+    assert puzzle.kelp_gate_blocked("fan-root-gate") is True
+    assert any(platform.id == "custom-kelp-gate-fan-root-gate" for platform in game.active_platforms)
+
+    puzzle.states["kelp-fan"] = 1
+    puzzle.update_environment((game.player,), 0.1)
+    assert puzzle.kelp_growth["fan-root-gate"] < 1.0
+    assert puzzle.kelp_gate_blocked("fan-root-gate") is False
+    game._sync_puzzle_geometry()
+    assert not any(platform.id == "custom-kelp-gate-fan-root-gate" for platform in game.active_platforms)
+
+    tangle = next(field for field in puzzle.kelp_fields if field["id"] == "side-root-tangle")
+    puzzle.kelp_growth["side-root-tangle"] = 1.0
+    game.player.x = float(tangle["x"]) + 25.0
+    game.player.y = float(tangle["y"]) + 30.0
+    game.player.vx, game.player.vy = 120.0, 80.0
+    puzzle.states["side-root-switch"] = True
+    puzzle.update_environment((game.player,), 0.1)
+    assert "side-root-tangle" in puzzle.kelp_contacts
+    assert 0.0 < game.player.vx < 120.0
+    assert 0.0 < game.player.vy < 80.0
+
+
+def test_level_ten_companion_import_waits_for_authored_root_sequence() -> None:
+    document = from_campaign_level(create_campaign_level(10))
+    companion = document["objective"]["companion"]
+    assert companion["task"]["device_id"] == "heart-root-gate"
+    assert companion["task"]["prerequisites"] == [
+        {"id": "seedling-bud", "state": True},
+        {"id": "kelp-fan", "state": 1},
+        {"id": "side-root-switch", "state": True},
+    ]
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    puzzle = game.puzzle
+    puzzle.companion_mode = "assist"
+    puzzle.companion_x, puzzle.companion_y = 3910.0, 340.0
+    puzzle.states["seedling-bud"] = True
+    puzzle.states["kelp-fan"] = 1
+    puzzle.states["side-root-switch"] = False
+    puzzle.update_companion(0.1, game.player)
+    assert puzzle.states["heart-root-gate"] is False
+    puzzle.states["side-root-switch"] = True
+    puzzle.update_companion(0.1, game.player)
+    assert puzzle.states["heart-root-gate"] is True
+
+
+def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.doc.setdefault("puzzle_devices", []).append({
+        "id": "kelp-controller", "label": "Kelp controller", "x": 900.0, "y": 300.0,
+        "initial_state": False,
+    })
+    editor.tool = "kelp_field"
+    editor.place((900.0, 300.0))
+    assert editor.selected == ("kelp_fields", 0)
+    field = editor.doc["kelp_fields"][0]
+    assert field["device_id"] in {
+        item["id"] for item in editor.doc["puzzle_devices"]
+    }
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["device_id"][3] == "enum"
+    assert specs["gate"][2] == "null"
+
+    editor._apply_inspector_value("growth_rate", 0.9)
+    editor._apply_inspector_value("gate", "[1000,200,30,160]")
+    assert field["growth_rate"] == pytest.approx(0.9)
+    assert field["gate"] == [1000, 200, 30, 160]
+    editor._apply_inspector_value("gate", "[1,2,-3,4]")
+    assert field["gate"] == [1000, 200, 30, 160]
+    assert "positive dimensions" in editor.message.lower()
+
+    bounds = editor.object_bounds("kelp_fields", 0)
+    assert bounds is not None and (bounds.width, bounds.height) == (180, 100)
+    assert editor.hit_test((900.0, 300.0)) == ("kelp_fields", 0)
+
+
 def test_campaign_level_one_current_matches_imported_custom_runtime() -> None:
     document = from_campaign_level(create_campaign_level(1))
     zone = document["current_zones"][0]

@@ -353,6 +353,17 @@ class EditorRenderingMixin:
             pygame.draw.circle(self.screen, (180, 255, 232), centre, max(4, round(5 * self.zoom)), 2)
             if ("ecosystem_fields", i) in self.selected_items or self.selected == ("ecosystem_fields", i):
                 pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
+        for i, field in enumerate(self.doc.get("kelp_fields", [])):
+            rect = screen_rect(
+                float(field["x"]), float(field["y"]),
+                float(field["w"]), float(field["h"]),
+            )
+            pygame.draw.rect(self.screen, (126, 202, 119), rect, 2, border_radius=5)
+            if ("kelp_fields", i) in self.selected_items or self.selected == ("kelp_fields", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(8, 8), 2, border_radius=6)
+            if self.show_overlays:
+                label = str(field.get("id", "kelp"))[:18]
+                self.screen.blit(self.small.render(label, True, (190, 239, 170)), (rect.left + 3, rect.top - 17))
         for i, device in enumerate(self.doc.get("puzzle_devices", [])):
             pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
             pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)

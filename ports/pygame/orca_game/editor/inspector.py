@@ -148,6 +148,8 @@ class EditorInspectorMixin:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key == "kelp_fields" and field == "gate":
+                    value = json.dumps(value, separators=(",", ":"))
                 if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "current_zones" and field == "requires":
@@ -516,6 +518,20 @@ class EditorInspectorMixin:
                 return
             if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
                 self.message = "Field response tags must be an array of non-empty strings"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "kelp_fields" and field == "gate":
+            try:
+                parsed = value if value is None or isinstance(value, list) else json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Kelp gate must be valid JSON"
+                return
+            if parsed is not None and (
+                not isinstance(parsed, list) or len(parsed) != 4
+                or any(type(number) not in (int, float) or not math.isfinite(float(number)) for number in parsed)
+                or parsed[2] <= 0 or parsed[3] <= 0
+            ):
+                self.message = "Kelp gate must be null or [x,y,width,height] with positive dimensions"
                 return
             value = parsed
         if self.selected and self.selected[0] == "moving_platforms" and field in {"water", "current"}:

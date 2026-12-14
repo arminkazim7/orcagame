@@ -39,6 +39,13 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         cx, cy = centre
         return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
                            max(1, round(radius * 2)), max(1, round(radius * 2)))
+    elif key == "kelp_fields":
+        items = document.get("kelp_fields", [])
+        if index < 0 or index >= len(items):
+            return None
+        item = items[index]
+        return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                           max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
     elif key == "moving_platforms":
         items = document.get("moving_platforms", [])
         if index < 0 or index >= len(items):
@@ -152,6 +159,11 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
                     and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
                 return key, i
+    for i in range(len(document.get("kelp_fields", [])) - 1, -1, -1):
+        item = document["kelp_fields"][i]
+        if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
+                and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
+            return "kelp_fields", i
     items = document.get("moving_platforms", [])
     for i in range(len(items) - 1, -1, -1):
         item = items[i]
