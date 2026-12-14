@@ -893,6 +893,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             devices.append({
                 "id": str(station["id"]), "label": "Pressure Core Station",
                 "x": float(station["x"]), "y": float(station["y"]),
+                "interaction_radius": float(station["radius"]),
                 "initial_state": False, "hidden": False, "shootable": False,
                 "external": False, "requires": [], "required": False,
             })
