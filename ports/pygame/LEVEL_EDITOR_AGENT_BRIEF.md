@@ -37,7 +37,7 @@
 
 **RW-4 Breath/pressure import.** Campaign import now emits the authored Level 13 breath zone and five air pockets, Level 16's gated directional pressure field, and Level 18's crush-depth zone, four gated safety domes, two pressure fields, and emitter-to-relay network. Custom runtime builds the shared `BreathSystem`, `PressureDepthSystem`, `DirectionalPressureField`, and `PressureNetwork` from these profiles. Profiles are intentionally omitted for Levels 14, 15 and 17, which do not author these reusable breath/depth zones. Regression tests cover import, validation, JSON round-trip and runtime activation.
 
-**RW-5 Remaining mechanic families** (see C4 for levels): directional currents beyond L6/L8, echo surfaces beyond L7/L8, ecosystem/school/predator behaviour, moving ice floes (L14), boss stations from authored guardians (the `boss_station` objective exists but no import produces it), Norn's Shade and gravity fields (L19–L21), companion parity against an authored level. Each family follows the five-point definition of done in C1.
+**RW-5 Campaign mechanic parity — implementation expanded; CI verification pending.** PR #168 imports campaign currents (L1–3, 6, 8, 10–12, 14, 19–21), echo surfaces (L7–9, 19), sonar boss stations (L1, 3, 9, 21), Level 19 Norn's Shade, Level 14 moving floes, gravity fields (L19–21), Level 2/11 schools and Level 10–12 companion data. The RW-5 follow-up fixes the unreachable Level 10 companion importer, adds Level 21 player-slot dawn/dusk and solo-release occupancy, imports and runs Level 7 acoustic-memory recording/replay, and adds a Kelp Field palette/inspector/canvas workflow. Regression additions compare campaign and imported custom behaviour for Level 1 currents, Level 7 acoustic memory, Level 9 echo returns, Level 19 gravity and Level 21 duet/solo occupancy; further parity remains incomplete. **Still open:** no authored predator/prey roster is enabled by the Pygame campaign puzzle data; Level 2/11 schools and the optional predator/prey helper are not full ecosystem parity. The acoustic-memory profile currently has a runtime overlay but no dedicated native property controls. Full campaign-vs-custom scripted parity for floes, Shade, and all school/companion levels is still required. CI must verify the PR head; no test pass is claimed from the source-editing environment.
 
 **RW-6 Surface profiles — implementation present; custom-runtime coverage added in the current follow-up.** The mechanics palette already provides Surface profile and Surface opening tools; the inspector edits `waterline_y` and the JSON `holes` array. `to_campaign_level` constructs `SurfaceProfile`, `Game` runs `SurfaceSystem` for custom levels, and derives the default `BreathSystem` zone/pockets from the waterline/openings when no explicit `breath_profile` is supplied. Regression tests now cover custom-level waterline, refill-pocket, breach-through-opening and solid-ice blocking behaviour, plus editor placement/inspector editing. Run CI before closing this item.
 
@@ -437,27 +437,29 @@ These modules are part of the authored-level data contract and must be represent
 
 ## C4. Coverage today, by mechanic family
 
-Measured on `e8c6c568` by importing all 21 levels with `from_campaign_level` and running each in the custom runtime ("Imported" = the importer fills the typed section; "Editor" = tool/inspector exists; "Runtime" = executes in custom levels).
+The following is a source review of the current implementation plus the RW-5 follow-up changes. It is not a fresh execution report; the new regressions and full suite still need CI verification. "Runtime" means a generic custom-level path exists, not that every authored campaign level has passed a scripted parity test.
 
-| Family | Imported for | Editor | Runtime | Missing |
+| Family | Imported for | Editor | Custom runtime | Remaining gap |
 |---|---|---|---|---|
 | Base geometry, enemies, collectibles, boss id | 1–21 | yes | yes | — |
-| Completion rule `complete_devices` | 1–21 | inspector (`objective=complete_devices:id=true,…`) | yes | — |
-| Ordered sequences with deadline (`sequence_devices`) | not produced by import | inspector | yes (reset on wrong step/timeout) | importing authored sequences (L1, L2, L10–L12, L15, L19, L21 use ordered steps) |
-| Puzzle devices (`puzzle_devices`, timed transitions) | 1–21 (4–14 each) | tool + inspector | yes (generic switch model) | bespoke device types |
-| Movable objects + magnetic fields | L4, L5, L6 | tools (object, stop, field) | yes (push physics, stops, field gating) | cradles/anchors for L2, L20, L21 |
-| Ecosystem fields | L6 (2) | inspector | yes | L2, L10, L11, L12; school and predator/prey behaviour |
-| Current zones | L6 (2), L8 (3) | tool + inspector | yes | L1, L2, L3, L10–L12, L14, L19–L21 |
-| Echo surfaces / sonar reveal | L7 (5), L8 (3) | inspector | yes (reveals surfaces and hidden devices) | L3, L9, L19; timed acoustic memory (L7) |
-| Light network | L4, L13, L19 | inspector + canvas source/mirror/receiver + ray preview + normal handles | yes (custom runtime) | — |
-| Surface profile | L13, L14, L15 | **no tool** | unverified | RW-6 |
-| Breath / pressure profiles | **none** | JSON inspector | yes (primitives) | importing L13–L18; Level 18 emitter/relay (RW-4) |
-| Boss station (`boss_station`) | none | JSON inspector | yes | importing authored stations (L1, L3, L21 …) |
-| Moving ice floes | none | none | none | L14 |
-| Norn's Shade, gravity fields | none | none | none | L19–L21 |
-| Companion / co-op | not imported | objective config | yes (plates, tasks, recovery) | parity test against an authored companion level (L12, L21) |
-| Authored puzzle snapshot (`authored_puzzle`) | 1–21 | read-only markers, settings inspector, "convert to editable device" | no | inert reference data |
-| Raw source preservation (`campaign_mechanics`) | 1–21 | none | no | inert text + SHA-256, never executed |
+| Completion rule `complete_devices` | 1–21 | inspector | yes | Authored ordered sequences and bespoke side effects are not comprehensively imported. |
+| Puzzle devices and timed transitions | 1–21 | palette + inspector | generic switch/dependency model | Bespoke device types and level-specific transition logic. |
+| Movable objects + magnetic fields | L2, L4–L6 | object/stop/field tools | shared push physics, stops and radial fields | Root weights/cradles and campaign-specific anchor mechanics in L20–L21. |
+| Ecosystem fields | L2, L6 | tool + inspector | attract/flee/lure field evaluation | No authored predator/prey roster is wired into the Pygame campaign; full school/species behaviour remains incomplete. |
+| Kelp fields | L10 | palette + linked-device inspector + canvas overlay/resize | growth, current response and entanglement | Native controls for gate shape/threshold and campaign-vs-custom scripted parity. |
+| Current zones | L1–L3, L6, L8, L10–L12, L14, L19–L21 | tool + inspector + rectangle resize | centre/overlap tests, exclusions, device gates and surface multipliers | Parity tests do not yet cover every imported level. |
+| Echo surfaces / sonar | L7–L9, L19 | tool + material inspector + canvas resize | material-labelled sonar returns and hidden-device reveal | Parity tests cover selected levels, not every material/obstruction combination. |
+| Level 7 acoustic memory | L7 | runtime overlay; profile is imported | bounded pulse recording, spaced-origin validation, timed replay and cache reveal | Dedicated native editor controls for chamber/console/profile values and full assistive/visual acceptance. |
+| Light network | L4, L13, L19 | inspector + canvas source/mirror/receiver tools, ray preview and normal handles | typed ray tracing, blockers and receiver states | Campaign-specific optical effects beyond the graph. |
+| Surface profile | L13–L15 | Surface profile/opening tools + inspector | SurfaceSystem and derived breath behaviour | CI verification pending under RW-6. |
+| Breath / pressure profiles | L13, L16, L18 | JSON inspector | shared breath, pressure, field and emitter/relay systems | More comprehensive campaign parity and editor-native authoring controls. |
+| Boss station | L1, L3, L9, L21 | objective inspector (profile fields) | device- or sonar-triggered weakness windows/cooldowns | Parity tests for each authored guardian and a dedicated canvas authoring workflow. |
+| Moving ice floes | L14 | moving-platform/floe tool + inspector | buoyancy, basin water, valve currents, drift and mooring | Campaign-vs-custom scripted floe parity test. |
+| Norn's Shade | L19 | imported objective profile; shade plate is configured in data | bounded recording/playback actor and allowed device interactions | Campaign-vs-custom trace/plate parity and editor-native configuration. |
+| Gravity fields | L19–L21 (player fields) | gravity tool + inspector + overlay | gated attract/repel forces | L21's separate root-gravity constant is not applied by the authored campaign update path and is not exported as active behaviour. |
+| Companion / co-op | L10–L12; L21 role occupancy | objective profile inspector | follow/wait/assist tasks, slot-specific plates and solo-release cache | Full campaign-vs-custom parity for L11/L12 and editor-native companion/duet authoring. |
+| Authored puzzle snapshot (`authored_puzzle`) | 1–21 | read-only markers, settings inspector, "convert to editable device" | no | Reference data only; it is not executed. |
+| Raw source preservation (`campaign_mechanics`) | 1–21 | none | no | Inert UTF-8 source + SHA-256, never executed. |
 
 ## C5. Implemented slices (condensed log of the former parity document)
 
@@ -478,7 +480,7 @@ Measured on `e8c6c568` by importing all 21 levels with `from_campaign_level` and
 
 ## C6. Document sections (schema reference)
 
-Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `version`, `name`, `author`, `description`, `realm`, `width`, `height`, `start`, `exit`, `background`, `theme`, `objective`, `boss`, `platforms`, `hazards`, `decorations`, `enemies`, `collectibles`. Mechanics: `puzzle_devices`, `movable_objects`, `movable_fields`, `ecosystem_fields`, `current_zones`, `echo_surfaces`, `light_network`, `surface_profile`, `breath_profile`, `pressure_profile`. Preservation: `authored_puzzle`, `campaign_mechanics`. `load_level` fills absent optional collections (`normalize_document`); `new_document()` produces the same complete shape. Unknown top-level keys are preserved on load/save.
+Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `version`, `name`, `author`, `description`, `realm`, `width`, `height`, `start`, `exit`, `background`, `theme`, `objective`, `boss`, `platforms`, `hazards`, `decorations`, `enemies`, `collectibles`. Mechanics: `puzzle_devices`, `movable_objects`, `movable_fields`, `ecosystem_fields`, `current_zones`, `echo_surfaces`, `gravity_fields`, `moving_platforms`, `kelp_fields`, `light_network`, `surface_profile`, `breath_profile`, `pressure_profile`. Objective extension sections used by campaign imports include `required_states`, `steps`, `boss_station`, `acoustic_memory`, `shade`, `companion`, `school`, `diver_plates` and `duet`. These are additive optional fields within v1; older files remain valid because `load_level` fills absent optional collections and unknown fields are preserved. `new_document()` produces the current normalized shape.
 
 ---
 
