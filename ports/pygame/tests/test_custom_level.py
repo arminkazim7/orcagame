@@ -5848,6 +5848,35 @@ def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates()
 
 
 
+def test_editor_canvas_drag_moves_centred_mechanics_without_adding_xy() -> None:
+    import pygame
+    from orca_game.editor.shared import SIDEBAR
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{"id": "magnet", "center": [320.0, 180.0], "radius": 80.0}]
+    editor.doc["ecosystem_fields"] = [{"id": "ecosystem", "center": [520.0, 220.0], "radius": 70.0}]
+    editor.doc["gravity_fields"] = [{"id": "gravity", "center": [720.0, 260.0], "radius": 60.0}]
+
+    for key, index, start in (
+        ("movable_fields", 0, (320.0, 180.0)),
+        ("ecosystem_fields", 0, (520.0, 220.0)),
+        ("gravity_fields", 0, (720.0, 260.0)),
+    ):
+        editor.selected = (key, index)
+        editor.selected_items = {(key, index)}
+        editor.drag_world = start
+        screen_pos = (
+            round(SIDEBAR + (start[0] + editor.grid - editor.camera_x) * editor.zoom),
+            round(42 + (start[1] + editor.grid - editor.camera_y) * editor.zoom),
+        )
+        editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": screen_pos}))
+
+        item = editor.doc[key][index]
+        assert item["center"] == [start[0] + editor.grid, start[1] + editor.grid]
+        assert "x" not in item and "y" not in item
+
+
 def test_editor_copy_paste_offsets_centred_mechanics_without_adding_xy() -> None:
     editor = Editor(create_window=False)
     editor.doc = sample_level()

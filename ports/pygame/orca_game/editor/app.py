@@ -935,6 +935,12 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
                         elif key == "boss_station" and index == 0:
                             self._move_boss_station_by(dx, dy)
+                        elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
+                            items = self.doc.get(key, [])
+                            if 0 <= index < len(items):
+                                item = items[index]
+                                centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+                                item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
                         elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx
