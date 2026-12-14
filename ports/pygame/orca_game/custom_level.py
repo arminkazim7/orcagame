@@ -80,8 +80,8 @@ class LevelFileError(ValueError):
 
 _OPTIONAL_LIST_KEYS = (
     "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
-    "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
-    "collectibles",
+    "current_zones", "echo_surfaces", "gravity_fields", "moving_platforms",
+    "hazards", "decorations", "enemies", "collectibles",
 )
 
 
