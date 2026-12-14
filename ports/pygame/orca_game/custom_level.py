@@ -926,7 +926,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "x": float(floe.start_x),
                 "y": float(floe.y),
                 "w": width, "h": height,
-                "target_x": float(floe.target_x) - width / 2,
+                "target_x": float(floe.target_x),
                 "min_x": float(floe.start_x) - 90.0,
                 "max_x": float(floe.target_x) + 90.0,
                 "min_y": float(basin["y"]) + height / 2,
@@ -956,6 +956,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             for floe in FLOES
             for value in (floe.id, floe.id.removesuffix("-floe") + "-mooring")
         )
+    # Optional school/companion waypoints must remain editable device records
+    # even when the source puzzle does not list them as completion requirements.
+    if isinstance(authored_school, Mapping):
+        for waypoint in authored_school.get("route", ()):
+            if isinstance(waypoint, Mapping) and waypoint.get("device_id"):
+                required_device_ids.add(str(waypoint["device_id"]))
+        lure = authored_school.get("lure")
+        if isinstance(lure, Mapping) and lure.get("device_id"):
+            required_device_ids.add(str(lure["device_id"]))
+        entity_current = authored_school.get("entity_current")
+        if isinstance(entity_current, Mapping) and entity_current.get("device_id"):
+            required_device_ids.add(str(entity_current["device_id"]))
+    if isinstance(authored_companion, Mapping):
+        task = authored_companion.get("task")
+        if isinstance(task, Mapping):
+            if task.get("device_id"):
+                required_device_ids.add(str(task["device_id"]))
+            for requirement in task.get("prerequisites", ()):
+                if isinstance(requirement, Mapping) and requirement.get("id"):
+                    required_device_ids.add(str(requirement["id"]))
     field_devices = [
         {
             **device,
@@ -997,9 +1017,10 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
-            "Supported radial magnetic fields, Level Four optical configuration, Level Six "
-            "ecosystem/current data and selected Level Seven/Eight sonar-current data are "
-            "exported as editable custom-level data; bespoke campaign logic remains inert."
+            "Supported radial magnetic fields, optical networks, campaign current and echo "
+            "surfaces, school/companion routes, gravity fields, Level Fourteen floes and "
+            "breath/pressure profiles are exported as editable custom-level data; only "
+            "bespoke mechanics without a data adapter remain inert."
         ),
     }
 
