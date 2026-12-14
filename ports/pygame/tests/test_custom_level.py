@@ -4787,7 +4787,9 @@ def test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import(
         assert game.puzzle.emit_call(game.player, "whistle") is True
 
     for _ in range(12):
-        campaign.puzzle.update_entities_current(0.05, (campaign.player,))
+        # The authored LevelTwoPuzzle advances its school from update(); the
+        # generic custom puzzle exposes the equivalent entity-current step.
+        campaign.puzzle.update(0.05, campaign.player)
         custom.puzzle.update_entities_current(0.05, (custom.player,))
 
     assert campaign.puzzle.states["garden-ecosystem-plate"] is True
