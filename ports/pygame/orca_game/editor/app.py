@@ -273,8 +273,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         self.history.push(self.doc)
         # Keep the public undo/redo list aliases coherent when callers replace
         # them while resetting an editor session (tests and recovery flows do).
-        self.undo = self.history.undo
-        self.redo = self.history.redo
+        self.undo = getattr(self.history, "undo", getattr(self, "undo", []))
+        self.redo = getattr(self.history, "redo", getattr(self, "redo", []))
         self.dirty = True
 
     def palette_icon(self, tool: str) -> pygame.Surface:
