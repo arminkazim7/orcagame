@@ -784,6 +784,30 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         })
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
 
+    authored_companion = None
+    if level_number == 12:
+        from .level_twelve import (
+            COMPANION_TASK, LevelTwelvePuzzle,
+        )
+        task_x, task_y = COMPANION_TASK
+        authored_companion = {
+            "enabled": True,
+            "start": {
+                "x": float(LevelTwelvePuzzle.companion_recovery[0]),
+                "y": float(LevelTwelvePuzzle.companion_recovery[1]),
+            },
+            "task": {
+                "x": float(task_x), "y": float(task_y),
+                "device_id": "root-current-switch", "state": True,
+            },
+            "bounds": [float(value) for value in LevelTwelvePuzzle.companion_bounds],
+            "command_radius": float(LevelTwelvePuzzle.companion_command_radius),
+            "speed": float(LevelTwelvePuzzle.companion_speed),
+            "follow_distance": float(LevelTwelvePuzzle.companion_follow_distance),
+            "recover_distance": float(LevelTwelvePuzzle.companion_recover_distance),
+            "task_range": float(LevelTwelvePuzzle.companion_task_range),
+        }
+
     authored_moving_platforms = []
     if level_number == 14:
         from .level_fourteen import FLOES, ICE_CURRENTS, WATER_BASINS
@@ -859,6 +883,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "pressure_profile": authored_pressure_profile,
         "boss_station": authored_boss_station,
         "shade": authored_shade,
+        "companion": authored_companion,
         "gravity_fields": authored_gravity_fields,
         "moving_platforms": authored_moving_platforms,
         "field_devices": field_devices,
@@ -2528,6 +2553,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
         if authored_puzzle.get("shade"):
             document["objective"]["shade"] = dict(authored_puzzle["shade"])
+        if authored_puzzle.get("companion"):
+            document["objective"]["companion"] = dict(authored_puzzle["companion"])
         if authored_puzzle.get("gravity_fields"):
             document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
         if authored_puzzle.get("moving_platforms"):
