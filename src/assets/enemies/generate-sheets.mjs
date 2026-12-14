@@ -2,7 +2,7 @@
 /**
  * Generates src/assets/enemies/<type>/sheet.svg for every normal enemy that has a drawing below, on the
  * enemy sprite template: 4 columns x 5 rows of 256 x 256 frames (1024 x 1280), facing right, body centred.
- * Rows: idle, move, telegraph, attack, hurt (see docs/ENEMY_SPRITES.md).
+ * Rows: idle, move, telegraph, attack, hurt (see src/assets/AGENTS.md).
  *
  *   node src/assets/enemies/generate-sheets.mjs            # every enemy
  *   node src/assets/enemies/generate-sheets.mjs walker     # just one

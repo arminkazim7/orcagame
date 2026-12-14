@@ -12,7 +12,7 @@ export const BOSS_DEFS = {
   'hadal-sovereign': { id:'hadal-sovereign', pressureInterruptible:true, world:6, name:'Hadal Sovereign', shape:'serpent', color:'#092f52', accent:'#36d7d0', eyeColor:'#b9fff4', w:116, h:62, easyHealth:88, walkSpeed:52, attackInterval:1.9, pattern:'dash-charge', projectile:{kind:'straight',color:'#65f0df',damage:2,gravity:150,speed:360} },
   'frost-jotunn': { id:'frost-jotunn', world:7, name:'Frost Jötunn', shape:'crystal', color:'#547f9b', accent:'#f1f8ff', eyeColor:'#fff2bf', w:108, h:116, easyHealth:96, walkSpeed:28, attackInterval:2.1, pattern:'ice-spread', projectile:{kind:'straight',color:'#c7f1ff',damage:2,gravity:0,speed:350} },
 
-  // Echo guardians: each runs its own rule from bonusBosses.js (see docs/BONUS_BOSSES.md).
+  // Echo guardians: each runs its own rule from bonusBosses.js (see src/enemies/AGENTS.md).
   // Health is lower than the old inflated values because most of each fight is spent on the rule, not on damage uptime.
   'coral-warden-ascendant': {id:'coral-warden-ascendant',world:1,name:'Coral Warden — Crown of Tides',shape:'brute',color:'#672c62',accent:'#ffb86b',eyeColor:'#fff2a6',w:108,h:102,easyHealth:40,walkSpeed:32,attackInterval:1.9,pattern:'tide-cycle',bonusRule:'tide-cycle',projectile:{kind:'straight',color:'#ff9d73',damage:1,gravity:0,speed:300}},
   'ruin-colossus-echo': {id:'ruin-colossus-echo',world:2,name:'Ruin Colossus — Echo Titan',shape:'crystal',color:'#31506f',accent:'#f5d68a',eyeColor:'#fff4c4',w:100,h:116,easyHealth:48,walkSpeed:24,attackInterval:2.2,pattern:'echo-recall',bonusRule:'echo-recall',projectile:{kind:'straight',color:'#f4d58d',damage:1,gravity:0,speed:340}},

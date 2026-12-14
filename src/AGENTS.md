@@ -48,3 +48,17 @@ Tests: `tests/integration/runtime.test.mjs` (bus behaviour is exercised through 
 
 ## run-tests.mjs — test runner and agent report
 - Collects every `*.test.js`/`*.test.mjs` under `tests/`, fails when none exist, runs them with `node --test` using the spec reporter (stdout) and the junit reporter (`test-reports/js/junit.xml`), then runs `tools/test_report.py` to write `REPORT.md` and `report.json`. A missing summary only warns; the exit code is the test run's exit code.
+
+## Module map
+- `main.js`, `game-state.js`, `game-config.js` — runtime composition and shared configuration
+- `player/` — Orca, Raccoon, Octopus and Fox rendering, physics, animation and projectiles
+- `worlds/` — 21-level campaign, puzzles and world lifecycle
+- `enemies/` — enemy and boss encounters
+- `progression/` — score, lives, checkpoints, power-ups and unlocks
+- `ui/` — menus, character selection, map, HUD, recovery and victory screens
+- `audio/` — synthesized music and sound effects
+- `save/` — portable JSON save/load
+- `engine/` — reusable engine modules; only `FixedStepper` is on the campaign path
+- `assets/` — sprite sheets and their generators
+
+Each module's `AGENTS.md` holds its requirements, invariants, tests and API reference. Commands (run, test, check, build) are in the repository `AGENTS.md` §2.

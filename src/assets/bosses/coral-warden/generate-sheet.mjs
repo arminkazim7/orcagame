@@ -2,7 +2,7 @@
 /**
  * Generates sheet.svg for the Coral Warden (world 1 boss) on the BOSS sprite template:
  * 4 columns x 6 rows of 512 x 512 frames (2048 x 3072), boss facing right, body centred.
- * Rows: idle, move, telegraph, attack, hurt, defeat (see docs/BOSS_SPRITES.md).
+ * Rows: idle, move, telegraph, attack, hurt, defeat (see src/assets/AGENTS.md).
  *
  *   node src/assets/bosses/coral-warden/generate-sheet.mjs
  *

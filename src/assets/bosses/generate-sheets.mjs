@@ -2,7 +2,7 @@
 /**
  * Generates src/assets/bosses/<boss-id>/sheet.svg for every boss that has a design below, on the
  * boss sprite template: 4 columns x 6 rows of 512 x 512 frames (2048 x 3072), facing right, body
- * centred (see docs/BOSS_SPRITES.md). Rows: idle, move, telegraph, attack, hurt, defeat.
+ * centred (see src/assets/AGENTS.md). Rows: idle, move, telegraph, attack, hurt, defeat.
  *
  *   node src/assets/bosses/generate-sheets.mjs            # every boss
  *   node src/assets/bosses/generate-sheets.mjs ruin-colossus   # just one
