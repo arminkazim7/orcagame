@@ -919,18 +919,70 @@ class EditorEditingMixin:
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
-        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
-            objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
-        objects.extend(
-            ("surface_openings", index, item.get("x", 0))
-            for index, item in enumerate(self.doc.get("surface_profile", {}).get("holes", []))
+
+        def include(key: str, index: int) -> None:
+            bounds = self.object_bounds(key, index)
+            if bounds is not None:
+                objects.append((key, index, bounds.centerx))
+
+        collection_keys = (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
         )
+        for key in collection_keys:
+            for index in range(len(self.doc.get(key, []))):
+                include(key, index)
+
+        for index in range(len(self.doc.get("surface_profile", {}).get("holes", []))):
+            include("surface_openings", index)
+
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            for key, section in (
+                ("predator_prey_roster", "roster"),
+                ("predator_prey_refuges", "refuges"),
+            ):
+                for index in range(len(profile.get(section, []))):
+                    include(key, index)
+
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (
+                ("light_sources", "sources"),
+                ("light_mirrors", "mirrors"),
+                ("light_receivers", "receivers"),
+            ):
+                for index in range(len(network.get(section, []))):
+                    include(key, index)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index in range(len(authored.get("devices", []))):
+                include("authored_puzzle_devices", index)
+
+        for key in ("start", "exit", "boss", "boss_station"):
+            if key == "boss_station":
+                present = isinstance(self.doc.get("objective", {}).get(key), dict)
+            else:
+                present = isinstance(self.doc.get(key), dict) and (
+                    key != "boss" or self.doc.get(key) is not None
+                )
+            if present:
+                include(key, 0)
+
         objects.sort(key=lambda item: item[2])
         if not objects:
             self.selected = None
+            self.selected_items.clear()
             return
         current = next((i for i, item in enumerate(objects)
                         if self.selected == (item[0], item[1])), -1)
+        if current < 0:
+            # With no current selection, forward starts at the first item and
+            # reverse starts at the last item.
+            current = len(objects) if reverse else -1
         current = (current + (-1 if reverse else 1)) % len(objects)
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
