@@ -3918,6 +3918,9 @@ def test_campaign_level_nineteen_gravity_matches_imported_custom_runtime() -> No
 def test_level_seven_acoustic_memory_record_replay_and_reveal_match_campaign() -> None:
     document = from_campaign_level(create_campaign_level(7))
     config = document["objective"]["acoustic_memory"]
+    assert "memory-cache" in {
+        item["id"] for item in document["puzzle_devices"]
+    }
     assert config["required_surface_ids"] == [
         "memory-west-stone", "memory-east-hollow",
     ]
@@ -4098,3 +4101,33 @@ def test_editor_places_links_resizes_and_saves_kelp_field() -> None:
     assert field["w"] == pytest.approx(192.0)
     saved = loads_level(dumps_level(editor.doc))
     assert saved["kelp_fields"] == editor.doc["kelp_fields"]
+
+
+def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -> None:
+    acoustic_document = from_campaign_level(create_campaign_level(7))
+    editor = Editor(create_window=False)
+    editor.doc = acoustic_document
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    for field in (
+        "objective.acoustic_memory.bounds.x",
+        "objective.acoustic_memory.console.radius",
+        "objective.acoustic_memory.max_pulses",
+        "objective.acoustic_memory.required_surface_ids",
+    ):
+        assert field in specs
+
+    original_x = acoustic_document["objective"]["acoustic_memory"]["bounds"]["x"]
+    editor._apply_inspector_value("objective.acoustic_memory.bounds.x", original_x + 10.0)
+    assert acoustic_document["objective"]["acoustic_memory"]["bounds"]["x"] == original_x + 10.0
+    assert editor.undo
+
+    boss_document = from_campaign_level(create_campaign_level(1))
+    editor.doc = boss_document
+    editor.selected = None
+    boss_specs = {item[0]: item for item in editor._inspector_specs()}
+    assert "objective.boss_station" in boss_specs
