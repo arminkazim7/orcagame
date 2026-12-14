@@ -378,3 +378,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added `test_mechanics_showcase_example_validates_and_round_trips` to validate the example, serialize/reload it, convert it to a campaign level and assert the mechanic families are present.
 - Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md` to document the sample and distinguish format coverage from runtime/manual acceptance.
 - Verification: the test has been added but has not been executed in this environment. CI must run the PR head before the sample is treated as verified; manual gameplay and desktop/browser acceptance remain open.
+
+
+
+## 2026-12-14 — PR #418 merged; verification status refreshed
+
+- PR #418 merged as `3f3e6c845cd65975f3187cb6729322674064f8c1`; it adds the mechanic-family showcase level, its validation/round-trip regression, and guide/brief references.
+- The example JSON was fetched from the merged branch and parsed successfully. This checks JSON syntax only; it is not a substitute for `validate_level`, `to_campaign_level`, pytest or gameplay execution.
+- GitHub Actions returned no workflow runs and no commit statuses for the PR merge SHA at the time of this check. The full Pygame suite, compile step, headless smoke and campaign import/playability suite therefore remain unverified.
+- The latest known `main` head for this handoff is `3f3e6c845cd65975f3187cb6729322674064f8c1`. The branch endpoint still reports `main` as unprotected with required status checks disabled; repository-admin configuration is still needed.
