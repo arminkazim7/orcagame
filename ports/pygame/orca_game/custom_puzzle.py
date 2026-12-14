@@ -152,6 +152,10 @@ class CustomLevelPuzzle:
             dict(item) for item in self.objective.get("diver_plates", ())
             if isinstance(item, Mapping)
         )
+        duet = self.objective.get("duet")
+        self.duet_config = dict(duet) if isinstance(duet, Mapping) else {}
+        self.duet_ready = False
+        self._active_player_count: int | None = None
         self.device_transition_timers: dict[tuple[str, int], float] = {}
         self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
@@ -214,6 +218,8 @@ class CustomLevelPuzzle:
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
+        self.duet_ready = False
+        self._active_player_count = None
         self.last_echoes = ()
         self.light_obstacles = ()
         self.beam_segments = ()
@@ -796,8 +802,13 @@ class CustomLevelPuzzle:
             self._refresh_completion()
 
     def update_diver_occupancy(self, actors: Any = None) -> None:
-        """Drive authored plate states from either live local diver's footprint."""
-        if not self.diver_plates:
+        """Drive authored occupancy and duet rules from live local diver slots.
+
+        A plate may opt into a specific player slot and a centre-point test.
+        These options reproduce campaign role stations whose P1/P2 assignments
+        and centre tolerances are part of the authored puzzle contract.
+        """
+        if not self.diver_plates and not self.duet_config:
             return
         candidates = (
             (actors,) if actors is not None and not isinstance(actors, (tuple, list))
@@ -810,17 +821,65 @@ class CustomLevelPuzzle:
                 continue
             x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
             width, height = float(plate.get("w", 0.0)), float(plate.get("h", 0.0))
-            occupied = any(
-                float(getattr(actor, "x", 0.0)) < x + width
-                and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
-                and float(getattr(actor, "y", 0.0)) < y + height
-                and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
-                for actor in candidates
+            actor_index = plate.get("actor_index")
+            plate_actors = (
+                (candidates[actor_index],)
+                if type(actor_index) is int and 0 <= actor_index < len(candidates)
+                else (() if type(actor_index) is int else candidates)
             )
+            if plate.get("center_test") is True:
+                occupied = any(
+                    x <= float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                    <= x + width
+                    and y <= float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                    <= y + height
+                    for actor in plate_actors
+                )
+            else:
+                occupied = any(
+                    float(getattr(actor, "x", 0.0)) < x + width
+                    and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
+                    and float(getattr(actor, "y", 0.0)) < y + height
+                    and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
+                    for actor in plate_actors
+                )
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
                 changed = True
+
+        if self.duet_config:
+            config = self.duet_config
+            self._active_player_count = len(candidates)
+            dawn_id = str(config.get("dawn_device", ""))
+            dusk_id = str(config.get("dusk_device", ""))
+            solo_id = str(config.get("solo_switch_device", ""))
+            cache_id = str(config.get("cache_device", ""))
+            required_players = int(config.get("min_players", 2))
+            was_duet_ready = self.duet_ready
+            was_cache_active = bool(self.states.get(cache_id, False))
+            self.duet_ready = (
+                len(candidates) >= required_players
+                and bool(self.states.get(dawn_id, False))
+                and bool(self.states.get(dusk_id, False))
+            )
+            # Campaign behaviour keeps solo release separate from two-player
+            # dawn/dusk occupancy: only the solo release activates the cache.
+            cache_active = len(candidates) < required_players and bool(self.states.get(solo_id, False))
+            if cache_id in self.states and self.states[cache_id] != cache_active:
+                self.states[cache_id] = cache_active
+                changed = True
+            if cache_active:
+                self.revealed.add(cache_id)
+            else:
+                self.revealed.discard(cache_id)
+            if cache_active and not was_cache_active:
+                self.last_hint = "Solo release opens the optional sanctum cache."
+            elif was_cache_active and not cache_active:
+                self.last_hint = "The sanctum cache's solo release is no longer active."
+            elif self.duet_ready and not was_duet_ready:
+                self.last_hint = "Dawn and dusk resonate together. The sanctum duet is ready."
+
         if changed:
             self._refresh_completion()
 
