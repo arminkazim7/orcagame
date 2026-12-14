@@ -29,7 +29,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         if index < 0 or index >= len(devices):
             return None
         item = devices[index]
-    elif key in {"movable_fields", "ecosystem_fields"}:
+    elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
         fields = document.get(key, [])
         if index < 0 or index >= len(fields):
             return None
@@ -39,6 +39,15 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         cx, cy = centre
         return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
                            max(1, round(radius * 2)), max(1, round(radius * 2)))
+    elif key == "moving_platforms":
+        items = document.get("moving_platforms", [])
+        if index < 0 or index >= len(items):
+            return None
+        item = items[index]
+        width, height = float(item["w"]), float(item["h"])
+        return pygame.Rect(round(float(item["x"]) - width / 2),
+                           round(float(item["y"]) - height / 2),
+                           max(1, round(width)), max(1, round(height)))
     elif key == "echo_surfaces":
         surfaces = document.get("echo_surfaces", [])
         if index < 0 or index >= len(surfaces):
@@ -101,7 +110,7 @@ def handle_at(points: dict[str, tuple[float, float]], pos: tuple[int, int], tole
 
 def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str, int] | None:
     x, y = point
-    for key in ("movable_fields",):
+    for key in ("movable_fields", "gravity_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
             item = items[i]
@@ -114,6 +123,12 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
                     and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
                 return key, i
+    items = document.get("moving_platforms", [])
+    for i in range(len(items) - 1, -1, -1):
+        item = items[i]
+        if (abs(x - float(item.get("x", 0))) <= float(item.get("w", 32)) / 2
+                and abs(y - float(item.get("y", 0))) <= float(item.get("h", 32)) / 2):
+            return "moving_platforms", i
     items = document.get("ecosystem_fields", [])
     for i in range(len(items) - 1, -1, -1):
         centre = items[i].get("center", (0, 0))

@@ -74,15 +74,19 @@ class Renderer:
         self._draw_decorations(screen, game)
         self._draw_water_volumes(screen, game)
         self._draw_surface(screen, game)
+        self._draw_custom_gravity_fields(screen, game)
         self._draw_platforms(screen, game)
+        self._draw_custom_moving_platforms(screen, game)
         self._draw_custom_movable_objects(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
+        self._draw_custom_current_zones(screen, game)
         self._draw_pressure_domes(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
         self._draw_norns_shade(screen, game)
         self._draw_custom_companion(screen, game)
+        self._draw_custom_school(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -1604,6 +1608,158 @@ class Renderer:
             radius = round(12 + (720 - remaining) / 22)
             colour = (150, 236, 255) if call == "whistle" else (255, 220, 151)
             pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
+
+    def _draw_custom_gravity_fields(self, screen: pygame.Surface, game: Game) -> None:
+        """Show active attract/repel radii and their device gates in custom levels."""
+        if not game.is_custom:
+            return
+        states = game.puzzle.states
+        for field in game.gravity_fields:
+            x, y = game.camera.world_to_screen(float(field["x"]), float(field["y"]))
+            radius = round(float(field["radius"]))
+            gate_id = field.get("gate_device")
+            gate_active = gate_id is None or states.get(str(gate_id)) == field.get("gate_state", True)
+            polarity_id = field.get("polarity_device")
+            polarity = states.get(str(polarity_id)) if polarity_id else field.get("attract_state", 1)
+            if not gate_active or (
+                polarity_id is not None
+                and polarity not in (field.get("attract_state", 1), field.get("repel_state", 2))
+            ):
+                colour = (120, 146, 160)
+                label_text = "GRAVITY FIELD · INACTIVE"
+            elif polarity == field.get("repel_state", 2):
+                colour = (235, 155, 190)
+                label_text = "REPULSE FIELD"
+            else:
+                colour = (155, 224, 192)
+                label_text = "ATTRACT FIELD"
+            centre = (round(x), round(y))
+            pygame.draw.circle(screen, colour, centre, radius, width=2)
+            stop_radius = round(float(field.get("stop_radius", 0.0)))
+            if stop_radius > 0:
+                pygame.draw.circle(screen, (205, 225, 228), centre, stop_radius, width=1)
+            for segment in range(12):
+                angle = math.tau * segment / 12
+                inner = (round(x + math.cos(angle) * max(8, radius - 24)),
+                         round(y + math.sin(angle) * max(8, radius - 24)))
+                outer = (round(x + math.cos(angle) * (radius - 6)),
+                         round(y + math.sin(angle) * (radius - 6)))
+                pygame.draw.line(screen, colour, inner, outer, 2)
+            label = self.small_font.render(label_text, True, colour)
+            screen.blit(label, (round(x - label.get_width() / 2), round(y - radius - 20)))
+
+    def _draw_custom_current_zones(self, screen: pygame.Surface, game: Game) -> None:
+        """Render custom current corridors with visible state-gate status."""
+        if not game.is_custom:
+            return
+        states = game.puzzle.states
+        for zone in game.current_zones:
+            x, y = game.camera.world_to_screen(float(zone["x"]), float(zone["y"]))
+            rect = pygame.Rect(round(x), round(y), round(float(zone["w"])), round(float(zone["h"])))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            active = all(
+                states.get(str(requirement["id"])) == requirement.get("state", True)
+                for requirement in zone.get("requires", ())
+            )
+            colour = (109, 217, 202) if active else (112, 145, 162)
+            overlay = pygame.Surface((max(1, rect.width), max(1, rect.height)), pygame.SRCALPHA)
+            overlay.fill((*colour, 23 if active else 8))
+            screen.blit(overlay, rect.topleft)
+            pygame.draw.rect(screen, colour, rect, width=2 if active else 1, border_radius=7)
+            vx, vy = float(zone["flow_x"]), float(zone["flow_y"])
+            magnitude = math.hypot(vx, vy) or 1.0
+            ux, uy = vx / magnitude, vy / magnitude
+            for index in range(4):
+                cx = rect.left + (index + 1) * rect.width / 5
+                cy = rect.centery
+                tip = (round(cx + ux * 18), round(cy + uy * 18))
+                start = (round(cx), round(cy))
+                pygame.draw.line(screen, colour, start, tip, 2)
+                pygame.draw.line(screen, colour, tip,
+                                 (round(tip[0] - ux * 7 - uy * 4),
+                                  round(tip[1] - uy * 7 + ux * 4)), 2)
+                pygame.draw.line(screen, colour, tip,
+                                 (round(tip[0] - ux * 7 + uy * 4),
+                                  round(tip[1] - uy * 7 - ux * 4)), 2)
+            label = self.small_font.render("CURRENT" if active else "CURRENT SEALED", True, colour)
+            screen.blit(label, (rect.left + 6, rect.top + 4))
+
+    def _draw_custom_moving_platforms(self, screen: pygame.Surface, game: Game) -> None:
+        """Render custom floe bodies, their basin water and destination moorings."""
+        moving = getattr(game, "custom_moving_platforms", None)
+        if moving is None:
+            return
+        for definition in moving.definitions:
+            object_id = str(definition["id"])
+            x, y = moving.transform(object_id)
+            width, height = float(definition["w"]), float(definition["h"])
+            left, top = x - width / 2, y - height / 2
+            sx, sy = game.camera.world_to_screen(left, top)
+            rect = pygame.Rect(round(sx), round(sy), round(width), round(height))
+            water = definition.get("water")
+            if isinstance(water, dict):
+                basin_x, basin_y = float(water["x"]), float(water["y"])
+                basin_w, basin_h = float(water["w"]), float(water["h"])
+                bx, by = game.camera.world_to_screen(basin_x, basin_y)
+                basin = pygame.Rect(round(bx), round(by), round(basin_w), round(basin_h))
+                if basin.right >= 0 and basin.left <= self.width and basin.bottom >= 0 and basin.top <= self.height:
+                    surface = moving.water_surfaces.get(object_id, float(water["surface_y"]))
+                    _, surface_y = game.camera.world_to_screen(basin_x, surface)
+                    fill_top = max(basin.top, round(surface_y))
+                    if fill_top < basin.bottom:
+                        overlay = pygame.Surface((max(1, basin.width), max(1, basin.bottom - fill_top)), pygame.SRCALPHA)
+                        overlay.fill((59, 168, 202, 25))
+                        screen.blit(overlay, (basin.left, fill_top))
+                    pygame.draw.rect(screen, (79, 181, 202), basin, width=1, border_radius=9)
+                    pygame.draw.line(screen, (114, 223, 224),
+                                     (basin.left, round(surface_y)), (basin.right, round(surface_y)), 2)
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            pygame.draw.rect(screen, (83, 133, 166), rect, border_radius=9)
+            pygame.draw.rect(screen, (205, 237, 247), rect, width=2, border_radius=9)
+            pygame.draw.line(screen, (235, 250, 255), (rect.left + 8, rect.top + 8),
+                             (rect.right - 8, rect.top + 8), 2)
+            pygame.draw.line(screen, (138, 197, 216), (rect.left + 12, rect.centery),
+                             (rect.right - 12, rect.centery), 1)
+            target_x = float(definition["target_x"])
+            target_y = float(definition["y"]) + height / 2
+            tx, ty = game.camera.world_to_screen(target_x, target_y)
+            mooring = pygame.Rect(round(tx - 8), round(ty - 8), 16, 16)
+            pygame.draw.rect(screen, (199, 236, 190), mooring, width=2, border_radius=4)
+            docked = abs(x - target_x) <= float(definition.get("mooring_radius", 12.0))
+            label = self.small_font.render("MORED" if docked else "FLOE", True,
+                                            (215, 246, 202) if docked else (219, 239, 248))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
+
+    def _draw_custom_school(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the imported glowfish school in a custom level."""
+        puzzle = game.puzzle
+        school = getattr(puzzle, "school_config", None)
+        if not game.is_custom or not isinstance(school, dict) or not school:
+            return
+        x, y = game.camera.world_to_screen(puzzle.school_x, puzzle.school_y)
+        centre_x, centre_y = round(x), round(y)
+        count = max(1, min(12, int(school.get("member_count", 5))))
+        offsets = school.get("member_offsets", ())
+        if not offsets:
+            offsets = [((index - (count - 1) / 2) * 9.0) for index in range(count)]
+        for index in range(count):
+            offset = float(offsets[index % len(offsets)])
+            phase = game.elapsed_seconds * 2.8 + index * 0.7
+            fish_x = centre_x + round(offset + math.sin(phase) * 3)
+            fish_y = centre_y + round(math.cos(phase) * 5)
+            fish = pygame.Rect(fish_x - 8, fish_y - 4, 16, 8)
+            pygame.draw.ellipse(screen, (110, 228, 213), fish)
+            pygame.draw.polygon(screen, (110, 228, 213), [
+                (fish.left + 1, fish.centery), (fish.left - 5, fish.top - 2),
+                (fish.left - 5, fish.bottom + 2),
+            ])
+            pygame.draw.circle(screen, (242, 255, 222), (fish.right - 4, fish.centery - 1), 1)
+        if puzzle.school_follow_remaining > 0:
+            pygame.draw.circle(screen, (163, 247, 235), (centre_x, centre_y), 34, width=2)
+        label = self.small_font.render("GLOWFISH SCHOOL", True, (201, 252, 240))
+        screen.blit(label, (centre_x - label.get_width() // 2, centre_y - 31))
 
     def _draw_custom_companion(self, screen: pygame.Surface, game: Game) -> None:
         """Render the optional companion configured by a custom-level objective."""

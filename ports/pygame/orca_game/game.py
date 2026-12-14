@@ -33,6 +33,7 @@ from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .moving_platforms import MovingPlatformSet
 from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
@@ -120,6 +121,12 @@ class Game:
         self.movable_objects = self._create_custom_movable_objects()
         self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.current_zones = tuple(dict(item) for item in self.world.current_zones)
+        self.gravity_fields = tuple(dict(item) for item in self.world.gravity_fields)
+        self.kelp_fields = tuple(dict(item) for item in self.world.kelp_fields)
+        self.custom_moving_platforms = (
+            MovingPlatformSet(self.world.moving_platforms)
+            if self.is_custom and self.world.moving_platforms else None
+        )
         self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
@@ -130,6 +137,9 @@ class Game:
                 echo_surfaces=self.world.echo_surfaces,
                 sonar_range=self.world.sonar_range,
                 light_network=self.world.light_network,
+                ecosystem_fields=self.ecosystem_fields,
+                current_zones=self.current_zones,
+                kelp_fields=self.kelp_fields,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -362,6 +372,21 @@ class Game:
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
         self.active_platforms = list(self.world.platforms)
+        self._custom_kelp_gate_platforms = {
+            str(field["id"]): Platform(
+                float(field["gate"][0]), float(field["gate"][1]),
+                float(field["gate"][2]), float(field["gate"][3]),
+                False, f"custom-kelp-gate-{field['id']}",
+            )
+            for field in self.kelp_fields if field.get("gate") is not None
+        } if self.is_custom else {}
+        self._custom_moving_platform_platforms: dict[str, Platform] = {}
+        if self.custom_moving_platforms is not None:
+            definitions = self.custom_moving_platforms.definitions
+            for definition, platform in zip(definitions, self.custom_moving_platforms.platforms()):
+                object_id = str(definition["id"])
+                self.active_platforms.append(platform)
+                self._custom_moving_platform_platforms[object_id] = platform
         if self.is_bonus or level_number == 19:
             self.puzzle.light_obstacles = self.active_platforms
         self._kelp_gate_platforms = {
@@ -554,23 +579,116 @@ class Game:
         self.custom_pressure_networks = updated_networks
 
     def _update_custom_currents(self, player: Player) -> None:
-        """Apply authored custom current zones using puzzle-state requirements."""
+        """Apply authored custom current zones using the campaign's centre/overlap semantics."""
         if not self.is_custom:
             return
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
         cx, cy = player.center_x, player.center_y
+        px, py = float(player.x), float(player.y)
+        pw, ph = float(player.width), float(player.height)
         for zone in self.current_zones:
-            if not (float(zone["x"]) <= cx <= float(zone["x"]) + float(zone["w"])
-                    and float(zone["y"]) <= cy <= float(zone["y"]) + float(zone["h"])):
+            x, y = float(zone["x"]), float(zone["y"])
+            width, height = float(zone["w"]), float(zone["h"])
+            if zone.get("mode", "center") == "overlap":
+                inside = _overlaps(px, py, pw, ph, x, y, width, height)
+            else:
+                inside = x <= cx <= x + width and y <= cy <= y + height
+            if not inside:
+                continue
+            if any(
+                _overlaps(px, py, pw, ph, float(exclusion[0]), float(exclusion[1]),
+                          float(exclusion[2]), float(exclusion[3]))
+                for exclusion in zone.get("exclusions", ())
+            ):
                 continue
             if any(self.puzzle.states.get(str(req["id"])) != req.get("state", True)
                    for req in zone.get("requires", ())):
                 continue
             player.current_flow_x = float(zone["flow_x"])
             player.current_flow_y = float(zone["flow_y"])
+            player.current_surf_multiplier = float(zone.get("surf_multiplier", 1.0))
             return
+    def _step_custom_moving_platforms(self, delta_time: float) -> None:
+        """Advance generic moving platforms and carry grounded divers with them."""
+        moving = self.custom_moving_platforms
+        if moving is None:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        riders: dict[int, tuple[str, tuple[float, float]]] = {}
+        for actor in actors:
+            for definition in moving.definitions:
+                object_id = str(definition["id"])
+                if moving.is_riding(actor, object_id):
+                    riders[id(actor)] = (object_id, moving.transform(object_id))
+                    break
+
+        moving.update(delta_time, actors, self.puzzle.states)
+        new_platforms = moving.platforms()
+        for definition, platform in zip(moving.definitions, new_platforms):
+            object_id = str(definition["id"])
+            previous_platform = self._custom_moving_platform_platforms.get(object_id)
+            if previous_platform is not None:
+                try:
+                    self.active_platforms.remove(previous_platform)
+                except ValueError:
+                    pass
+            self.active_platforms.append(platform)
+            self._custom_moving_platform_platforms[object_id] = platform
+
+        for actor in actors:
+            ride = riders.get(id(actor))
+            if ride is not None:
+                object_id, previous = ride
+                moving.carry(actor, object_id, previous)
+        refresh = getattr(self.puzzle, "_refresh_completion", None)
+        if callable(refresh):
+            refresh()
+
+    def _apply_custom_gravity_fields(self, delta_time: float) -> None:
+        """Apply data-driven attract/repel fields to each custom-level diver."""
+        if not self.is_custom or not self.gravity_fields:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        states = self.puzzle.states
+        for field in self.gravity_fields:
+            gate_id = field.get("gate_device")
+            if gate_id is not None and states.get(str(gate_id)) != field.get("gate_state", True):
+                continue
+            polarity_id = field.get("polarity_device")
+            if polarity_id is None:
+                direction = 1.0
+            else:
+                polarity = states.get(str(polarity_id))
+                if polarity == field.get("attract_state", 1):
+                    direction = 1.0
+                elif polarity == field.get("repel_state", 2):
+                    direction = -1.0
+                else:
+                    continue
+            x, y = float(field["x"]), float(field["y"])
+            radius = float(field["radius"])
+            strength = float(field["strength"])
+            stop_radius = float(field.get("stop_radius", 0.0))
+            dt = min(max(0.0, float(delta_time)), float(field.get("max_delta_time", 0.1)))
+            for actor in actors:
+                dx, dy = x - actor.center_x, y - actor.center_y
+                distance = math.hypot(dx, dy)
+                if distance <= stop_radius or distance >= radius or distance <= 1e-9:
+                    continue
+                acceleration = strength * (1.0 - distance / radius) * direction
+                actor.vx = max(
+                    -float(field.get("max_vx", 500.0)),
+                    min(float(field.get("max_vx", 500.0)),
+                        actor.vx + dx / distance * acceleration * dt),
+                )
+                actor.vy = max(
+                    -float(field.get("max_vy", 500.0)),
+                    min(float(field.get("max_vy", 500.0)),
+                        actor.vy + dy / distance * acceleration * dt),
+                )
+
     def _step_custom_movable_objects(self, dt: float) -> None:
         """Advance custom pushable objects and refresh their authored stop indices."""
         if self.movable_objects is None:
@@ -766,7 +884,14 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
-        if self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
+        if self.is_custom and hasattr(self.puzzle, "update_entities_current"):
+            solid_occluders = tuple(
+                (float(platform.x), float(platform.y), float(platform.width), float(platform.height))
+                for platform in self.active_platforms if not platform.one_way
+            )
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
+        elif self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
             old_floe_transforms = {
@@ -785,12 +910,15 @@ class Game:
                 if ride is not None:
                     floe_id, old_transform = ride
                     self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
+        if self.custom_moving_platforms is not None:
+            self._step_custom_moving_platforms(dt)
         self._sync_puzzle_geometry()
         update_currents = getattr(self.puzzle, "update_currents", None)
         if callable(update_currents):
             update_currents(self.player)
         self._update_custom_currents(self.player)
         self._apply_custom_pressure_fields(dt)
+        self._apply_custom_gravity_fields(dt)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
@@ -954,6 +1082,15 @@ class Game:
     def _sync_puzzle_geometry(self) -> None:
         if self.is_bonus:
             return
+        if self.is_custom:
+            for field_id, platform in self._custom_kelp_gate_platforms.items():
+                blocked = self.puzzle.kelp_gate_blocked(field_id)
+                present = platform in self.active_platforms
+                if blocked and not present:
+                    self.active_platforms.append(platform)
+                elif not blocked and present:
+                    self.active_platforms.remove(platform)
+            return
         if self.world.number == 14:
             for floe in FLOES:
                 old_platform = self._ice_floe_platforms[floe.id]
@@ -1006,7 +1143,7 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.world.number != 2:
+        if self.world.number != 2 and not self.is_custom:
             return
         player = player or self.player
         controls = controls or self.input
