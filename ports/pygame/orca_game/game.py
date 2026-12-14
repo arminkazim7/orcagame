@@ -122,6 +122,7 @@ class Game:
         self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.current_zones = tuple(dict(item) for item in self.world.current_zones)
         self.gravity_fields = tuple(dict(item) for item in self.world.gravity_fields)
+        self.kelp_fields = tuple(dict(item) for item in self.world.kelp_fields)
         self.custom_moving_platforms = (
             MovingPlatformSet(self.world.moving_platforms)
             if self.is_custom and self.world.moving_platforms else None
@@ -137,6 +138,8 @@ class Game:
                 sonar_range=self.world.sonar_range,
                 light_network=self.world.light_network,
                 ecosystem_fields=self.ecosystem_fields,
+                current_zones=self.current_zones,
+                kelp_fields=self.kelp_fields,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -369,6 +372,14 @@ class Game:
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
         self.active_platforms = list(self.world.platforms)
+        self._custom_kelp_gate_platforms = {
+            str(field["id"]): Platform(
+                float(field["gate"][0]), float(field["gate"][1]),
+                float(field["gate"][2]), float(field["gate"][3]),
+                False, f"custom-kelp-gate-{field['id']}",
+            )
+            for field in self.kelp_fields if field.get("gate") is not None
+        } if self.is_custom else {}
         self._custom_moving_platform_platforms: dict[str, Platform] = {}
         if self.custom_moving_platforms is not None:
             definitions = self.custom_moving_platforms.definitions
@@ -1070,6 +1081,15 @@ class Game:
 
     def _sync_puzzle_geometry(self) -> None:
         if self.is_bonus:
+            return
+        if self.is_custom:
+            for field_id, platform in self._custom_kelp_gate_platforms.items():
+                blocked = self.puzzle.kelp_gate_blocked(field_id)
+                present = platform in self.active_platforms
+                if blocked and not present:
+                    self.active_platforms.append(platform)
+                elif not blocked and present:
+                    self.active_platforms.remove(platform)
             return
         if self.world.number == 14:
             for floe in FLOES:
