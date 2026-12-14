@@ -644,7 +644,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "task": {
                 "x": float(COMPANION_TASK[0]), "y": float(COMPANION_TASK[1]),
                 "device_id": "root-current-switch", "state": True,
-                "hint": "The kelp sprite opens the seed-stone current.",
             },
         }
     elif level_number == 14:
