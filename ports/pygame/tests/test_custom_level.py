@@ -6134,3 +6134,32 @@ def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
         assert resized is not None
         assert resized.width == bounds.width + 32
         assert resized.center == (round(item["x"]), round(item["y"]))
+
+
+
+def test_editor_keyboard_nudge_moves_all_centred_field_families() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{
+        "id": "magnetic-field", "center": [320.0, 180.0], "radius": 120.0,
+    }]
+    editor.doc["ecosystem_fields"] = [{
+        "id": "ecosystem-field", "center": [520.0, 220.0], "radius": 100.0,
+    }]
+    editor.doc["gravity_fields"] = [{
+        "id": "gravity-field", "center": [720.0, 260.0], "radius": 90.0,
+    }]
+    editor.selected_items = {
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+    }
+
+    editor.nudge_selection(20.0, -15.0)
+
+    for key, expected in (
+        ("movable_fields", [340.0, 165.0]),
+        ("ecosystem_fields", [540.0, 205.0]),
+        ("gravity_fields", [740.0, 245.0]),
+    ):
+        item = editor.doc[key][0]
+        assert item["center"] == expected
+        assert "x" not in item and "y" not in item
