@@ -326,7 +326,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     authored_pressure_profile = None
     if level_number == 13:
         authored_breath_profile = {
-            "zone": [0.0, 0.0, 4800.0, 540.0],
+            "zone": [0.0, 70.0, 4800.0, 770.0],
             "pockets": [
                 {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
