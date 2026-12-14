@@ -265,3 +265,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a Level 19 campaign/custom Norn's Shade comparison: both systems record the same bounded route and allowed memory-sigil interaction, then replay it and compare recorded frames, emitted interactions and final playback actor state.
 - Acoustic-memory validation now bounds echoes per pulse to 1–32, and the objective inspector exposes that setting as an integer control.
 - The tests above are committed but have not been executed in this environment. The full five-point RW-5 definition of done remains open for additional floe push/riding/recovery scenarios, Shade plate/co-op scenarios, full school/companion progression parity and authored predator/prey support.
+
+
+## RW-6 — Surface profile canvas and schema follow-up (2026-12-14)
+
+- Added `surface_profile.schema_version: 1`; missing versions remain compatible as legacy v1, while unsupported explicit versions are validation errors.
+- Surface openings are independently selectable canvas objects while retaining the existing nested `surface_profile.holes` save format. They support hit testing, numeric inspection, movement/nudge, resizing, validation-issue selection, multi-selection and deletion.
+- The profile inspector retains waterline and tuning fields; the JSON-only openings field is hidden. Campaign import emits schema v1.
+- Regression coverage covers schema compatibility, placement/hit testing, numeric fields, resize/move, delete, undo/redo, save/reload and campaign-vs-custom runtime parity for Level 13.
+- Verification has not yet been run against this updated head. CI and desktop/Pygbag acceptance are still required.
