@@ -357,19 +357,25 @@ class CustomLevelPuzzle:
         if self.kind == "defeat_boss":
             self.completed = True
 
+    def _open_boss_station(self) -> bool:
+        if not self.boss_station or self.boss_station_cooldown_remaining > 0.0:
+            return False
+        self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
+        self.boss_station_cooldown_remaining = (
+            self.boss_vulnerability_remaining
+            + float(self.boss_station.get("cooldown_seconds", 2.0))
+        )
+        self.last_hint = "Boss exposed! Strike during the recovery window."
+        return True
+
     def _arm_boss_station(self, device_id: str, state: Any) -> None:
         if (
             self.boss_station
+            and self.boss_station.get("trigger", "device") == "device"
             and device_id == self.boss_station.get("device_id")
             and state == self.boss_station.get("active_state", True)
-            and self.boss_station_cooldown_remaining <= 0.0
         ):
-            self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
-            self.boss_station_cooldown_remaining = (
-                self.boss_vulnerability_remaining
-                + float(self.boss_station.get("cooldown_seconds", 2.0))
-            )
-            self.last_hint = "Boss exposed! Strike during the recovery window."
+            self._open_boss_station()
 
     def sonar(self, actor: Any, *args: Any, **kwargs: Any) -> tuple[str, ...]:
         origin_x, origin_y = float(actor.center_x), float(actor.center_y)
@@ -389,7 +395,26 @@ class CustomLevelPuzzle:
                 self.revealed_surfaces.add(surface.id)
                 echoes.append((surface.id, surface.material, distance))
         self.last_echoes = tuple(echoes)
-        if echoes:
+        station_opened = False
+        station = self.boss_station
+        if station and station.get("trigger", "device") == "sonar":
+            complete_gate = bool(station.get("requires_complete", False))
+            complete = bool(self.completed)
+            sx, sy = station.get("x"), station.get("y")
+            in_station_range = True
+            if sx is not None or sy is not None or "radius" in station:
+                radius = float(station.get("radius", 0.0))
+                in_station_range = (
+                    sx is not None and sy is not None
+                    and math.hypot(origin_x - float(sx), origin_y - float(sy)) <= radius
+                )
+            if (not complete_gate or complete) and in_station_range:
+                station_opened = self._open_boss_station()
+        if station_opened:
+            self.last_hint = str(station.get(
+                "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
+            ))
+        elif echoes:
             self.last_hint = "Sonar returns: " + ", ".join(
                 f"{material} ({round(distance)}px)" for _, material, distance in echoes
             ) + "."
