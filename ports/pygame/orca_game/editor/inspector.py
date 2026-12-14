@@ -232,6 +232,10 @@ class EditorInspectorMixin:
         if objective.get("boss_station") or objective.get("type") == "defeat_boss":
             station = objective.get("boss_station")
             station = station if isinstance(station, dict) else {}
+            specs.append((
+                "objective.boss_station", "Boss station (JSON)",
+                json.dumps(station, separators=(",", ":")), "text", (),
+            ))
             specs.extend([
                 ("objective.boss_station.trigger", "Boss station trigger",
                  station.get("trigger", "device"), "enum", ("device", "sonar")),
@@ -531,6 +535,22 @@ class EditorInspectorMixin:
                 self.message = "Sequence steps must be a JSON array of objects"
                 return
             value = parsed
+        if not self.selected and field == "objective.boss_station":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Boss station must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Boss station must be a JSON object"
+                return
+            objective = dict(self.doc.get("objective", {}))
+            objective["boss_station"] = parsed or None
+            self.snapshot()
+            self.doc["objective"] = objective
+            self.dirty = True
+            self.message = "Updated boss station"
+            return
         if not self.selected and field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
             if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:
