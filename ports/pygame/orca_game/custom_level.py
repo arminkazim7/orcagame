@@ -462,7 +462,46 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                     "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
                 })
     authored_current_zones = []
-    if level_number == 6:
+
+    def add_current(
+        zone_id: str, x: float, y: float, width: float, height: float,
+        flow_x: float, flow_y: float, device_id: str, expected: bool | int = True,
+        *, mode: str = "center", surf_multiplier: float = 1.0,
+        exclusions: tuple[tuple[float, float, float, float], ...] = (),
+    ) -> None:
+        authored_current_zones.append({
+            "id": zone_id, "x": float(x), "y": float(y),
+            "w": float(width), "h": float(height),
+            "flow_x": float(flow_x), "flow_y": float(flow_y),
+            "mode": mode, "surf_multiplier": float(surf_multiplier),
+            "requires": [{"id": str(device_id), "state": expected}],
+            "exclusions": [list(map(float, rect)) for rect in exclusions],
+        })
+        required_device_ids.add(str(device_id))
+
+    # Convert campaign current rectangles into the same bounded, state-gated
+    # representation used by the custom runtime. Each level keeps its authored
+    # centre-vs-overlap test and surf-speed multiplier.
+    if level_number == 1:
+        from .puzzle import LEVEL_ONE_CURRENTS
+        for index, field in enumerate(LEVEL_ONE_CURRENTS):
+            add_current(
+                f"coral-current-{index + 1}", field.x, field.y, field.width, field.height,
+                field.vx, field.vy, field.when, True, surf_multiplier=field.surf_multiplier,
+            )
+    elif level_number == 2:
+        from .puzzle import LEVEL_TWO_CURRENT
+        field = LEVEL_TWO_CURRENT
+        add_current(
+            "garden-shell-current", field.x, field.y, field.width, field.height,
+            field.vx, field.vy, field.when, True, surf_multiplier=field.surf_multiplier,
+        )
+    elif level_number == 3:
+        add_current(
+            "heart-of-reef-restored-current", 2420.0, 300.0, 800.0, 170.0,
+            105.0, -12.0, "glow-heart", True, surf_multiplier=1.3,
+        )
+    elif level_number == 6:
         authored_current_zones = [
             {
                 "id": "colossus-upper-current", "x": 3220.0, "y": 280.0,
@@ -476,6 +515,52 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             },
         ]
         required_device_ids.update({"engine-valve-a", "engine-valve-b"})
+    elif level_number == 10:
+        from .level_ten import LEVEL_TEN_CURRENTS
+        for index, field in enumerate(LEVEL_TEN_CURRENTS):
+            add_current(
+                f"kelp-root-current-{index + 1}", field.x, field.y,
+                field.width, field.height, field.vx, field.vy,
+                field.device_id, field.active_value, mode="overlap",
+            )
+    elif level_number == 11:
+        from .level_eleven import GARDEN_CURRENT
+        field = GARDEN_CURRENT
+        add_current(
+            "mooncap-crosswind-current", field.x, field.y, field.width, field.height,
+            field.vx, field.vy, "crosswind-fan", 1, mode="overlap",
+            exclusions=tuple(field.exclusion_zones),
+        )
+    elif level_number == 12:
+        from .level_twelve import CATHEDRAL_CURRENTS
+        for index, field in enumerate(CATHEDRAL_CURRENTS):
+            add_current(
+                f"cathedral-current-{index + 1}", field.x, field.y,
+                field.width, field.height, field.vx, field.vy,
+                field.device_id, True, mode="overlap",
+            )
+    elif level_number == 14:
+        from .level_fourteen import ICE_CURRENTS
+        for index, (x, y, width, height, vx, device_id) in enumerate(ICE_CURRENTS):
+            add_current(
+                f"ice-floe-current-{index + 1}", x, y, width, height,
+                vx, 0.0, device_id, True, mode="overlap",
+            )
+    elif level_number == 19:
+        from .level_nineteen import FJORD_CURRENT
+        x, y, width, height, vx = FJORD_CURRENT
+        add_current("fjord-tide-current", x, y, width, height, vx, 0.0, "tide-rune")
+    elif level_number == 20:
+        from .level_twenty import ROOT_CURRENT_FIELDS
+        for index, (x, y, width, height, vx) in enumerate(ROOT_CURRENT_FIELDS):
+            add_current(
+                f"world-tree-current-{index + 1}", x, y, width, height,
+                vx, 0.0, "root-current-valve",
+            )
+    elif level_number == 21:
+        from .level_twenty_one import ROOT_CURRENT
+        x, y, width, height, vx = ROOT_CURRENT
+        add_current("ragnarok-root-current", x, y, width, height, vx, 0.0, "root-valve")
     authored_light_network = None
     if level_number == 13:
         # Three authored lantern routes: shore refraction, blue cavern mirror,
