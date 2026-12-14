@@ -6287,3 +6287,4 @@ def test_mechanics_showcase_example_validates_and_round_trips() -> None:
     assert document["light_network"]["sources"]
     assert document["breath_profile"]["pockets"]
     assert document["pressure_profile"]["emitters"]
+    assert document["objective"]["boss_station"]["trigger"] == "sonar"
