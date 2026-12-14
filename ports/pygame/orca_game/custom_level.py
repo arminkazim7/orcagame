@@ -832,10 +832,54 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
         }
-    elif level_number == 9:
+    elif level_number == 6:
+        from .level_six import LevelSixPuzzle
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
-            "window_seconds": 1.5, "cooldown_seconds": 0.0,
+            "window_seconds": float(LevelSixPuzzle.boss_weakness_window_seconds),
+            "cooldown_seconds": 0.0,
+            "hint": "COLOSSUS RUNE CORE EXPOSED — FIRE!",
+        }
+    elif level_number == 9:
+        from .level_nine import LevelNinePuzzle
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": float(LevelNinePuzzle.boss_weakness_window_seconds),
+            "cooldown_seconds": 0.0,
+            "hint": "ABYSS EMPEROR ECHO CORE EXPOSED — FIRE!",
+        }
+    elif level_number == 12:
+        from .level_twelve import LevelTwelvePuzzle
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": float(LevelTwelvePuzzle.boss_weakness_window_seconds),
+            "cooldown_seconds": 0.0,
+            "hint": "KELP GUARDIAN ROOT HEART EXPOSED — FIRE!",
+        }
+    elif level_number == 15:
+        from .level_fifteen import LevelFifteenPuzzle
+        station_x, station_y = LevelFifteenPuzzle.boss_station_position
+        authored_boss_station = {
+            "trigger": "sonar", "x": float(station_x), "y": float(station_y),
+            "radius": float(LevelFifteenPuzzle.boss_station_radius),
+            "requires_complete": True,
+            "window_seconds": float(LevelFifteenPuzzle.boss_weakness_window_seconds),
+            "cooldown_seconds": float(LevelFifteenPuzzle.boss_station_cooldown_seconds),
+            "min_safe_seconds": float(LevelFifteenPuzzle.boss_station_min_safe_seconds),
+            "hint": "ICE LEVIATHAN HEART EXPOSED — FIRE!",
+        }
+    elif level_number == 18:
+        from .level_eighteen import LevelEighteenPuzzle
+        station = LevelEighteenPuzzle.boss_station
+        authored_boss_station = {
+            "trigger": "device", "device_id": str(station["id"]),
+            "active_state": True, "requires_complete": True,
+            "window_seconds": float(station["window_ms"]) / 1000.0,
+            "cooldown_seconds": float(station["cooldown_ms"]) / 1000.0,
+            "min_safe_seconds": float(station["min_safe_ms"]) / 1000.0,
+            "x": float(station["x"]), "y": float(station["y"]),
+            "radius": float(station["radius"]),
+            "hint": "PRESSURE CORE EXPOSED — Strike the Hadal Sovereign now!",
         }
     elif level_number == 21:
         from .level_twenty_one import BOSS_STATION, BOSS_WEAKNESS_WINDOW_MS, BOSS_WEAKNESS_COOLDOWN_MS
@@ -847,6 +891,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "radius": float(station_radius), "requires_complete": False,
             "window_seconds": window,
             "cooldown_seconds": max(0.0, total_cooldown - window),
+            "hint": "FROST JÖTUNN HEART EXPOSED — FIRE!",
         }
 
     authored_shade = None
