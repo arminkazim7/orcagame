@@ -1411,6 +1411,94 @@ def _validate_gravity_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_moving_platforms(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate bounded moving-platform geometry, basin and current references."""
+    raw = data.get("moving_platforms")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        platforms = _sequence(raw, "moving_platforms")
+        if len(platforms) > 16:
+            issues.append(ValidationIssue("error", "moving_platforms supports at most 16 platforms"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping)
+        }
+        seen: set[str] = set()
+        for index, raw_item in enumerate(platforms):
+            item = _mapping(raw_item, f"moving_platforms[{index}]")
+            object_id = _required_text(item, "id", f"moving_platforms[{index}].id")
+            if object_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate moving platform id {object_id!r}", object_id))
+            seen.add(object_id)
+            for key in ("x", "y"):
+                _number(item.get(key), f"{object_id}.{key}")
+            for key in ("w", "h"):
+                _number(item.get(key), f"{object_id}.{key}", minimum=8.0, maximum=512.0)
+            target_x = _number(item.get("target_x"), f"{object_id}.target_x")
+            min_x = _number(item.get("min_x", item["x"]), f"{object_id}.min_x")
+            max_x = _number(item.get("max_x", item["target_x"]), f"{object_id}.max_x")
+            if min_x > max_x or not min_x <= float(item["x"]) <= max_x:
+                issues.append(ValidationIssue("error", f"{object_id} start/bounds are inconsistent", object_id))
+            if not min_x <= target_x <= max_x:
+                issues.append(ValidationIssue("error", f"{object_id}.target_x must be within its movement bounds", object_id)
+                )
+            mooring_id = _required_text(item, "mooring_device", f"{object_id}.mooring_device")
+            if mooring_id not in device_ids:
+                issues.append(ValidationIssue("error", f"{object_id} references missing mooring device {mooring_id!r}", object_id))
+            for key, default, minimum, maximum in (
+                ("mooring_radius", 12.0, 1.0, 250.0),
+                ("dock_speed", 22.0, 0.0, 500.0),
+                ("max_speed", 185.0, 1.0, 1000.0),
+                ("damping", 1.25, 0.0, 20.0),
+                ("buoyancy_stiffness", 15.0, 0.0, 100.0),
+                ("max_push_acceleration", 520.0, 0.0, 2000.0),
+            ):
+                _number(item.get(key, default), f"{object_id}.{key}", minimum=minimum, maximum=maximum)
+            water = item.get("water")
+            if water is not None:
+                water = _mapping(water, f"{object_id}.water")
+                for key in ("x", "y"):
+                    _number(water.get(key), f"{object_id}.water.{key}")
+                for key in ("w", "h"):
+                    _number(water.get(key), f"{object_id}.water.{key}", minimum=1.0, maximum=10000.0)
+                for key in ("surface_y", "active_surface_y"):
+                    _number(water.get(key), f"{object_id}.water.{key}")
+                for key, default, minimum, maximum in (
+                    ("transition_speed", 90.0, 0.0, 1000.0),
+                    ("buoyancy", 105.0, 0.0, 2000.0),
+                    ("drag", 1.6, 0.0, 20.0),
+                ):
+                    _number(water.get(key, default), f"{object_id}.water.{key}", minimum=minimum, maximum=maximum)
+                valve_id = water.get("valve_device")
+                if valve_id is not None:
+                    valve_id = _required_text(water, "valve_device", f"{object_id}.water.valve_device")
+                    if valve_id not in device_ids:
+                        issues.append(ValidationIssue("error", f"{object_id} water basin references missing valve {valve_id!r}", object_id))
+                if type(water.get("device_value", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{object_id}.water.device_value must be boolean or integer", object_id))
+            current = item.get("current")
+            if current is not None:
+                current = _mapping(current, f"{object_id}.current")
+                for key in ("x", "y"):
+                    _number(current.get(key), f"{object_id}.current.{key}")
+                for key in ("w", "h"):
+                    _number(current.get(key), f"{object_id}.current.{key}", minimum=1.0, maximum=10000.0)
+                for key in ("flow_x", "flow_y"):
+                    _number(current.get(key, 0.0), f"{object_id}.current.{key}", minimum=-2000.0, maximum=2000.0)
+                valve_id = current.get("device_id")
+                if valve_id is not None:
+                    valve_id = _required_text(current, "device_id", f"{object_id}.current.device_id")
+                    if valve_id not in device_ids:
+                        issues.append(ValidationIssue("error", f"{object_id} current references missing valve {valve_id!r}", object_id))
+                if type(current.get("device_value", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{object_id}.current.device_value must be boolean or integer", object_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "moving_platforms"))
+    return issues
+
+
 def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate reusable breath and crush-depth zones for custom levels."""
     issues: list[ValidationIssue] = []
@@ -2264,6 +2352,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_current_zones(data))
         issues.extend(_validate_echo_surfaces(data))
         issues.extend(_validate_gravity_fields(data))
+        issues.extend(_validate_moving_platforms(data))
         issues.extend(_validate_light_network(data))
         issues.extend(_validate_environment_profiles(data))
     except Exception as exc:
