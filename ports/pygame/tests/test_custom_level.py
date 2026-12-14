@@ -4868,7 +4868,7 @@ def test_campaign_companion_progression_matches_custom_after_round_trip(level_nu
 
     # The imported companion starts at the same authored recovery point.
     start = imported["start"]
-    assert custom_puzzle.companion_position == pytest.approx(
+    assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(
         (start["x"], start["y"])
     )
     assert campaign_puzzle.companion_position == pytest.approx(
@@ -4961,7 +4961,7 @@ def test_campaign_companion_progression_matches_custom_after_round_trip(level_nu
     assert campaign_puzzle.states[task_id] is True
     assert custom_puzzle.states[task_id] is True
     assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "follow"
-    assert custom_puzzle.companion_position == pytest.approx(
+    assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(
         campaign_puzzle.companion_position, abs=1e-6
     )
 
