@@ -3453,39 +3453,138 @@ def test_editor_places_and_inspects_surface_profile_and_openings() -> None:
 
     editor = Editor(create_window=False)
     editor.doc = sample_level()
-    editor.undo = []
-    editor.redo = []
+    editor.history.clear()
     editor.dirty = False
     editor.message = ""
 
     editor.tool = "surface_profile"
     editor.place((700.0, 240.0))
     assert editor.selected == ("surface_profile", 0)
-    assert editor.doc["surface_profile"] == {"waterline_y": 240.0, "holes": []}
+    assert editor.doc["surface_profile"] == {
+        "schema_version": 1, "waterline_y": 240.0, "holes": [],
+    }
 
     editor.tool = "surface_opening"
     editor.place((900.0, 240.0))
     profile = editor.doc["surface_profile"]
-    assert len(profile["holes"]) == 1
-    assert profile["holes"][0]["x"] == 876.0
+    assert profile["holes"] == [{
+        "id": "opening-1", "x": 876.0, "y": 232.0, "w": 48.0, "h": 16.0,
+    }]
+    assert editor.selected == ("surface_openings", 0)
+    assert editor.hit_test((900.0, 240.0)) == ("surface_openings", 0)
+
+    specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
+    assert {name: specs[name] for name in ("x", "y", "w", "h")} == {
+        "x": (876.0, "number"), "y": (232.0, "number"),
+        "w": (48.0, "number"), "h": (16.0, "number"),
+    }
+
+    original_bounds = editor.object_bounds("surface_openings", 0)
+    assert original_bounds is not None
+    editor.resize_state = (
+        ("surface_openings", 0), "e", original_bounds.copy(),
+        (float(original_bounds.right), float(original_bounds.centery)),
+    )
+    editor.resize_snapshotted = False
+    editor._apply_resize((float(original_bounds.right + 32), float(original_bounds.centery)))
+    assert profile["holes"][0]["w"] == 80.0
+    assert profile["holes"][0]["h"] == 16.0
+
+    editor.nudge_selection(10.0, 20.0)
+    assert profile["holes"][0]["x"] == 886.0
+    assert profile["holes"][0]["y"] == 252.0
 
     editor.selected = ("surface_profile", 0)
     editor.selected_items = {editor.selected}
-    specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
-    assert specs["waterline_y"] == (240.0, "number")
-    assert specs["holes"][1] == "text"
-
+    profile_specs = {
+        field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()
+    }
+    assert profile_specs["waterline_y"] == (240.0, "number")
+    assert "holes" not in profile_specs
     editor._apply_inspector_value("waterline_y", 260.0)
-    updated_holes = [{
-        "id": "edited-opening", "x": 850.0, "y": 260.0, "w": 90.0, "h": 160.0,
-    }]
-    editor._apply_inspector_value("holes", json.dumps(updated_holes))
     assert profile["waterline_y"] == 260.0
-    assert profile["holes"] == updated_holes
 
-    editor._apply_inspector_value("holes", "not-json")
-    assert profile["holes"] == updated_holes
-    assert "valid JSON" in editor.message
+    restored = loads_level(dumps_level(editor.doc))
+    assert restored["surface_profile"] == profile
+    assert not [item for item in validate_level(restored) if item.severity == "error"]
+
+    editor.selected = ("surface_openings", 0)
+    editor.selected_items = {editor.selected}
+    editor.delete_selection()
+    assert editor.doc["surface_profile"]["holes"] == []
+    undo = editor.history.undo_document(editor.doc)
+    assert undo is not None
+    editor.doc = undo
+    assert len(editor.doc["surface_profile"]["holes"]) == 1
+    redo = editor.history.redo_document(editor.doc)
+    assert redo is not None
+    editor.doc = redo
+    assert editor.doc["surface_profile"]["holes"] == []
+
+
+def test_surface_profile_schema_v1_accepts_legacy_documents_and_rejects_unknown_versions() -> None:
+    legacy = sample_level()
+    legacy["surface_profile"] = {"waterline_y": 220.0, "holes": []}
+    assert not [item for item in validate_level(legacy) if item.severity == "error"]
+
+    versioned = dict(legacy)
+    versioned["surface_profile"] = {**legacy["surface_profile"], "schema_version": 1}
+    assert not [item for item in validate_level(versioned) if item.severity == "error"]
+
+    unsupported = dict(versioned)
+    unsupported["surface_profile"] = {**versioned["surface_profile"], "schema_version": 2}
+    errors = [item.message for item in validate_level(unsupported) if item.severity == "error"]
+    assert any("unsupported surface_profile schema_version" in message for message in errors)
+
+
+def test_rw6_campaign_surface_profile_matches_imported_custom_runtime() -> None:
+    from orca_game.controls import InputState
+    from orca_game.models import Player
+
+    campaign = Game(level_number=13)
+    document = from_campaign_level(create_campaign_level(13))
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+        custom_puzzle_devices=tuple(restored["puzzle_devices"]),
+    )
+    assert campaign.surface_system is not None
+    assert custom.surface_system is not None
+    assert campaign.surface_system.profile == custom.surface_system.profile
+    assert restored["surface_profile"]["schema_version"] == 1
+
+    scenarios = (
+        (430.0, 10.0, -210.0, 75.0, 10.0),
+        (650.0, 10.0, -210.0, 75.0, 10.0),
+        (430.0, 92.0, -35.0, None, None),
+    )
+    for x, y, vy, previous_bottom, previous_top in scenarios:
+        campaign_diver = Player(x=x, y=y, vy=vy)
+        custom_diver = Player(x=x, y=y, vy=vy)
+        campaign_result = campaign.surface_system.update_after_swim(
+            campaign_diver, InputState(), 1 / 60, 0,
+            previous_bottom=previous_bottom, previous_top=previous_top,
+        )
+        custom_result = custom.surface_system.update_after_swim(
+            custom_diver, InputState(), 1 / 60, 0,
+            previous_bottom=previous_bottom, previous_top=previous_top,
+        )
+        assert custom_result == campaign_result
+        assert (custom_diver.x, custom_diver.y, custom_diver.vx, custom_diver.vy) == (
+            campaign_diver.x, campaign_diver.y, campaign_diver.vx, campaign_diver.vy,
+        )
+        campaign_state = campaign.surface_system.state_for(0)
+        custom_state = custom.surface_system.state_for(0)
+        assert (
+            custom_state.airborne, custom_state.airtime, custom_state.spyhop_seconds,
+            custom_state.spyhop_active, custom_state.breached,
+        ) == (
+            campaign_state.airborne, campaign_state.airtime, campaign_state.spyhop_seconds,
+            campaign_state.spyhop_active, campaign_state.breached,
+        )
+        campaign.surface_system.reset(0)
+        custom.surface_system.reset(0)
 
 
 @pytest.mark.parametrize(
