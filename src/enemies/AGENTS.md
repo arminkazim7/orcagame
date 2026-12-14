@@ -29,7 +29,7 @@ Tests: `tests/enemies/enemies.test.js`, `fish-enemies.test.mjs`, `coop-targets.t
 ## bonusBosses.js — echo-guardian rules (World 8)
 - Seven rules, each with `init/update/hit/render/modes`: `tide-cycle` (sealed in flood, open in ebb), `echo-recall` (replays old player positions; vulnerable while ringing), `void-veil` (invisible; sonar reveals and stuns), `thorn-regrowth` (pods shield and heal until cut), `mirror-ward` (reflects shots; flank open), `pressure-wake` (dash lays mines that become pressure columns), `rune-sequence` (memorise and shoot runes in order to expose the heart).
 - Exports `BONUS_RULES`, `isBonusRule`, `createBonusState`, `updateBonusBoss`, `resolveBonusHit` (`{damage, reflected?}`), `renderBonusBoss`, `validateBonusState` (plain JSON only, ≤ 64-item arrays, ≤ 24 keys, depth ≤ 3, strings ≤ 40, known mode). State lives in `boss.bonus` so it saves and restores. Rules never touch the event bus.
-Tests: `tests/enemies/BonusBosses.test.mjs`, `BonusBossIntegration.test.mjs`.
+Tests: `tests/enemies/BonusBosses.test.mjs`, `BonusBossIntegration.test.mjs`. Player-facing rule table: the "Echo guardians" section at the end of this file.
 
 ## EnemySprites.js, enemyManifests.js — enemy sheets
 - Shared template: 4 columns × 5 rows of 256 px frames (idle, move, telegraph, attack, hurt), draw scale 1.6, registered under `enemy:<type>`. `chooseEnemyState(e)` maps each type's attack state machine to a row; `resolveEnemyState` applies fallbacks; `enemyFilter(e)` tints by world (hue per three levels) and fiercer saturation on hard; `drawEnemySprite` returns false when no sheet is ready so the procedural art is used. `enemyManifests.js` registers the 15 types.
@@ -40,7 +40,7 @@ Tests: `tests/enemies/EnemySprites.test.mjs`, `BossSprites.test.mjs`.
 
 ## Echo guardians (bonus bosses)
 
-The seven Echo guardians used to be their campaign boss with more health, faster attacks and a bigger fan of shots. Each one now owns a **fight rule** that changes what the player has to do, and the rule is explained on screen by a caption above the boss. The rules live in `src/enemies/bonusBosses.js`; campaign bosses and the Convergence are untouched.
+Each of the seven Echo guardians owns a **fight rule** that changes what the player has to do, and the rule is explained on screen by a caption above the boss. The rules live in `src/enemies/bonusBosses.js`; campaign bosses and the Convergence are untouched.
 
 All Echo levels already gate boss damage behind the sonar weak-point window. That still applies: a shot only hurts when the window is open **and** the guardian's own rule lets it through.
 
@@ -54,8 +54,8 @@ All Echo levels already gate boss damage behind the sonar weak-point window. Tha
 | 6 | Hadal Sovereign: Pressure King | `pressure-wake` | It telegraphs, dashes across and drops **mines**, then they detonate in order as vertical **pressure columns**. Read the gaps (wider than the orca). It is **exhausted** (1.4x damage) for 2.8 s afterwards. | Dashed vertical lines under every mine | Detonations run in from both ends toward the middle |
 | 7 | Frost Jötunn: Ragnarok | `rune-sequence` | Three runes light in a sequence. **Shoot them in that order** to expose the heart for 4.5 s (2x damage). A mistake or timeout fires a ring and restarts the seal. | Runes light one by one, progress counter | Four-rune sequence, shorter input window |
 
-### What changed in code
-- `bonusBosses.js` (new): the seven rules. Each rule has `init`, `update`, `hit` and `render`, all state is plain JSON in `boss.bonus`.
+### Where the rules live in code
+- `bonusBosses.js`: the seven rules. Each rule has `init`, `update`, `hit` and `render`, all state is plain JSON in `boss.bonus`.
 - `bosses.js`: the seven definitions get a `bonusRule` and lower health, and `createBoss` creates the rule state. `runBossPattern` hands bonus bosses to their rule.
 - `index.js`: player shots go through `resolveBonusHit`, the patrol pauses when a rule says `hold`, the rule overlay is drawn before the health bar, the Void Crown's veil sets the boss alpha, and `boss.bonus` is saved, validated and restored (old saves without it get a fresh state).
 
