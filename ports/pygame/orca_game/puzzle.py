@@ -184,12 +184,26 @@ class LevelOnePuzzle:
         self.last_hint = "Seedshot coral shelf grown."
         return True
 
+    def sonar(self, player: Player) -> tuple[str, ...]:
+        """Open the Coral Warden weakness window after the four-heart sequence."""
+        if self.completed:
+            self.boss_window_ms = self.boss_weakness_window_ms
+            self.last_hint = "CORAL WARDEN CORE EXPOSED — FIRE!"
+        else:
+            self.last_hint = "Sonar sweep complete. The coral hearts are still dormant."
+        return ()
+
+    def is_boss_vulnerable(self) -> bool:
+        return self.boss_window_ms > 0.0
+
     def update(self, delta_time: float) -> None:
-        if self.shootable_remaining <= 0:
-            return
-        self.shootable_remaining = max(0.0, self.shootable_remaining - delta_time)
-        if self.shootable_remaining == 0:
-            self.states["seedshot-bud"] = False
+        self.boss_window_ms = max(
+            0.0, self.boss_window_ms - max(0.0, delta_time) * 1000.0
+        )
+        if self.shootable_remaining > 0.0:
+            self.shootable_remaining = max(0.0, self.shootable_remaining - delta_time)
+            if self.shootable_remaining == 0:
+                self.states["seedshot-bud"] = False
 
 
 
