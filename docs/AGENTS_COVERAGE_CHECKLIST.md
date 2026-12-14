@@ -77,6 +77,8 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/worlds/level-data.js
 - [x] src/worlds/level-introductions.js
 - [x] src/worlds/PuzzleSystem.js
+- [x] src/worlds/EcosystemFields.js
+- [x] src/worlds/PredatorPrey.js
 - [x] src/worlds/puzzle-data.js
 - [x] src/worlds/PuzzleSolver.js
 - [x] src/worlds/LightBeamSystem.js
