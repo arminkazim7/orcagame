@@ -1730,6 +1730,11 @@ def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 "error", "predator_prey exceeds species, relationship or roster limits",
                 "predator_prey",
             ))
+        if not species or not relationships:
+            issues.append(ValidationIssue(
+                "error", "predator_prey requires at least one species and one hunt relationship",
+                "predator_prey",
+            ))
         try:
             from .predator_prey import create_species_registry, create_hunt_relationships
             registry = create_species_registry(species)
@@ -1809,6 +1814,13 @@ def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
                         "error", f"predator_prey references missing puzzle device {tag!r}", "predator_prey"
                     ))
         for relationship in parsed_relationships:
+            for tag in relationship.puzzle_tags:
+                if tag not in devices:
+                    issues.append(ValidationIssue(
+                        "error",
+                        f"relationship {relationship.id!r} references missing puzzle device {tag!r}",
+                        relationship.id,
+                    ))
             prey_ids = {
                 actor_id for actor_id, species_id in actor_species.items()
                 if species_id == relationship.prey_species
@@ -1884,6 +1896,14 @@ def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 if tx < 0 or ty < 0 or tx > float(data.get("width", 0)) or ty > float(data.get("height", 0)):
                     issues.append(ValidationIssue(
                         "error", f"recovery target for {actor_id!r} is outside the level", actor_id
+                    ))
+                if len(bound_values) == 4 and (
+                    not bound_values[0] <= tx <= bound_values[2]
+                    or not bound_values[1] <= ty <= bound_values[3]
+                ):
+                    issues.append(ValidationIssue(
+                        "error", f"recovery target for {actor_id!r} is outside predator_prey.bounds",
+                        actor_id,
                     ))
         _number(profile.get("recovery_speed", 90.0), "predator_prey.recovery_speed", minimum=1, maximum=260)
     except (LevelFileError, TypeError, KeyError, ValueError) as exc:

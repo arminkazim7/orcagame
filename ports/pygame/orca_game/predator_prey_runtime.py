@@ -219,7 +219,7 @@ class PredatorPreyRuntime:
             relationships=self.relationships,
             species_registry=self.species_registry,
             hunt_states=self.hunt_states,
-            processed_event_ids=self.processed_event_ids,
+            processed_event_ids=self.processed_event_ids[-511:],
             event_prefix="custom-level",
             tick_id=self.tick_id,
         )

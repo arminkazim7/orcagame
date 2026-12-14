@@ -759,7 +759,7 @@ class EditorEditingMixin:
             {
                 "species_id": "reef-minnow", "ecosystem_role": "prey",
                 "behavior_tags": ["evades", "schooling", "refuge_seeking"],
-                "perception_radius": 260.0, "preferred_distance": 80.0,
+                "perception_radius": 260.0, "preferred_distance": 80.0, "group_id": "reef-school",
                 "cruise_speed": 88.0, "pursuit_speed": 0.0,
                 "escape_speed": 142.0, "turn_rate": 5.0,
                 "capture_radius": 0.0, "cooldown_seconds": 0.0,
