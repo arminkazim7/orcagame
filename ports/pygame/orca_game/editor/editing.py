@@ -728,6 +728,10 @@ class EditorEditingMixin:
                     if device is not None:
                         payload["__editor_device__"] = copy.deepcopy(device)
                 self.clipboard.append((key, payload))
+            elif key == "boss_station":
+                station = self.doc.get("objective", {}).get("boss_station")
+                if index == 0 and isinstance(station, dict):
+                    self.clipboard.append((key, copy.deepcopy(station)))
             elif key == "surface_openings":
                 items = self.doc.get("surface_profile", {}).get("holes", [])
                 if isinstance(items, list) and 0 <= index < len(items):
@@ -751,7 +755,16 @@ class EditorEditingMixin:
         self.snapshot()
         self.selected_items.clear()
         for key, original in self.clipboard:
-            if key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+            if key == "boss_station" and isinstance(original, dict):
+                objective = self.doc.setdefault("objective", {})
+                item = copy.deepcopy(original)
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if "id" in item:
+                    item["id"] = self._unique_id("boss-station")
+                objective["boss_station"] = item
+                target = (key, 0)
+            elif key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
                            "light_receivers": "receivers"}[key]
                 network = self.doc.setdefault("light_network", {

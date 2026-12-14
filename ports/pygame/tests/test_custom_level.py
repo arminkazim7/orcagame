@@ -6024,3 +6024,30 @@ def test_editor_box_selection_includes_all_copyable_canvas_mechanics() -> None:
         ("boss_station", 0),
     }
     assert expected <= editor.selected_items
+
+
+def test_editor_copy_paste_duplicates_nested_boss_station() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["objective"]["boss_station"] = {
+        "id": "reef-warden-station", "x": 640.0, "y": 240.0,
+        "radius": 48.0, "trigger": "sonar", "window_seconds": 2.5,
+    }
+    editor.selected = ("boss_station", 0)
+    editor.selected_items = {("boss_station", 0)}
+
+    editor.copy_selection()
+    assert editor.clipboard == [("boss_station", editor.doc["objective"]["boss_station"])]
+
+    editor.paste_selection()
+
+    pasted = editor.doc["objective"]["boss_station"]
+    assert pasted["id"] != "reef-warden-station"
+    assert (pasted["x"], pasted["y"]) == (
+        640.0 + editor.grid, 240.0 + editor.grid,
+    )
+    assert pasted["radius"] == 48.0
+    assert pasted["trigger"] == "sonar"
+    assert pasted["window_seconds"] == 2.5
+    assert editor.selected == ("boss_station", 0)
+    assert editor.selected_items == {("boss_station", 0)}
