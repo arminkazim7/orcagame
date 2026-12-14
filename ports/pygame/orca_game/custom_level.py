@@ -2597,6 +2597,12 @@ def validate_level(
                 _number(console.get("radius"), "objective.acoustic_memory.console.radius", minimum=1.0, maximum=1000.0)
                 max_pulses = memory.get("max_pulses", 4)
                 min_pulses = memory.get("min_pulses", 2)
+                max_echoes = memory.get("max_echoes_per_pulse", 12)
+                if type(max_echoes) is not int or not 1 <= max_echoes <= 32:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.max_echoes_per_pulse must be 1–32",
+                        "objective.acoustic_memory",
+                    ))
                 if type(max_pulses) is not int or not 2 <= max_pulses <= 16:
                     issues.append(ValidationIssue(
                         "error", "objective.acoustic_memory.max_pulses must be 2–16",
