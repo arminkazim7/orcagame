@@ -453,7 +453,7 @@ The following is a source review of the current implementation plus the RW-5 fol
 | Light network | L4, L13, L19 | inspector + canvas source/mirror/receiver tools, ray preview and normal handles | typed ray tracing, blockers and receiver states | Campaign-specific optical effects beyond the graph. |
 | Surface profile | L13–L15 | Surface profile/opening tools + inspector | SurfaceSystem and derived breath behaviour | CI verification pending under RW-6. |
 | Breath / pressure profiles | L13, L16, L18 | JSON inspector | shared breath, pressure, field and emitter/relay systems | More comprehensive campaign parity and editor-native authoring controls. |
-| Boss station | L1, L3, L9, L21 | objective inspector (profile fields) | device- or sonar-triggered weakness windows/cooldowns | Parity tests for each authored guardian and a dedicated canvas authoring workflow. |
+| Boss station | L1, L3, L9, L21 | native objective-inspector fields | device- or sonar-triggered weakness windows/cooldowns | Parity tests for each authored guardian and a dedicated canvas authoring workflow. |
 | Moving ice floes | L14 | moving-platform/floe tool + inspector | buoyancy, basin water, valve currents, drift and mooring | Campaign-vs-custom scripted floe parity test. |
 | Norn's Shade | L19 | imported objective profile; shade plate is configured in data | bounded recording/playback actor and allowed device interactions | Campaign-vs-custom trace/plate parity and editor-native configuration. |
 | Gravity fields | L19–L21 (player fields) | gravity tool + inspector + overlay | gated attract/repel forces | L21's separate root-gravity constant is not applied by the authored campaign update path and is not exported as active behaviour. |
