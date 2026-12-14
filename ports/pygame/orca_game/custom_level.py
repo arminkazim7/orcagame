@@ -1047,7 +1047,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                  "state": 1 if device_id == "crosswind-fan" else True}
                 for point, device_id in zip(GLOWFISH_ROUTE, GLOWFISH_ROUTE_DEVICES)
             ],
-            "bounds": [float(value) for value in LevelElevenPuzzle.school_bounds],
+            "bounds": [float(LevelElevenPuzzle.school_bounds[0]), float(LevelElevenPuzzle.school_bounds[2]), float(LevelElevenPuzzle.school_bounds[1]), float(LevelElevenPuzzle.school_bounds[3])],
             "speed": float(LevelElevenPuzzle.school_speed),
             "member_count": 5,
             "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
@@ -1192,6 +1192,18 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             for requirement in task.get("prerequisites", ()):
                 if isinstance(requirement, Mapping) and requirement.get("id"):
                     required_device_ids.add(str(requirement["id"]))
+    if isinstance(authored_school, Mapping) and isinstance(authored_school.get("plate"), Mapping):
+        plate = authored_school["plate"]
+        for device in devices:
+            if device["id"] == plate.get("device_id"):
+                # The school occupies this plate; diver interaction would bypass
+                # the authored five-member dwell requirement.
+                device["interaction_enabled"] = False
+            elif device["id"] == plate.get("cache_device_id"):
+                device["hidden"] = True
+                device["requires"] = [{"id": str(plate["device_id"]), "state": True}]
+                device["reveal_requires"] = [{"id": str(plate["device_id"]), "state": True}]
+
     field_devices = [
         {
             **device,
