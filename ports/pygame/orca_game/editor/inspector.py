@@ -167,7 +167,10 @@ class EditorInspectorMixin:
                 if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "kelp_fields" and field == "gate":
-                    value = json.dumps(value, separators=(",", ":"))
+                    value = (
+                        json.dumps(value, separators=(",", ":"))
+                        if value is not None else "null"
+                    )
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
