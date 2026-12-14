@@ -1,7 +1,7 @@
 # Pygame Level Editor — Agent Brief (single source of truth for agents)
 
 - Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
-- Section A0 holds the latest verified state (`5f8bd3a8`, 2026-12-14); other parts were last verified on `e8c6c568` (2026-12-13) by running the code headless (`SDL_VIDEODRIVER=dummy`). "Not verified" means nobody ran it.
+- Section A0 is a historical test baseline from `5f8bd3a8` (2026-12-14), not the current `main` head. The latest known `main` head is `945310636c3c338418e630a2b47d81c16ba4098a` (PR #416). No fresh full-suite, compile or headless-smoke result is recorded for that head. "Not verified" means nobody ran it.
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
@@ -14,8 +14,10 @@
 
 # PART A — Current state and remaining work
 
-<!-- state-review-2026-12-14 -->
-## A0. Verified state of `main` (2026-12-14, head `5f8bd3a8`) — read this first
+<!-- historical-state-review-2026-12-14 -->
+## A0. Historical test baseline (2026-12-14, head `5f8bd3a8`) — not current `main`
+
+This section records a historical run and must not be read as the current state of `main`. The latest known `main` head is `945310636c3c338418e630a2b47d81c16ba4098a` (merge of PR #416). The historical 1,317-test/44-failure result below was measured before the subsequent editor fixes; it is not a valid test count for the current head. No fresh full-suite result is available for the current head.
 
 A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,317 tests, 44 failing**. The committed `test-reports/junit.xml` ("1,162 tests, 0 failures") is stale and must not be quoted (D-12). Applying `patch_editor_state.py` (R-09, T-08, T-09) brings this to **38 failing** and re-enables Level 2.
 
@@ -56,11 +58,11 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 
 | Item | Result |
 |---|---|
-| Tests | Fresh run on `5f8bd3a8`: **1,317 tests, 44 failing** (38 after `patch_editor_state.py`). The committed `test-reports/junit.xml` is stale and must not be quoted (D-12). See A0. |
-| Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). Rectangle selection and Select All include the supported top-level and nested canvas collections. Tab/Shift+Tab cycles through all selectable canvas objects, including nested mechanics and singleton markers. Light-network sources, mirrors and receivers now also have point hit-testing and consistent rendered bounds for direct and box selection. Resize handles support centre-anchored movable objects and moving platforms; keyboard nudging preserves centre-authored magnetic, ecosystem and gravity fields. CI verification pending. |
+| Tests | **Not freshly run on current `main` (`9453106`).** The 1,317-test/44-failure result belongs only to historical SHA `5f8bd3a8`; do not treat it as current. The committed JUnit report is stale (D-12). |
+| Editor | Existing implementation includes rectangle selection, Select All, keyboard cycling, nested-object editing, centre-aware drag/nudge/resize, and consistent light-network bounds and hit-testing (PRs #402–#416 and related fixes). No fresh runtime/CI verification is recorded for current `main`. |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
-| Campaign import | 20 of 21 levels import and run in the custom runtime; **Level 2 is blocked** (2 validation errors, `to_campaign_level` raises) until R-09 is applied. All 21 import with objective `complete_devices`. |
+| Campaign import | Campaign import and parity fixes have advanced since the historical baseline, including the Level 2 school and Levels 10–13 companion/environment fixes. **Current 21-level import/playability status is unverified** until the full campaign-import test is rerun on current `main`. |
 | Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows; **`editor/app.py` is 1,007 lines** (largest modules: `editing.py` 1,311, `inspector.py` 1,059). |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | `tests/test_editor_fuzz.py` now runs **8 deterministic seeds × 30 events** against a real window-backed `Editor` under SDL's dummy driver. It calls `handle()` and `draw()` after every generated mouse, keyboard, text-input or wheel event, bypassing the production run-loop exception catcher so crashes fail the test directly. CI verification is pending. |
@@ -69,7 +71,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 
 ## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
 
-**RW-1 Green suite and CI — partly resolved.** The Level 5 regression now asserts that `archive-polarity-control` and `west-current-gate` are present as a subset, while preserving all imported authored devices. The latest committed JUnit report records 1,162 tests and 0 failures; the report predates the RW-3/RW-4 merge and is not a CI result for the current merge SHA. The two obsolete root scripts (`patch_editor_review.py`, `patch_editor_final.py`) are absent. Remaining: a repository administrator must configure the Pygame workflow's stable check (`Pygame port tests / test`) as a required status check; the connected GitHub integration cannot read or change branch-protection settings.
+**RW-1 Green suite and CI — still open.** The Level 5 regression preserves all imported authored devices while checking the required subset. The committed JUnit report is stale and is not evidence for current `main`; no fresh full-suite run is recorded for `9453106`. The obsolete root patch scripts are absent. The GitHub branch endpoint currently reports `main` as **unprotected**, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require the stable Pygame test check (`Pygame port tests / test`) before merging further changes. No workflow run was returned for PR #416's head commit.
 
 **RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated and editable (inspector + canvas authoring). The bounded `trace_light_network` evaluator is now connected to custom puzzle state, live movable-object blockers and receiver states; existing beam rendering and harmful-beam collision consume the resulting segments. Regression tests cover receiver activation and a movable shield blocking/releasing a ray. The editor now previews the bounded traced rays and exposes draggable, state-indexed mirror-normal handles. Authored optical networks are extracted for Levels 13 and 19, including the Level 13 shore splitter and all four receivers.
 
@@ -89,7 +91,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 
 **RW-11 Examples per mechanic family.** Add an example file alongside each family that reaches C1 "done" (devices/sequences, movable+magnetic, current, echo, light, breath/pressure, boss station).
 
-**RW-12 Documentation truthfulness.** Keep Part A and C4 in step with the code in the same PR that changes behaviour. `LEVEL_EDITOR.md` and the handoff must say what was run and what was not.
+**RW-12 Documentation truthfulness.** Keep Part A and C4 in step with the code in the same PR that changes behaviour. `LEVEL_EDITOR.md` and the handoff must say what was run and what was not. The historical 1,317/44 baseline is explicitly scoped to `5f8bd3a8`; the current `9453106` head has no fresh test result recorded.
 
 ---
 
