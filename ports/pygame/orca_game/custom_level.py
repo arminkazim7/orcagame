@@ -674,13 +674,14 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             device["id"] for device in devices
             if device.get("hidden") and device["id"] != "memory-cache"
         )
-    if level_number == 8:
+    elif level_number == 8:
         for index, zone in enumerate(getattr(module, "LEVEL_EIGHT_CURRENTS", ())):
             zone_id = f"{zone.device_id}-current-{index + 1}"
             authored_current_zones.append({
                 "id": zone_id, "x": float(zone.x), "y": float(zone.y),
                 "w": float(zone.width), "h": float(zone.height),
                 "flow_x": float(zone.vx), "flow_y": float(zone.vy),
+                "mode": "overlap", "surf_multiplier": 1.0, "exclusions": [],
                 "requires": [{"id": str(zone.device_id), "state": zone.active_value}],
             })
             required_device_ids.add(str(zone.device_id))
@@ -690,6 +691,60 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "w": float(surface.width), "h": float(surface.height),
                 "material": str(surface.material),
             })
+    elif level_number == 9:
+        from .level_nine import LEVEL_NINE_ECHO_SURFACES
+        for surface in LEVEL_NINE_ECHO_SURFACES:
+            authored_echo_surfaces.append({
+                "id": str(surface.id), "x": float(surface.x), "y": float(surface.y),
+                "w": float(surface.width), "h": float(surface.height),
+                "material": str(surface.material),
+            })
+    elif level_number == 19:
+        from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES
+        for surface in LEVEL_NINETEEN_ECHO_SURFACES:
+            authored_echo_surfaces.append({
+                "id": str(surface.id), "x": float(surface.x), "y": float(surface.y),
+                "w": float(surface.width), "h": float(surface.height),
+                "material": str(surface.material),
+            })
+
+    authored_boss_station = None
+    if level_number == 3:
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+        }
+    elif level_number == 9:
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 1.5, "cooldown_seconds": 0.0,
+        }
+    elif level_number == 21:
+        from .level_twenty_one import BOSS_STATION, BOSS_WEAKNESS_WINDOW_MS, BOSS_WEAKNESS_COOLDOWN_MS
+        station_x, station_y, station_radius = BOSS_STATION
+        window = float(BOSS_WEAKNESS_WINDOW_MS) / 1000.0
+        total_cooldown = float(BOSS_WEAKNESS_COOLDOWN_MS) / 1000.0
+        authored_boss_station = {
+            "trigger": "sonar", "x": float(station_x), "y": float(station_y),
+            "radius": float(station_radius), "requires_complete": False,
+            "window_seconds": window,
+            "cooldown_seconds": max(0.0, total_cooldown - window),
+        }
+
+    authored_shade = None
+    if level_number == 19:
+        from .level_nineteen import SHADE_ALLOWED_INTERACTIONS, SHADE_MEMORY_PLATE
+        plate_x, plate_y, plate_w, plate_h = SHADE_MEMORY_PLATE
+        authored_shade = {
+            "interactions": list(SHADE_ALLOWED_INTERACTIONS),
+            "plates": [{
+                "device_id": "shade-memory-plate",
+                "x": float(plate_x), "y": float(plate_y),
+                "w": float(plate_w), "h": float(plate_h),
+                "active_state": True, "inactive_state": False,
+            }],
+        }
+        required_device_ids.update({"shade-memory-sigil", "shade-memory-plate"})
     field_devices = [
         {
             **device,
@@ -721,6 +776,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "light_network": authored_light_network,
         "breath_profile": authored_breath_profile,
         "pressure_profile": authored_pressure_profile,
+        "boss_station": authored_boss_station,
+        "shade": authored_shade,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
