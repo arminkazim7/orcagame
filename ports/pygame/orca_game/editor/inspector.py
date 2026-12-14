@@ -105,8 +105,6 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
-                if key == "kelp_fields" and field in {"gate", "gate_threshold"}:
-                    continue
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
                     continue
@@ -160,6 +158,8 @@ class EditorInspectorMixin:
                     kind, options = "enum", ("none", *(device["id"] for device in self.doc.get("puzzle_devices", [])))
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                if key == "kelp_fields" and field == "gate":
+                    value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
