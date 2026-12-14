@@ -1041,7 +1041,10 @@ class CustomLevelPuzzle:
         def owner_index(owner):
             if owner is None:
                 return None
-            return next((index for index, player in enumerate(player_list) if player is owner), None)
+            for index, player in enumerate(player_list):
+                if player is owner:
+                    return index
+            raise ValueError("cannot checkpoint an ecosystem owner outside the active player roster")
         return {
             "schema_version": 1,
             "device_states": dict(self.states),
