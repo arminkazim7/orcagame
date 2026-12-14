@@ -3935,18 +3935,24 @@ def test_level_seven_acoustic_memory_record_replay_and_reveal_match_campaign() -
         issue for issue in validate_level(loads_level(dumps_level(document)))
         if issue.severity == "error"
     ]
-    campaign = Game(level_number=7)
+    campaign = Game(level_number=7, coop=True)
     custom = Game(
         custom_level=to_campaign_level(loads_level(dumps_level(document))),
         custom_objective=document["objective"],
+        coop=True,
     )
-    origins = ((2120.0, 320.0), (2550.0, 320.0))
-    for origin in origins:
+    origins = ((2120.0, 320.0, 0), (2550.0, 320.0, 1))
+    for x, y, player_index in origins:
         for game in (campaign, custom):
-            game.player.x = origin[0] - game.player.width / 2
-            game.player.y = origin[1] - game.player.height / 2
-        campaign.puzzle.sonar(campaign.player, 0)
-        custom.puzzle.sonar(custom.player, 0)
+            actor = game.player if player_index == 0 else game.partner
+            assert actor is not None
+            actor.x = x - actor.width / 2
+            actor.y = y - actor.height / 2
+        campaign_actor = campaign.player if player_index == 0 else campaign.partner
+        custom_actor = custom.player if player_index == 0 else custom.partner
+        assert campaign_actor is not None and custom_actor is not None
+        campaign.puzzle.sonar(campaign_actor, player_index=player_index)
+        custom.puzzle.sonar(custom_actor, player_index=player_index)
 
     campaign_echoes = {
         echo["surface_id"]
@@ -3958,6 +3964,11 @@ def test_level_seven_acoustic_memory_record_replay_and_reveal_match_campaign() -
     }
     assert custom_echoes == campaign_echoes
     assert set(config["required_surface_ids"]).issubset(custom_echoes)
+    assert [
+        pulse["player_index"] for pulse in custom.puzzle.acoustic_recordings
+    ] == [
+        pulse["player_index"] for pulse in campaign.puzzle.recordings
+    ] == [0, 1]
 
     console = config["console"]
     for game in (campaign, custom):
