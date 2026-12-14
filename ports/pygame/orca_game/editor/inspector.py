@@ -316,6 +316,17 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
         elif field == "objective.boss_station":
             self.doc.setdefault("objective", {})["boss_station"] = value
+        elif field.startswith("objective.acoustic_memory."):
+            parts = field.split(".")[2:]
+            memory = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
+            if len(parts) == 1:
+                memory[parts[0]] = value
+            elif len(parts) == 2:
+                section = memory.setdefault(parts[0], {})
+                if not isinstance(section, dict):
+                    section = {}
+                    memory[parts[0]] = section
+                section[parts[1]] = value
         elif field == "boss":
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
@@ -386,47 +397,38 @@ class EditorInspectorMixin:
                 return
             value = parsed
         if not self.selected and field.startswith("objective.acoustic_memory."):
-            parts = field.split(".")
+            parts = field.split(".")[2:]
             memory = self.doc.get("objective", {}).get("acoustic_memory")
-            if not isinstance(memory, dict) or len(parts) < 3:
+            if not isinstance(memory, dict) or not parts:
                 self.message = "Acoustic memory is not configured in this level"
                 return
-            name = parts[2]
-            if len(parts) == 4 and name in {"bounds", "console"}:
-                section = memory.setdefault(name, {})
-                if not isinstance(section, dict):
-                    self.message = f"Acoustic {name} must be an object"
-                    return
+            name = parts[0]
+            if len(parts) == 2 and name in {"bounds", "console"}:
                 try:
-                    section[parts[3]] = float(value)
+                    value = float(value)
                 except (TypeError, ValueError):
                     self.message = f"Acoustic {name} values must be numeric"
                     return
-                value = section[parts[3]]
             elif name == "required_surface_ids":
                 try:
-                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                    value = value if isinstance(value, list) else json.loads(str(value))
                 except (TypeError, json.JSONDecodeError):
                     self.message = "Acoustic required surfaces must be a JSON array"
                     return
-                if not isinstance(parsed, list) or any(not isinstance(item, str) for item in parsed):
+                if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
                     self.message = "Acoustic required surfaces must be an array of IDs"
                     return
-                memory[name] = parsed
-                value = parsed
             elif name == "reveal_device_id":
-                memory[name] = str(value)
-                value = memory[name]
+                value = str(value)
             elif name in {
                 "max_pulses", "min_pulses", "replay_interval_seconds",
                 "reveal_duration_seconds", "min_origin_separation",
             }:
                 try:
-                    memory[name] = int(value) if name in {"max_pulses", "min_pulses"} else float(value)
+                    value = int(value) if name in {"max_pulses", "min_pulses"} else float(value)
                 except (TypeError, ValueError):
                     self.message = f"Acoustic {name.replace('_', ' ')} must be numeric"
                     return
-                value = memory[name]
             else:
                 self.message = f"Unknown acoustic-memory property: {name}"
                 return
