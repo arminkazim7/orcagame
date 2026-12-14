@@ -3589,7 +3589,7 @@ def test_editor_places_resizes_and_inspects_echo_surface_material() -> None:
     assert restored["echo_surfaces"] == [surface]
 
 
-@pytest.mark.parametrize("number", [3, 9, 21])
+@pytest.mark.parametrize("number", [1, 3, 9, 21])
 def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(number: int) -> None:
     document = from_campaign_level(create_campaign_level(number))
     station = document["objective"]["boss_station"]
@@ -3843,3 +3843,254 @@ def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:
         "valve_device": moving["mooring_device"],
     }))
     assert moving["water"]["surface_y"] == 320.0
+
+
+def test_campaign_level_one_current_matches_imported_custom_runtime() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    zone = document["current_zones"][0]
+    campaign = Game(level_number=1)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    for requirement in zone.get("requires", ()):
+        campaign.puzzle.states[requirement["id"]] = requirement.get("state", True)
+        custom.puzzle.states[requirement["id"]] = requirement.get("state", True)
+    centre_x = float(zone["x"]) + float(zone["w"]) / 2
+    centre_y = float(zone["y"]) + float(zone["h"]) / 2
+    for game in (campaign, custom):
+        game.player.x = centre_x - game.player.width / 2
+        game.player.y = centre_y - game.player.height / 2
+
+    campaign.puzzle.update_currents(campaign.player)
+    custom._update_custom_currents(custom.player)
+    assert custom.player.current_flow_x == pytest.approx(campaign.player.current_flow_x)
+    assert custom.player.current_flow_y == pytest.approx(campaign.player.current_flow_y)
+    assert custom.player.current_surf_multiplier == pytest.approx(
+        campaign.player.current_surf_multiplier
+    )
+
+
+def test_campaign_level_nine_echo_returns_match_imported_custom_runtime() -> None:
+    document = from_campaign_level(create_campaign_level(9))
+    campaign = Game(level_number=9)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    surface = document["echo_surfaces"][0]
+    for game in (campaign, custom):
+        game.player.x = float(surface["x"]) + float(surface["w"]) / 2 - game.player.width / 2
+        game.player.y = float(surface["y"]) + float(surface["h"]) / 2 - game.player.height / 2
+
+    campaign.puzzle.sonar(campaign.player)
+    custom.puzzle.sonar(custom.player)
+    assert [(item[0], item[1]) for item in custom.puzzle.last_echoes] == [
+        (item[0], item[1]) for item in campaign.puzzle.last_echoes
+    ]
+    assert [item[2] for item in custom.puzzle.last_echoes] == pytest.approx(
+        [item[2] for item in campaign.puzzle.last_echoes]
+    )
+
+
+def test_campaign_level_nineteen_gravity_matches_imported_custom_runtime() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    campaign = Game(level_number=19)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    field = document["gravity_fields"][0]
+    for game in (campaign, custom):
+        game.puzzle.states[field["gate_device"]] = field["gate_state"]
+        game.puzzle.states[field["polarity_device"]] = field["attract_state"]
+        game.player.x = float(field["x"]) - float(field["radius"]) * 0.55
+        game.player.y = float(field["y"]) - game.player.height / 2
+        game.player.vx = 0.0
+        game.player.vy = 0.0
+
+    campaign.puzzle.update_environment(campaign.player, 0.1)
+    custom._apply_custom_gravity_fields(0.1)
+    assert custom.player.vx == pytest.approx(campaign.player.vx)
+    assert custom.player.vy == pytest.approx(campaign.player.vy)
+
+
+def test_level_seven_acoustic_memory_record_replay_and_reveal_match_campaign() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    config = document["objective"]["acoustic_memory"]
+    assert config["required_surface_ids"] == [
+        "memory-west-stone", "memory-east-hollow",
+    ]
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+    campaign = Game(level_number=7)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    origins = ((2120.0, 320.0), (2550.0, 320.0))
+    for origin in origins:
+        for game in (campaign, custom):
+            game.player.x = origin[0] - game.player.width / 2
+            game.player.y = origin[1] - game.player.height / 2
+        campaign.puzzle.sonar(campaign.player, 0)
+        custom.puzzle.sonar(custom.player, 0)
+
+    campaign_echoes = {
+        echo["surface_id"]
+        for pulse in campaign.puzzle.recordings for echo in pulse["echoes"]
+    }
+    custom_echoes = {
+        echo["surface_id"]
+        for pulse in custom.puzzle.acoustic_recordings for echo in pulse["echoes"]
+    }
+    assert custom_echoes == campaign_echoes
+    assert set(config["required_surface_ids"]).issubset(custom_echoes)
+
+    console = config["console"]
+    for game in (campaign, custom):
+        game.player.x = float(console["x"]) - game.player.width / 2
+        game.player.y = float(console["y"]) - game.player.height / 2
+    campaign.puzzle.interact(campaign.player)
+    custom.puzzle.interact(custom.player)
+    for delta_time in (0.01, 0.65, 1.3):
+        campaign.puzzle.update(delta_time)
+        custom.puzzle.update(delta_time)
+
+    assert "memory-cache" in campaign.puzzle.revealed
+    assert "memory-cache" in custom.puzzle.revealed
+    assert custom.puzzle.acoustic_cache_reveal_remaining == pytest.approx(
+        campaign.puzzle.cache_reveal_remaining
+    )
+
+
+def test_level_ten_companion_import_is_live_and_completes_its_authored_task() -> None:
+    document = from_campaign_level(create_campaign_level(10))
+    companion = document["objective"]["companion"]
+    assert companion["name"] == "Kelp sprite"
+    assert companion["task"]["device_id"] == "heart-root-gate"
+    assert {
+        item["id"] for item in companion["task"]["prerequisites"]
+    } == {"seedling-bud", "kelp-fan", "side-root-switch"}
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    puzzle = game.puzzle
+    assert puzzle.companion_enabled is True
+    for requirement in companion["task"]["prerequisites"]:
+        puzzle.states[requirement["id"]] = requirement["state"]
+    puzzle.companion_mode = "assist"
+    puzzle.companion_x = float(companion["task"]["x"])
+    puzzle.companion_y = float(companion["task"]["y"])
+    puzzle.update_companion(0.05, game.player)
+    assert puzzle.states["heart-root-gate"] is True
+
+
+def test_level_twenty_one_duet_roles_and_solo_release_match_campaign() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    assert len(document["objective"]["diver_plates"]) == 2
+    assert document["objective"]["duet"]["min_players"] == 2
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+    campaign = Game(level_number=21, coop=True)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+        coop=True,
+    )
+    assert campaign.partner is not None and custom.partner is not None
+    for game in (campaign, custom):
+        game.player.x = 3750.0 - game.player.width / 2
+        game.player.y = 330.0 - game.player.height / 2
+        game.partner.x = 4000.0 - game.partner.width / 2
+        game.partner.y = 330.0 - game.partner.height / 2
+
+    campaign.puzzle.update(0.0, campaign.player, campaign.partner)
+    custom.puzzle.update_diver_occupancy((custom.player, custom.partner))
+    for device_id in ("sanctum-dawn-role", "sanctum-dusk-role"):
+        assert custom.puzzle.states[device_id] == campaign.puzzle.states[device_id]
+    assert custom.puzzle.duet_ready is True
+    assert custom.puzzle.duet_ready == campaign.puzzle.duet_ready
+
+    solo_campaign = Game(level_number=21)
+    solo_custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    solo_campaign.puzzle.states["sanctum-solo-switch"] = True
+    solo_custom.puzzle.states["sanctum-solo-switch"] = True
+    solo_campaign.puzzle.update(0.0, solo_campaign.player, None)
+    solo_custom.puzzle.update_diver_occupancy((solo_custom.player,))
+    assert solo_custom.puzzle.states["sanctum-duet-cache"] is True
+    assert solo_custom.puzzle.states["sanctum-duet-cache"] == (
+        solo_campaign.puzzle.states["sanctum-duet-cache"]
+    )
+    assert "sanctum-duet-cache" in solo_custom.puzzle.revealed
+
+
+def test_custom_kelp_fields_grow_entangle_and_round_trip() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "kelp-controller", "label": "Kelp controller",
+        "x": 400, "y": 250, "initial_state": True,
+    }]
+    document["kelp_fields"] = [{
+        "id": "kelp-test", "x": 100.0, "y": 100.0, "w": 120.0, "h": 120.0,
+        "initial_growth": 0.0, "growth_rate": 0.65,
+        "entangle_strength": 0.8, "flow_response": 0.5,
+        "device_id": "kelp-controller", "active_value": True,
+        "gate": None, "gate_threshold": 0.94,
+    }]
+    restored = loads_level(dumps_level(document))
+    assert not [
+        issue for issue in validate_level(restored) if issue.severity == "error"
+    ]
+    game = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    game.player.x, game.player.y = 130.0, 170.0
+    game.player.vx, game.player.vy = 100.0, 0.0
+    game.puzzle.update_environment((game.player,), 0.1)
+    assert game.puzzle.kelp_growth["kelp-test"] == pytest.approx(0.065)
+    game.puzzle.kelp_growth["kelp-test"] = 1.0
+    game.player.vx = 100.0
+    game.puzzle.update_environment((game.player,), 0.1)
+    assert game.player.vx < 100.0
+    assert "kelp-test" in game.puzzle.kelp_contacts
+
+
+def test_editor_places_links_resizes_and_saves_kelp_field() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{
+        "id": "kelp-controller", "label": "Kelp controller",
+        "x": 400, "y": 250, "initial_state": False,
+    }]
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.tool = "kelp_field"
+    editor.place((700.0, 250.0))
+    assert editor.selected == ("kelp_fields", 0)
+    field = editor.doc["kelp_fields"][0]
+    assert field["device_id"] == "kelp-controller"
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["device_id"][3] == "enum"
+    assert "kelp-controller" in specs["device_id"][4]
+    bounds = editor.object_bounds("kelp_fields", 0)
+    assert bounds is not None and (bounds.width, bounds.height) == (160, 200)
+    editor.resize_state = (
+        editor.selected, "e", bounds.copy(),
+        (float(bounds.right), float(bounds.centery)),
+    )
+    editor.resize_snapshotted = False
+    editor._apply_resize((float(bounds.right + 32), float(bounds.centery)))
+    assert field["w"] == pytest.approx(192.0)
+    saved = loads_level(dumps_level(editor.doc))
+    assert saved["kelp_fields"] == editor.doc["kelp_fields"]
