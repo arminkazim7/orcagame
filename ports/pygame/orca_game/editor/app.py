@@ -2226,6 +2226,8 @@ class Editor:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key == "moving_platforms" and field in {"water", "current"}:
+                    value = json.dumps(value, separators=(",", ":"))
                 if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
