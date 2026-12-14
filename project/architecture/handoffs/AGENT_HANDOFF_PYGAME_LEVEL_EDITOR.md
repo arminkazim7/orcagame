@@ -274,3 +274,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The profile inspector retains waterline and tuning fields; the JSON-only openings field is hidden. Campaign import emits schema v1.
 - Regression coverage covers schema compatibility, placement/hit testing, numeric fields, resize/move, delete, undo/redo, save/reload and campaign-vs-custom runtime parity for Level 13.
 - Verification has not yet been run against this updated head. CI and desktop/Pygbag acceptance are still required.
+
+
+## 2026-12-14 — RW-5 Norn's Shade co-op plate/playback coverage
+
+- Added campaign and JSON-round-tripped custom-runtime regressions for Level 19 with two independent diver-owned shade traces.
+- Parameterized the sigil interaction over Player 1 and Player 2, verifying the interaction is present only in the owning player's recording and is revalidated during playback.
+- Both traces finish on the authored shade-only memory plate. The tests verify either playback actor can independently maintain plate occupancy and that the plate releases when no shade actor remains.
+- Updated the RW-5 brief to remove the now-covered Level 19 co-op Shade gap. Remaining RW-5 work is full school/companion progression parity and authored predator/prey support.
+- Verification: tests have not been executed in this editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser play acceptance remains separate.

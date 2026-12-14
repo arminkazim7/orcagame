@@ -5256,3 +5256,78 @@ def test_level_fourteen_fall_recovery_does_not_leave_diver_attached_to_moving_fl
         campaign.puzzle.floe_motion[floe_id]["x"], abs=1e-6
     )
     assert custom.custom_moving_platforms.motion[floe_id]["x"] > start_x + 60.0
+
+
+
+@pytest.mark.parametrize("custom_runtime", [False, True], ids=["campaign", "custom"])
+@pytest.mark.parametrize("interaction_slot", [0, 1], ids=["player-one-sigil", "player-two-sigil"])
+def test_level_nineteen_coop_shade_traces_replay_sigil_and_hold_plate(
+    custom_runtime: bool, interaction_slot: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    if custom_runtime:
+        game = Game(
+            custom_level=to_campaign_level(loads_level(dumps_level(document))),
+            custom_objective=document["objective"],
+            coop=True,
+        )
+    else:
+        game = Game(level_number=19, coop=True)
+
+    try:
+        assert game.partner is not None
+        assert len(game.shades) == 2
+        puzzle = game.puzzle
+        puzzle.states["shore-rune"] = True
+        puzzle.states["shade-memory-sigil"] = False
+        puzzle.revealed.add("shade-memory-sigil")
+
+        actors = (game.player, game.partner)
+        for slot, (shade, actor) in enumerate(zip(game.shades, actors)):
+            actor.x, actor.y = 1087.0, 223.0
+            assert shade.start_recording(actor)
+            if slot == interaction_slot:
+                assert shade.record_interaction("shade-memory-sigil")
+            shade.record(0.05, actor)
+
+            # Both independent traces finish on the shade-only memory plate.
+            actor.x, actor.y = 1287.0, 355.0
+            for _ in range(5):
+                shade.record(0.05, actor)
+            assert shade.stop_recording()
+            assert shade.has_trace
+
+        assert any(
+            frame["interactDeviceId"] == "shade-memory-sigil"
+            for frame in game.shades[interaction_slot].frames
+        )
+        other_slot = 1 - interaction_slot
+        assert all(
+            frame["interactDeviceId"] is None
+            for frame in game.shades[other_slot].frames
+        )
+
+        # Each diver can independently replay their own trace; the shade action
+        # is revalidated by the campaign or imported custom puzzle at playback.
+        assert game.play_shade(0)
+        assert game.play_shade(1)
+        for _ in range(10):
+            for shade in game.shades:
+                shade.update(0.05, puzzle.interact_from_shade)
+            puzzle.update_shade_occupancy([
+                shade.actor for shade in game.shades if shade.actor is not None
+            ])
+
+        assert puzzle.states["shade-memory-sigil"] is True
+        assert puzzle.states["shade-memory-plate"] is True
+        assert all(shade.actor is not None for shade in game.shades)
+
+        # Either co-op trace can maintain occupancy by itself. With no playback
+        # actor present, the pressure plate releases again.
+        for shade in game.shades:
+            puzzle.update_shade_occupancy([shade.actor])
+            assert puzzle.states["shade-memory-plate"] is True
+        puzzle.update_shade_occupancy([])
+        assert puzzle.states["shade-memory-plate"] is False
+    finally:
+        game.stop()
