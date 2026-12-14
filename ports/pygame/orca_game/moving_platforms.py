@@ -22,7 +22,7 @@ class MovingPlatformSet:
             object_id = str(item["id"])
             self.motion[object_id] = {
                 "x": float(item["x"]), "y": float(item["y"]),
-                "vx": 0.0, "vy": 0.0,
+                "vx": 0.0, "vy": 0.0, "angle": 0.0, "angular_velocity": 0.0,
             }
             water = item.get("water")
             if isinstance(water, Mapping):
@@ -39,10 +39,12 @@ class MovingPlatformSet:
             object_id = str(item["id"])
             motion = self.motion[object_id]
             width, height = float(item["w"]), float(item["h"])
+            surface_x = motion["x"] - math.sin(motion["angle"]) * height / 2
+            surface_y = motion["y"] + math.cos(motion["angle"]) * height / 2
             result.append(Platform(
-                motion["x"] - width / 2,
-                motion["y"] + height / 2,
+                surface_x - width / 2, surface_y,
                 width, 16.0, True, f"moving-platform-{object_id}",
+                angle=motion["angle"],
             ))
         return tuple(result)
 
@@ -51,15 +53,31 @@ class MovingPlatformSet:
             return False
         item = self._definition(object_id)
         x, y = self.transform(object_id)
-        left = x - float(item["w"]) / 2
-        right = x + float(item["w"]) / 2
-        platform_top = y + float(item["h"]) / 2
-        overlaps = player.x + player.width > left and player.x < right
-        return overlaps and abs((player.y + player.height) - platform_top) <= 7.0
+        angle = self.motion[object_id]["angle"]
+        cosine, sine = math.cos(angle), math.sin(angle)
+        centre = (x - sine * float(item["h"]) / 2, y + cosine * float(item["h"]) / 2)
+        tangent = (cosine, sine)
+        normal = (sine, -cosine)
+        corners = (
+            (player.x, player.y),
+            (player.x + player.width, player.y),
+            (player.x + player.width, player.y + player.height),
+            (player.x, player.y + player.height),
+        )
+        along = [(px - centre[0]) * tangent[0] + (py - centre[1]) * tangent[1] for px, py in corners]
+        above = [(px - centre[0]) * normal[0] + (py - centre[1]) * normal[1] for px, py in corners]
+        support_distance = min(above)
+        overlaps = max(along) >= -float(item["w"]) / 2 and min(along) <= float(item["w"]) / 2
+        return overlaps and -5.0 <= support_distance <= 5.0
 
     def carry(self, player: Player, object_id: str, previous: tuple[float, float]) -> None:
         old_x, old_y = previous
         new_x, new_y = self.transform(object_id)
+        motion = self.motion[object_id]
+        rotation = motion["angle"] - (motion.get("previous_angle", motion["angle"]))
+        # When the caller supplies the previous transform only as a point,
+        # preserve the rider's centre across translation; angular transport is
+        # handled by carry_transform below when it has the saved angle.
         player.x += new_x - old_x
         player.y += new_y - old_y
 
@@ -106,6 +124,7 @@ class MovingPlatformSet:
                     motion["vx"] *= water_damping
                     motion["vy"] *= water_damping
             current = item.get("current")
+            torque = 0.0
             if isinstance(current, Mapping):
                 gate_id = current.get("device_id")
                 gate_open = gate_id is None or states.get(str(gate_id)) == current.get("device_value", True)
@@ -117,22 +136,34 @@ class MovingPlatformSet:
                 ):
                     ax += float(current.get("flow_x", 0.0)) * 2.0
                     ay += float(current.get("flow_y", 0.0)) * 2.0
+                    torque += 0.06
 
-            # Player pushes are applied at the floe's left/right sides.
-            body_left, body_right = x - width / 2, x + width / 2
-            body_top, body_bottom = y - height / 2, y + height / 2
+            # Resolve pushes in the floe's local frame and accumulate angular torque.
+            cosine, sine = math.cos(motion["angle"]), math.sin(motion["angle"])
+            tangent = (cosine, sine)
+            across = (-sine, cosine)
             for player in players:
-                if player.y + player.height <= body_top + 3.0 or player.y >= body_bottom - 3.0:
+                relative_x = player.center_x - x
+                relative_y = player.center_y - y
+                along = relative_x * tangent[0] + relative_y * tangent[1]
+                cross = relative_x * across[0] + relative_y * across[1]
+                half_along = abs(tangent[0]) * player.width / 2 + abs(tangent[1]) * player.height / 2
+                half_cross = abs(across[0]) * player.width / 2 + abs(across[1]) * player.height / 2
+                if not (cross - half_cross < height * 0.45 and cross + half_cross > -height * 0.45):
                     continue
-                relative_speed = player.vx - motion["vx"]
-                left_gap = body_left - (player.x + player.width)
-                right_gap = player.x - body_right
-                push_band = float(item.get("push_band", 15.0))
-                max_push = float(item.get("max_push_acceleration", 520.0))
-                if -player.width <= left_gap <= push_band and relative_speed > 12.0:
-                    ax += min(max_push, relative_speed * 2.2)
-                elif -player.width <= right_gap <= push_band and relative_speed < -12.0:
-                    ax += max(-max_push, relative_speed * 2.2)
+                relative_speed = (player.vx - motion["vx"]) * tangent[0] + (player.vy - motion["vy"]) * tangent[1]
+                left_gap = -width / 2 - (along + half_along)
+                right_gap = (along - half_along) - width / 2
+                if along < 0 and -player.width <= left_gap <= float(item.get("push_band", 15.0)) and relative_speed > 12.0:
+                    impulse = min(float(item.get("max_push_acceleration", 520.0)), relative_speed * 2.2)
+                    ax += tangent[0] * impulse
+                    ay += tangent[1] * impulse
+                    torque += 0.45
+                elif along > 0 and -player.width <= right_gap <= float(item.get("push_band", 15.0)) and relative_speed < -12.0:
+                    impulse = max(-float(item.get("max_push_acceleration", 520.0)), relative_speed * 2.2)
+                    ax += tangent[0] * impulse
+                    ay += tangent[1] * impulse
+                    torque -= 0.45
 
             max_speed = float(item.get("max_speed", 185.0))
             damping = float(item.get("damping", 3.6))
@@ -141,6 +172,9 @@ class MovingPlatformSet:
             motion["x"] += motion["vx"] * dt
             motion["y"] += motion["vy"] * dt
             motion["vx"] *= math.exp(-damping * dt)
+            motion["angular_velocity"] = max(-1.25, min(1.25, motion["angular_velocity"] + torque * dt))
+            motion["angular_velocity"] *= math.exp(-float(item.get("angular_damping", 3.6)) * dt)
+            motion["angle"] = max(-0.18, min(0.18, motion["angle"] + motion["angular_velocity"] * dt))
 
             min_x = float(item.get("min_x", item["x"]))
             max_x = float(item.get("max_x", item["target_x"]))
@@ -156,7 +190,8 @@ class MovingPlatformSet:
             )
             if docked:
                 motion["x"], motion["y"] = target_x, float(item["y"])
-                motion["vx"] = motion["vy"] = 0.0
+                motion["vx"] = motion["vy"] = motion["angular_velocity"] = 0.0
+                motion["angle"] = 0.0
             states[object_id] = 1 if docked else 0
             mooring_id = item.get("mooring_device")
             if mooring_id:
