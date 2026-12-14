@@ -23,7 +23,7 @@
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
 | Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. **All 21 import with objective `complete_devices`**, including Level 3's four authored hearts. |
-| Editor code | `editor/` has `model.py`, `commands.py`, `geometry.py`, `validation_panel.py`, `widgets.py`, `icons.py`; **`editor/app.py` is 3,642 lines** (still growing). |
+| Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows; **`editor/app.py` is under 1,000 lines**. |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | A one-off run of 120 seeded random mouse/keyboard sequences (up to 60 events each) against the real `Editor` with its error guard bypassed raised **no exceptions**. Not yet a permanent test (RW-9). |
 | Examples | 5: `tutorial_reef`, `guardian_arena`, `ruin_colossus_arena`, `enemy_showcase`, `switchgate_reef`. Only the switch example covers a mechanic family. |
@@ -42,7 +42,7 @@
 
 **RW-7 Validation warnings — implementation complete; CI verification pending.** Same-height platform-gap warnings and checkpoint-support warnings are actionable and navigate to their affected objects. `validate_level(..., platform_gap_seconds=...)` now lets callers tune the traversal heuristic for their movement profile (0.1–60 seconds); the default remains 1.68 seconds at the baseline move speed. Regression tests cover stricter/relaxed thresholds and invalid configuration handling.
 
-**RW-8 Shrink `editor/app.py`** (3,642 lines → under 1,500). Extract canvas rendering, inspector/property panel, dialogs and menu bar behind `model`/`commands`/`geometry`. Behaviour must not change (`tests/test_editor_architecture.py`, smoke suite). Tests use `Editor(create_window=False)` / `make_editor`, never `Editor.__new__`.
+**RW-8 Shrink `editor/app.py` — implementation complete; CI verification pending.** The shell is now under 1,000 lines. Canvas rendering, inspector/property panel and layer panel, dialogs, menus/context actions, and editing/file workflows live in focused controller mixins. Shared imports/constants live in `editor/shared.py`, avoiding circular imports. Architecture tests enforce the under-1,500-line budget and verify the extracted method owners. Behavioural equivalence still requires the PR test suite and smoke tests; no local run is claimed.
 
 **RW-9 Permanent fuzz test.** Add a seeded test (about 8 seeds × 30 events, a few seconds) that drives the real `Editor` with random mouse/keyboard/wheel events and calls `draw()` after each, asserting no exception.
 
