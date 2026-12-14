@@ -34,10 +34,31 @@ class CustomEchoSurface:
     material: str
 
 
+def _segment_hits_rect(start, end, rect) -> bool:
+    """Bounded segment/rectangle collision for school movement obstacles."""
+    x, y, width, height = rect
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    t_min, t_max = 0.0, 1.0
+    for p, q in ((-dx, start[0] - x), (dx, x + width - start[0]),
+                 (-dy, start[1] - y), (dy, y + height - start[1])):
+        if abs(p) < 1e-9:
+            if q < 0:
+                return False
+            continue
+        ratio = q / p
+        if p < 0:
+            t_min = max(t_min, ratio)
+        else:
+            t_max = min(t_max, ratio)
+        if t_min > t_max:
+            return False
+    return True
+
+
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=()) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -78,6 +99,21 @@ class CustomLevelPuzzle:
         self.companion_task = self.companion_config.get("task", {})
         if not isinstance(self.companion_task, Mapping):
             self.companion_task = {}
+        school = self.objective.get("school")
+        self.school_config = dict(school) if isinstance(school, Mapping) else {}
+        school_start = self.school_config.get("start", (430.0, 320.0))
+        if not isinstance(school_start, (tuple, list)) or len(school_start) != 2:
+            school_start = (430.0, 320.0)
+        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        self.school_follow_remaining = 0.0
+        self.school_owner = None
+        self.school_lure_satisfied = False
+        entity_current = self.school_config.get("entity_current", {})
+        self.school_members = tuple(
+            dict(item) for item in entity_current.get("members", ())
+            if isinstance(item, Mapping)
+        ) if isinstance(entity_current, Mapping) else ()
+        self.ecosystem_fields = tuple(ecosystem_fields)
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -163,6 +199,11 @@ class CustomLevelPuzzle:
         self.companion_mode = "follow"
         self.companion_wait_position = (self.companion_x, self.companion_y)
         self.companion_owner = None
+        school_start = self.school_config.get("start", (430.0, 320.0))
+        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        self.school_follow_remaining = 0.0
+        self.school_owner = None
+        self.school_lure_satisfied = False
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
@@ -430,9 +471,156 @@ class CustomLevelPuzzle:
 
     def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
         return not self.boss_station or self.boss_vulnerability_remaining > 0.0
-    def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
-    def update_environment(self, *args: Any, **kwargs: Any) -> None: return None
-    def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
+    def emit_call(self, player: Any, call: str, actor_index: int = 0) -> bool:
+        """Apply the authored whistle attraction to a custom glowfish school."""
+        if not self.school_config or call != "whistle":
+            return False
+        radius = float(self.school_config.get("call_radius", 900.0))
+        if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= radius:
+            self.school_follow_remaining = float(self.school_config.get("follow_seconds", 8.0))
+            self.school_owner = player
+            self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
+            return True
+        return False
+
+    def update_environment(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+    def update_entities_current(self, delta_time: float, players=(), *, occluders=()) -> None:
+        """Advance an authored school route and its bounded entity-group current."""
+        if not self.school_config:
+            return
+        dt = max(0.0, min(float(delta_time), 0.1))
+        route = self.school_config.get("route", ())
+        bounds = self.school_config.get("bounds", (0.0, 0.0, 4800.0, 840.0))
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
+            bounds = (0.0, 0.0, 4800.0, 840.0)
+        min_x, min_y, max_x, max_y = (float(value) for value in bounds)
+        target = None
+        if self.school_follow_remaining > 0.0 and self.school_owner is not None:
+            self.school_follow_remaining = max(0.0, self.school_follow_remaining - dt)
+            owner = self.school_owner
+            target = (
+                float(owner.center_x) - float(getattr(owner, "facing", 1)) * 50.0,
+                float(owner.center_y),
+            )
+        lure = self.school_config.get("lure")
+        if target is None and isinstance(lure, Mapping):
+            lure_id = str(lure.get("device_id", ""))
+            if self.states.get(lure_id, False) and not self.school_lure_satisfied:
+                lx, ly = float(lure["x"]), float(lure["y"])
+                distance = math.hypot(lx - self.school_x, ly - self.school_y)
+                if distance <= float(lure.get("radius", 1050.0)):
+                    if distance <= float(lure.get("arrival_radius", 42.0)):
+                        self.school_lure_satisfied = True
+                    else:
+                        target = (lx, ly)
+        if target is None:
+            for waypoint in route:
+                if not isinstance(waypoint, Mapping):
+                    continue
+                device_id = str(waypoint.get("device_id", ""))
+                expected = waypoint.get("state", True)
+                if self.states.get(device_id) != expected:
+                    target = (float(waypoint["x"]), float(waypoint["y"]))
+                    break
+        if target is None and route:
+            last = route[-1]
+            target = (float(last["x"]), float(last["y"]))
+        if target is not None:
+            dx, dy = target[0] - self.school_x, target[1] - self.school_y
+            distance = math.hypot(dx, dy)
+            step = float(self.school_config.get("speed", 145.0)) * dt
+            if distance <= step or distance < 1.0:
+                self.school_x, self.school_y = target
+            elif distance > 0.0:
+                self.school_x += dx / distance * step
+                self.school_y += dy / distance * step
+            self.school_x = max(min_x, min(max_x, self.school_x))
+            self.school_y = max(min_y, min(max_y, self.school_y))
+
+        if self.ecosystem_fields:
+            from .ecosystem_fields import FieldTarget, evaluate_fields
+            tags = frozenset(str(item) for item in self.school_config.get(
+                "field_tags", ("attractible", "repellible", "lureable", "flee_light")
+            ))
+            source_states: dict[str, Any] = {}
+            for field in self.ecosystem_fields:
+                if getattr(field, "source_id", None):
+                    source_states[field.source_id] = self.states.get(field.source_id, False)
+                when = getattr(field, "when", None)
+                if when:
+                    source_states[when[0]] = self.states.get(when[0], False)
+            influences = evaluate_fields(
+                self.ecosystem_fields,
+                (FieldTarget(
+                    id="custom-school", x=self.school_x, y=self.school_y,
+                    tags=tags, lure_active=self.school_follow_remaining > 0.0,
+                ),),
+                source_states=source_states,
+                occluders=occluders,
+                max_total_acceleration=120.0,
+            ).get("custom-school", (0.0, 0.0))
+            self.school_x = max(min_x, min(max_x, self.school_x + influences[0] * dt))
+            self.school_y = max(min_y, min(max_y, self.school_y + influences[1] * dt))
+
+        entity_current = self.school_config.get("entity_current")
+        if not isinstance(entity_current, Mapping):
+            return
+        gate_id = entity_current.get("device_id")
+        if gate_id is not None and self.states.get(str(gate_id)) != entity_current.get("device_value", True):
+            return
+        x, y = float(entity_current["x"]), float(entity_current["y"])
+        w, h = float(entity_current["w"]), float(entity_current["h"])
+        exclusions = tuple(tuple(float(value) for value in rect)
+                           for rect in entity_current.get("exclusions", ()))
+        current_vx, current_vy = float(entity_current["flow_x"]), float(entity_current["flow_y"])
+        members = self.school_members or ({"type": "school", "mass": 1.0, "drag": 0.0, "obstacles": []},)
+        for member in members:
+            kind = str(member.get("type", "school"))
+            if kind == "school":
+                member_x, member_y = self.school_x, self.school_y
+                actor_bounds = (min_x, max_x, min_y, max_y)
+            elif kind == "companion" and self.companion_enabled:
+                member_x, member_y = self.companion_x, self.companion_y
+                actor_bounds = tuple(float(value) for value in self.companion_config.get(
+                    "bounds", (240.0, 4580.0, 180.0, 470.0)
+                ))
+            else:
+                continue
+            inside = x <= member_x <= x + w and y <= member_y <= y + h
+            excluded = any(
+                left <= member_x <= left + width and top <= member_y <= top + height
+                for left, top, width, height in exclusions
+            )
+            if not inside or excluded:
+                continue
+            mass = max(0.1, float(member.get("mass", 1.0)))
+            drag = max(0.0, float(member.get("drag", 0.0)))
+            damping = 1.0 / (mass * (1.0 + drag))
+            vx, vy = current_vx * damping, current_vy * damping
+            speed = math.hypot(vx, vy)
+            maximum = float(entity_current.get("max_speed", 145.0))
+            if speed > maximum:
+                vx, vy = vx / speed * maximum, vy / speed * maximum
+            proposed = (
+                max(actor_bounds[0], min(actor_bounds[1], member_x + vx * min(dt, 0.05))),
+                max(actor_bounds[2], min(actor_bounds[3], member_y + vy * min(dt, 0.05))),
+            )
+            blocked = any(
+                _segment_hits_rect(
+                    (member_x, member_y), proposed,
+                    tuple(float(value) for value in rect),
+                )
+                for rect in member.get("obstacles", ())
+            )
+            if blocked:
+                continue
+            if kind == "school":
+                self.school_x, self.school_y = proposed
+            else:
+                self.companion_x, self.companion_y = proposed
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:
@@ -477,6 +665,16 @@ class CustomLevelPuzzle:
         if self.companion_mode == "assist":
             task_range = max(1.0, float(self.companion_config.get("task_range", 48.0)))
             if math.hypot(tx-self.companion_x, ty-self.companion_y) <= task_range:
+                unmet_task = [
+                    item for item in self.companion_task.get("prerequisites", ())
+                    if isinstance(item, Mapping)
+                    and self.states.get(str(item.get("id"))) != item.get("state", True)
+                ]
+                if unmet_task:
+                    self.last_hint = "The companion is waiting for the garden sequence and Mooncap frond."
+                    self.companion_mode = "assist"
+                    self._update_companion_plates()
+                    return
                 device_id = str(self.companion_task.get("device_id", ""))
                 device = next((item for item in self.devices if item.id == device_id), None)
                 if device is None:
