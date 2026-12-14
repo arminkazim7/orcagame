@@ -80,6 +80,60 @@ def test_validation_reports_missing_enemy_platform() -> None:
                for issue in validate_level(data))
 
 
+
+def test_validation_warns_when_checkpoint_has_no_supporting_platform() -> None:
+    data = sample_level()
+    data["collectibles"] = [{"id": "unsupported-checkpoint", "kind": "checkpoint",
+                             "x": 1200, "y": 350}]
+    issues = validate_level(data)
+    warning = next(issue for issue in issues
+                   if issue.object_id == "unsupported-checkpoint"
+                   and "checkpoint has no supporting platform" in issue.message)
+    assert warning.severity == "warning"
+
+
+def test_validation_accepts_checkpoint_above_solid_or_one_way_platform() -> None:
+    data = sample_level()
+    data["platforms"] = [
+        {"id": "solid", "x": 100, "y": 480, "w": 300, "h": 80,
+         "one_way": False, "angle": 0.0},
+        {"id": "one-way", "x": 900, "y": 460, "w": 300, "h": 20,
+         "one_way": True, "angle": 0.0},
+    ]
+    data["collectibles"] = [
+        {"id": "solid-checkpoint", "kind": "checkpoint", "x": 200, "y": 450},
+        {"id": "one-way-checkpoint", "kind": "checkpoint", "x": 1000, "y": 420},
+    ]
+    issues = validate_level(data)
+    assert not [issue for issue in issues
+                if "checkpoint has no supporting platform" in issue.message]
+
+
+def test_checkpoint_support_warning_navigates_to_collectible(make_editor) -> None:
+    editor = make_editor()
+    data = sample_level()
+    data["collectibles"] = [{"id": "floating-checkpoint", "kind": "checkpoint",
+                             "x": 1200, "y": 350}]
+    editor.doc = data
+    warning = next(issue for issue in validate_level(data)
+                   if issue.object_id == "floating-checkpoint"
+                   and "checkpoint has no supporting platform" in issue.message)
+    assert editor._selection_for_issue(warning.object_id) == ("collectibles", 0)
+
+
+def test_platform_gap_warning_is_actionable_and_threshold_is_respected() -> None:
+    data = sample_level()
+    issues = validate_level(data)
+    warning = next(issue for issue in issues
+                   if "platform gap between" in issue.message)
+    assert warning.severity == "warning"
+    assert warning.object_id == "exit-floor"
+
+    data["platforms"][1]["x"] = 1100
+    issues = validate_level(data)
+    assert not [issue for issue in issues if "platform gap between" in issue.message]
+
+
 def test_invalid_level_cannot_be_converted() -> None:
     data = sample_level()
     data["platforms"][0]["w"] = 0

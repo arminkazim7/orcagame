@@ -40,7 +40,7 @@
 
 **RW-6 Surface profiles.** `surface_profile` (L13–L15) is typed and validated, but has **no editor tool** and its runtime effect in custom levels is **unverified**. Add the editor UI and a test that waterline/openings change breath behaviour.
 
-**RW-7 Validation warnings still missing:** platform gap larger than a configurable jump/swim reach; checkpoint without a supporting platform. Each needs a positive and negative test and a clickable entry in the validation panel.
+**RW-7 Validation warnings:** the same-height platform-gap warning already exists and is covered for both long and acceptable gaps. Checkpoint support validation now warns when no solid or one-way platform top is within 80 px below the checkpoint; positive/negative and clickable-navigation tests are added. Remaining: make the platform-gap reach configurable rather than a fixed travel-time constant.
 
 **RW-8 Shrink `editor/app.py`** (3,642 lines → under 1,500). Extract canvas rendering, inspector/property panel, dialogs and menu bar behind `model`/`commands`/`geometry`. Behaviour must not change (`tests/test_editor_architecture.py`, smoke suite). Tests use `Editor(create_window=False)` / `make_editor`, never `Editor.__new__`.
 
