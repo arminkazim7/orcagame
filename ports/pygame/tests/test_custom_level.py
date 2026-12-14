@@ -5849,6 +5849,9 @@ def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates()
 
 
 def test_editor_canvas_drag_moves_centred_mechanics_without_adding_xy() -> None:
+    import pygame
+    from orca_game.editor.shared import SIDEBAR
+
     editor = Editor(create_window=False)
     editor.doc = sample_level()
     editor.doc["movable_fields"] = [{"id": "magnet", "center": [320.0, 180.0], "radius": 80.0}]
