@@ -23,7 +23,7 @@ def new_document() -> dict[str, Any]:
                       {"id": "platform-2", "x": 4500, "y": 480, "w": 300, "h": 80,
                        "one_way": False, "angle": 0.0}],
         "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
-        "movable_objects": [], "movable_fields": [], "gravity_fields": [], "moving_platforms": [],
+        "movable_objects": [], "movable_fields": [], "gravity_fields": [], "moving_platforms": [], "kelp_fields": [],
     })
 
 
@@ -32,7 +32,7 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
     used = {
         str(item.get("id"))
         for key in ("platforms", "hazards", "enemies", "collectibles",
-                    "puzzle_devices", "movable_objects", "movable_fields", "gravity_fields", "moving_platforms")
+                    "puzzle_devices", "movable_objects", "movable_fields", "gravity_fields", "moving_platforms", "kelp_fields")
         for item in document.get(key, [])
     }
     index = 1
