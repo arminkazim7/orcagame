@@ -733,11 +733,16 @@ class EditorEditingMixin:
                         number += 1
                     device_id = f"light-device-{number}"
                     device = copy.deepcopy(original.get("__editor_device__"))
-                    if isinstance(device, dict):
-                        device["id"] = device_id
-                        device["x"] = item["x"]
-                        device["y"] = item["y"]
-                        devices.append(device)
+                    if not isinstance(device, dict):
+                        device = {
+                            "label": "Light mirror" if key == "light_mirrors" else "Light receiver",
+                            "initial_state": False, "interaction_radius": 112,
+                            "required": True, "transitions": [], "requires": [],
+                        }
+                    device["id"] = device_id
+                    device["x"] = item["x"]
+                    device["y"] = item["y"]
+                    devices.append(device)
                     if key == "light_mirrors":
                         item["deviceId"] = device_id
                     else:
