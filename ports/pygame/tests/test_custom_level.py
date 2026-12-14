@@ -4244,3 +4244,266 @@ def test_level_nineteen_shade_trace_and_playback_match_custom_import() -> None:
         imported_shade.update(0.05, lambda device_id, actor: imported_events.append((device_id, actor)))
     assert imported_events == source_events
     assert imported_shade.actor == source_shade.actor
+
+
+
+def _custom_predator_prey_profile() -> dict:
+    return {
+        "schema_version": 1,
+        "bounds": [0.0, 0.0, 500.0, 300.0],
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ["hunts"], "perception_radius": 120.0,
+                "preferred_distance": 0.0, "cruise_speed": 0.0,
+                "pursuit_speed": 0.0, "escape_speed": 0.0,
+                "turn_rate": 0.0, "capture_radius": 24.0,
+                "cooldown_seconds": 2.0, "group_id": None,
+                "field_response_tags": [],
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ["evades", "schooling", "refuge_seeking"],
+                "perception_radius": 120.0, "preferred_distance": 30.0,
+                "cruise_speed": 0.0, "pursuit_speed": 0.0,
+                "escape_speed": 0.0, "turn_rate": 0.0,
+                "capture_radius": 0.0, "cooldown_seconds": 0.0,
+                "group_id": "silver-minnow-school",
+                "field_response_tags": ["attractible", "repellible"],
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow",
+            "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow",
+            "enabled": True,
+            "min_predator_count": 1,
+            "max_active_hunts": 1,
+            "outcome": "consume",
+            "prey_recovery": "remain_absent",
+            "cooldown_seconds": 2.0,
+            "puzzle_tags": [],
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter",
+             "x": 100.0, "y": 100.0, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow",
+             "x": 110.0, "y": 100.0, "active": True},
+            {"id": "protected-school", "species_id": "silver-minnow",
+             "x": 101.0, "y": 100.0, "active": True,
+             "protected": True, "huntable": False,
+             "group_id": "silver-minnow-school"},
+        ],
+        "refuges": [{"id": "reef-cave", "x": 300.0, "y": 160.0, "w": 90.0, "h": 70.0}],
+        "occluders": [],
+        "puzzle_tags": [],
+        "recovery_targets": {},
+        "recovery_speed": 90.0,
+    }
+
+
+def test_custom_predator_prey_profile_validates_round_trips_and_runs_bounded_lifecycle() -> None:
+    document = sample_level()
+    document["predator_prey"] = _custom_predator_prey_profile()
+    assert not [
+        issue for issue in validate_level(document)
+        if issue.severity == "error"
+    ], validate_level(document)
+
+    restored = loads_level(dumps_level(document))
+    assert restored["predator_prey"] == document["predator_prey"]
+    campaign_level = to_campaign_level(restored)
+    assert campaign_level.predator_prey == document["predator_prey"]
+
+    game = Game(
+        custom_level=campaign_level,
+        custom_objective=restored["objective"],
+    )
+    runtime = game.puzzle.predator_prey_runtime
+    assert runtime is not None
+    assert len(runtime.roster) == 3
+    assert runtime.bounds == (0.0, 0.0, 500.0, 300.0)
+    for _ in range(10):
+        game.puzzle.update_predator_prey(0.1)
+
+    actors = {item["id"]: item for item in runtime.roster}
+    assert actors["minnow-1"]["active"] is False
+    assert actors["minnow-1"]["lifecycle_state"] == "consumed"
+    assert actors["protected-school"]["active"] is True
+    assert actors["protected-school"]["lifecycle_state"] not in {"consumed", "scattered"}
+    assert len(runtime.processed_event_ids) == 1
+    assert runtime.tick_id == 10
+
+    game.puzzle.reset_runtime()
+    reset_actors = {item["id"]: item for item in runtime.roster}
+    assert reset_actors["minnow-1"]["active"] is True
+    assert reset_actors["protected-school"]["active"] is True
+    assert runtime.tick_id == 0
+    assert runtime.processed_event_ids == ()
+
+
+def test_custom_predator_prey_validation_rejects_missing_relationship_devices() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "habitat-switch", "label": "Habitat switch",
+        "x": 400.0, "y": 250.0, "initial_state": False,
+    }]
+    document["predator_prey"] = _custom_predator_prey_profile()
+    document["predator_prey"]["puzzle_tags"] = ["habitat-switch"]
+    document["predator_prey"]["relationships"][0]["puzzle_tags"] = ["missing-device"]
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error"
+        and "references missing puzzle device 'missing-device'" in issue.message
+        for issue in issues
+    )
+
+
+def test_editor_custom_predator_prey_actors_and_refuges_are_editable_and_persist() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.dirty = False
+
+    editor.tool = "predator_actor"
+    editor.place((700.0, 300.0))
+    assert editor.selected == ("predator_prey_roster", 0)
+    profile = editor.doc["predator_prey"]
+    actor = profile["roster"][0]
+    assert actor["species_id"] == "reef-hunter"
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["species_id"][3] == "enum"
+    assert set(specs["species_id"][4]) == {"reef-hunter", "reef-minnow"}
+
+    original_x = actor["x"]
+    editor.nudge_selection(12.0, 0.0)
+    assert actor["x"] == pytest.approx(original_x + 12.0)
+
+    editor.tool = "prey_actor"
+    editor.place((820.0, 340.0))
+    assert editor.selected == ("predator_prey_roster", 1)
+    assert editor.doc["predator_prey"]["roster"][1]["species_id"] == "reef-minnow"
+
+    editor.tool = "predator_prey_refuge"
+    editor.place_rectangle((100.0, 120.0), (240.0, 210.0))
+    assert editor.selected == ("predator_prey_refuges", 0)
+    refuge = editor.doc["predator_prey"]["refuges"][0]
+    assert editor.object_bounds("predator_prey_refuges", 0) is not None
+    editor._apply_inspector_value("w", 170.0)
+    assert refuge["w"] == pytest.approx(170.0)
+
+    editor.delete_selection()
+    assert editor.doc["predator_prey"]["refuges"] == []
+    round_tripped = loads_level(dumps_level(editor.doc))
+    assert [item["id"] for item in round_tripped["predator_prey"]["roster"]] == [
+        "predator-1", "prey-1",
+    ]
+    assert not [
+        issue for issue in validate_level(round_tripped)
+        if issue.severity == "error"
+    ]
+
+
+def test_level_nineteen_shade_plate_switch_and_cache_gates_match_custom_import() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    campaign = Game(level_number=19)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    devices = {item.id: item for item in custom.puzzle.devices}
+    assert devices["shade-memory-sigil"].requires == ({"id": "shore-rune", "state": True},)
+    assert devices["shade-secret-switch"].requires == ({"id": "shade-memory-plate", "state": True},)
+    assert devices["shade-memory-cache"].requires == ({"id": "shade-secret-switch", "state": True},)
+    assert devices["shade-memory-plate"].interaction_enabled is False
+
+    # Sonar alone must not reveal the optional memory cache in either runtime.
+    for game in (campaign, custom):
+        game.player.x = 1740.0 - game.player.width / 2
+        game.player.y = 330.0 - game.player.height / 2
+        game.puzzle.sonar(game.player)
+    assert "shade-memory-cache" not in campaign.puzzle.revealed
+    assert "shade-memory-cache" not in custom.puzzle.revealed
+
+    campaign.puzzle.states["shore-rune"] = True
+    custom.puzzle.states["shore-rune"] = True
+    shade_at_sigil = {"x": 1095.0, "y": 220.0, "width": 50.0, "height": 50.0}
+    assert campaign.puzzle.interact_from_shade("shade-memory-sigil", shade_at_sigil) is True
+    assert custom.puzzle.interact_from_shade("shade-memory-sigil", shade_at_sigil) is True
+    assert custom.puzzle.states["shade-memory-sigil"] == campaign.puzzle.states["shade-memory-sigil"]
+
+    shade_on_plate = {"x": 1310.0, "y": 345.0, "width": 40.0, "height": 40.0}
+    campaign.puzzle.update_shade_occupancy((shade_on_plate,))
+    custom.puzzle.update_shade_occupancy((shade_on_plate,))
+    assert campaign.puzzle.states["shade-memory-plate"] is True
+    assert custom.puzzle.states["shade-memory-plate"] is True
+
+    # The plate is shade-only and is not a diver-operated interaction target.
+    for game in (campaign, custom):
+        game.player.x = 1320.0 - game.player.width / 2
+        game.player.y = 355.0 - game.player.height / 2
+    assert campaign.puzzle.nearest(campaign.player) is None
+    assert custom.puzzle.nearest(custom.player) is None
+
+    for game in (campaign, custom):
+        game.player.x = 1570.0 - game.player.width / 2
+        game.player.y = 330.0 - game.player.height / 2
+    campaign_hint = campaign.puzzle.interact(campaign.player)
+    custom.puzzle.nearest(custom.player)
+    custom_hint = custom.puzzle.interact(custom.player)
+    assert "memory plate" in campaign_hint.lower()
+    assert "waiting" not in custom_hint.lower() or custom.puzzle.states["shade-secret-switch"] is True
+    assert campaign.puzzle.states["shade-secret-switch"] is True
+    assert custom.puzzle.states["shade-secret-switch"] is True
+    assert "shade-memory-cache" in campaign.puzzle.revealed
+    assert "shade-memory-cache" in custom.puzzle.revealed
+
+    for game in (campaign, custom):
+        game.player.x = 1740.0 - game.player.width / 2
+        game.player.y = 330.0 - game.player.height / 2
+    campaign.puzzle.interact(campaign.player)
+    custom.puzzle.nearest(custom.player)
+    custom.puzzle.interact(custom.player)
+    assert campaign.puzzle.states["shade-memory-cache"] is True
+    assert custom.puzzle.states["shade-memory-cache"] is True
+
+
+def test_level_fourteen_custom_floe_push_and_rotating_rider_match_campaign() -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion["west-floe"]),
+        (custom, moving.motion["west-floe"]),
+    ):
+        motion["x"] = 900.0
+        motion["y"] = 345.0
+        motion["vx"] = 24.0
+        motion["vy"] = 0.0
+        motion["angle"] = 0.08
+        motion["angular_velocity"] = 0.7
+        game.player.x = 900.0 - game.player.width / 2
+        game.player.y = 345.0 + 24.0 - game.player.height
+        game.player.vx = 0.0
+        game.player.vy = 0.0
+        game.player.grounded = True
+
+    assert campaign.puzzle.player_is_riding_floe(campaign.player, "west-floe") is True
+    assert moving.is_riding(custom.player, "west-floe") is True
+    previous = campaign.puzzle.floe_transform("west-floe")
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    campaign.puzzle.carry_player_with_floe(campaign.player, "west-floe", previous)
+    custom._step_custom_moving_platforms(dt)
+
+    source = campaign.puzzle.floe_motion["west-floe"]
+    imported = moving.motion["west-floe"]
+    for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+        assert imported[key] == pytest.approx(source[key], abs=1e-6)
+    assert custom.player.x == pytest.approx(campaign.player.x, abs=1e-6)
+    assert custom.player.y == pytest.approx(campaign.player.y, abs=1e-6)
