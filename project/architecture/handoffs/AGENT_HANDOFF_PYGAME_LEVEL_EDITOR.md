@@ -349,3 +349,13 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Restore validates the nested ecosystem snapshot against a fresh custom runtime before applying state to the live game.
 - The campaign source still contains no authored predator/prey roster or relationship contract. Optional custom predator/prey authoring/runtime is supported; no campaign actors or relationships have been invented.
 - Verification: the new custom resume and inspector regressions have not been executed in this editing environment. The Pygame CI workflow must run on the PR head. Desktop/browser manual acceptance remains outstanding.
+
+
+
+## 2026-12-14 — Level 10 Kelp gate authoring controls
+
+- Added native inspector fields for Kelp gate enabled state, X/Y/width/height and growth threshold; designers no longer need to edit the gate rectangle as raw JSON.
+- Gate dimensions must be positive; threshold must be finite and within 0..1. Existing schema validation already enforces the same bounds on loaded documents.
+- Added inspector validation coverage and a campaign/custom regression for Level 10 kelp import, growth/current response, gate release and entanglement after JSON round-trip.
+- Updated `ports/pygame/LEVEL_EDITOR.md` and the agent brief.
+- PR #384 is draft pending CI. Tests were added but not executed in this editing environment.

@@ -105,6 +105,8 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "kelp_fields" and field in {"gate", "gate_threshold"}:
+                    continue
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
                     continue
@@ -177,6 +179,21 @@ class EditorInspectorMixin:
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "kelp_fields":
+                gate = item.get("gate")
+                gate_values = (
+                    tuple(float(part) for part in gate)
+                    if isinstance(gate, (tuple, list)) and len(gate) == 4
+                    else (float(item.get("x", 0.0)), float(item.get("y", 0.0)), 28.0, float(item.get("h", item.get("height", 120.0))))
+                )
+                specs.extend([
+                    ("gate.enabled", "Gate enabled", gate is not None, "bool", ()),
+                    ("gate.x", "Gate X", gate_values[0], "number", ()),
+                    ("gate.y", "Gate Y", gate_values[1], "number", ()),
+                    ("gate.w", "Gate width", gate_values[2], "number", ()),
+                    ("gate.h", "Gate height", gate_values[3], "number", ()),
+                    ("gate_threshold", "Gate growth threshold", float(item.get("gate_threshold", 0.94)), "number", ()),
+                ])
             return specs
         objective = self.doc.get("objective", {"type": "reach_exit"})
         specs.extend([
@@ -334,6 +351,44 @@ class EditorInspectorMixin:
             if isinstance(item, dict):
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
+                if key == "kelp_fields" and field.startswith("gate."):
+                    gate = item.get("gate")
+                    if isinstance(gate, (tuple, list)) and len(gate) == 4:
+                        values = [float(part) for part in gate]
+                    else:
+                        values = [
+                            float(item.get("x", 0.0)), float(item.get("y", 0.0)),
+                            28.0, float(item.get("h", item.get("height", 120.0))),
+                        ]
+                    component = field.split(".", 1)[1]
+                    if component == "enabled":
+                        item["gate"] = values if bool(value) else None
+                    else:
+                        index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                        if index is None:
+                            return
+                        try:
+                            numeric = float(value)
+                        except (TypeError, ValueError):
+                            self.message = "Kelp gate geometry must be numeric"
+                            return
+                        if not math.isfinite(numeric) or (index >= 2 and numeric <= 0):
+                            self.message = "Kelp gate width and height must be positive"
+                            return
+                        values[index] = numeric
+                        item["gate"] = values
+                    return
+                if key == "kelp_fields" and field == "gate_threshold":
+                    try:
+                        threshold = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Kelp gate threshold must be between 0 and 1"
+                        return
+                    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+                        self.message = "Kelp gate threshold must be between 0 and 1"
+                        return
+                    item[field] = threshold
+                    return
                 if key == "ecosystem_fields" and field == "source_id" and value == "none":
                     item[field] = None
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"} and value == "none":
