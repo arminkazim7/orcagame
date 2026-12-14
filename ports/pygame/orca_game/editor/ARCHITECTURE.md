@@ -31,3 +31,10 @@ public import location.
 `Editor(path, create_window=False)` initializes the real editor model and
 interaction state without opening a display. Interactive launches retain the
 default `create_window=True` behaviour.
+
+
+The deterministic interaction regression lives in `tests/test_editor_fuzz.py`.
+It runs the real window-backed editor under SDL's dummy driver for eight fixed
+seeds and 30 events per seed, calling `handle()` and `draw()` for every event.
+It bypasses the production `run()` exception guard so an unexpected exception
+fails the test rather than being converted to the editor's recovery screen.
