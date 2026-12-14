@@ -788,6 +788,20 @@ class Game:
             allow_above_world=self.surface_system is not None,
         )
 
+    def snapshot_custom_ecosystem_state(self):
+        """Return a save-ready checkpoint for custom school/companion/hunt state."""
+        if not self.is_custom or not hasattr(self.puzzle, "snapshot_ecosystem_state"):
+            raise ValueError("ecosystem checkpoints are available only for custom levels")
+        players = tuple(player for player in (self.player, self.partner) if player is not None)
+        return self.puzzle.snapshot_ecosystem_state(players)
+
+    def restore_custom_ecosystem_state(self, snapshot):
+        """Restore a custom ecosystem checkpoint against the current player roster."""
+        if not self.is_custom or not hasattr(self.puzzle, "restore_ecosystem_state"):
+            raise ValueError("ecosystem checkpoints are available only for custom levels")
+        players = tuple(player for player in (self.player, self.partner) if player is not None)
+        self.puzzle.restore_ecosystem_state(snapshot, players)
+
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
