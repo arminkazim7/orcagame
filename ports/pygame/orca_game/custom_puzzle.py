@@ -465,6 +465,13 @@ class CustomLevelPuzzle:
         for device in self.devices:
             if (
                 not device.hidden or device.id in self.revealed
+                or (
+                    device.reveal_requires
+                    and not all(
+                        self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                        for requirement in device.reveal_requires
+                    )
+                )
                 or (acoustic_reveal_id and device.id == acoustic_reveal_id
                     and self.acoustic_cache_reveal_remaining <= 0.0
                     and not self.states.get(acoustic_reveal_id, False))
