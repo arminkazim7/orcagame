@@ -1072,3 +1072,58 @@ def test_custom_puzzle_exposes_predator_prey_checkpoint_hooks():
     puzzle.predator_prey_runtime.roster[0]["x"] = 130.0
     puzzle.restore_predator_prey_state(checkpoint)
     assert puzzle.predator_prey_runtime.roster[0]["x"] == 100
+
+
+def test_custom_puzzle_ecosystem_checkpoint_round_trips_school_companion_and_hunts():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    profile = _runtime_profile()
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    source = CustomLevelPuzzle(objective, predator_prey=profile)
+    player = type("Player", (), {})()
+    source.school_x, source.school_y = 180.0, 190.0
+    source.school_follow_remaining = 0.6
+    source.school_lure_satisfied = True
+    source.school_elapsed_ms = 250.0
+    source.school_plate_seconds = 0.4
+    source.companion_x, source.companion_y = 220.0, 210.0
+    source.companion_mode = "wait"
+    source.companion_wait_position = (230.0, 215.0)
+    source.companion_owner = player
+    source.states[next(iter(source.states))] = True if source.states else False
+    checkpoint = source.snapshot_ecosystem_state((player,))
+
+    restored = CustomLevelPuzzle(objective, predator_prey=profile)
+    restored.restore_ecosystem_state(checkpoint, (player,))
+    assert restored.snapshot_ecosystem_state((player,)) == checkpoint
+
+
+def test_custom_puzzle_ecosystem_restore_rejects_bad_state_atomically():
+    from copy import deepcopy
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    profile = _runtime_profile()
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    puzzle = CustomLevelPuzzle(objective, predator_prey=profile)
+    before = puzzle.snapshot_ecosystem_state()
+    invalid = deepcopy(before)
+    invalid["companion"]["x"] = 900.0
+
+    with pytest.raises(ValueError, match="companion position is outside bounds"):
+        puzzle.restore_ecosystem_state(invalid)
+
+    assert puzzle.snapshot_ecosystem_state() == before
