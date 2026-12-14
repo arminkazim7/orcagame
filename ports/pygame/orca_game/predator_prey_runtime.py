@@ -146,15 +146,16 @@ class PredatorPreyRuntime:
             raise ValueError(f"predator_prey.{label} must contain at most 32 rectangles")
         rectangles = []
         for rect in raw:
+            values = tuple(rect.get(key) for key in ("x", "y", "w", "h")) if isinstance(rect, Mapping) else rect
             if (
-                not isinstance(rect, (list, tuple))
-                or len(rect) != 4
-                or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect)
-                or rect[2] < 0
-                or rect[3] < 0
+                not isinstance(values, (list, tuple))
+                or len(values) != 4
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in values)
+                or values[2] < 0
+                or values[3] < 0
             ):
                 raise ValueError(f"predator_prey.{label} contains an invalid rectangle")
-            rectangles.append(tuple(float(value) for value in rect))
+            rectangles.append(tuple(float(value) for value in values))
         return tuple(rectangles)
 
     def reset(self) -> None:

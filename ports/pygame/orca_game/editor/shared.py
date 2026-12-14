@@ -60,6 +60,8 @@ PALETTE = [
     ("Current zone", "current_zone"), ("Echo surface", "echo_surface"),
     ("Ecosystem field", "ecosystem_field"), ("Kelp field", "kelp_field"),
     ("Gravity field", "gravity_field"),
+    ("Predator actor", "predator_actor"), ("Prey actor", "prey_actor"),
+    ("Prey refuge", "predator_prey_refuge"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],

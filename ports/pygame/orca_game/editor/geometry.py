@@ -55,6 +55,17 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         item = fields[index]
         return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
                            max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
+    elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+        profile = document.get("predator_prey", {})
+        collection = "roster" if key == "predator_prey_roster" else "refuges"
+        items = profile.get(collection, []) if isinstance(profile, dict) else []
+        if index < 0 or index >= len(items):
+            return None
+        item = items[index]
+        if key == "predator_prey_roster":
+            return pygame.Rect(round(float(item["x"]) - 12), round(float(item["y"]) - 12), 24, 24)
+        return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                           max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
     elif key == "echo_surfaces":
         surfaces = document.get("echo_surfaces", [])
         if index < 0 or index >= len(surfaces):
@@ -123,6 +134,17 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             item = items[i]
             if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
                 return key, i
+    profile = document.get("predator_prey", {})
+    if isinstance(profile, dict):
+        for i in range(len(profile.get("roster", [])) - 1, -1, -1):
+            actor = profile["roster"][i]
+            if math.hypot(x - float(actor["x"]), y - float(actor["y"])) <= 14:
+                return "predator_prey_roster", i
+        for i in range(len(profile.get("refuges", [])) - 1, -1, -1):
+            refuge = profile["refuges"][i]
+            if (float(refuge["x"]) <= x <= float(refuge["x"]) + float(refuge["w"])
+                    and float(refuge["y"]) <= y <= float(refuge["y"]) + float(refuge["h"])):
+                return "predator_prey_refuges", i
     for key in ("current_zones", "echo_surfaces", "kelp_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):

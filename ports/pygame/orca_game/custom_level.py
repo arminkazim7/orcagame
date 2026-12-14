@@ -1834,10 +1834,16 @@ def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
                     "error", f"predator_prey.{label} supports at most 32 rectangles", "predator_prey"
                 ))
             for index, raw_rect in enumerate(rectangles):
-                rect = _sequence(raw_rect, f"predator_prey.{label}[{index}]")
+                if isinstance(raw_rect, Mapping):
+                    rect = [raw_rect.get(key) for key in ("x", "y", "w", "h")]
+                    rect_id = raw_rect.get("id")
+                    if rect_id is not None and (not isinstance(rect_id, str) or not rect_id.strip()):
+                        issues.append(ValidationIssue("error", f"{label}[{index}].id must be non-empty text", "predator_prey"))
+                else:
+                    rect = _sequence(raw_rect, f"predator_prey.{label}[{index}]")
                 if len(rect) != 4:
                     issues.append(ValidationIssue(
-                        "error", f"predator_prey.{label}[{index}] must be [x,y,w,h]", "predator_prey"
+                        "error", f"predator_prey.{label}[{index}] must be an [x,y,w,h] rectangle", "predator_prey"
                     ))
                     continue
                 rx, ry, rw, rh = (
