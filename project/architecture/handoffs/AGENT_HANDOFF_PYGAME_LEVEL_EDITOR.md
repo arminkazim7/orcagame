@@ -310,3 +310,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Updated `.github/workflows/editor-acceptance.yml` to run `tests/test_editor_predator_prey_inspector.py` on Ubuntu, Windows and macOS alongside the editor acceptance suite. The initial authoring PR had added this test file but had not wired it into the acceptance workflow.
 - Updated `LEVEL_EDITOR_AGENT_BRIEF.md`: custom-authored predator/prey profile authoring is implemented; no campaign roster is claimed because the Pygame campaign does not define one. Full school/companion progression parity remains a separate RW-5 item.
 - Verification: the repository cannot currently be cloned in this execution environment (GitHub DNS resolution fails). The new workflow run on this PR head is the required automated verification; no passing result is claimed until it completes. Manual desktop/browser acceptance remains separate.
+
+
+## 2026-12-14 — Predator/prey encounter checkpoint support
+
+- Added bounded `PredatorPreyRuntime.snapshot_state()` and atomic `restore_state()` APIs for optional custom-authored encounters. Checkpoints retain the live roster, exclusive hunt ownership, hunt state, idempotency event ledger and tick counter while keeping the authored profile external.
+- Restore validates schema, authored actor identity/species, finite in-bounds actor state, relationship-compatible exclusive ownership, hunt-state keys, event-ledger uniqueness and tick bounds before mutating the runtime.
+- Added regression tests for round-trip fidelity, rejection of malformed actor state without partial mutation, and rejection of duplicate hunt ownership.
+- This is a runtime checkpoint primitive, not a campaign save-slot integration. No Pygame campaign predator/prey roster is authored in the current campaign source, so no campaign roster was invented or imported. Campaign-level parity and a caller that persists custom encounter checkpoints remain distinct acceptance items.
+- Verification: tests added; local execution unavailable in this environment. PR CI result is pending.

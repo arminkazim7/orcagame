@@ -974,3 +974,101 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
     prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
                 if actor["id"] == "minnow-1")
     assert prey["y"] > 100
+
+
+def _runtime_profile():
+    return {
+        "schema_version": 1,
+        "bounds": [0, 0, 500, 500],
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ["hunts"], "perception_radius": 240,
+                "cruise_speed": 60, "pursuit_speed": 100, "escape_speed": 0,
+                "turn_rate": 2, "capture_radius": 16, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ["evades"], "perception_radius": 120,
+                "cruise_speed": 45, "pursuit_speed": 0, "escape_speed": 80,
+                "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "scatter",
+            "prey_recovery": "return_to_school",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 160, "y": 100, "active": True},
+        ],
+        "recovery_targets": {"minnow-1": {"x": 220, "y": 100}},
+    }
+
+
+def test_predator_prey_runtime_snapshot_round_trips_live_encounter_state():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    runtime.roster[0].update({"x": 125.0, "vx": 12.0, "heading": 0.4})
+    runtime.assignments = ({
+        "predator_id": "hunter-1",
+        "relationship_id": "reef-hunter-minnow",
+        "target_id": "minnow-1",
+    },)
+    runtime.hunt_states = {"hunter-1": {"state": "pursuit", "cooldown_remaining": 0.0}}
+    runtime.processed_event_ids = ("hunt-event-1",)
+    runtime.tick_id = 42
+
+    checkpoint = runtime.snapshot_state()
+    restored = PredatorPreyRuntime(_runtime_profile())
+    restored.restore_state(checkpoint)
+
+    assert restored.snapshot_state() == checkpoint
+
+
+def test_predator_prey_runtime_restore_rejects_invalid_checkpoint_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    invalid = deepcopy(before)
+    invalid["roster"][0]["x"] = float("inf")
+
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_rejects_conflicting_hunt_ownership():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    invalid = runtime.snapshot_state()
+    invalid["assignments"] = [
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+    ]
+
+    with pytest.raises(ValueError, match="invalid hunt ownership"):
+        runtime.restore_state(invalid)
+
+    assert runtime.snapshot_state()["assignments"] == []
+
+
+def test_custom_puzzle_exposes_predator_prey_checkpoint_hooks():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        predator_prey=_runtime_profile(),
+    )
+    checkpoint = puzzle.snapshot_predator_prey_state()
+    assert checkpoint is not None
+    puzzle.predator_prey_runtime.roster[0]["x"] = 130.0
+    puzzle.restore_predator_prey_state(checkpoint)
+    assert puzzle.predator_prey_runtime.roster[0]["x"] == 100

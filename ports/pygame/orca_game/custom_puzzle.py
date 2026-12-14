@@ -1035,6 +1035,18 @@ class CustomLevelPuzzle:
             occluders=occluders,
         )
 
+    def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
+        """Expose a bounded checkpoint for an optional custom encounter."""
+        if self.predator_prey_runtime is None:
+            return None
+        return self.predator_prey_runtime.snapshot_state()
+
+    def restore_predator_prey_state(self, snapshot: Mapping[str, Any]) -> None:
+        """Restore an optional encounter checkpoint without changing puzzle state."""
+        if self.predator_prey_runtime is None:
+            raise ValueError("this custom level has no predator/prey profile")
+        self.predator_prey_runtime.restore_state(snapshot)
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:

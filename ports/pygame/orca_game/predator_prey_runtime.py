@@ -158,6 +158,125 @@ class PredatorPreyRuntime:
             rectangles.append(tuple(float(value) for value in values))
         return tuple(rectangles)
 
+    def snapshot_state(self) -> dict[str, Any]:
+        """Return a bounded, JSON-compatible encounter checkpoint.
+
+        Authored definitions are deliberately not copied into the checkpoint;
+        the receiving runtime must be constructed from the same level profile.
+        """
+        return {
+            "schema_version": 1,
+            "roster": copy.deepcopy(self.roster),
+            "assignments": copy.deepcopy(list(self.assignments)),
+            "hunt_states": copy.deepcopy(self.hunt_states),
+            "processed_event_ids": list(self.processed_event_ids),
+            "tick_id": self.tick_id,
+        }
+
+    def restore_state(self, snapshot: Mapping[str, Any]) -> None:
+        """Restore a checkpoint atomically, rejecting stale or malformed actors."""
+        if (not isinstance(snapshot, Mapping) or type(snapshot.get("schema_version")) is not int
+                or snapshot.get("schema_version") != 1):
+            raise ValueError("predator/prey snapshot requires schema_version 1")
+        roster = snapshot.get("roster")
+        if not isinstance(roster, list) or len(roster) != len(self.roster):
+            raise ValueError("predator/prey snapshot roster does not match the authored profile")
+        authored = {actor["id"]: actor for actor in self.roster}
+        restored: list[dict[str, Any]] = []
+        for actor in roster:
+            if not isinstance(actor, Mapping):
+                raise ValueError("predator/prey snapshot actors must be objects")
+            actor_id = actor.get("id")
+            original = authored.get(actor_id) if isinstance(actor_id, str) else None
+            if (
+                original is None
+                or actor.get("species_id") != original["species_id"]
+                or type(actor.get("active")) is not bool
+                or any(
+                    type(actor.get(key)) not in (int, float)
+                    or not math.isfinite(actor[key])
+                    for key in ("x", "y", "vx", "vy", "heading")
+                )
+                or not self.bounds[0] <= actor["x"] <= self.bounds[2]
+                or not self.bounds[1] <= actor["y"] <= self.bounds[3]
+                or ("protected" in actor and type(actor["protected"]) is not bool)
+                or ("huntable" in actor and type(actor["huntable"]) is not bool)
+            ):
+                raise ValueError("predator/prey snapshot contains an invalid actor")
+            restored.append(copy.deepcopy(dict(actor)))
+        if {actor["id"] for actor in restored} != set(authored):
+            raise ValueError("predator/prey snapshot actor IDs do not match the authored profile")
+
+        assignments = snapshot.get("assignments")
+        if not isinstance(assignments, list) or len(assignments) > len(restored):
+            raise ValueError("predator/prey snapshot assignments have an invalid shape")
+        actor_by_id = {actor["id"]: actor for actor in restored}
+        relationship_ids = {item.id for item in self.relationships}
+        used_predators: set[str] = set()
+        used_prey: set[str] = set()
+        normalized_assignments = []
+        for item in assignments:
+            if not isinstance(item, Mapping):
+                raise ValueError("predator/prey snapshot assignments must be objects")
+            predator_id = item.get("predator_id")
+            target_id = item.get("target_id")
+            relationship_id = item.get("relationship_id")
+            predator = actor_by_id.get(predator_id) if isinstance(predator_id, str) else None
+            prey = actor_by_id.get(target_id) if isinstance(target_id, str) else None
+            if (
+                predator is None or prey is None
+                or not isinstance(relationship_id, str)
+                or relationship_id not in relationship_ids
+                or predator_id in used_predators or target_id in used_prey
+                or not predator["active"]
+                or self.species_registry[predator["species_id"]].ecosystem_role != "predator"
+                or self.species_registry[prey["species_id"]].ecosystem_role != "prey"
+            ):
+                raise ValueError("predator/prey snapshot contains invalid hunt ownership")
+            relationship = next(item for item in self.relationships if item.id == relationship_id)
+            if (
+                relationship.predator_species != predator["species_id"]
+                or relationship.prey_species != prey["species_id"]
+            ):
+                raise ValueError("predator/prey snapshot ownership conflicts with its relationship")
+            used_predators.add(predator_id)
+            used_prey.add(target_id)
+            normalized_assignments.append({
+                "predator_id": predator_id,
+                "relationship_id": relationship_id,
+                "target_id": target_id,
+            })
+
+        hunt_states = snapshot.get("hunt_states")
+        if (
+            not isinstance(hunt_states, Mapping)
+            or len(hunt_states) > len(restored)
+            or any(
+                predator_id not in actor_by_id
+                or self.species_registry[actor_by_id[predator_id]["species_id"]].ecosystem_role != "predator"
+                or not isinstance(state, Mapping)
+                for predator_id, state in hunt_states.items()
+            )
+        ):
+            raise ValueError("predator/prey snapshot hunt states are invalid")
+        event_ids = snapshot.get("processed_event_ids")
+        if (
+            not isinstance(event_ids, list) or len(event_ids) > 512
+            or any(not isinstance(value, str) or not value.strip() for value in event_ids)
+            or len(set(event_ids)) != len(event_ids)
+        ):
+            raise ValueError("predator/prey snapshot event ledger is invalid")
+        tick_id = snapshot.get("tick_id")
+        if type(tick_id) is not int or tick_id < 0:
+            raise ValueError("predator/prey snapshot tick_id must be a non-negative integer")
+
+        # Commit only after every section has passed validation.
+        self.roster = restored
+        self.assignments = tuple(normalized_assignments)
+        self.hunt_states = copy.deepcopy(dict(hunt_states))
+        self.processed_event_ids = tuple(event_ids)
+        self.tick_id = tick_id
+
     def reset(self) -> None:
         """Restore the roster, assignments and idempotency ledger to authored state."""
         self.__init__(self.definition)
