@@ -866,6 +866,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "window_seconds": float(LevelFifteenPuzzle.boss_weakness_window_seconds),
             "cooldown_seconds": float(LevelFifteenPuzzle.boss_station_cooldown_seconds),
             "min_safe_seconds": float(LevelFifteenPuzzle.boss_station_min_safe_seconds),
+            "safe_recovery_bounds": [float(value) for value in LevelFifteenPuzzle.frost_bounds],
             "hint": "ICE LEVIATHAN HEART EXPOSED — FIRE!",
         }
     elif level_number == 18:
@@ -877,6 +878,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "window_seconds": float(station["window_ms"]) / 1000.0,
             "cooldown_seconds": float(station["cooldown_ms"]) / 1000.0,
             "min_safe_seconds": float(station["min_safe_ms"]) / 1000.0,
+            "requires_boss_recovery": True,
+            "min_boss_recovery_seconds": float(station["min_safe_ms"]) / 1000.0,
             "x": float(station["x"]), "y": float(station["y"]),
             "radius": float(station["radius"]),
             "hint": "PRESSURE CORE EXPOSED — Strike the Hadal Sovereign now!",
