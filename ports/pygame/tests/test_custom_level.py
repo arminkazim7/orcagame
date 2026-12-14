@@ -11,6 +11,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
+from orca_game.models import Player
 from orca_game.world import create_campaign_level
 from orca_game.custom_puzzle import CustomLevelPuzzle
 from orca_game.save_data import default_save
