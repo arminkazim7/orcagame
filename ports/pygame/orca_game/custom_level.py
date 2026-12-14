@@ -542,6 +542,32 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
+    elif level_number == 10:
+        from .level_ten import LevelTenPuzzle
+        authored_companion = {
+            "enabled": True,
+            "name": "Kelp sprite",
+            "start": {
+                "x": float(LevelTenPuzzle.companion_recovery[0]),
+                "y": float(LevelTenPuzzle.companion_recovery[1]),
+            },
+            "bounds": [float(value) for value in LevelTenPuzzle.companion_bounds],
+            "command_radius": float(LevelTenPuzzle.companion_command_radius),
+            "speed": float(LevelTenPuzzle.companion_speed),
+            "follow_distance": float(LevelTenPuzzle.companion_follow_distance),
+            "recover_distance": float(LevelTenPuzzle.companion_recover_distance),
+            "task_range": float(LevelTenPuzzle.companion_task_range),
+            "task": {
+                "x": 3910.0, "y": 340.0, "device_id": "heart-root-gate",
+                "state": True,
+                "prerequisites": [
+                    {"id": "seedling-bud", "state": True},
+                    {"id": "kelp-fan", "state": 1},
+                    {"id": "side-root-switch", "state": True},
+                ],
+                "hint": "The kelp sprite opens the heart root gate.",
+            },
+        }
     elif level_number == 11:
         from .level_eleven import GARDEN_CURRENT
         field = GARDEN_CURRENT
