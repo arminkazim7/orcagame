@@ -328,7 +328,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         authored_breath_profile = {
             "zone": [0.0, 0.0, 4800.0, 540.0],
             "pockets": [
-                {"id": f"arctic-surface-hole-{index + 1}", "x": float(rect[0]),
+                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
                 for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
             ],
@@ -569,7 +569,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "enabled": True,
             "name": "Kelp sprite",
             "recover_to_start": True,
-            "recover_during_assist": True,
+            "recover_during_assist": False,
             "start": {
                 "x": float(LevelTenPuzzle.companion_recovery[0]),
                 "y": float(LevelTenPuzzle.companion_recovery[1]),
@@ -592,21 +592,60 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             },
         }
     elif level_number == 11:
-        from .level_eleven import GARDEN_CURRENT
+        from .level_eleven import GARDEN_CURRENT, LevelElevenPuzzle
         field = GARDEN_CURRENT
         add_current(
             "mooncap-crosswind-current", field.x, field.y, field.width, field.height,
             field.vx, field.vy, "crosswind-fan", 1, mode="overlap",
             exclusions=tuple(field.exclusion_zones),
         )
+        authored_companion = {
+            "enabled": True, "name": "Spore sprite",
+            "recover_to_start": True, "recover_during_assist": False,
+            "start": {"x": float(LevelElevenPuzzle.companion_recovery[0]),
+                      "y": float(LevelElevenPuzzle.companion_recovery[1])},
+            "bounds": [float(value) for value in LevelElevenPuzzle.companion_bounds],
+            "command_radius": float(LevelElevenPuzzle.companion_command_radius),
+            "speed": float(LevelElevenPuzzle.companion_speed),
+            "follow_distance": float(LevelElevenPuzzle.companion_follow_distance),
+            "recover_distance": float(LevelElevenPuzzle.companion_recover_distance),
+            "task_range": float(LevelElevenPuzzle.companion_task_range),
+            "task": {
+                "x": 4200.0, "y": 320.0, "device_id": "central-bloom", "state": True,
+                "prerequisites": [
+                    {"id": "amber-spore-bell", "state": True},
+                    {"id": "teal-spore-bell", "state": True},
+                    {"id": "crosswind-fan", "state": 1},
+                    {"id": "violet-spore-bell", "state": True},
+                    {"id": "mooncap-frond", "state": True},
+                ],
+                "hint": "The spore sprite wakes the Mooncap Bloom.",
+            },
+        }
     elif level_number == 12:
-        from .level_twelve import CATHEDRAL_CURRENTS
+        from .level_twelve import CATHEDRAL_CURRENTS, LevelTwelvePuzzle, COMPANION_TASK
         for index, field in enumerate(CATHEDRAL_CURRENTS):
             add_current(
                 f"cathedral-current-{index + 1}", field.x, field.y,
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, True, mode="overlap",
             )
+        authored_companion = {
+            "enabled": True, "name": "Kelp sprite",
+            "recover_to_start": True, "recover_during_assist": False,
+            "start": {"x": float(LevelTwelvePuzzle.companion_recovery[0]),
+                      "y": float(LevelTwelvePuzzle.companion_recovery[1])},
+            "bounds": [float(value) for value in LevelTwelvePuzzle.companion_bounds],
+            "command_radius": float(LevelTwelvePuzzle.companion_command_radius),
+            "speed": float(LevelTwelvePuzzle.companion_speed),
+            "follow_distance": float(LevelTwelvePuzzle.companion_follow_distance),
+            "recover_distance": float(LevelTwelvePuzzle.companion_recover_distance),
+            "task_range": float(LevelTwelvePuzzle.companion_task_range),
+            "task": {
+                "x": float(COMPANION_TASK[0]), "y": float(COMPANION_TASK[1]),
+                "device_id": "root-current-switch", "state": True,
+            },
+        }
     elif level_number == 14:
         from .level_fourteen import ICE_CURRENTS
         for index, (x, y, width, height, vx, device_id) in enumerate(ICE_CURRENTS):
@@ -823,10 +862,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         }
 
     authored_boss_station = None
-    if level_number == 1:
+    if level_number in (1, 3):
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
+            "hint": "CORAL WARDEN CORE EXPOSED — FIRE!",
         }
     elif level_number == 6:
         from .level_six import LevelSixPuzzle
@@ -1721,13 +1761,20 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
                     "attract": "attractible", "repel": "repellible",
                     "flee_light": "flee_light", "lure": "lureable",
                 }[field.type]
+                # School/companion ecosystem fields target living actors rather
+                # than movable_objects. Their compatibility is checked by the
+                # school/companion profile validators and runtime adapters.
+                has_living_targets = isinstance(data.get("objective"), Mapping) and (
+                    isinstance(data["objective"].get("school"), Mapping)
+                    or isinstance(data["objective"].get("companion"), Mapping)
+                )
                 compatible_targets = [
                     item for item in _sequence(data.get("movable_objects", []), "movable_objects")
                     if isinstance(item, Mapping)
                     and required_tag in item.get("field_response_tags", [])
                     and bool(set(item.get("field_response_tags", [])) & set(field.targets))
                 ]
-                if not compatible_targets:
+                if not compatible_targets and not has_living_targets:
                     issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
             except (TypeError, ValueError, KeyError) as exc:
                 issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
