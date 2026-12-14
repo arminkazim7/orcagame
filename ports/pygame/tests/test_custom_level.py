@@ -4588,6 +4588,41 @@ def test_custom_predator_prey_profile_validates_round_trips_and_runs_bounded_lif
     assert runtime.processed_event_ids == ()
 
 
+def test_custom_predator_prey_runtime_advances_from_the_main_game_step() -> None:
+    document = sample_level()
+    document["predator_prey"] = _custom_predator_prey_profile()
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    game = Game(custom_level=level, custom_objective=document["objective"])
+    runtime = game.puzzle.predator_prey_runtime
+    assert runtime is not None
+    assert runtime.tick_id == 0
+
+    game._step(1.0 / 60.0)
+
+    assert runtime.tick_id == 1
+    assert len(runtime.roster) == 3
+
+
+def test_campaign_echo_surfaces_for_levels_nine_and_nineteen_run_after_import() -> None:
+    for level_number in (9, 19):
+        document = from_campaign_level(create_campaign_level(level_number))
+        assert document["echo_surfaces"], f"Level {level_number} lost its authored echo surfaces"
+        restored = loads_level(dumps_level(document))
+        imported = to_campaign_level(restored)
+        game = Game(custom_level=imported, custom_objective=restored["objective"])
+
+        surface = restored["echo_surfaces"][0]
+        game.player.x = float(surface["x"])
+        game.player.y = float(surface["y"])
+        game.puzzle.sonar(game.player)
+
+        assert surface["id"] in game.puzzle.revealed_surfaces
+        assert any(
+            surface_id == surface["id"] and material == surface["material"]
+            for surface_id, material, _distance in game.puzzle.last_echoes
+        ), f"Level {level_number} changed an echo material during import"
+
+
 def test_custom_predator_prey_validation_rejects_missing_relationship_devices() -> None:
     document = sample_level()
     document["puzzle_devices"] = [{
