@@ -377,24 +377,30 @@ async def main(level_path: str | None = None) -> None:
                 requested_path = presentation.pending_custom_level_path
                 presentation.pending_custom_level_path = None
                 try:
-                    game = create_custom_level_game(requested_path)
-                    custom_resume_store = CustomResumeDataStore(
-                        game.custom_resume_path, game.custom_resume_id
+                    candidate_game = create_custom_level_game(requested_path)
+                    candidate_resume_store = CustomResumeDataStore(
+                        candidate_game.custom_resume_path, candidate_game.custom_resume_id
                     )
-                    custom_snapshot = custom_resume_store.load()
+                    custom_snapshot = candidate_resume_store.load()
                     if custom_snapshot is not None:
-                        restore_custom_game(game, custom_snapshot, game.custom_resume_id)
-                        presentation.save_notice = "Custom level progress restored."
-                    elif custom_resume_store.last_error:
-                        presentation.save_notice = (
-                            "Custom resume unavailable: " + custom_resume_store.last_error
+                        restore_custom_game(
+                            candidate_game, custom_snapshot, candidate_game.custom_resume_id
                         )
-                    game.profile_name = presentation.profile_name
-                    game.profile_title = presentation.profile_title
-                    game.profile_palette = presentation.profile_palette
-                    game.trail_style = presentation.trail_style
-                    game.victory_effect = presentation.victory_effect
-                    game.accessibility = {**presentation.options, "palette": presentation.palette}
+                        presentation.save_notice = "Custom level progress restored."
+                    elif candidate_resume_store.last_error:
+                        presentation.save_notice = (
+                            "Custom resume unavailable: " + candidate_resume_store.last_error
+                        )
+                    candidate_game.profile_name = presentation.profile_name
+                    candidate_game.profile_title = presentation.profile_title
+                    candidate_game.profile_palette = presentation.profile_palette
+                    candidate_game.trail_style = presentation.trail_style
+                    candidate_game.victory_effect = presentation.victory_effect
+                    candidate_game.accessibility = {**presentation.options, "palette": presentation.palette}
+                    if game is not None:
+                        game.stop()
+                    game = candidate_game
+                    custom_resume_store = candidate_resume_store
                     presentation.mode = "playing"
                     presentation.custom_run_active = True
                     presentation._last_deaths = game.deaths
