@@ -1,0 +1,551 @@
+{
+  "format": "orca-level",
+  "version": 1,
+  "name": "Mechanics Showcase Reef",
+  "author": "Orca Adventure",
+  "description": "Authoring reference covering linked puzzle devices, movable and magnetic objects, currents, ecosystem and gravity fields, sonar surfaces, kelp gates, predator/prey, moving platforms, light routing, breath and pressure profiles.",
+  "realm": "coral-coast",
+  "width": 4800,
+  "height": 840,
+  "start": {
+    "x": 80,
+    "y": 432
+  },
+  "exit": {
+    "x": 4690,
+    "y": 390,
+    "w": 70,
+    "h": 90
+  },
+  "background": {
+    "top": "#0b7189",
+    "bottom": "#43c6ac"
+  },
+  "theme": {
+    "terrain": "#a94f54",
+    "trim": "#ffb36b",
+    "accent": "#ff6f91",
+    "detail": "#ffe0a8",
+    "style": "coral"
+  },
+  "objective": {
+    "type": "complete_sequence",
+    "steps": [
+      {
+        "id": "current-switch",
+        "state": true
+      },
+      {
+        "id": "mirror-control",
+        "state": true
+      },
+      {
+        "id": "light-receiver",
+        "state": true
+      }
+    ],
+    "timeout_seconds": 45,
+    "boss_station": {
+      "trigger": "sonar",
+      "x": 4550,
+      "y": 230,
+      "radius": 56,
+      "requires_complete": false,
+      "window_seconds": 2.2,
+      "cooldown_seconds": 1,
+      "hint": "CORAL WARDEN CORE EXPOSED — FIRE!"
+    }
+  },
+  "boss": {
+    "id": "coral-warden"
+  },
+  "platforms": [
+    {
+      "id": "showcase-floor",
+      "x": 0,
+      "y": 480,
+      "w": 4800,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    },
+    {
+      "id": "upper-shelf",
+      "x": 1500,
+      "y": 300,
+      "w": 900,
+      "h": 24,
+      "one_way": true,
+      "angle": 0
+    }
+  ],
+  "hazards": [],
+  "decorations": [
+    {
+      "kind": "coral",
+      "x": 360,
+      "y": 470,
+      "scale": 1.1
+    }
+  ],
+  "enemies": [],
+  "collectibles": [],
+  "puzzle_devices": [
+    {
+      "id": "magnet-switch",
+      "label": "Magnet Switch",
+      "x": 700,
+      "y": 430,
+      "initial_state": true,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "current-switch",
+      "label": "Current Switch",
+      "x": 1450,
+      "y": 430,
+      "initial_state": true,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "gravity-switch",
+      "label": "Gravity Switch",
+      "x": 2050,
+      "y": 430,
+      "initial_state": true,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "kelp-switch",
+      "label": "Kelp Gate Switch",
+      "x": 2600,
+      "y": 430,
+      "initial_state": true,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "mooring-switch",
+      "label": "Floe Mooring",
+      "x": 3200,
+      "y": 430,
+      "initial_state": false,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "mirror-control",
+      "label": "Mirror Control",
+      "x": 3850,
+      "y": 430,
+      "initial_state": false,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "light-receiver",
+      "label": "Light Receiver",
+      "x": 4300,
+      "y": 430,
+      "initial_state": false,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    },
+    {
+      "id": "pressure-coil",
+      "label": "Pressure Coil",
+      "x": 1120,
+      "y": 240,
+      "initial_state": true,
+      "required": false,
+      "interaction_radius": 100,
+      "requires": []
+    }
+  ],
+  "movable_objects": [
+    {
+      "id": "magnetic-crate",
+      "x": 820,
+      "y": 400,
+      "w": 64,
+      "h": 64,
+      "bounds": [
+        760,
+        1120,
+        340,
+        440
+      ],
+      "stops": [],
+      "snap_radius": 34,
+      "field_response_tags": [
+        "lureable"
+      ]
+    }
+  ],
+  "movable_fields": [
+    {
+      "id": "magnetic-field",
+      "x": 940,
+      "y": 390,
+      "radius": 260,
+      "strength": 220,
+      "stop_radius": 18,
+      "controller_id": "magnet-switch",
+      "object_ids": [
+        "magnetic-crate"
+      ],
+      "requires": []
+    }
+  ],
+  "ecosystem_fields": [
+    {
+      "id": "lure-field",
+      "type": "lure",
+      "shape": "circle",
+      "center": [
+        1750,
+        370
+      ],
+      "radius": 280,
+      "strength": 110,
+      "falloff": "smoothstep",
+      "targets": [
+        "lureable"
+      ],
+      "enabled": true
+    }
+  ],
+  "current_zones": [
+    {
+      "id": "east-current",
+      "x": 1200,
+      "y": 250,
+      "w": 620,
+      "h": 210,
+      "flow_x": 95,
+      "flow_y": 0,
+      "mode": "overlap",
+      "surf_multiplier": 1.2,
+      "exclusions": [],
+      "requires": [
+        {
+          "id": "current-switch",
+          "state": true
+        }
+      ]
+    }
+  ],
+  "echo_surfaces": [
+    {
+      "id": "crystal-return",
+      "x": 2100,
+      "y": 210,
+      "w": 300,
+      "h": 90,
+      "material": "crystal"
+    }
+  ],
+  "gravity_fields": [
+    {
+      "id": "gravity-well",
+      "x": 2200,
+      "y": 380,
+      "radius": 240,
+      "strength": 180,
+      "stop_radius": 24,
+      "gate_device": "gravity-switch",
+      "gate_state": true,
+      "polarity_device": "gravity-switch",
+      "attract_state": true,
+      "repel_state": false,
+      "max_vx": 420,
+      "max_vy": 420,
+      "max_delta_time": 0.05
+    }
+  ],
+  "moving_platforms": [
+    {
+      "id": "moored-floe",
+      "x": 3000,
+      "y": 350,
+      "w": 180,
+      "h": 32,
+      "min_x": 2920,
+      "max_x": 3400,
+      "min_y": 350,
+      "max_y": 350,
+      "target_x": 3320,
+      "mooring_device": "mooring-switch",
+      "mooring_radius": 20,
+      "dock_speed": 28,
+      "max_speed": 140,
+      "damping": 1.2,
+      "buoyancy_stiffness": 12,
+      "max_push_acceleration": 400
+    }
+  ],
+  "kelp_fields": [
+    {
+      "id": "gated-kelp",
+      "x": 2500,
+      "y": 300,
+      "w": 340,
+      "h": 150,
+      "device_id": "kelp-switch",
+      "active_value": true,
+      "initial_growth": 0.6,
+      "growth_rate": 0.4,
+      "entangle_strength": 0.8,
+      "flow_response": 0.2,
+      "gate_threshold": 0.7,
+      "gate": [
+        2840,
+        300,
+        120,
+        180
+      ]
+    }
+  ],
+  "predator_prey": {
+    "schema_version": 1,
+    "bounds": [
+      3500,
+      120,
+      4600,
+      470
+    ],
+    "species": [
+      {
+        "species_id": "reef-hunter",
+        "ecosystem_role": "predator",
+        "behavior_tags": [
+          "hunts"
+        ],
+        "perception_radius": 260,
+        "preferred_distance": 80,
+        "cruise_speed": 70,
+        "pursuit_speed": 130,
+        "escape_speed": 0,
+        "turn_rate": 3,
+        "capture_radius": 24,
+        "cooldown_seconds": 2,
+        "field_response_tags": []
+      },
+      {
+        "species_id": "reef-school",
+        "ecosystem_role": "prey",
+        "behavior_tags": [
+          "evades",
+          "schooling",
+          "refuge_seeking"
+        ],
+        "perception_radius": 220,
+        "preferred_distance": 100,
+        "cruise_speed": 55,
+        "pursuit_speed": 0,
+        "escape_speed": 115,
+        "turn_rate": 3.5,
+        "capture_radius": 16,
+        "cooldown_seconds": 0,
+        "group_id": "blue-school",
+        "field_response_tags": [
+          "lureable"
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "reef-hunt",
+        "predator_species": "reef-hunter",
+        "prey_species": "reef-school",
+        "enabled": true,
+        "min_predator_count": 1,
+        "max_active_hunts": 1,
+        "outcome": "scatter",
+        "prey_recovery": "remain_absent",
+        "cooldown_seconds": 3,
+        "puzzle_tags": []
+      }
+    ],
+    "roster": [
+      {
+        "id": "hunter-1",
+        "species_id": "reef-hunter",
+        "x": 3800,
+        "y": 320,
+        "active": true,
+        "protected": false,
+        "huntable": false
+      },
+      {
+        "id": "school-1",
+        "species_id": "reef-school",
+        "x": 4100,
+        "y": 300,
+        "active": true,
+        "protected": false,
+        "huntable": true,
+        "group_id": "blue-school"
+      }
+    ],
+    "refuges": [
+      {
+        "id": "school-refuge",
+        "x": 4380,
+        "y": 180,
+        "w": 150,
+        "h": 140
+      }
+    ],
+    "occluders": [],
+    "puzzle_tags": [],
+    "recovery_targets": {},
+    "recovery_speed": 90
+  },
+  "light_network": {
+    "maxBounces": 4,
+    "maxSegments": 64,
+    "sources": [
+      {
+        "id": "reef-lamp",
+        "x": 3700,
+        "y": 200,
+        "direction": [
+          1,
+          0
+        ],
+        "maxDistance": 650,
+        "color": "#ffd966",
+        "harmful": false,
+        "hazardWidth": 18
+      }
+    ],
+    "mirrors": [
+      {
+        "deviceId": "mirror-control",
+        "x": 4050,
+        "y": 200,
+        "radius": 22,
+        "normals": [
+          [
+            0.707,
+            0.707
+          ]
+        ]
+      }
+    ],
+    "receivers": [
+      {
+        "id": "light-receiver",
+        "x": 4300,
+        "y": 200,
+        "radius": 28
+      }
+    ],
+    "obstacles": [],
+    "prisms": []
+  },
+  "breath_profile": {
+    "zone": [
+      0,
+      80,
+      4800,
+      400
+    ],
+    "pockets": [
+      {
+        "id": "safe-air-pocket",
+        "x": 900,
+        "y": 140,
+        "w": 180,
+        "h": 150
+      }
+    ],
+    "max_air": 100,
+    "drain_per_second": 4,
+    "refill_per_second": 40,
+    "warning_at": 30,
+    "grace_seconds": 5,
+    "damage_interval_seconds": 2.5
+  },
+  "pressure_profile": {
+    "zone": [
+      0,
+      80,
+      4800,
+      400
+    ],
+    "domes": [
+      {
+        "id": "coil-safety-dome",
+        "x": 900,
+        "y": 140,
+        "w": 180,
+        "h": 150,
+        "device_id": "pressure-coil",
+        "device_value": true
+      }
+    ],
+    "fields": [
+      {
+        "id": "cross-gallery-pressure",
+        "x": 1000,
+        "y": 220,
+        "w": 600,
+        "h": 160,
+        "vx": 80,
+        "vy": 0,
+        "strength": 1,
+        "device_id": "pressure-coil",
+        "device_value": true
+      }
+    ],
+    "emitters": [
+      {
+        "id": "pressure-emitter",
+        "x": 1700,
+        "y": 220,
+        "direction": [
+          1,
+          0
+        ],
+        "range": 320,
+        "half_angle": 0.7,
+        "strength": 0.8,
+        "cooldown": 1,
+        "device_id": "pressure-coil"
+      }
+    ],
+    "relays": [
+      {
+        "id": "pressure-relay",
+        "emitter_id": "pressure-emitter",
+        "x": 1920,
+        "y": 220,
+        "direction": [
+          1,
+          0
+        ],
+        "range": 180,
+        "half_angle": 0.6,
+        "strength_multiplier": 0.7
+      }
+    ],
+    "max_exposure": 100,
+    "exposure_per_second": 16,
+    "recovery_per_second": 32,
+    "warning_at": 60,
+    "grace_seconds": 5,
+    "damage_interval_seconds": 2.5
+  }
+}
