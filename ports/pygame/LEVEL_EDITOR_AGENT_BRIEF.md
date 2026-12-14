@@ -1,7 +1,7 @@
 # Pygame Level Editor — Agent Brief (single source of truth for agents)
 
 - Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
-- State verified on `main` at **`e8c6c568`** (2026-12-13) by running the code headless (`SDL_VIDEODRIVER=dummy`). "Not verified" means nobody ran it.
+- Section A0 holds the latest verified state (`5f8bd3a8`, 2026-12-14); other parts were last verified on `e8c6c568` (2026-12-13) by running the code headless (`SDL_VIDEODRIVER=dummy`). "Not verified" means nobody ran it.
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
@@ -14,16 +14,54 @@
 
 # PART A — Current state and remaining work
 
+<!-- state-review-2026-12-14 -->
+## A0. Verified state of `main` (2026-12-14, head `5f8bd3a8`) — read this first
+
+A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,317 tests, 44 failing**. The committed `test-reports/junit.xml` ("1,162 tests, 0 failures") is stale and must not be quoted (D-12). Applying `patch_editor_state.py` (R-09, T-08, T-09) brings this to **38 failing** and re-enables Level 2.
+
+**When it broke.** Running the suite at spaced merge commits shows the suite was green at `c6b5021f` (10:00, 1,166 tests) and has been red ever since, while PRs kept merging:
+
+| Merge | Time | Failing |
+|---|---|---|
+| `c6b5021f` (before #166) | 10:00 | 0 |
+| #166, #167 | 11:15, 11:24 | 1 (`rw4_imported_environment_profiles…[13]`) |
+| #168 (RW-5 parity) | 12:09 | 12 (Level 2 import became invalid, Level 3 hearts, …) |
+| #172 | 12:47 | 12 |
+| #175 | 14:01 | 20 |
+| #181 | 15:11 | 24 |
+| #184, #185 | 15:58, 16:05 | 38 |
+| #187, #378 | 16:28, 17:27 | 42 |
+| head | 20:53 | 44 |
+
+**What is still failing after R-09/T-08 (38 tests).** These are mostly tests committed ahead of, or alongside, features that do not yet behave as the tests require:
+
+| Group | Tests | Observed cause |
+|---|---|---|
+| Companion / duet import | 10 | `KeyError: 'companion'`: `objective.companion` is not produced by the import for L10–L12; L21 duet roles and the recovery policy are not preserved. |
+| Level 14 floes | 10 | Custom floe push/ride motion differs from the campaign by a constant ratio of about 1.1275 (for example 9.97 vs 11.24 for a left push, 18.93 vs 21.34 for rider carry). |
+| Level 2 glowfish school | 2 | The school is not imported; its fields are therefore held back (R-09). |
+| Current-zone gating / overlap | 2 | L11 `mooncap-crosswind-current` produces flow 0 instead of 125; overlap exclusions and gates differ. |
+| Boss station / acoustic memory | 5 | L18 and L21 guardian vulnerability, L1 sonar profile, and the boss-station / acoustic-memory inspector round trips. |
+| Predator-prey custom runtime | 3 | `lifecycle_state` missing from the runtime state; `predator_prey_refuge` palette tool does not add an item. |
+| Editor UI tests | 4 | gravity/moving-platform placement, kelp growth/gate fields, numeric scrub + enum popup, recovery copy; plus one label-text mismatch in the school/companion inspector test. |
+| Other import/profile parity | 2 | Level 3 "all four hearts" import and the Level 13 environment profile. |
+
+**Rules until the suite is green again:**
+1. Do not merge a PR with failing tests. Make `.github/workflows/pygame-port.yml` a **required** status check; the workflow already runs the full suite on every PR and push, so the red runs were visible and ignored.
+2. A test for an unfinished feature must be marked `@pytest.mark.xfail(strict=True, reason="RW-n …")`, not merged red. When the feature lands, the strict xfail forces its removal.
+3. Do not write "parity covered", "implementation complete" or quote a test count unless the same PR shows a green full run. Several rows in C4 and A2 below currently say so while their parity tests fail; treat those rows as **unverified** (see the status override above C4).
+4. `tests/test_import_all_levels_playable.py` guards the invariant that all 21 campaign levels import, validate with 0 errors and run in the custom runtime. Do not weaken it.
+
 ## A1. Snapshot
 
 | Item | Result |
 |---|---|
-| Tests | The committed `test-reports/junit.xml` records **1,162 tests, 0 failures** (timestamp 2026-12-14 08:55 UTC). This is a repository report, not a fresh run at every later commit; use CI for the PR head result. |
+| Tests | Fresh run on `5f8bd3a8`: **1,317 tests, 44 failing** (38 after `patch_editor_state.py`). The committed `test-reports/junit.xml` is stale and must not be quoted (D-12). See A0. |
 | Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
-| Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. **All 21 import with objective `complete_devices`**, including Level 3's four authored hearts. |
-| Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows; **`editor/app.py` is under 1,000 lines**. |
+| Campaign import | 20 of 21 levels import and run in the custom runtime; **Level 2 is blocked** (2 validation errors, `to_campaign_level` raises) until R-09 is applied. All 21 import with objective `complete_devices`. |
+| Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows; **`editor/app.py` is 1,007 lines** (largest modules: `editing.py` 1,311, `inspector.py` 1,059). |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | `tests/test_editor_fuzz.py` now runs **8 deterministic seeds × 30 events** against a real window-backed `Editor` under SDL's dummy driver. It calls `handle()` and `draw()` after every generated mouse, keyboard, text-input or wheel event, bypassing the production run-loop exception catcher so crashes fail the test directly. CI verification is pending. |
 | Acceptance | `tests/test_editor_acceptance.py` covers four window sizes (960×540 through 2560×1440), both UI-scale bounds/persistence and forced enemy/guardian sprite-preview failures. A new workflow runs editor/accessibility/narration regressions on Ubuntu, Windows and macOS (SDL dummy drivers) and packages Pygbag on Ubuntu. CI is pending; native desktop, real HiDPI, browser and assistive-technology sessions remain unverified. |
@@ -437,6 +475,10 @@ These modules are part of the authored-level data contract and must be represent
 
 ## C4. Coverage today, by mechanic family
 
+<!-- state-review-2026-12-14 -->
+> **Status override (verified 2026-12-14, `5f8bd3a8`).** The rows below that rely on a currently failing parity test are **not verified**: *Companion / co-op* (10 failing tests), *School / entity group* (Level 2 import; school plate/cache), *Moving ice floes* (10), *Boss station* (L18, L21, L1 sonar profile, inspector round trips), *Current zones* (L11 flow 0 instead of 125; overlap/gates), *Predator–prey* (3), the kelp growth/gate and gravity/moving-platform *editor* tests, and the Level 3 / Level 13 import checks. See A0 for the register and for what the interim fix R-09 does to Level 2.
+
+
 The following is a source review of the current implementation plus the RW-5 follow-up changes. It is not a fresh execution report; the new regressions and full suite still need CI verification. "Runtime" means a generic custom-level path exists, not that every authored campaign level has passed a scripted parity test.
 
 | Family | Imported for | Editor | Custom runtime | Remaining gap |
@@ -509,6 +551,17 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | R-07 | Any validation error replaced the editor with a repair screen and ignored input (including undo). | Only malformed documents (`Invalid level document:`) block; design errors go to the validation panel. |
 | R-08 | Timers compared floats with `== 0`. | Epsilon. |
 | RW-2 | Level 3 imported as `reach_exit` despite its four-heart puzzle gating completion. | `LevelThreePuzzle.required` explicitly exposes all four hearts as required true states; campaign-import regression test verifies the imported objective and custom-runtime completion. |
+
+<!-- state-review-2026-12-14 -->
+## D1a. Defects found in the 2026-12-14 review
+
+| ID | Defect | Resolution |
+|---|---|---|
+| D-11 | Level 2 could not be imported or played: the importer activated the garden ecosystem fields (`garden-cache-school-attractor`, `garden-flee-lamp-field`) although their target, the glowfish school, is not imported; the validator correctly rejects inert fields, so `to_campaign_level` raised. | R-09 (interim): only fields with a compatible movable target are activated; the others stay preserved in `authored_puzzle["ecosystem_fields"]`. Remove the filter once the school import lands and its tests pass. |
+| D-12 | `ports/pygame/test-reports/{junit.xml,report.json,REPORT.md}` are tracked although `AGENTS.md` says the directory is git-ignored. Every local run rewrites them, and the committed copy went stale (claimed 1,162 tests / 0 failures while the real result was 1,317 / 44). | Untrack `junit.xml` and `report.json` (`git rm --cached`) and ignore them; quote CI results instead. `REPORT.md` may stay only if it is explicitly labelled historical. |
+| D-13 | At least 25 PRs merged while the suite was red (first red: #166, 11:15; 44 failures at head). | Required status check and the xfail rule in A0. |
+| D-14 | `test_game_level_number_branches_are_fully_audited` expected 10 sites in `custom_level.py`; there are 44, all inside `_campaign_puzzle_snapshot` (import time, authored level number). | T-08. |
+| D-15 | This brief overclaimed ("implementation complete", "scripted parity covers …") for families whose parity tests fail. | A0 and the C4 status override; keep claims tied to a green run. |
 
 ## D2. Rules for every agent
 

@@ -125,6 +125,10 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `surface_profile` | Waterline, ice cover and authored air openings | Surface profile/opening canvas tools, numeric waterline and JSON opening inspector fields; custom surface and breath runtime |
 | `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
 | `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor and Prey refuge canvas tools |
+| `kelp_fields` | Growing kelp with linked devices, current response, a thresholded gate platform and entanglement (Level 10) | palette tool, linked-device inspector, canvas overlay/resize, native gate controls |
+| `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
+| `moving_platforms` | Moving ice floes with buoyancy, basin water, valve currents and mooring (Level 14) | moving-platform/floe tool, inspector |
+| `sonar_range` | Distance at which sonar reveals echo surfaces and hidden devices | level inspector |
 | `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
 
 Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.

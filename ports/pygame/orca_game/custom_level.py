@@ -3257,6 +3257,30 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
     )
 
 
+_FIELD_REQUIRED_TAG = {"attract": "attractible", "repel": "repellible", "flee_light": "flee_light", "lure": "lureable"}
+
+
+def _fields_with_a_target(fields: Any, movable_objects: Any) -> list[Any]:
+    """Activate only ecosystem fields that have a compatible movable target.
+
+    Fields that act on actors the importer cannot yet bring over (for example the Level 2 glowfish school) would be
+    inert and are rejected by the validator, which made the whole level unplayable. They stay preserved verbatim in
+    ``authored_puzzle["ecosystem_fields"]`` and become active once the matching actor import exists.
+    """
+    objects = [item for item in (movable_objects or []) if isinstance(item, Mapping)]
+    active: list[Any] = []
+    for field in fields or []:
+        required = _FIELD_REQUIRED_TAG.get(field.get("type")) if isinstance(field, Mapping) else None
+        if required is None:  # unknown shape: keep it so the validator reports it
+            active.append(field)
+            continue
+        targets = set(field.get("targets", []))
+        if any(required in item.get("field_response_tags", []) and targets & set(item.get("field_response_tags", []))
+               for item in objects):
+            active.append(field)
+    return active
+
+
 def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
     """Export base fields and preserve authored mechanics as inert source snapshots.
 
@@ -3371,7 +3395,9 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
-            document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
+            document["ecosystem_fields"] = _fields_with_a_target(
+                authored_puzzle.get("ecosystem_fields", []), document["movable_objects"],
+            )
             document["current_zones"] = list(authored_puzzle.get("current_zones", []))
             document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
             document["sonar_range"] = float(authored_puzzle.get("sonar_range") or 800.0)

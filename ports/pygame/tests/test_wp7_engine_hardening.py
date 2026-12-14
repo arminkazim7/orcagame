@@ -129,11 +129,11 @@ def test_game_level_number_branches_are_fully_audited() -> None:
     # Reviewed 2026-12-13. Custom levels use number 0, so every `== N` below is False for them.
     #   game.py / enemies.py : runtime branches audited earlier (enemies.py handles 0 explicitly).
     #   hud.py (13), renderer.py (18 x2), resume_data.py (19): campaign-only visuals/snapshots, skipped for 0.
-    #   custom_level.py (10): importer-time branches on the AUTHORED level number, never evaluated at runtime.
+    #   custom_level.py (44): all inside _campaign_puzzle_snapshot, which runs at import time on the AUTHORED level number.
     # Adding a new site must be reviewed the same way and recorded here.
     assert audited_sites == {
         "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 2,
-        "resume_data.py": 1, "custom_level.py": 10,
+        "resume_data.py": 1, "custom_level.py": 44,
     }
 
     enemy_source = (package_root / "enemies.py").read_text(encoding="utf-8")
