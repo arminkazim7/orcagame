@@ -3466,3 +3466,147 @@ def test_editor_places_and_inspects_surface_profile_and_openings() -> None:
     editor._apply_inspector_value("holes", "not-json")
     assert profile["holes"] == updated_holes
     assert "valid JSON" in editor.message
+
+
+@pytest.mark.parametrize(
+    ("number", "expected_count"),
+    [(1, 4), (2, 1), (3, 1), (6, 2), (8, 3), (10, 3),
+     (11, 1), (12, 2), (14, 3), (19, 1), (20, 2), (21, 1)],
+)
+def test_campaign_current_zones_are_imported_and_validate(number: int, expected_count: int) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    assert len(document["current_zones"]) == expected_count
+    restored = loads_level(dumps_level(document))
+    assert restored["current_zones"] == document["current_zones"]
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ], (number, validate_level(restored))
+
+
+def test_custom_current_zones_support_campaign_overlap_exclusions_and_gates() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "current-switch", "label": "Current switch", "x": 400, "y": 250,
+         "initial_state": True},
+    ]
+    document["current_zones"] = [
+        {
+            "id": "overlap-current", "x": 200, "y": 180, "w": 180, "h": 120,
+            "flow_x": 125.0, "flow_y": -8.0, "mode": "overlap",
+            "surf_multiplier": 1.3, "requires": [{"id": "current-switch", "state": True}],
+            "exclusions": [[260, 210, 45, 50]],
+        },
+    ]
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 220.0, 205.0
+    game._update_custom_currents(game.player)
+    assert game.player.current_flow_x == pytest.approx(125.0)
+    assert game.player.current_flow_y == pytest.approx(-8.0)
+    assert game.player.current_surf_multiplier == pytest.approx(1.3)
+
+    game.player.x, game.player.y = 270.0, 215.0
+    game._update_custom_currents(game.player)
+    assert game.player.current_flow_x == 0.0
+    assert game.player.current_surf_multiplier == 1.0
+
+    game.player.x, game.player.y = 220.0, 205.0
+    game.puzzle.states["current-switch"] = False
+    game._update_custom_currents(game.player)
+    assert game.player.current_flow_x == 0.0
+
+
+@pytest.mark.parametrize(
+    ("number", "expected_count"),
+    [(7, 5), (8, 3), (9, 3), (19, 4)],
+)
+def test_campaign_echo_surface_families_import_and_execute_sonar(
+    number: int, expected_count: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    assert len(document["echo_surfaces"]) == expected_count
+    assert not [
+        issue for issue in validate_level(document)
+        if issue.severity == "error"
+    ]
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    for surface in document["echo_surfaces"]:
+        game.player.x = float(surface["x"]) + float(surface["w"]) / 2 - game.player.width / 2
+        game.player.y = float(surface["y"]) + float(surface["h"]) / 2 - game.player.height / 2
+        game.puzzle.sonar(game.player)
+        assert surface["id"] in {item[0] for item in game.puzzle.last_echoes}
+        assert surface["material"] in {"stone", "hollow", "absorbing", "crystal", "soft"}
+
+
+def test_editor_places_resizes_and_inspects_echo_surface_material() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.tool = "echo_surface"
+    editor.place((720.0, 260.0))
+    assert editor.selected == ("echo_surfaces", 0)
+    surface = editor.doc["echo_surfaces"][0]
+    assert surface == {
+        "id": "echo-1", "x": 675.0, "y": 235.0,
+        "w": 90.0, "h": 50.0, "material": "stone",
+    }
+
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["material"][3] == "enum"
+    assert specs["material"][4] == ("stone", "hollow", "absorbing", "crystal", "soft")
+    editor._apply_inspector_value("material", "crystal")
+    assert surface["material"] == "crystal"
+    bounds = editor.object_bounds("echo_surfaces", 0)
+    assert bounds is not None and (bounds.width, bounds.height) == (90, 50)
+
+    restored = loads_level(dumps_level(editor.doc))
+    assert restored["echo_surfaces"] == [surface]
+
+
+@pytest.mark.parametrize("number", [3, 9, 21])
+def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(number: int) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    station = document["objective"]["boss_station"]
+    assert station["trigger"] == "sonar"
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    if station.get("requires_complete"):
+        for requirement in document["objective"].get("required_states", []):
+            game.puzzle.states[requirement["id"]] = requirement["state"]
+        game.puzzle._refresh_completion()
+        assert game.puzzle.completed is True
+    if "x" in station:
+        game.player.x = float(station["x"]) - game.player.width / 2
+        game.player.y = float(station["y"]) - game.player.height / 2
+    game.puzzle.sonar(game.player)
+    assert game.puzzle.is_boss_vulnerable() is True
+    assert game.puzzle.boss_vulnerability_remaining == pytest.approx(station["window_seconds"])
+    game.puzzle.update_boss_station(float(station["window_seconds"]) + 0.01)
+    assert game.puzzle.is_boss_vulnerable() is False
+
+
+def test_level_nineteen_shade_configuration_imports_into_custom_runtime() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    shade = document["objective"]["shade"]
+    assert shade["interactions"] == ["shade-memory-sigil"]
+    assert shade["plates"] == [{
+        "device_id": "shade-memory-plate",
+        "x": 1320.0, "y": 355.0, "w": 116.0, "h": 48.0,
+        "active_state": True, "inactive_state": False,
+    }]
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    assert len(game.shades) == 1
+    assert game.shades[0].allowed_device_ids == {"shade-memory-sigil"}
+    assert game.puzzle.shade_plates[0]["device_id"] == "shade-memory-plate"
