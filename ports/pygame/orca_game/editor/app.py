@@ -210,6 +210,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             "present_optional_keys": sorted(
                 key for key in ("puzzle_devices", "movable_objects", "movable_fields",
                                 "ecosystem_fields", "current_zones", "echo_surfaces",
+                                "gravity_fields", "moving_platforms", "kelp_fields",
                                 "predator_prey", "hazards", "decorations", "enemies", "collectibles")
                 if key in recovery
             ),
