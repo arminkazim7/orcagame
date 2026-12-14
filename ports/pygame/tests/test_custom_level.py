@@ -6237,3 +6237,20 @@ def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
     assert editor.selected == ("puzzle_devices", 1)
     editor.cycle_selection(reverse=True)
     assert editor.selected == ("puzzle_devices", 0)
+
+
+
+def test_editor_light_network_hit_testing_matches_rendered_radii() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 100, "y": 120}],
+        "mirrors": [{"deviceId": "mirror", "x": 240, "y": 120}],
+        "receivers": [{"id": "receiver", "x": 380, "y": 120}],
+    }
+
+    # Light sources render with a 7px hit radius, not the editor's former 14px.
+    assert editor.hit_test((108, 120)) is None
+    # Mirrors and receivers use their rendered default 20px radius.
+    assert editor.hit_test((259, 120)) == ("light_mirrors", 0)
+    assert editor.hit_test((399, 120)) == ("light_receivers", 0)
