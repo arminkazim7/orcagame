@@ -424,8 +424,7 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         custom_level=game.world, custom_objective=game.custom_objective,
         difficulty=game.difficulty, coop=game.partner is not None,
     )
-    probe_players = [probe.player] + ([probe.partner] if probe.partner is not None else [])
-    probe.restore_custom_ecosystem_state(data["ecosystem_state"], probe_players)
+    probe.restore_custom_ecosystem_state(data["ecosystem_state"])
     for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
         if player is None or saved is None:
             continue
