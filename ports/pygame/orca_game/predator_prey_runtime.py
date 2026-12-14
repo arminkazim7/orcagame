@@ -175,7 +175,8 @@ class PredatorPreyRuntime:
 
     def restore_state(self, snapshot: Mapping[str, Any]) -> None:
         """Restore a checkpoint atomically, rejecting stale or malformed actors."""
-        if not isinstance(snapshot, Mapping) or snapshot.get("schema_version") != 1:
+        if (not isinstance(snapshot, Mapping) or type(snapshot.get("schema_version")) is not int
+                or snapshot.get("schema_version") != 1):
             raise ValueError("predator/prey snapshot requires schema_version 1")
         roster = snapshot.get("roster")
         if not isinstance(roster, list) or len(roster) != len(self.roster):
@@ -186,7 +187,7 @@ class PredatorPreyRuntime:
             if not isinstance(actor, Mapping):
                 raise ValueError("predator/prey snapshot actors must be objects")
             actor_id = actor.get("id")
-            original = authored.get(actor_id)
+            original = authored.get(actor_id) if isinstance(actor_id, str) else None
             if (
                 original is None
                 or actor.get("species_id") != original["species_id"]
@@ -220,10 +221,11 @@ class PredatorPreyRuntime:
             predator_id = item.get("predator_id")
             target_id = item.get("target_id")
             relationship_id = item.get("relationship_id")
-            predator = actor_by_id.get(predator_id)
-            prey = actor_by_id.get(target_id)
+            predator = actor_by_id.get(predator_id) if isinstance(predator_id, str) else None
+            prey = actor_by_id.get(target_id) if isinstance(target_id, str) else None
             if (
                 predator is None or prey is None
+                or not isinstance(relationship_id, str)
                 or relationship_id not in relationship_ids
                 or predator_id in used_predators or target_id in used_prey
                 or not predator["active"]
