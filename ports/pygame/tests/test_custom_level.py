@@ -5864,3 +5864,42 @@ def test_editor_hit_test_uses_authored_centres_for_movable_and_gravity_fields() 
     assert hit_test(document, (720.0, 260.0)) == ("movable_fields", 0)
     assert hit_test(document, (1120.0, 320.0)) == ("gravity_fields", 0)
     assert hit_test(document, (0.0, 0.0)) is None
+
+
+
+def test_editor_select_all_includes_all_copyable_canvas_mechanics() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "moving_platforms": [{"id": "lift", "x": 900, "y": 260, "w": 120, "h": 24}],
+        "movable_fields": [{"id": "magnet", "center": [1100, 260], "radius": 80}],
+        "gravity_fields": [{"id": "gravity", "center": [1300, 260], "radius": 70}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [1500, 260], "radius": 60}],
+        "current_zones": [{"id": "current", "x": 1700, "y": 220, "w": 100, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 1900, "y": 220, "w": 100, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 2100, "y": 220, "w": 100, "h": 120}],
+        "movable_objects": [{"id": "crate", "x": 2300, "y": 260, "w": 40, "h": 40}],
+    })
+    editor.doc["surface_profile"] = {"holes": [{"id": "opening", "x": 2500, "y": 80, "w": 80, "h": 30}]}
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 2700, "y": 260, "species_id": "reef-fish"}],
+        "refuges": [{"id": "refuge", "x": 2800, "y": 220, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 3000, "y": 260}],
+        "mirrors": [{"id": "mirror", "deviceId": "mirror-device", "x": 3100, "y": 260}],
+        "receivers": [{"id": "receiver", "x": 3200, "y": 260}],
+    }
+
+    editor.select_all()
+
+    expected = {
+        ("moving_platforms", 0), ("movable_fields", 0), ("gravity_fields", 0),
+        ("ecosystem_fields", 0), ("current_zones", 0), ("echo_surfaces", 0),
+        ("kelp_fields", 0), ("movable_objects", 0), ("surface_openings", 0),
+        ("predator_prey_roster", 0), ("predator_prey_refuges", 0),
+        ("light_sources", 0), ("light_mirrors", 0), ("light_receivers", 0),
+    }
+    assert expected <= editor.selected_items
+    assert editor.selected == ("platforms", 0)
+    assert "Selected" in editor.message
