@@ -519,7 +519,7 @@ class EditorInspectorMixin:
             expected = list if field == "objective.diver_plates" else dict
             if not isinstance(parsed, expected):
                 shape = "a JSON array" if expected is list else "a JSON object"
-                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
+                self.message = f"Diver plates must be {shape}" if field == "objective.diver_plates" else f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
                 return
             if expected is list and any(not isinstance(item, dict) for item in parsed):
                 self.message = "Diver plates must be a JSON array of objects"
