@@ -105,6 +105,9 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "boss_station" and field == "safe_recovery_bounds":
+                    # The frost field is an imported runtime constraint, not the station marker.
+                    continue
                 if key == "surface_profile" and field in {"schema_version", "holes"}:
                     # Schema metadata is implicit; openings are edited on-canvas.
                     continue
