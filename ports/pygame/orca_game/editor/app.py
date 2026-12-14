@@ -888,10 +888,26 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                 top, bottom = sorted((self.box_start[1], self.box_end[1]))
                 box = pygame.Rect(left, top, right-left or 1, bottom-top or 1)
                 found = set()
-                for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+                # Keep rectangle selection in sync with Select All: every
+                # copyable canvas collection, including nested mechanics, must
+                # participate in the same multi-object editing operations.
+                collection_keys = (
+                    "platforms", "hazards", "enemies", "collectibles", "decorations",
+                    "puzzle_devices", "movable_objects", "movable_fields",
+                    "ecosystem_fields", "gravity_fields", "current_zones",
+                    "echo_surfaces", "kelp_fields", "moving_platforms",
+                )
+                for key in collection_keys:
                     for index, _ in enumerate(self.doc.get(key, [])):
                         bounds = self.object_bounds(key, index)
-                        if bounds and bounds.colliderect(box): found.add((key, index))
+                        if bounds and bounds.colliderect(box):
+                            found.add((key, index))
+                surface_profile = self.doc.get("surface_profile", {})
+                if isinstance(surface_profile, dict):
+                    for index, _ in enumerate(surface_profile.get("holes", [])):
+                        bounds = self.object_bounds("surface_openings", index)
+                        if bounds and bounds.colliderect(box):
+                            found.add(("surface_openings", index))
                 predator_profile = self.doc.get("predator_prey", {})
                 if isinstance(predator_profile, dict):
                     for key, collection in (("predator_prey_roster", "roster"), ("predator_prey_refuges", "refuges")):
@@ -899,9 +915,21 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                             bounds = self.object_bounds(key, index)
                             if bounds and bounds.colliderect(box):
                                 found.add((key, index))
-                for key in ("start", "exit", "boss"):
+                network = self.doc.get("light_network", {})
+                if isinstance(network, dict):
+                    for key, section in (
+                        ("light_sources", "sources"),
+                        ("light_mirrors", "mirrors"),
+                        ("light_receivers", "receivers"),
+                    ):
+                        for index, _ in enumerate(network.get(section, [])):
+                            bounds = self.object_bounds(key, index)
+                            if bounds and bounds.colliderect(box):
+                                found.add((key, index))
+                for key in ("start", "exit", "boss", "boss_station"):
                     bounds = self.object_bounds(key, 0)
-                    if bounds and bounds.colliderect(box): found.add((key, 0))
+                    if bounds and bounds.colliderect(box):
+                        found.add((key, 0))
                 self.selected_items = found
                 self.selected = next(iter(found)) if found else None
                 self.box_start = self.box_end = None
