@@ -927,10 +927,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
                         elif key == "boss_station" and index == 0:
-                            station = self.doc.get("objective", {}).get("boss_station")
-                            if isinstance(station, dict):
-                                station["x"] = float(station.get("x", 0.0)) + dx
-                                station["y"] = float(station.get("y", 0.0)) + dy
+                            self._move_boss_station_by(dx, dy)
                         elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx
