@@ -518,14 +518,15 @@ class CustomLevelPuzzle:
                     and math.hypot(origin_x - float(sx), origin_y - float(sy)) <= radius
                 )
             min_safe = max(0.0, float(station.get("min_safe_seconds", 0.0)))
+            safe_recovered = True
             if min_safe > 0.0:
                 safe_elapsed = self.boss_station_safe_seconds_by_player[
                     max(0, min(1, int(player_index)))
                 ]
-                in_station_range = in_station_range and safe_elapsed >= min_safe
-            if (not complete_gate or complete) and in_station_range:
+                safe_recovered = safe_elapsed >= min_safe
+            if (not complete_gate or complete) and in_station_range and safe_recovered:
                 station_opened = self._open_boss_station()
-            elif complete_gate and complete and min_safe > 0.0 and in_station_range is False:
+            elif complete_gate and complete and in_station_range and not safe_recovered:
                 self.last_hint = "Recover outside the frost field before exposing the guardian's heart."
         if station_opened:
             self.last_hint = str(station.get(
