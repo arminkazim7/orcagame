@@ -5455,5 +5455,9 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
     assert station["trigger"] == "device"
     assert station["device_id"] == "station-switch"
 
+    editor._move_boss_station_by(40.0, -20.0)
+    assert (station["x"], station["y"]) == (1840.0, 300.0)
+    assert editor.hit_test((1840.0, 300.0)) == ("boss_station", 0)
+
     editor.delete_selection()
     assert "boss_station" not in editor.doc["objective"]
