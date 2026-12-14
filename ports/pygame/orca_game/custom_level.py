@@ -1438,6 +1438,10 @@ def _validate_moving_platforms(data: Mapping[str, Any]) -> list[ValidationIssue]
                 _number(item.get(key), f"{object_id}.{key}")
             for key in ("w", "h"):
                 _number(item.get(key), f"{object_id}.{key}", minimum=8.0, maximum=512.0)
+            min_y = _number(item.get("min_y", item["y"]), f"{object_id}.min_y")
+            max_y = _number(item.get("max_y", item["y"]), f"{object_id}.max_y")
+            if min_y > max_y or not min_y <= float(item["y"]) <= max_y:
+                issues.append(ValidationIssue("error", f"{object_id} vertical bounds are inconsistent", object_id))
             target_x = _number(item.get("target_x"), f"{object_id}.target_x")
             min_x = _number(item.get("min_x", item["x"]), f"{object_id}.min_x")
             max_x = _number(item.get("max_x", item["target_x"]), f"{object_id}.max_x")
