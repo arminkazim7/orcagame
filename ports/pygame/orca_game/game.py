@@ -120,6 +120,7 @@ class Game:
         self.movable_objects = self._create_custom_movable_objects()
         self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.current_zones = tuple(dict(item) for item in self.world.current_zones)
+        self.gravity_fields = tuple(dict(item) for item in self.world.gravity_fields)
         self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
@@ -585,6 +586,49 @@ class Game:
             player.current_flow_y = float(zone["flow_y"])
             player.current_surf_multiplier = float(zone.get("surf_multiplier", 1.0))
             return
+    def _apply_custom_gravity_fields(self, delta_time: float) -> None:
+        """Apply data-driven attract/repel fields to each custom-level diver."""
+        if not self.is_custom or not self.gravity_fields:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        states = self.puzzle.states
+        for field in self.gravity_fields:
+            gate_id = field.get("gate_device")
+            if gate_id is not None and states.get(str(gate_id)) != field.get("gate_state", True):
+                continue
+            polarity_id = field.get("polarity_device")
+            if polarity_id is None:
+                direction = 1.0
+            else:
+                polarity = states.get(str(polarity_id))
+                if polarity == field.get("attract_state", 1):
+                    direction = 1.0
+                elif polarity == field.get("repel_state", 2):
+                    direction = -1.0
+                else:
+                    continue
+            x, y = float(field["x"]), float(field["y"])
+            radius = float(field["radius"])
+            strength = float(field["strength"])
+            stop_radius = float(field.get("stop_radius", 0.0))
+            dt = min(max(0.0, float(delta_time)), float(field.get("max_delta_time", 0.1)))
+            for actor in actors:
+                dx, dy = x - actor.center_x, y - actor.center_y
+                distance = math.hypot(dx, dy)
+                if distance <= stop_radius or distance >= radius or distance <= 1e-9:
+                    continue
+                acceleration = strength * (1.0 - distance / radius) * direction
+                actor.vx = max(
+                    -float(field.get("max_vx", 500.0)),
+                    min(float(field.get("max_vx", 500.0)),
+                        actor.vx + dx / distance * acceleration * dt),
+                )
+                actor.vy = max(
+                    -float(field.get("max_vy", 500.0)),
+                    min(float(field.get("max_vy", 500.0)),
+                        actor.vy + dy / distance * acceleration * dt),
+                )
+
     def _step_custom_movable_objects(self, dt: float) -> None:
         """Advance custom pushable objects and refresh their authored stop indices."""
         if self.movable_objects is None:
@@ -805,6 +849,7 @@ class Game:
             update_currents(self.player)
         self._update_custom_currents(self.player)
         self._apply_custom_pressure_fields(dt)
+        self._apply_custom_gravity_fields(dt)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
