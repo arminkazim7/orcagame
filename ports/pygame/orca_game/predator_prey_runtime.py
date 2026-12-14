@@ -82,6 +82,12 @@ class PredatorPreyRuntime:
             actor.setdefault("heading", 0.0)
             actor.setdefault("protected", False)
             actor.setdefault("huntable", True)
+            actor.setdefault("lifecycle_state", "active")
+            if actor["lifecycle_state"] not in {
+                "active", "fleeing", "in-refuge", "consumed", "scattered",
+                "displaced", "recovering", "returned",
+            }:
+                raise ValueError("predator_prey roster contains an invalid lifecycle_state")
             self.roster.append(actor)
         self.refuges = self._rectangles(definition.get("refuges", ()), "refuges")
         self.occluders = self._rectangles(definition.get("occluders", ()), "occluders")
