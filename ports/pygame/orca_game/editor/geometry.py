@@ -162,7 +162,8 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
             item = items[i]
-            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
+            centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+            if math.hypot(x - float(centre[0]), y - float(centre[1])) <= 14:
                 return key, i
     profile = document.get("predator_prey", {})
     if isinstance(profile, dict):
