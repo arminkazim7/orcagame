@@ -545,13 +545,17 @@ class CustomLevelPuzzle:
             distance = math.hypot(origin[0] - target[0], origin[1] - target[1])
             if distance > self.sonar_range:
                 continue
-            if surface.id != "sound-absorbing-wall" and any(
-                other.id != surface.id
+            absorber = next(
+                (item for item in surfaces if item.id == "sound-absorbing-wall"),
+                None,
+            )
+            if (
+                absorber is not None
+                and surface.id != absorber.id
                 and _segment_hits_rect(
                     origin, target,
-                    (other.x, other.y, other.width, other.height),
+                    (absorber.x, absorber.y, absorber.width, absorber.height),
                 )
-                for other in surfaces
             ):
                 continue
             signature, reflectivity, attenuation, duration = profiles.get(
