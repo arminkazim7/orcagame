@@ -12,6 +12,11 @@ class EditorInspectorMixin:
         if key == "authored_puzzle_devices":
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             return devices[index] if index < len(devices) else None
+        if key in {"predator_prey_roster", "predator_prey_refuges"}:
+            profile = self.doc.get("predator_prey", {})
+            collection = "roster" if key == "predator_prey_roster" else "refuges"
+            items = profile.get(collection, []) if isinstance(profile, dict) else []
+            return items[index] if 0 <= index < len(items) else None
         if key == "surface_profile":
             return self.doc.get("surface_profile")
         if key in {"light_sources", "light_mirrors", "light_receivers"}:
@@ -101,6 +106,12 @@ class EditorInspectorMixin:
                     kind, options = "refs", reference_options
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
+                elif key == "predator_prey_roster" and field == "species_id":
+                    profile = self.doc.get("predator_prey", {})
+                    kind, options = "enum", tuple(
+                        str(species.get("species_id")) for species in profile.get("species", [])
+                        if isinstance(species, dict) and species.get("species_id")
+                    )
                 elif key == "echo_surfaces" and field == "material":
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
                 elif key == "current_zones" and field == "mode":

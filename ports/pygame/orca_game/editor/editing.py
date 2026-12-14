@@ -553,13 +553,20 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
+        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        profile = self.doc.get("predator_prey", {})
+        removable_nested = [
+            (key, index) for key, index in targets
+            if key in nested_keys and isinstance(profile, dict)
+            and 0 <= index < len(profile.get(nested_keys[key], []))
+        ]
         removable_light = [(key, index) for key, index in targets
                            if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_light and not remove_boss:
+        if not removable and not removable_nested and not removable_light and not remove_boss:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -573,6 +580,14 @@ class EditorEditingMixin:
             for _, index in sorted((item for item in removable if item[0] == key),
                                    key=lambda item: item[1], reverse=True):
                 self.doc.get(key, []).pop(index)
+        for key in {key for key, _ in removable_nested}:
+            collection = nested_keys[key]
+            items = self.doc.get("predator_prey", {}).get(collection, [])
+            for _, index in sorted((item for item in removable_nested if item[0] == key),
+                                   key=lambda item: item[1], reverse=True):
+                removed = items.pop(index)
+                if key == "predator_prey_roster":
+                    self.doc["predator_prey"].get("recovery_targets", {}).pop(str(removed.get("id")), None)
         network = self.doc.get("light_network", {})
         removed_device_ids = set()
         for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
@@ -593,7 +608,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -605,13 +620,20 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
+        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        profile = self.doc.get("predator_prey", {})
+        removable_nested = [
+            (key, index) for key, index in targets
+            if key in nested_keys and isinstance(profile, dict)
+            and 0 <= index < len(profile.get(nested_keys[key], []))
+        ]
         removable_light = [(key, index) for key, index in targets
                            if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_light and not remove_boss:
+        if not removable and not removable_nested and not removable_light and not remove_boss:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
@@ -682,6 +704,13 @@ class EditorEditingMixin:
                                        if entry.get("id") == device_id), None)
                         if device is not None:
                             device["x"], device["y"] = items[index]["x"], items[index]["y"]
+            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                profile = self.doc.get("predator_prey", {})
+                collection = "roster" if key == "predator_prey_roster" else "refuges"
+                items = profile.get(collection, []) if isinstance(profile, dict) else []
+                if 0 <= index < len(items):
+                    items[index]["x"] = float(items[index].get("x", 0)) + dx
+                    items[index]["y"] = float(items[index].get("y", 0)) + dy
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 item = self.doc.get(key, [])[index]
                 item["x"] = float(item.get("x", 0)) + dx
@@ -703,6 +732,53 @@ class EditorEditingMixin:
         current = (current + (-1 if reverse else 1)) % len(objects)
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
+
+    def _ensure_predator_prey_profile(self) -> dict:
+        profile = self.doc.setdefault("predator_prey", {
+            "schema_version": 1,
+            "bounds": [0.0, 0.0, float(self.doc.get("width", 4800)), float(self.doc.get("height", 840))],
+            "species": [],
+            "relationships": [],
+            "roster": [],
+            "refuges": [],
+            "occluders": [],
+            "puzzle_tags": [],
+            "recovery_targets": {},
+            "recovery_speed": 90.0,
+        })
+        species = profile.setdefault("species", [])
+        defaults = (
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ["hunts"], "perception_radius": 320.0,
+                "preferred_distance": 0.0, "cruise_speed": 82.0,
+                "pursuit_speed": 150.0, "escape_speed": 0.0,
+                "turn_rate": 4.0, "capture_radius": 20.0,
+                "cooldown_seconds": 2.0, "field_response_tags": [],
+            },
+            {
+                "species_id": "reef-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ["evades", "schooling", "refuge_seeking"],
+                "perception_radius": 260.0, "preferred_distance": 80.0,
+                "cruise_speed": 88.0, "pursuit_speed": 0.0,
+                "escape_speed": 142.0, "turn_rate": 5.0,
+                "capture_radius": 0.0, "cooldown_seconds": 0.0,
+                "field_response_tags": ["attractible", "repellible"],
+            },
+        )
+        for definition in defaults:
+            if not any(item.get("species_id") == definition["species_id"] for item in species):
+                species.append(dict(definition))
+        relationships = profile.setdefault("relationships", [])
+        if not any(item.get("id") == "reef-hunter-minnow" for item in relationships):
+            relationships.append({
+                "id": "reef-hunter-minnow",
+                "predator_species": "reef-hunter",
+                "prey_species": "reef-minnow",
+                "outcome": "scatter",
+                "prey_recovery": "respawn_at_origin",
+            })
+        return profile
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
@@ -856,6 +932,25 @@ class EditorEditingMixin:
                 "gate": None, "gate_threshold": 0.94,
             })
             self.selected = ("kelp_fields", len(self.doc.get("kelp_fields", []))-1)
+        elif tool in {"predator_actor", "prey_actor"}:
+            profile = self._ensure_predator_prey_profile()
+            role = "predator" if tool == "predator_actor" else "prey"
+            species = next((item for item in profile["species"] if item.get("ecosystem_role") == role), None)
+            if species is None:
+                self.message = f"Add a {role} species definition before placing this actor"
+                return
+            used = {str(item.get("id")) for item in profile["roster"]}
+            number = 1
+            while f"{role}-{number}" in used:
+                number += 1
+            actor_id = f"{role}-{number}"
+            profile["roster"].append({
+                "id": actor_id, "species_id": str(species["species_id"]),
+                "x": float(x), "y": float(y), "active": True,
+                "protected": False, "huntable": True,
+                "group_id": species.get("group_id"),
+            })
+            self.selected = ("predator_prey_roster", len(profile["roster"]) - 1)
         elif tool == "ecosystem_field":
             self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
             self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
@@ -951,7 +1046,7 @@ class EditorEditingMixin:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -967,7 +1062,10 @@ class EditorEditingMixin:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
-        item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
+        if key == "predator_prey_refuges":
+            item = self.doc.get("predator_prey", {}).get("refuges", [])[index]
+        else:
+            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if handle == "rotate":
             centre = (original.x+original.width/2, original.y+original.height/2)
             start_angle = math.atan2(origin[1]-centre[1], origin[0]-centre[0])
@@ -1056,6 +1154,18 @@ class EditorEditingMixin:
         elif self.tool == "exit":
             self.doc["exit"] = {"x": left, "y": top, "w": width, "h": height}
             self.selected = ("exit", 0)
+        elif self.tool == "predator_prey_refuge":
+            profile = self._ensure_predator_prey_profile()
+            refuges = profile.setdefault("refuges", [])
+            used = {str(item.get("id")) for item in refuges}
+            number = 1
+            while f"prey-refuge-{number}" in used:
+                number += 1
+            refuges.append({
+                "id": f"prey-refuge-{number}", "x": left, "y": top,
+                "w": width, "h": height,
+            })
+            self.selected = ("predator_prey_refuges", len(refuges) - 1)
         self.selected_items = {self.selected} if self.selected else set()
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:

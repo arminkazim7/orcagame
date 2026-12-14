@@ -221,6 +221,39 @@ class EditorRenderingMixin:
             pygame.draw.rect(self.screen, (180, 155, 225), rect, 2)
             if ("echo_surfaces", i) in self.selected_items or self.selected == ("echo_surfaces", i):
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+        predator_profile = self.doc.get("predator_prey", {})
+        if isinstance(predator_profile, dict):
+            for i, refuge in enumerate(predator_profile.get("refuges", [])):
+                rect = screen_rect(float(refuge["x"]), float(refuge["y"]), float(refuge["w"]), float(refuge["h"]))
+                pygame.draw.rect(self.screen, (82, 192, 154), rect, 2, border_radius=5)
+                pygame.draw.rect(self.screen, (144, 241, 196), rect.inflate(-8, -8), 1, border_radius=4)
+                if ("predator_prey_refuges", i) in self.selected_items or self.selected == ("predator_prey_refuges", i):
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(5, 5), 2, border_radius=5)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render(str(refuge.get("id", "prey-refuge"))[:18], True, (160, 245, 205)), rect.topleft)
+            species_by_id = {
+                str(species.get("species_id")): str(species.get("ecosystem_role", "creature"))
+                for species in predator_profile.get("species", []) if isinstance(species, dict)
+            }
+            for i, actor in enumerate(predator_profile.get("roster", [])):
+                point = screen_rect(float(actor["x"]) - 1, float(actor["y"]) - 1, 2, 2).center
+                role = species_by_id.get(str(actor.get("species_id")), "creature")
+                colour = (245, 145, 128) if role == "predator" else (125, 225, 214)
+                radius = max(6, round(9 * self.zoom))
+                if role == "predator":
+                    pygame.draw.polygon(self.screen, colour, [
+                        (point[0], point[1] - radius), (point[0] + radius, point[1] + radius),
+                        (point[0] - radius, point[1] + radius),
+                    ])
+                else:
+                    pygame.draw.ellipse(self.screen, colour, pygame.Rect(point[0]-radius, point[1]-radius//2, radius*2, radius))
+                if not actor.get("active", True):
+                    pygame.draw.circle(self.screen, (160, 168, 177), point, radius + 3, 1)
+                if ("predator_prey_roster", i) in self.selected_items or self.selected == ("predator_prey_roster", i):
+                    pygame.draw.circle(self.screen, (255, 255, 255), point, radius + 5, 2)
+                if self.show_overlays:
+                    label = self.small.render(str(actor.get("id", "creature"))[:18], True, (229, 244, 241))
+                    self.screen.blit(label, (point[0] + radius + 3, point[1] - 8))
         network = self.doc.get("light_network", {})
         # Show the same bounded ray solution used by the custom runtime.
         mirror_states = {
@@ -363,7 +396,7 @@ class EditorRenderingMixin:
             else: pygame.draw.circle(self.screen, (173, 125, 218), boss_pos.center, 20, 3)
         if self.selected:
             selected_bounds = self.object_bounds(*self.selected)
-            if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards"}):
+            if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards", "predator_prey_refuges"}):
                 left = canvas.left + (selected_bounds.left-self.camera_x)*self.zoom
                 right = canvas.left + (selected_bounds.right-self.camera_x)*self.zoom
                 top = canvas.top + (selected_bounds.top-self.camera_y)*self.zoom
