@@ -4148,4 +4148,12 @@ def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -
     editor.doc = boss_document
     editor.selected = None
     boss_specs = {item[0]: item for item in editor._inspector_specs()}
-    assert "objective.boss_station" in boss_specs
+    assert "objective.boss_station.trigger" in boss_specs
+    assert "objective.boss_station.window_seconds" in boss_specs
+    original_window = boss_document["objective"]["boss_station"]["window_seconds"]
+    editor._apply_inspector_value(
+        "objective.boss_station.window_seconds", original_window + 0.1
+    )
+    assert boss_document["objective"]["boss_station"]["window_seconds"] == pytest.approx(
+        original_window + 0.1
+    )
