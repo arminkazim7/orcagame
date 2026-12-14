@@ -337,3 +337,15 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The regression verifies that a refuge-seeking prey actor steers toward an unobstructed authored refuge, and switches back to evasion when a solid occluder blocks the refuge route.
 - Updated the Pygame brief to record this additional runtime coverage. This closes the custom-runtime refuge-routing regression gap; it does not claim campaign predator/prey parity or complete RW-5/P0 acceptance.
 - Verification: the new test has not yet been executed locally. The Pygame pull-request workflow is required to provide the test result.
+
+
+## 2026-12-14 — RW-5 school/companion authoring and custom resume integration
+
+- Added native objective-inspector JSON controls for `school`, `companion`, `duet` and `diver_plates`. Inputs are shape-checked and remain part of the ordinary document undo/save workflow.
+- Added editor regressions for round-trip editing and malformed profile shapes.
+- The authored school/companion parity cases were already present in the suite: Level 2 school plate/cache progression; Level 11 living-school route, spore-bell, lure, crosswind and obstacle progression; Level 10–12 companion follow/wait/assist, task gating, completion and recovery policies; and Level 21 co-op role occupancy/solo release. The brief now records those cases rather than listing full school/companion parity as unimplemented.
+- Added a distinct custom-run checkpoint format and atomic sidecar store. It captures player/co-op state, puzzle/device state and the combined school/companion/predator-prey ecosystem checkpoint. Desktop runs use a per-level `.resume.json` sidecar; browser runs use a level-identity-keyed local-storage entry.
+- Custom resume identity is SHA-256 of the source level file bytes. A changed level cannot restore an old checkpoint. Autosaves run during play and on return to the custom-level catalog/quit; completion clears the custom checkpoint. Campaign progression and campaign resume stores remain untouched by custom runs.
+- Restore validates the nested ecosystem snapshot against a fresh custom runtime before applying state to the live game.
+- The campaign source still contains no authored predator/prey roster or relationship contract. Optional custom predator/prey authoring/runtime is supported; no campaign actors or relationships have been invented.
+- Verification: the new custom resume and inspector regressions have not been executed in this editing environment. The Pygame CI workflow must run on the PR head. Desktop/browser manual acceptance remains outstanding.
