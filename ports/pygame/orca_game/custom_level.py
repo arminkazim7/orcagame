@@ -48,6 +48,8 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # same-height platform gaps that require more than ~1.68 s at baseline speed.
 RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
 MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
+# Checkpoint markers should sit just above a walkable/swimmable support surface.
+MAX_CHECKPOINT_SUPPORT_DISTANCE = 80.0
 
 
 @lru_cache(maxsize=1)
@@ -1584,6 +1586,21 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 continue
             cid = str(collectible.get("id", "collectible"))
             cx, cy = _number(collectible.get("x"), f"{cid}.x"), _number(collectible.get("y"), f"{cid}.y")
+            if collectible.get("kind") == "checkpoint":
+                supported = any(
+                    isinstance(platform, Mapping)
+                    and _number(platform.get("x"), "platform.x") <= cx
+                    <= _number(platform.get("x"), "platform.x") + _number(platform.get("w"), "platform.w")
+                    and 0.0 <= _number(platform.get("y"), "platform.y") - cy
+                    <= MAX_CHECKPOINT_SUPPORT_DISTANCE
+                    for platform in platforms
+                )
+                if not supported:
+                    issues.append(ValidationIssue(
+                        "warning",
+                        f"{cid} checkpoint has no supporting platform within {MAX_CHECKPOINT_SUPPORT_DISTANCE:g} px below it",
+                        cid,
+                    ))
             if any(
                 not platform.get("one_way", False)
                 and _number(platform.get("x"), "platform.x") < cx < _number(platform.get("x"), "platform.x") + _number(platform.get("w"), "platform.w")
