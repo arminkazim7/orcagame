@@ -81,7 +81,7 @@ class LevelFileError(ValueError):
 _OPTIONAL_LIST_KEYS = (
     "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
     "current_zones", "echo_surfaces", "gravity_fields", "moving_platforms",
-    "hazards", "decorations", "enemies", "collectibles",
+    "kelp_fields", "hazards", "decorations", "enemies", "collectibles",
 )
 
 
@@ -435,6 +435,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
             })
     authored_ecosystem_fields = []
+    authored_kelp_fields = []
     if level_number == 2:
         from .ecosystem_fields import FieldSpec
         from .movable_objects import ObjectSpec
@@ -708,6 +709,24 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "snap_radius": float(shield_spec.snap_radius),
                 "field_response_tags": sorted(str(tag) for tag in shield_spec.field_response_tags),
             })
+    if level_number == 10:
+        from .level_ten import LEVEL_TEN_FIELDS
+        for field in LEVEL_TEN_FIELDS:
+            authored_kelp_fields.append({
+                "id": str(field.id),
+                "x": float(field.x), "y": float(field.y),
+                "w": float(field.width), "h": float(field.height),
+                "initial_growth": float(field.initial_growth),
+                "growth_rate": float(field.growth_rate),
+                "entangle_strength": float(field.entangle_strength),
+                "flow_response": float(field.flow_response),
+                "device_id": str(field.device_id),
+                "active_value": field.active_value,
+                "gate": [float(value) for value in field.gate] if field.gate is not None else None,
+                "gate_threshold": float(field.gate_threshold),
+            })
+            required_device_ids.add(str(field.device_id))
+
     authored_echo_surfaces = []
     if level_number == 7:
         for surface_id, x, y, width, height, material in getattr(module, "ECHO_SURFACES", ()):
@@ -1039,6 +1058,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "school": authored_school,
         "gravity_fields": authored_gravity_fields,
         "moving_platforms": authored_moving_platforms,
+        "kelp_fields": authored_kelp_fields,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -1589,6 +1609,59 @@ def _validate_gravity_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 _number(field.get(key, default), f"{field_id}.{key}", minimum=minimum, maximum=maximum)
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "gravity_fields"))
+    return issues
+
+
+def _validate_kelp_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate bounded rectangular kelp growth/entanglement fields."""
+    raw = data.get("kelp_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        fields = _sequence(raw, "kelp_fields")
+        if len(fields) > 32:
+            issues.append(ValidationIssue("error", "kelp_fields supports at most 32 fields"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            field = _mapping(raw_field, f"kelp_fields[{index}]")
+            field_id = _required_text(field, "id", f"kelp_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate kelp field id {field_id!r}", field_id))
+            seen.add(field_id)
+            for key in ("x", "y"):
+                _number(field.get(key), f"{field_id}.{key}")
+            for key in ("w", "h"):
+                _number(field.get(key), f"{field_id}.{key}", minimum=1.0, maximum=2000.0)
+            for key, default, minimum, maximum in (
+                ("initial_growth", 0.0, 0.0, 1.0),
+                ("growth_rate", 0.5, 0.0, 10.0),
+                ("entangle_strength", 0.0, 0.0, 5.0),
+                ("flow_response", 0.0, 0.0, 5.0),
+                ("gate_threshold", 0.94, 0.0, 1.0),
+            ):
+                _number(field.get(key, default), f"{field_id}.{key}", minimum=minimum, maximum=maximum)
+            device_id = _required_text(field, "device_id", f"{field_id}.device_id")
+            if device_id not in device_ids:
+                issues.append(ValidationIssue("error", f"{field_id} references missing puzzle device {device_id!r}", field_id))
+            if "active_value" in field and type(field["active_value"]) not in (bool, int):
+                issues.append(ValidationIssue("error", f"{field_id}.active_value must be boolean or integer", field_id))
+            gate = field.get("gate")
+            if gate is not None:
+                values = _sequence(gate, f"{field_id}.gate")
+                if len(values) != 4:
+                    issues.append(ValidationIssue("error", f"{field_id}.gate must be [x,y,width,height]", field_id))
+                else:
+                    _number(values[0], f"{field_id}.gate.x")
+                    _number(values[1], f"{field_id}.gate.y")
+                    _number(values[2], f"{field_id}.gate.w", minimum=1.0)
+                    _number(values[3], f"{field_id}.gate.h", minimum=1.0)
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "kelp_fields"))
     return issues
 
 
@@ -2538,6 +2611,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_echo_surfaces(data))
         issues.extend(_validate_gravity_fields(data))
         issues.extend(_validate_moving_platforms(data))
+        issues.extend(_validate_kelp_fields(data))
         issues.extend(_validate_light_network(data))
         issues.extend(_validate_environment_profiles(data))
     except Exception as exc:
@@ -2615,6 +2689,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         pressure_profile=(dict(data["pressure_profile"]) if isinstance(data.get("pressure_profile"), Mapping) else None),
         gravity_fields=tuple(dict(item) for item in data.get("gravity_fields", [])),
         moving_platforms=tuple(dict(item) for item in data.get("moving_platforms", [])),
+        kelp_fields=tuple(dict(item) for item in data.get("kelp_fields", [])),
     )
 
 
@@ -2715,6 +2790,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
         if authored_puzzle.get("moving_platforms"):
             document["moving_platforms"] = [dict(item) for item in authored_puzzle["moving_platforms"]]
+        if authored_puzzle.get("kelp_fields"):
+            document["kelp_fields"] = [dict(item) for item in authored_puzzle["kelp_fields"]]
         if authored_puzzle.get("light_network"):
             document["light_network"] = dict(authored_puzzle["light_network"])
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
