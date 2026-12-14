@@ -410,6 +410,8 @@ async def main(level_path: str | None = None) -> None:
                             break
 
             if custom_mode and presentation.mode == "custom_levels":
+                if game is not None and not game.level_complete:
+                    _save_custom_resume(custom_resume_store, game)
                 custom_mode = False
                 custom_resume_store = None
                 presentation.custom_run_active = False
