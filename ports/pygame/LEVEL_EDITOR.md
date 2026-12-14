@@ -132,7 +132,7 @@ Additional objective types beyond the five above: `complete_devices` (inspector 
 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
-This required-state rule can coexist with imported boss-station profiles. Campaign imports currently represent sonar-triggered weakness windows for Levels 1, 3, 9 and 21; their trigger, range, window and cooldown values are visible in the objective inspector. This does not yet reproduce every campaign-specific boss side effect. Ordered puzzle sequences and full mechanic-family parity remain in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+This required-state rule can coexist with imported boss-station profiles. Campaign imports currently represent sonar-triggered weakness windows for Levels 1, 3, 9 and 21. Trigger type, device reference, completion prerequisite, window, cooldown and optional station geometry have native objective-inspector fields. This does not yet reproduce every campaign-specific boss side effect. Ordered puzzle sequences and full mechanic-family parity remain in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
 
 ### Surface profiles
 
