@@ -56,7 +56,8 @@ PALETTE = [
     ("Magnetic field", "magnetic_field"), ("Light source", "light_source"),
     ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"),
     ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
-    ("Current zone", "current_zone"), ("Ecosystem field", "ecosystem_field"),
+    ("Current zone", "current_zone"), ("Echo surface", "echo_surface"),
+    ("Ecosystem field", "ecosystem_field"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
@@ -373,7 +374,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "ecosystem_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "echo_surface", "ecosystem_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -1460,8 +1461,14 @@ class Editor:
                 stops.append([float(x), float(y)])
                 self.message = f"Added stop {len(stops)} to {obj['id']}"
         elif tool == "current_zone":
-            self.doc.setdefault("current_zones", []).append({"id": self._unique_id("current"), "x": x-90, "y": y-50, "w": 180, "h": 100, "flow_x": 80.0, "flow_y": 0.0, "requires": []})
+            self.doc.setdefault("current_zones", []).append({"id": self._unique_id("current"), "x": x-90, "y": y-50, "w": 180, "h": 100, "flow_x": 80.0, "flow_y": 0.0, "mode": "center", "surf_multiplier": 1.0, "exclusions": [], "requires": []})
             self.selected = ("current_zones", len(self.doc.get("current_zones", []))-1)
+        elif tool == "echo_surface":
+            self.doc.setdefault("echo_surfaces", []).append({
+                "id": self._unique_id("echo"), "x": x-45.0, "y": y-25.0,
+                "w": 90.0, "h": 50.0, "material": "stone",
+            })
+            self.selected = ("echo_surfaces", len(self.doc.get("echo_surfaces", []))-1)
         elif tool == "ecosystem_field":
             self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
             self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
@@ -1557,7 +1564,7 @@ class Editor:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -2152,7 +2159,9 @@ class Editor:
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
                 elif key == "echo_surfaces" and field == "material":
-                    kind, options = "enum", ("stone", "hollow", "absorbing")
+                    kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
+                elif key == "current_zones" and field == "mode":
+                    kind, options = "enum", ("center", "overlap")
                 elif key == "ecosystem_fields" and field == "type":
                     kind, options = "enum", ("attract", "repel", "flee_light", "lure")
                 elif key == "ecosystem_fields" and field == "falloff":
@@ -2175,7 +2184,7 @@ class Editor:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
                     value = json.dumps(value, separators=(",", ":"))
-                if key == "current_zones" and field == "requires":
+                if key == "current_zones" and field in {"requires", "exclusions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
@@ -2409,6 +2418,31 @@ class Editor:
             if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
                 self.message = "Field response tags must be an array of non-empty strings"
                 return
+            value = parsed
+        if self.selected and self.selected[0] == "current_zones" and field in {"requires", "exclusions"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.title()} must be valid JSON"
+                return
+            if field == "requires":
+                valid = isinstance(parsed, list) and all(
+                    isinstance(item, dict) and isinstance(item.get("id"), str)
+                    and item.get("id") and type(item.get("state", True)) in (bool, int)
+                    for item in parsed
+                )
+                if not valid:
+                    self.message = 'Current dependencies must be an array of {"id","state"} objects'
+                    return
+            else:
+                valid = isinstance(parsed, list) and all(
+                    isinstance(item, list) and len(item) == 4
+                    and all(type(number) in (int, float) and math.isfinite(float(number)) for number in item)
+                    and item[2] > 0 and item[3] > 0 for item in parsed
+                )
+                if not valid:
+                    self.message = "Current exclusions must be an array of [x,y,w,h] rectangles"
+                    return
             value = parsed
         if self.selected and self.selected[0] == "movable_fields" and field in {"object_ids", "requires"}:
             try:
