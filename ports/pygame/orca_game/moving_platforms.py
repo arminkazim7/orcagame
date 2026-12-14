@@ -1,8 +1,7 @@
 """Data-driven moving one-way platforms for custom levels.
 
-The runtime keeps platform motion independent of campaign puzzle classes. Each
-platform can be pushed by divers, accelerated by a gated current, buoyed within
-an authored basin and latched at a completion mooring.
+The runtime keeps floe motion independent of campaign puzzle classes while
+retaining the centre-based basin, current, push and mooring rules of Level 14.
 """
 from __future__ import annotations
 
@@ -27,22 +26,23 @@ class MovingPlatformSet:
             }
             water = item.get("water")
             if isinstance(water, Mapping):
-                water_id = object_id
-                self.water_surfaces[water_id] = float(water.get("surface_y", item["y"]))
+                self.water_surfaces[object_id] = float(water.get("surface_y", item["y"]))
 
     def transform(self, object_id: str) -> tuple[float, float]:
         motion = self.motion[object_id]
         return motion["x"], motion["y"]
 
     def platforms(self) -> tuple[Platform, ...]:
-        """Return one-way collision tops at each platform's current transform."""
+        """Return one-way collision tops below the centre-based floe body."""
         result = []
         for item in self.definitions:
             object_id = str(item["id"])
             motion = self.motion[object_id]
+            width, height = float(item["w"]), float(item["h"])
             result.append(Platform(
-                motion["x"], motion["y"],
-                float(item["w"]), 16.0, True, f"moving-platform-{object_id}",
+                motion["x"] - width / 2,
+                motion["y"] + height / 2,
+                width, 16.0, True, f"moving-platform-{object_id}",
             ))
         return tuple(result)
 
@@ -50,13 +50,12 @@ class MovingPlatformSet:
         if not player.grounded:
             return False
         item = self._definition(object_id)
-        motion = self.motion[object_id]
-        top = motion["y"]
-        overlaps = (
-            player.x + player.width > motion["x"]
-            and player.x < motion["x"] + float(item["w"])
-        )
-        return overlaps and abs((player.y + player.height) - top) <= 7.0
+        x, y = self.transform(object_id)
+        left = x - float(item["w"]) / 2
+        right = x + float(item["w"]) / 2
+        platform_top = y + float(item["h"]) / 2
+        overlaps = player.x + player.width > left and player.x < right
+        return overlaps and abs((player.y + player.height) - platform_top) <= 7.0
 
     def carry(self, player: Player, object_id: str, previous: tuple[float, float]) -> None:
         old_x, old_y = previous
@@ -71,6 +70,10 @@ class MovingPlatformSet:
         states: dict[str, Any],
     ) -> None:
         dt = max(0.0, min(float(delta_time), 1.0 / 30.0))
+        if dt <= 0.0:
+            self._refresh_states(states)
+            return
+        self._apply_water_to_players(dt, players)
         for item in self.definitions:
             object_id = str(item["id"])
             motion = self.motion[object_id]
@@ -79,11 +82,10 @@ class MovingPlatformSet:
             ax = 0.0
             ay = (float(item.get("y", y)) - y) * float(item.get("buoyancy_stiffness", 15.0))
             water = item.get("water")
-            submerged = 0.0
             if isinstance(water, Mapping):
                 valve_id = water.get("valve_device")
                 active = valve_id is not None and states.get(str(valve_id)) == water.get("device_value", True)
-                target_surface = float(water.get("active_surface_y" if active else "surface_y", y + height))
+                target_surface = float(water.get("active_surface_y" if active else "surface_y", y))
                 surface = self.water_surfaces[object_id]
                 transition = float(water.get("transition_speed", 90.0))
                 change = max(-transition * dt, min(transition * dt, target_surface - surface))
@@ -93,54 +95,59 @@ class MovingPlatformSet:
                 basin_top = float(water.get("y", -math.inf))
                 basin_right = basin_left + float(water.get("w", math.inf))
                 basin_bottom = basin_top + float(water.get("h", math.inf))
-                if (x + width > basin_left and x < basin_right
-                        and y + height > surface and y < basin_bottom):
-                    submerged = max(0.0, min(1.0, (y + height - max(y, surface)) / height))
+                body_left, body_right = x - width / 2, x + width / 2
+                body_top, body_bottom = y - height / 2, y + height / 2
+                if (body_right > basin_left and body_left < basin_right
+                        and body_bottom > surface and body_top < basin_bottom):
+                    submerged = max(0.0, min(1.0,
+                        (body_bottom - max(body_top, surface)) / height))
                     ay -= float(water.get("buoyancy", 0.0)) * submerged
-                    damping = math.exp(-float(water.get("drag", 0.0)) * submerged * dt)
-                    motion["vx"] *= damping
-                    motion["vy"] *= damping
+                    water_damping = math.exp(-float(water.get("drag", 0.0)) * submerged * dt)
+                    motion["vx"] *= water_damping
+                    motion["vy"] *= water_damping
             current = item.get("current")
             if isinstance(current, Mapping):
                 gate_id = current.get("device_id")
                 gate_open = gate_id is None or states.get(str(gate_id)) == current.get("device_value", True)
                 if gate_open and (
-                    x + width > float(current["x"])
-                    and x < float(current["x"]) + float(current["w"])
-                    and y + height > float(current["y"])
-                    and y < float(current["y"]) + float(current["h"])
+                    x + width / 2 > float(current["x"])
+                    and x - width / 2 < float(current["x"]) + float(current["w"])
+                    and y + height / 2 > float(current["y"])
+                    and y - height / 2 < float(current["y"]) + float(current["h"])
                 ):
                     ax += float(current.get("flow_x", 0.0)) * 2.0
                     ay += float(current.get("flow_y", 0.0)) * 2.0
 
-            # Physical pushes are evaluated in the platform's horizontal frame.
+            # Player pushes are applied at the floe's left/right sides.
+            body_left, body_right = x - width / 2, x + width / 2
+            body_top, body_bottom = y - height / 2, y + height / 2
             for player in players:
-                if (player.y + player.height <= y + 3.0
-                        or player.y >= y + height - 3.0):
+                if player.y + player.height <= body_top + 3.0 or player.y >= body_bottom - 3.0:
                     continue
                 relative_speed = player.vx - motion["vx"]
-                left_gap = x - (player.x + player.width)
-                right_gap = player.x - (x + width)
+                left_gap = body_left - (player.x + player.width)
+                right_gap = player.x - body_right
                 push_band = float(item.get("push_band", 15.0))
+                max_push = float(item.get("max_push_acceleration", 520.0))
                 if -player.width <= left_gap <= push_band and relative_speed > 12.0:
-                    ax += min(float(item.get("push_acceleration", 2.2 * relative_speed)),
-                              float(item.get("max_push_acceleration", 520.0)))
+                    ax += min(max_push, relative_speed * 2.2)
                 elif -player.width <= right_gap <= push_band and relative_speed < -12.0:
-                    ax += max(float(item.get("push_acceleration", 2.2 * relative_speed)),
-                              -float(item.get("max_push_acceleration", 520.0)))
+                    ax += max(-max_push, relative_speed * 2.2)
 
             max_speed = float(item.get("max_speed", 185.0))
-            damping = float(item.get("damping", 1.25))
+            damping = float(item.get("damping", 3.6))
             motion["vx"] = max(-max_speed, min(max_speed, motion["vx"] + ax * dt))
             motion["vy"] += ay * dt
             motion["x"] += motion["vx"] * dt
             motion["y"] += motion["vy"] * dt
             motion["vx"] *= math.exp(-damping * dt)
 
-            min_x, max_x = float(item.get("min_x", item["x"])), float(item.get("max_x", item["target_x"]))
+            min_x = float(item.get("min_x", item["x"]))
+            max_x = float(item.get("max_x", item["target_x"]))
+            min_y = float(item.get("min_y", item["y"] - 22.0))
+            max_y = float(item.get("max_y", item["y"] + 22.0))
             motion["x"] = max(min_x, min(max_x, motion["x"]))
-            base_y = float(item["y"])
-            motion["y"] = max(base_y - 22.0, min(base_y + 22.0, motion["y"]))
+            motion["y"] = max(min_y, min(max_y, motion["y"]))
 
             target_x = float(item["target_x"])
             docked = (
@@ -148,12 +155,49 @@ class MovingPlatformSet:
                 and abs(motion["vx"]) <= float(item.get("dock_speed", 22.0))
             )
             if docked:
-                motion["x"], motion["y"] = target_x, base_y
+                motion["x"], motion["y"] = target_x, float(item["y"])
                 motion["vx"] = motion["vy"] = 0.0
             states[object_id] = 1 if docked else 0
             mooring_id = item.get("mooring_device")
             if mooring_id:
                 states[str(mooring_id)] = bool(docked)
+
+    def _apply_water_to_players(self, delta_time: float, players: Sequence[Player]) -> None:
+        """Apply basin buoyancy and drag to divers as in the authored floe puzzle."""
+        for item in self.definitions:
+            water = item.get("water")
+            if not isinstance(water, Mapping):
+                continue
+            surface = self.water_surfaces[str(item["id"])]
+            left = float(water["x"])
+            top = float(water["y"])
+            right = left + float(water["w"])
+            bottom = top + float(water["h"])
+            for player in players:
+                if (player.x + player.width <= left or player.x >= right
+                        or player.y + player.height <= surface or player.y >= bottom):
+                    continue
+                submerged = max(0.0, min(1.0,
+                    (player.y + player.height - max(player.y, surface)) / player.height))
+                if submerged <= 0.0:
+                    continue
+                player.vy = max(-260.0, min(260.0,
+                    player.vy - float(water.get("buoyancy", 0.0)) * submerged * delta_time))
+                damping = math.exp(-float(water.get("drag", 0.0)) * submerged * delta_time)
+                player.vx *= damping
+                player.vy *= damping
+
+    def _refresh_states(self, states: dict[str, Any]) -> None:
+        for item in self.definitions:
+            object_id = str(item["id"])
+            motion = self.motion[object_id]
+            docked = (
+                abs(motion["x"] - float(item["target_x"])) <= float(item.get("mooring_radius", 12.0))
+                and abs(motion["vx"]) <= float(item.get("dock_speed", 22.0))
+            )
+            states[object_id] = 1 if docked else 0
+            if item.get("mooring_device"):
+                states[str(item["mooring_device"])] = bool(docked)
 
     def _definition(self, object_id: str) -> dict[str, Any]:
         return next(item for item in self.definitions if str(item["id"]) == object_id)
