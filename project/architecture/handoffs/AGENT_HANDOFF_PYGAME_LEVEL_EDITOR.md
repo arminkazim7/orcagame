@@ -294,3 +294,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added seven parametrized campaign/custom guardian activation-and-expiry parity cases plus a canvas placement/selection/move/configure/delete regression.
 - Updated the agent brief and editor guide to describe the imported guardian inventory and canvas workflow.
 - Verification: the new tests have not been executed in this source-editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser visual acceptance remains outstanding.
+
+
+## 2026-12-14 — RW-5 predator/prey profile authoring
+
+- Added level-property inspector access to the optional custom `predator_prey` profile. Authors can configure bounds, species, directed hunt relationships, roster entries, refuges, occluders, puzzle tags, prey recovery targets and recovery speed without editing the level file externally.
+- Entering an empty profile object seeds the editor's existing `reef-hunter` / `reef-minnow` species and explicit hunt relationship, so the existing Predator actor and Prey actor tools can be used immediately.
+- Reused the existing canvas workflow for actor placement/movement and refuge placement/resizing; no campaign roster was invented because the Pygame campaign has no authored predator/prey roster.
+- Added parser and editor integration tests in `tests/test_editor_predator_prey_inspector.py`, and documented the workflow in `LEVEL_EDITOR.md`.
+- Verification: tests could not be executed in this session because the repository could not be cloned into a runnable workspace. The PR is draft and requires CI confirmation before merge; no passing result is claimed.
