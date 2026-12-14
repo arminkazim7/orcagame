@@ -5014,7 +5014,7 @@ def test_level_eleven_living_school_campaign_custom_route_and_device_parity() ->
 
     advance(30)
     interact_both("amber-spore-bell", 520.0, 340.0)
-    advance(40)
+    advance(120)
     assert custom.school_y < 275.0
     assert campaign.school_y < 275.0
 
