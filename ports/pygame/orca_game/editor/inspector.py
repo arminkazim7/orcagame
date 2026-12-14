@@ -183,10 +183,49 @@ class EditorInspectorMixin:
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
                 ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
             ])
-        if objective.get("type") == "defeat_boss":
+        if objective.get("boss_station") or objective.get("type") == "defeat_boss":
             specs.append((
                 "objective.boss_station", "Boss station (JSON)",
                 json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
+            ))
+        acoustic_memory = objective.get("acoustic_memory")
+        if isinstance(acoustic_memory, dict):
+            bounds = acoustic_memory.get("bounds", {})
+            console = acoustic_memory.get("console", {})
+            for section, fields, label in (
+                ("bounds", ("x", "y", "w", "h"), "Acoustic chamber"),
+                ("console", ("x", "y", "radius"), "Acoustic console"),
+            ):
+                values = bounds if section == "bounds" else console
+                if isinstance(values, dict):
+                    for field in fields:
+                        specs.append((
+                            f"objective.acoustic_memory.{section}.{field}",
+                            f"{label} {field.upper()}",
+                            values.get(field, 0.0), "number", (),
+                        ))
+            for field, label, default in (
+                ("max_pulses", "Acoustic max pulses", 4),
+                ("min_pulses", "Acoustic minimum pulses", 2),
+                ("replay_interval_seconds", "Acoustic replay interval", 0.65),
+                ("reveal_duration_seconds", "Acoustic reveal duration", 9.0),
+                ("min_origin_separation", "Acoustic origin separation", 220.0),
+            ):
+                specs.append((
+                    f"objective.acoustic_memory.{field}", label,
+                    acoustic_memory.get(field, default), "number", (),
+                ))
+            specs.append((
+                "objective.acoustic_memory.reveal_device_id", "Acoustic reveal device",
+                acoustic_memory.get("reveal_device_id", ""), "enum",
+                tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                      if isinstance(device, dict) and device.get("id")),
+            ))
+            specs.append((
+                "objective.acoustic_memory.required_surface_ids",
+                "Acoustic required surfaces (JSON)",
+                json.dumps(acoustic_memory.get("required_surface_ids", []), separators=(",", ":")),
+                "text", (),
             ))
         if objective.get("type") == "collect_n":
             specs.extend([
@@ -346,6 +385,51 @@ class EditorInspectorMixin:
                 self.message = "Boss station configuration must be a JSON object"
                 return
             value = parsed
+        if not self.selected and field.startswith("objective.acoustic_memory."):
+            parts = field.split(".")
+            memory = self.doc.get("objective", {}).get("acoustic_memory")
+            if not isinstance(memory, dict) or len(parts) < 3:
+                self.message = "Acoustic memory is not configured in this level"
+                return
+            name = parts[2]
+            if len(parts) == 4 and name in {"bounds", "console"}:
+                section = memory.setdefault(name, {})
+                if not isinstance(section, dict):
+                    self.message = f"Acoustic {name} must be an object"
+                    return
+                try:
+                    section[parts[3]] = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Acoustic {name} values must be numeric"
+                    return
+                value = section[parts[3]]
+            elif name == "required_surface_ids":
+                try:
+                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = "Acoustic required surfaces must be a JSON array"
+                    return
+                if not isinstance(parsed, list) or any(not isinstance(item, str) for item in parsed):
+                    self.message = "Acoustic required surfaces must be an array of IDs"
+                    return
+                memory[name] = parsed
+                value = parsed
+            elif name == "reveal_device_id":
+                memory[name] = str(value)
+                value = memory[name]
+            elif name in {
+                "max_pulses", "min_pulses", "replay_interval_seconds",
+                "reveal_duration_seconds", "min_origin_separation",
+            }:
+                try:
+                    memory[name] = int(value) if name in {"max_pulses", "min_pulses"} else float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Acoustic {name.replace('_', ' ')} must be numeric"
+                    return
+                value = memory[name]
+            else:
+                self.message = f"Unknown acoustic-memory property: {name}"
+                return
         # Imported authored devices are editable in place. The raw campaign
         # mechanics snapshot remains preserved independently for provenance.
         if self.selected and self.selected[0] == "surface_profile" and field == "holes":
