@@ -89,8 +89,9 @@ This walkthrough describes a keyboard-only authoring sequence. A corresponding r
 
 - Focused palette entries, inspector fields, menu items, import rows and text inputs use a high-contrast outline.
 - UI scale is intentionally clamped to 0.75–1.25 (75–125%) so the current fixed side panels remain usable; it does not claim 100–200% support.
-- Selection, validation and play-test changes appear in the editor status line. There is no bundled speech/screen-reader backend, so spoken output is not claimed.
-- The regression test is intended to drive keyboard events, validate, save/reload and construct the playable runtime. It was not executed for this handoff. Manual desktop testing on Windows, macOS and Linux and screen-reader verification also remain outstanding.
+- The game front end has optional narration adapters: desktop screen-reader output through `accessible-output3`, desktop speech synthesis fallback through `pyttsx3`, and browser speech through the Web Speech API. These are optional/not bundled in the base install; install `.[accessibility]` for the desktop adapters. `tests/test_narration.py` tests the adapter routes with fakes, not a physical assistive-technology session.
+- The standalone level editor is not currently connected to those narration announcements for palette focus, selection, menu navigation or inspector controls. Editor-specific screen-reader acceptance is therefore not claimed.
+- The scripted keyboard-only regression exercises tool search, placement, validation, save/reload and construction of the playable runtime using synthetic keyboard events. It is not a human-operated desktop acceptance session.
 
 ## File format
 
@@ -186,6 +187,26 @@ inspector. See the RW-4 import and runtime regression coverage in
 
 These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The switch example demonstrates only the `complete_devices` objective; other mechanic families (see Part C of the agent brief) do not have examples yet. Add an example alongside each family that reaches "done".
 
+## Automated editor acceptance checks
+
+Run the following from `ports/pygame/`:
+
+```bash
+py -m pytest -q tests/test_editor_acceptance.py tests/test_editor_accessibility.py tests/test_editor_architecture.py tests/test_editor_fuzz.py tests/test_narration.py
+```
+
+The acceptance tests cover resizable-layout drawing at 960×540, 1280×720,
+1920×1080 and 2560×1440; both UI-scale limits and persistence; and procedural
+palette icons when enemy/guardian sprite preview loading is forced to fail.
+The existing keyboard-only walkthrough and narration-adapter tests are included
+in the CI acceptance job.
+
+A dedicated GitHub Actions workflow runs these headless checks on Ubuntu,
+Windows and macOS and builds the Pygbag package on Ubuntu. The OS matrix uses
+SDL's dummy video/audio drivers: it is automated cross-platform regression
+coverage, not a real native-window or physical HiDPI session. A successful
+Pygbag build is not a browser play-test.
+
 ## Automated editor interaction fuzzing
 
 Run `py -m pytest -q tests/test_editor_fuzz.py` from `ports/pygame/` to
@@ -201,10 +222,14 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 This document is an implementation and control reference, not a platform acceptance report. A feature being documented here does not mean it has been run or manually accepted.
 
-- **Windows desktop — Verified on:** Not verified; no manual Windows desktop session recorded.
-- **macOS desktop — Verified on:** Not verified; no manual macOS desktop session recorded.
-- **Linux desktop/headless — Verified on:** Not verified for this handoff; automated tests and headless smoke were not run in this environment.
-- **Pygbag/web — Verified on:** Not verified; no browser build or browser play-test recorded.
-- **Screen reader — Verified on:** Not verified; no speech backend is bundled and no assistive-technology session was run.
+- **Windows desktop — Verified on:** No manual window session recorded. The automated editor acceptance matrix is configured for `windows-latest` with SDL dummy drivers; CI result pending.
+- **macOS desktop — Verified on:** No manual window session recorded. The automated editor acceptance matrix is configured for `macos-latest` with SDL dummy drivers; CI result pending.
+- **Linux desktop/headless — Verified on:** No local run in this handoff. The automated editor acceptance matrix is configured for `ubuntu-latest`; CI result pending.
+- **Resize/layout — Verified on:** Automated simulated sizes from 960×540 through 2560×1440 are covered by a new smoke test; CI result pending. Native monitor DPI scaling is not certified.
+- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings are covered by a new smoke test; CI result pending.
+- **Keyboard-only — Verified on:** A synthetic-event authoring/save/play-runtime walkthrough exists in `tests/test_editor_accessibility.py`; it is included in the matrix, but has not been run here or manually executed on a desktop.
+- **Pygbag/web — Verified on:** A Pygbag packaging job is configured; CI result pending. No browser play-test is recorded.
+- **Screen reader — Verified on:** Game-front-end narrator adapters are unit-tested with fakes; no physical screen-reader session is recorded. The standalone editor does not yet announce focus/navigation changes.
+- **Sprite fallback — Verified on:** Forced enemy/guardian preview failure coverage is added for every palette entry; CI result pending.
 
 For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat historical test counts in other documents as a current passing baseline.
