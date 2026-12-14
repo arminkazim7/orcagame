@@ -1152,6 +1152,20 @@ class EditorEditingMixin:
             height = self.grid
         item.update({"x": left, "y": top, "w": width, "h": height})
 
+    def _move_boss_station_by(self, dx: float, dy: float) -> bool:
+        station = self.doc.get("objective", {}).get("boss_station")
+        if not isinstance(station, dict):
+            return False
+        station["x"] = max(0.0, min(
+            float(self._required_doc_value("width")),
+            float(station.get("x", 0.0)) + float(dx),
+        ))
+        station["y"] = max(0.0, min(
+            float(self._required_doc_value("height")),
+            float(station.get("y", 0.0)) + float(dy),
+        ))
+        return True
+
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
         section = {"light_sources": "sources", "light_mirrors": "mirrors",
                    "light_receivers": "receivers"}.get(key)
