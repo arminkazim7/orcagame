@@ -1537,15 +1537,9 @@ class EditorEditingMixin:
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         if self._document_errors():
             return None
-        network = self.doc.get("light_network", {})
-        for key, section in (("light_receivers", "receivers"), ("light_mirrors", "mirrors"),
-                             ("light_sources", "sources")):
-            items = network.get(section, [])
-            for index in range(len(items) - 1, -1, -1):
-                item = items[index]
-                if math.hypot(point[0] - float(item.get("x", 0)),
-                              point[1] - float(item.get("y", 0))) <= max(14, float(item.get("radius", 10))):
-                    return key, index
+        # Use the shared geometry hit regions for every object family. A
+        # separate light-network shortcut here used different default radii,
+        # making point selection disagree with the rendered bounds.
         return geometry.hit_test(self.doc, point)
 
     def convert_authored_device(self) -> bool:

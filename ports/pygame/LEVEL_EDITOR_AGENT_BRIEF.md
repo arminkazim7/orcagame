@@ -634,3 +634,6 @@ EOF
 
 
 | D-30 | Tab/Shift+Tab selection cycling only enumerated the original platforming collections and surface openings. Puzzle devices, mechanic fields, moving platforms, nested predator/prey and light objects, and singleton markers were unreachable through keyboard selection. | Selection cycling now gathers all supported top-level and nested canvas objects, adds authored puzzle markers and singleton start/exit/boss/boss-station objects, and orders them by rendered horizontal centre. Reverse cycling from an empty selection starts at the last item. Regression coverage verifies a full cycle and reverse-start behaviour. Test execution is pending. |
+
+
+| D-31 | The editor's own point hit-test intercepted light-network objects using a generic minimum 14px/default 10px radius, while shared geometry and rendered bounds use 7px for sources and 20px (or the authored radius) for mirrors/receivers. This made click selection disagree with visible object bounds. | Removed the duplicate light-network shortcut and delegated all point hit-testing to the shared geometry implementation. Added regression checks for source misses outside its 7px radius and mirror/receiver hits within their 20px default radii. Test execution is pending. |
