@@ -771,6 +771,31 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "material": str(surface.material),
             })
 
+    authored_acoustic_memory = None
+    if level_number == 7:
+        from .level_seven import LevelSevenPuzzle
+        chamber_x, chamber_y, chamber_w, chamber_h = LevelSevenPuzzle.chamber_bounds
+        console_x, console_y, console_radius = LevelSevenPuzzle.console
+        authored_acoustic_memory = {
+            "id": "echo-cavern-memory",
+            "bounds": {
+                "x": float(chamber_x), "y": float(chamber_y),
+                "w": float(chamber_w), "h": float(chamber_h),
+            },
+            "console": {
+                "x": float(console_x), "y": float(console_y),
+                "radius": float(console_radius),
+            },
+            "max_pulses": int(LevelSevenPuzzle.max_pulses),
+            "max_echoes_per_pulse": int(LevelSevenPuzzle.max_echoes_per_pulse),
+            "replay_interval_seconds": float(LevelSevenPuzzle.replay_interval),
+            "reveal_duration_seconds": float(LevelSevenPuzzle.reveal_duration),
+            "min_origin_separation": float(LevelSevenPuzzle.min_origin_separation),
+            "reveal_device_id": "memory-cache",
+            "required_surface_ids": ["memory-west-stone", "memory-east-hollow"],
+            "min_pulses": 2,
+        }
+
     authored_boss_station = None
     if level_number == 1:
         authored_boss_station = {
@@ -1085,6 +1110,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "breath_profile": authored_breath_profile,
         "pressure_profile": authored_pressure_profile,
         "boss_station": authored_boss_station,
+        "acoustic_memory": authored_acoustic_memory,
         "shade": authored_shade,
         "companion": authored_companion,
         "school": authored_school,
@@ -2864,6 +2890,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             }
         if authored_puzzle.get("boss_station"):
             document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
+        if authored_puzzle.get("acoustic_memory"):
+            document["objective"]["acoustic_memory"] = dict(authored_puzzle["acoustic_memory"])
         if authored_puzzle.get("shade"):
             document["objective"]["shade"] = dict(authored_puzzle["shade"])
         if authored_puzzle.get("companion"):
