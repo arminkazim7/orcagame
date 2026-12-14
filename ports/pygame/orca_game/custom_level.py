@@ -328,7 +328,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         authored_breath_profile = {
             "zone": [0.0, 0.0, 4800.0, 540.0],
             "pockets": [
-                {"id": f"arctic-surface-hole-{index + 1}", "x": float(rect[0]),
+                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
                 for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
             ],
@@ -823,10 +823,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         }
 
     authored_boss_station = None
-    if level_number == 1:
+    if level_number in (1, 3):
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
+            "hint": "CORAL WARDEN CORE EXPOSED — FIRE!",
         }
     elif level_number == 6:
         from .level_six import LevelSixPuzzle
@@ -1721,13 +1722,20 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
                     "attract": "attractible", "repel": "repellible",
                     "flee_light": "flee_light", "lure": "lureable",
                 }[field.type]
+                # School/companion ecosystem fields target living actors rather
+                # than movable_objects. Their compatibility is checked by the
+                # school/companion profile validators and runtime adapters.
+                has_living_targets = isinstance(data.get("objective"), Mapping) and (
+                    isinstance(data["objective"].get("school"), Mapping)
+                    or isinstance(data["objective"].get("companion"), Mapping)
+                )
                 compatible_targets = [
                     item for item in _sequence(data.get("movable_objects", []), "movable_objects")
                     if isinstance(item, Mapping)
                     and required_tag in item.get("field_response_tags", [])
                     and bool(set(item.get("field_response_tags", [])) & set(field.targets))
                 ]
-                if not compatible_targets:
+                if not compatible_targets and not has_living_targets:
                     issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
             except (TypeError, ValueError, KeyError) as exc:
                 issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
