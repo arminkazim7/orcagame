@@ -794,8 +794,12 @@ class EditorEditingMixin:
                 target = (key, len(items) - 1)
             else:
                 item = copy.deepcopy(original)
-                item["x"] = float(item.get("x", 0)) + self.grid
-                item["y"] = float(item.get("y", 0)) + self.grid
+                centre = item.get("center")
+                if key in {"movable_fields", "ecosystem_fields", "gravity_fields"} and isinstance(centre, (list, tuple)) and len(centre) == 2:
+                    item["center"] = [float(centre[0]) + self.grid, float(centre[1]) + self.grid]
+                else:
+                    item["x"] = float(item.get("x", 0)) + self.grid
+                    item["y"] = float(item.get("y", 0)) + self.grid
                 if key == "surface_openings":
                     item["id"] = self._unique_id("opening")
                     holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
