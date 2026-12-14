@@ -402,7 +402,11 @@ class Editor:
         return True
 
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
-        mods = pygame.key.get_mods()
+        try:
+            mods = pygame.key.get_mods()
+        except pygame.error:
+            # Geometry helpers are also used by headless editor tests.
+            mods = 0
         free_rotate = bool(self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT)
         return geometry.world_position(
             pos, zoom=self.zoom, camera_x=self.camera_x, camera_y=self.camera_y,
