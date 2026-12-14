@@ -136,6 +136,7 @@ class Game:
                 echo_surfaces=self.world.echo_surfaces,
                 sonar_range=self.world.sonar_range,
                 light_network=self.world.light_network,
+                ecosystem_fields=self.ecosystem_fields,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -872,8 +873,13 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
-        if self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
-            self.puzzle.update_entities_current(dt)
+        if (self.world.number == 11 or self.is_custom) and hasattr(self.puzzle, "update_entities_current"):
+            solid_occluders = tuple(
+                (float(platform.x), float(platform.y), float(platform.width), float(platform.height))
+                for platform in self.active_platforms if not platform.one_way
+            )
+            self.puzzle.update_entities_current(dt, (self.player, self.partner) if self.partner is not None else (self.player,),
+                                               occluders=solid_occluders)
         if self.world.number == 14:
             old_floe_transforms = {
                 floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
@@ -1115,7 +1121,7 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.world.number != 2:
+        if self.world.number != 2 and not self.is_custom:
             return
         player = player or self.player
         controls = controls or self.input
