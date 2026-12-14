@@ -465,11 +465,14 @@ class EditorInspectorMixin:
             elif name == "reveal_device_id":
                 value = str(value)
             elif name in {
-                "max_pulses", "min_pulses", "replay_interval_seconds",
-                "reveal_duration_seconds", "min_origin_separation",
+                "max_pulses", "max_echoes_per_pulse", "min_pulses",
+                "replay_interval_seconds", "reveal_duration_seconds",
+                "min_origin_separation",
             }:
                 try:
-                    value = int(value) if name in {"max_pulses", "min_pulses"} else float(value)
+                    value = int(value) if name in {
+                        "max_pulses", "max_echoes_per_pulse", "min_pulses"
+                    } else float(value)
                 except (TypeError, ValueError):
                     self.message = f"Acoustic {name.replace('_', ' ')} must be numeric"
                     return
