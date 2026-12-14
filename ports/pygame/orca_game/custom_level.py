@@ -97,7 +97,10 @@ def normalize_document(document: Mapping[str, Any]) -> dict[str, Any]:
     return normalized
 
 
-def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
+def _number(
+    value: Any, label: str, *, minimum: float | None = None,
+    maximum: float | None = None,
+) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise LevelFileError(f"{label} must be a number")
     result = float(value)
@@ -105,6 +108,8 @@ def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
         raise LevelFileError(f"{label} must be finite")
     if minimum is not None and result < minimum:
         raise LevelFileError(f"{label} must be at least {minimum:g}")
+    if maximum is not None and result > maximum:
+        raise LevelFileError(f"{label} must not exceed {maximum:g}")
     return result
 
 
