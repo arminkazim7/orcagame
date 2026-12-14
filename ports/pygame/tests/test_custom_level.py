@@ -5848,6 +5848,44 @@ def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates()
 
 
 
+def test_editor_copy_paste_offsets_centred_mechanics_without_adding_xy() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{
+        "id": "magnetic-field", "center": [320.0, 180.0], "radius": 120.0,
+        "strength": 80.0, "targets": [],
+    }]
+    editor.doc["ecosystem_fields"] = [{
+        "id": "ecosystem-field", "center": [520.0, 220.0], "radius": 100.0,
+        "strength": 60.0, "targets": ["attractible"],
+    }]
+    editor.doc["gravity_fields"] = [{
+        "id": "gravity-field", "center": [720.0, 260.0], "radius": 90.0,
+        "strength": 1.0,
+    }]
+    editor.selected_items = {
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+    }
+
+    editor.copy_selection()
+    editor.paste_selection()
+
+    assert len(editor.doc["movable_fields"]) == 2
+    assert len(editor.doc["ecosystem_fields"]) == 2
+    assert len(editor.doc["gravity_fields"]) == 2
+    for key, original_center in (
+        ("movable_fields", [320.0, 180.0]),
+        ("ecosystem_fields", [520.0, 220.0]),
+        ("gravity_fields", [720.0, 260.0]),
+    ):
+        pasted = editor.doc[key][1]
+        assert pasted["center"] == [
+            original_center[0] + editor.grid,
+            original_center[1] + editor.grid,
+        ]
+        assert "x" not in pasted and "y" not in pasted
+
+
 def test_editor_hit_test_uses_authored_centres_for_movable_and_gravity_fields() -> None:
     from orca_game.editor.geometry import hit_test
 
