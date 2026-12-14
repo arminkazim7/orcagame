@@ -4169,3 +4169,77 @@ def test_acoustic_memory_schema_bounds_echoes_per_pulse() -> None:
         and "max_echoes_per_pulse" in issue.message
         for issue in issues
     )
+
+
+def test_level_fourteen_floe_physics_matches_imported_custom_runtime() -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    assert custom.custom_moving_platforms is not None
+    valves = ("west-current-valve", "middle-current-valve", "east-current-valve")
+    for game in (campaign, custom):
+        for valve_id in valves:
+            game.puzzle.states[valve_id] = True
+
+    for _ in range(12):
+        dt = 1.0 / 30.0
+        campaign.puzzle.update(dt)
+        campaign.puzzle.update_floes(dt, ())
+        custom.custom_moving_platforms.update(dt, (), custom.puzzle.states)
+
+    for floe_id in ("west-floe", "middle-floe", "east-floe"):
+        source = campaign.puzzle.floe_motion[floe_id]
+        imported = custom.custom_moving_platforms.motion[floe_id]
+        for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+            assert imported[key] == pytest.approx(source[key], abs=1e-6), (
+                floe_id, key, imported[key], source[key]
+            )
+    for source_basin, custom_surface in zip(
+        campaign.puzzle.water_render_data,
+        custom.custom_moving_platforms.water_surfaces.values(),
+    ):
+        assert custom_surface == pytest.approx(source_basin["surface_y"], abs=1e-6)
+
+
+def test_level_nineteen_shade_trace_and_playback_match_custom_import() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    campaign = Game(level_number=19)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    source_shade = campaign.shades[0]
+    imported_shade = custom.shades[0]
+    assert source_shade.allowed_device_ids == imported_shade.allowed_device_ids == {
+        "shade-memory-sigil"
+    }
+    assert len(custom.shades) == 1
+
+    source_player = Player(x=1000.0, y=300.0)
+    imported_player = Player(x=1000.0, y=300.0)
+    for system, actor in (
+        (source_shade, source_player),
+        (imported_shade, imported_player),
+    ):
+        assert system.start_recording(actor) is True
+        for index in range(8):
+            actor.x = 1000.0 + index * 24.0
+            actor.y = 300.0 + (index % 2) * 8.0
+            if index == 3:
+                assert system.record_interaction("shade-memory-sigil") is True
+            assert system.record(0.05, actor) is True
+        assert system.stop_recording() is True
+
+    assert imported_shade.frames == source_shade.frames
+    assert imported_shade.start_playback() is True
+    assert source_shade.start_playback() is True
+    source_events = []
+    imported_events = []
+    for _ in range(8):
+        source_shade.update(0.05, lambda device_id, actor: source_events.append((device_id, actor)))
+        imported_shade.update(0.05, lambda device_id, actor: imported_events.append((device_id, actor)))
+    assert imported_events == source_events
+    assert imported_shade.actor == source_shade.actor
