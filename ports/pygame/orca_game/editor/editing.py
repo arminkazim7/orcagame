@@ -1345,16 +1345,8 @@ class EditorEditingMixin:
         return True
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
-        section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                   "light_receivers": "receivers"}.get(key)
-        if section:
-            items = self.doc.get("light_network", {}).get(section, [])
-            if not 0 <= index < len(items):
-                return None
-            item = items[index]
-            radius = float(item.get("radius", 10))
-            return pygame.Rect(round(float(item["x"]) - radius), round(float(item["y"]) - radius),
-                               max(1, round(radius * 2)), max(1, round(radius * 2)))
+        # Keep editor selection bounds identical to geometry hit-testing and
+        # box-selection bounds, including each light object's rendered radius.
         return geometry.object_bounds(self.doc, key, index)
 
     def _selection_item(self, key: str, index: int) -> dict | None:
