@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.
-from .app import *  # noqa: F401,F403
+from .shared import *  # noqa: F401,F403
 
 
 class EditorMenusMixin:
