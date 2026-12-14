@@ -194,6 +194,16 @@ class CustomLevelPuzzle:
             return self.sequence_index, len(self.sequence_steps)
         return (1, 1) if self.completed else (0, 1)
 
+    @property
+    def completed(self) -> bool:
+        if getattr(self, "kind", None) == "complete_devices":
+            return self._required_devices_complete()
+        return self._completed
+
+    @completed.setter
+    def completed(self, value: bool) -> None:
+        self._completed = bool(value)
+
     def _required_devices_complete(self) -> bool:
         return bool(self.required_states) and all(
             self.states.get(device_id) == expected
