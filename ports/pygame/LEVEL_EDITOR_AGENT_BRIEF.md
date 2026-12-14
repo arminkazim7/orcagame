@@ -25,7 +25,7 @@
 | Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. **All 21 import with objective `complete_devices`**, including Level 3's four authored hearts. |
 | Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows; **`editor/app.py` is under 1,000 lines**. |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
-| Robustness | A one-off run of 120 seeded random mouse/keyboard sequences (up to 60 events each) against the real `Editor` with its error guard bypassed raised **no exceptions**. Not yet a permanent test (RW-9). |
+| Robustness | `tests/test_editor_fuzz.py` now runs **8 deterministic seeds × 30 events** against a real window-backed `Editor` under SDL's dummy driver. It calls `handle()` and `draw()` after every generated mouse, keyboard, text-input or wheel event, bypassing the production run-loop exception catcher so crashes fail the test directly. CI verification is pending. |
 | Examples | 5: `tutorial_reef`, `guardian_arena`, `ruin_colossus_arena`, `enemy_showcase`, `switchgate_reef`. Only the switch example covers a mechanic family. |
 
 ## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
@@ -44,7 +44,7 @@
 
 **RW-8 Shrink `editor/app.py` — implementation complete; CI verification pending.** The shell is now under 1,000 lines. Canvas rendering, inspector/property panel and layer panel, dialogs, menus/context actions, and editing/file workflows live in focused controller mixins. Shared imports/constants live in `editor/shared.py`, avoiding circular imports. Architecture tests enforce the under-1,500-line budget and verify the extracted method owners. Behavioural equivalence still requires the PR test suite and smoke tests; no local run is claimed.
 
-**RW-9 Permanent fuzz test.** Add a seeded test (about 8 seeds × 30 events, a few seconds) that drives the real `Editor` with random mouse/keyboard/wheel events and calls `draw()` after each, asserting no exception.
+**RW-9 Permanent fuzz test — implementation complete; CI verification pending.** `tests/test_editor_fuzz.py` runs eight fixed seeds with 30 generated events each. It drives the real display-backed `Editor` via `handle()` and calls `draw()` after every event. The event mix includes mouse motion/buttons, wheel, key down/up and text input. The test does not call `Editor.run()`, so the production exception guard cannot hide a crash. Run `py -m pytest -q tests/test_editor_fuzz.py` from `ports/pygame/`; no local result is claimed.
 
 **RW-10 Never-verified items — run and record:** a hand session on Windows, macOS and Linux; resize and high-DPI; UI scale (clamped to 0.75–1.25, the original 100–200% target was deliberately not met); the keyboard-only walkthrough executed step by step; spoken/announced output (no speech backend is bundled, so none is claimed); Pygbag/web; icon fallbacks when sprite loading fails.
 
