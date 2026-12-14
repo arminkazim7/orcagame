@@ -186,6 +186,17 @@ inspector. See the RW-4 import and runtime regression coverage in
 
 These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The switch example demonstrates only the `complete_devices` objective; other mechanic families (see Part C of the agent brief) do not have examples yet. Add an example alongside each family that reaches "done".
 
+## Automated editor interaction fuzzing
+
+Run `py -m pytest -q tests/test_editor_fuzz.py` from `ports/pygame/` to
+exercise the real window-backed editor under SDL's dummy video driver. The
+regression runs eight fixed random seeds with 30 events per seed, mixing mouse
+motion/buttons, wheel scrolling, keyboard down/up and text input. It calls
+`Editor.handle()` and `Editor.draw()` after every event. It deliberately avoids
+the production `Editor.run()` exception catcher so unexpected errors fail the
+test directly. This automated headless regression is not a substitute for
+desktop, browser, assistive-technology or cross-platform acceptance.
+
 ## Verification status
 
 This document is an implementation and control reference, not a platform acceptance report. A feature being documented here does not mean it has been run or manually accepted.
