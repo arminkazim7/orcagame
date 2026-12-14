@@ -737,6 +737,9 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             device["id"] for device in devices
             if device.get("hidden") and device["id"] != "memory-cache"
         )
+        # The optional cache is not an objective requirement, but it must exist
+        # as an editable custom device so the acoustic-memory reveal can open it.
+        required_device_ids.add("memory-cache")
     elif level_number == 8:
         for index, zone in enumerate(getattr(module, "LEVEL_EIGHT_CURRENTS", ())):
             zone_id = f"{zone.device_id}-current-{index + 1}"
