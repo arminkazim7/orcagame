@@ -1072,7 +1072,11 @@ class CustomLevelPuzzle:
         states = snapshot.get("device_states")
         if not isinstance(states, Mapping) or set(states) != set(self.states):
             raise ValueError("custom ecosystem snapshot device states do not match this level")
-        if any(type(value) not in (bool, int, float, str) for value in states.values()):
+        if any(
+            type(value) not in (bool, int, float, str)
+            or (type(value) in (int, float) and not math.isfinite(value))
+            for value in states.values()
+        ):
             raise ValueError("custom ecosystem snapshot contains an invalid device state")
 
         def number(value, label, maximum=1e9):
