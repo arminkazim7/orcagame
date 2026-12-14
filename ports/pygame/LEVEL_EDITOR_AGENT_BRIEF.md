@@ -57,7 +57,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 | Item | Result |
 |---|---|
 | Tests | Fresh run on `5f8bd3a8`: **1,317 tests, 44 failing** (38 after `patch_editor_state.py`). The committed `test-reports/junit.xml` is stale and must not be quoted (D-12). See A0. |
-| Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). |
+| Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). Rectangle selection and Select All now include the same supported canvas collections, including nested surface, predator/prey, light-network and boss-station objects; CI verification pending. |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
 | Campaign import | 20 of 21 levels import and run in the custom runtime; **Level 2 is blocked** (2 validation errors, `to_campaign_level` raises) until R-09 is applied. All 21 import with objective `complete_devices`. |
@@ -479,7 +479,7 @@ These modules are part of the authored-level data contract and must be represent
 > **Status override (verified 2026-12-14, `5f8bd3a8`).** The rows below that rely on a currently failing parity test are **not verified**: *Companion / co-op* (10 failing tests), *School / entity group* (Level 2 import; school plate/cache), *Moving ice floes* (10), *Boss station* (L18, L21, L1 sonar profile, inspector round trips), *Current zones* (L11 flow 0 instead of 125; overlap/gates), *Predator–prey* (3), the kelp growth/gate and gravity/moving-platform *editor* tests, and the Level 3 / Level 13 import checks. See A0 for the register and for what the interim fix R-09 does to Level 2.
 
 
-The following is a source review of the current implementation plus the RW-5 follow-up changes. It is not a fresh execution report; the new regressions and full suite still need CI verification. "Runtime" means a generic custom-level path exists, not that every authored campaign level has passed a scripted parity test.
+The following is a source review of the current implementation plus the RW-5 follow-up changes. It is not a fresh execution report; the new regressions and full suite still need CI verification. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. "Runtime" means a generic custom-level path exists, not that every authored campaign level has passed a scripted parity test.
 
 | Family | Imported for | Editor | Custom runtime | Remaining gap |
 |---|---|---|---|---|
@@ -570,6 +570,7 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | D-19 | Keyboard nudging wrote `x`/`y` keys onto ecosystem fields, whose authored position is stored in `center`, and did not move the nested boss-station record. The visible object therefore stayed in place despite the editor accepting the nudge. | Keyboard nudge now updates the ecosystem field centre and `objective.boss_station` coordinates directly. Regression coverage checks both objects and asserts that no stray position keys are introduced. Test execution is pending. |
 | D-22 | Copy/paste offset centre-authored magnetic, ecosystem and gravity fields by writing legacy `x`/`y` keys instead of changing `center`, so pasted fields retained their original visible positions. | Paste now offsets the authored `center` pair for these field families and retains the legacy coordinate path for other objects. Regression coverage copies and pastes all three families and checks that no stray `x`/`y` keys are added. Test execution is pending. |
 | D-23 | Canvas dragging treated centre-authored magnetic, ecosystem and gravity fields as top-left-origin objects and accessed nonexistent `x`/`y` keys, raising an error instead of moving the selected field. | Drag now translates the authored `center` pair for these field families. Regression coverage drives the mouse-release drag path for all three and checks that no stray coordinate keys are created. Test execution is pending. |
+| D-24 | Rectangle (box) selection only enumerated the original platforming objects and predator/prey actors/refuges, so visible mechanic collections, surface openings, light-network objects and boss stations could not join a box-selected group. | Box selection now enumerates the same copyable collections as Select All and additionally includes the boss-station singleton, while preserving the existing start/exit/boss handling. Regression coverage exercises a real mouse-release selection over top-level and nested mechanic objects. Test execution is pending. |
 
 ## D2. Rules for every agent
 
