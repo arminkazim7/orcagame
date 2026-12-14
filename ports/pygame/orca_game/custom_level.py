@@ -1318,6 +1318,58 @@ def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
     return issues
 
+def _validate_gravity_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate bounded, state-gated radial gravity fields."""
+    raw = data.get("gravity_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        fields = _sequence(raw, "gravity_fields")
+        if len(fields) > 32:
+            issues.append(ValidationIssue("error", "gravity_fields supports at most 32 fields"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            field = _mapping(raw_field, f"gravity_fields[{index}]")
+            field_id = _required_text(field, "id", f"gravity_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate gravity field id {field_id!r}", field_id))
+            seen.add(field_id)
+            _number(field.get("x"), f"{field_id}.x")
+            _number(field.get("y"), f"{field_id}.y")
+            _number(field.get("radius"), f"{field_id}.radius", minimum=1.0, maximum=5000.0)
+            _number(field.get("strength"), f"{field_id}.strength", minimum=0.0, maximum=2000.0)
+            _number(field.get("stop_radius", 0.0), f"{field_id}.stop_radius", minimum=0.0, maximum=5000.0)
+            if float(field.get("stop_radius", 0.0)) >= float(field.get("radius", 1.0)):
+                issues.append(ValidationIssue("error", f"{field_id}.stop_radius must be smaller than radius", field_id))
+            for key, default in (
+                ("gate_device", None), ("polarity_device", None),
+            ):
+                device_id = field.get(key, default)
+                if device_id is not None:
+                    device_id = _required_text(field, key, f"{field_id}.{key}")
+                    if device_id not in device_ids:
+                        issues.append(ValidationIssue("error", f"{field_id} references missing puzzle device {device_id!r}", field_id))
+            for key in ("gate_state", "attract_state", "repel_state"):
+                if key in field and type(field[key]) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{field_id}.{key} must be boolean or integer", field_id))
+            if field.get("attract_state", 1) == field.get("repel_state", 2):
+                issues.append(ValidationIssue("error", f"{field_id} attract and repel states must differ", field_id))
+            for key, default, minimum, maximum in (
+                ("max_vx", 500.0, 1.0, 2000.0),
+                ("max_vy", 500.0, 1.0, 2000.0),
+                ("max_delta_time", 0.1, 0.001, 0.2),
+            ):
+                _number(field.get(key, default), f"{field_id}.{key}", minimum=minimum, maximum=maximum)
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "gravity_fields"))
+    return issues
+
+
 def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate reusable breath and crush-depth zones for custom levels."""
     issues: list[ValidationIssue] = []
@@ -2170,6 +2222,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_ecosystem_fields(data))
         issues.extend(_validate_current_zones(data))
         issues.extend(_validate_echo_surfaces(data))
+        issues.extend(_validate_gravity_fields(data))
         issues.extend(_validate_light_network(data))
         issues.extend(_validate_environment_profiles(data))
     except Exception as exc:
