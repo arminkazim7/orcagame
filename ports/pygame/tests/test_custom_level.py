@@ -3594,23 +3594,30 @@ def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(nu
     document = from_campaign_level(create_campaign_level(number))
     station = document["objective"]["boss_station"]
     assert station["trigger"] == "sonar"
-    game = Game(
+    campaign = Game(level_number=number)
+    custom = Game(
         custom_level=to_campaign_level(loads_level(dumps_level(document))),
         custom_objective=document["objective"],
     )
     if station.get("requires_complete"):
         for requirement in document["objective"].get("required_states", []):
-            game.puzzle.states[requirement["id"]] = requirement["state"]
-        game.puzzle._refresh_completion()
-        assert game.puzzle.completed is True
+            campaign.puzzle.states[requirement["id"]] = requirement["state"]
+            custom.puzzle.states[requirement["id"]] = requirement["state"]
+        if hasattr(custom.puzzle, "_refresh_completion"):
+            custom.puzzle._refresh_completion()
+        assert campaign.puzzle.completed is True
+        assert custom.puzzle.completed is True
     if "x" in station:
-        game.player.x = float(station["x"]) - game.player.width / 2
-        game.player.y = float(station["y"]) - game.player.height / 2
-    game.puzzle.sonar(game.player)
-    assert game.puzzle.is_boss_vulnerable() is True
-    assert game.puzzle.boss_vulnerability_remaining == pytest.approx(station["window_seconds"])
-    game.puzzle.update_boss_station(float(station["window_seconds"]) + 0.01)
-    assert game.puzzle.is_boss_vulnerable() is False
+        for game in (campaign, custom):
+            game.player.x = float(station["x"]) - game.player.width / 2
+            game.player.y = float(station["y"]) - game.player.height / 2
+    campaign.puzzle.sonar(campaign.player)
+    custom.puzzle.sonar(custom.player)
+    assert campaign.puzzle.is_boss_vulnerable() is True
+    assert custom.puzzle.is_boss_vulnerable() is True
+    assert custom.puzzle.boss_vulnerability_remaining == pytest.approx(station["window_seconds"])
+    custom.puzzle.update_boss_station(float(station["window_seconds"]) + 0.01)
+    assert custom.puzzle.is_boss_vulnerable() is False
 
 
 def test_level_nineteen_shade_configuration_imports_into_custom_runtime() -> None:
