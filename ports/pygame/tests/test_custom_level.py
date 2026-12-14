@@ -3320,3 +3320,59 @@ def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
     assert game.movable_objects.positions["iron-relic"] == {"x": 420.0, "y": 360.0}
     assert game.movable_objects.ecosystem_velocities == {}
     assert game.movable_object_stops == {}
+
+
+@pytest.mark.parametrize("number", [13, 18])
+def test_rw4_imported_environment_profiles_match_campaign_system(number: int) -> None:
+    """Imported breath/pressure profiles preserve campaign geometry and responses."""
+    authored = Game(level_number=number)
+    document = from_campaign_level(create_campaign_level(number))
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+        custom_puzzle_devices=tuple(restored["puzzle_devices"]),
+    )
+
+    if number == 13:
+        campaign_system = authored.breath_system
+        custom_system = custom.breath_system
+        assert campaign_system is not None and custom_system is not None
+        assert custom_system.zone == campaign_system.zone
+        assert [
+            (item.id, item.x, item.y, item.width, item.height)
+            for item in custom_system.pockets
+        ] == [
+            (item.id, item.x, item.y, item.width, item.height)
+            for item in campaign_system.pockets
+        ]
+        for x, y in ((100.0, 100.0), (420.0, 100.0), (1800.0, 300.0)):
+            authored.player.x = custom.player.x = x
+            authored.player.y = custom.player.y = y
+            campaign_result = campaign_system.update(authored.player, 0.5, 0)
+            custom_result = custom_system.update(custom.player, 0.5, 0)
+            assert custom_result == campaign_result
+    else:
+        campaign_system = authored.pressure_depth
+        custom_system = custom.pressure_depth
+        assert campaign_system is not None and custom_system is not None
+        assert custom_system.zone == campaign_system.zone
+        assert [
+            (item.id, item.x, item.y, item.width, item.height,
+             item.device_id, item.device_value)
+            for item in custom_system.domes
+        ] == [
+            (item.id, item.x, item.y, item.width, item.height,
+             item.device_id, item.device_value)
+            for item in campaign_system.domes
+        ]
+        for x, y, states in (
+            (300.0, 100.0, {}),
+            (300.0, 100.0, {item.device_id: item.device_value for item in campaign_system.domes if item.device_id}),
+            (3000.0, 260.0, {}),
+        ):
+            authored.player.x = custom.player.x = x
+            authored.player.y = custom.player.y = y
+            campaign_result = campaign_system.update(authored.player, 0.5, states)
+            custom_result = custom_system.update(custom.player, 0.5, states)
+            assert custom_result == campaign_result
