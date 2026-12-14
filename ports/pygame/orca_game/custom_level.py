@@ -542,7 +542,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
-    elif level_number == 10:
+    if level_number == 10:
         from .level_ten import LevelTenPuzzle
         authored_companion = {
             "enabled": True,
@@ -772,7 +772,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             })
 
     authored_boss_station = None
-    if level_number == 3:
+    if level_number == 1:
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+        }
+    elif level_number == 3:
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
@@ -849,6 +854,34 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
 
     authored_companion = None
     authored_school = None
+    authored_diver_plates = []
+    authored_duet = None
+    if level_number == 21:
+        authored_diver_plates = [
+            {
+                "device_id": "sanctum-dawn-role",
+                "x": 3695.0, "y": 303.0, "w": 110.0, "h": 54.0,
+                "actor_index": 0, "center_test": True,
+                "active_state": True, "inactive_state": False,
+            },
+            {
+                "device_id": "sanctum-dusk-role",
+                "x": 3945.0, "y": 303.0, "w": 110.0, "h": 54.0,
+                "actor_index": 1, "center_test": True,
+                "active_state": True, "inactive_state": False,
+            },
+        ]
+        authored_duet = {
+            "min_players": 2,
+            "dawn_device": "sanctum-dawn-role",
+            "dusk_device": "sanctum-dusk-role",
+            "solo_switch_device": "sanctum-solo-switch",
+            "cache_device": "sanctum-duet-cache",
+        }
+        required_device_ids.update({
+            "sanctum-dawn-role", "sanctum-dusk-role",
+            "sanctum-solo-switch", "sanctum-duet-cache",
+        })
     if level_number == 2:
         from .puzzle import LevelTwoPuzzle
         authored_school = {
@@ -1055,6 +1088,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "shade": authored_shade,
         "companion": authored_companion,
         "school": authored_school,
+        "diver_plates": authored_diver_plates,
+        "duet": authored_duet,
         "gravity_fields": authored_gravity_fields,
         "moving_platforms": authored_moving_platforms,
         "kelp_fields": authored_kelp_fields,
@@ -2482,8 +2517,42 @@ def validate_level(
                                 "error", f"diver plate {state_key} must be boolean or integer",
                                 f"objective.diver_plates[{index}]"
                             ))
+                    if "actor_index" in plate and (
+                        type(plate["actor_index"]) is not int or not 0 <= plate["actor_index"] <= 1
+                    ):
+                        issues.append(ValidationIssue(
+                            "error", "diver plate actor_index must be 0 or 1",
+                            f"objective.diver_plates[{index}]"
+                        ))
+                    if "center_test" in plate and type(plate["center_test"]) is not bool:
+                        issues.append(ValidationIssue(
+                            "error", "diver plate center_test must be boolean",
+                            f"objective.diver_plates[{index}]"
+                        ))
                 except LevelFileError as exc:
                     issues.append(ValidationIssue("error", str(exc), f"objective.diver_plates[{index}]"))
+        duet = objective.get("duet")
+        if duet is not None:
+            try:
+                duet_data = _mapping(duet, "objective.duet")
+                min_players = duet_data.get("min_players", 2)
+                if type(min_players) is not int or not 2 <= min_players <= 2:
+                    issues.append(ValidationIssue(
+                        "error", "objective.duet min_players must be 2", "objective.duet"
+                    ))
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                for key in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device"):
+                    device_id = _required_text(duet_data, key, f"objective.duet.{key}")
+                    if device_id not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"objective.duet references missing puzzle device {device_id!r}",
+                            device_id,
+                        ))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.duet"))
         boss_station = objective.get("boss_station")
         if boss_station is not None:
             try:
@@ -2801,6 +2870,12 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             document["objective"]["companion"] = dict(authored_puzzle["companion"])
         if authored_puzzle.get("school"):
             document["objective"]["school"] = dict(authored_puzzle["school"])
+        if authored_puzzle.get("diver_plates"):
+            document["objective"]["diver_plates"] = [
+                dict(item) for item in authored_puzzle["diver_plates"]
+            ]
+        if authored_puzzle.get("duet"):
+            document["objective"]["duet"] = dict(authored_puzzle["duet"])
         if authored_puzzle.get("gravity_fields"):
             document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
         if authored_puzzle.get("moving_platforms"):
