@@ -3402,8 +3402,11 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
-            document["ecosystem_fields"] = _fields_with_a_target(
-                authored_puzzle.get("ecosystem_fields", []), document["movable_objects"],
+            imported_ecosystem_fields = authored_puzzle.get("ecosystem_fields", [])
+            document["ecosystem_fields"] = (
+                list(imported_ecosystem_fields)
+                if authored_puzzle.get("campaign_level") == 2
+                else _fields_with_a_target(imported_ecosystem_fields, document["movable_objects"])
             )
             document["current_zones"] = list(authored_puzzle.get("current_zones", []))
             document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
