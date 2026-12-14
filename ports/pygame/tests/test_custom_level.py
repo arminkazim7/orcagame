@@ -3610,3 +3610,217 @@ def test_level_nineteen_shade_configuration_imports_into_custom_runtime() -> Non
     assert len(game.shades) == 1
     assert game.shades[0].allowed_device_ids == {"shade-memory-sigil"}
     assert game.puzzle.shade_plates[0]["device_id"] == "shade-memory-plate"
+
+
+@pytest.mark.parametrize(
+    ("number", "field_id"),
+    [(19, "fjord-gravity-field"), (20, "world-tree-gravity-field"), (21, "ragnarok-gravity-field")],
+)
+def test_campaign_gravity_fields_import_and_obey_gate_and_polarity(
+    number: int, field_id: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    assert len(document["gravity_fields"]) == 1
+    field = document["gravity_fields"][0]
+    assert field["id"] == field_id
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    field = game.gravity_fields[0]
+    gate_id = field["gate_device"]
+    polarity_id = field["polarity_device"]
+    game.player.x = float(field["x"]) - float(field["radius"]) * 0.55
+    game.player.y = float(field["y"]) - game.player.height / 2
+
+    game.puzzle.states[gate_id] = field["gate_state"]
+    game.puzzle.states[polarity_id] = field["attract_state"]
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx > 0.0
+
+    game.player.vx = 0.0
+    game.puzzle.states[polarity_id] = field["repel_state"]
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx < 0.0
+
+    game.player.vx = 0.0
+    game.puzzle.states[gate_id] = not bool(field["gate_state"])
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx == 0.0
+
+
+def test_campaign_level_fourteen_floes_import_as_live_custom_platforms() -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    assert [item["id"] for item in document["moving_platforms"]] == [
+        "west-floe", "middle-floe", "east-floe",
+    ]
+    west = document["moving_platforms"][0]
+    assert west["x"] == pytest.approx(900.0)
+    assert west["target_x"] == pytest.approx(1220.0)
+    assert west["mooring_device"] == "west-mooring"
+    assert west["water"]["valve_device"] == "west-current-valve"
+    assert west["current"]["device_id"] == "west-current-valve"
+
+    restored = loads_level(dumps_level(document))
+    assert restored["moving_platforms"] == document["moving_platforms"]
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+    game = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=document["objective"],
+    )
+    moving = game.custom_moving_platforms
+    assert moving is not None
+    assert len(moving.definitions) == 3
+    assert any(platform.id == "moving-platform-west-floe" for platform in game.active_platforms)
+
+    states = game.puzzle.states
+    motion = moving.motion["west-floe"]
+    motion["x"], motion["y"], motion["vx"], motion["vy"] = 1285.0, 345.0, 0.0, 0.0
+    states["west-current-valve"] = True
+    moving.update(1.0 / 30.0, (), states)
+    assert moving.motion["west-floe"]["x"] > 1285.0
+    assert moving.motion["west-floe"]["vx"] > 0.0
+
+    motion["x"], motion["y"], motion["vx"], motion["vy"] = 1220.0, 345.0, 0.0, 0.0
+    moving.update(0.0, (), states)
+    assert states["west-floe"] == 1
+    assert states["west-mooring"] is True
+
+
+def test_level_two_ecosystem_fields_pearl_shell_and_glowfish_school_import() -> None:
+    document = from_campaign_level(create_campaign_level(2))
+    assert {field["id"] for field in document["ecosystem_fields"]} == {
+        "garden-cache-school-attractor", "garden-flee-lamp-field",
+    }
+    shell = next(item for item in document["movable_objects"] if item["id"] == "garden-shell-weight")
+    assert shell["stops"] == [[2870, 430], [2970, 430], [3070, 430]]
+    assert document["objective"]["school"]["route"][0] == {
+        "x": 700.0, "y": 390.0, "device_id": "blue-anemone", "state": True,
+    }
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    school = game.puzzle
+    assert school.school_config["id"] == "level-two-glowfish-school"
+    assert school.emit_call(game.player, "whistle") is True
+    before = (school.school_x, school.school_y)
+    school.update_entities_current(0.1, (game.player,))
+    assert (school.school_x, school.school_y) != before
+
+    # The source-linked attractor acts only after its shell-plate controller is active.
+    school.school_config["route"] = []
+    school.school_owner = None
+    school.school_follow_remaining = 0.0
+    school.school_x, school.school_y = 3400.0, 420.0
+    game.puzzle.states["shell-plate"] = True
+    school.update_entities_current(0.1, (game.player,))
+    assert school.school_x > 3400.0
+
+
+def test_level_eleven_school_and_companion_share_gated_obstacle_aware_current() -> None:
+    document = from_campaign_level(create_campaign_level(11))
+    school = document["objective"]["school"]
+    assert school["entity_current"]["device_id"] == "crosswind-fan"
+    assert len(school["entity_current"]["members"]) == 2
+    assert document["objective"]["companion"]["task"]["prerequisites"]
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    puzzle = game.puzzle
+    puzzle.school_config["route"] = []
+    puzzle.school_config["lure"] = None
+    puzzle.school_x, puzzle.school_y = 2000.0, 350.0
+    puzzle.companion_x, puzzle.companion_y = 2000.0, 350.0
+    puzzle.states["crosswind-fan"] = 1
+    school_before = puzzle.school_x
+    companion_before = puzzle.companion_x
+    puzzle.update_entities_current(0.05, (game.player,))
+    assert puzzle.school_x > school_before
+    assert puzzle.companion_x > companion_before
+
+    puzzle.companion_mode = "assist"
+    puzzle.companion_x, puzzle.companion_y = 4200.0, 320.0
+    puzzle.states["amber-spore-bell"] = True
+    puzzle.states["teal-spore-bell"] = True
+    puzzle.states["violet-spore-bell"] = True
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.states["mooncap-frond"] = False
+    puzzle.update_companion(0.1, game.player)
+    assert puzzle.states["central-bloom"] is False
+    assert "waiting" in puzzle.last_hint.lower()
+
+
+def test_level_twelve_companion_import_targets_authored_root_switch() -> None:
+    document = from_campaign_level(create_campaign_level(12))
+    companion = document["objective"]["companion"]
+    assert companion["task"] == {
+        "x": 3040.0, "y": 330.0, "device_id": "root-current-switch", "state": True,
+    }
+    game = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    puzzle = game.puzzle
+    puzzle.companion_mode = "assist"
+    puzzle.companion_x, puzzle.companion_y = 3040.0, 330.0
+    puzzle.update_companion(0.05, game.player)
+    assert puzzle.states["root-current-switch"] is True
+
+
+def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    editor.tool = "gravity_field"
+    editor.place((700.0, 250.0))
+    assert editor.selected == ("gravity_fields", 0)
+    gravity = editor.doc["gravity_fields"][0]
+    editor._apply_inspector_value("radius", 240.0)
+    assert gravity["radius"] == 240.0
+    assert editor.object_bounds("gravity_fields", 0) is not None
+
+    editor.tool = "moving_platform"
+    editor.place((900.0, 300.0))
+    assert editor.selected == ("moving_platforms", 0)
+    moving = editor.doc["moving_platforms"][0]
+    assert moving["mooring_device"] in {
+        item["id"] for item in editor.doc["puzzle_devices"]
+    }
+    assert editor.object_bounds("moving_platforms", 0) is not None
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["water"][2] == "null"
+    assert specs["current"][2] == "null"
+    assert specs["mooring_device"][3] == "enum"
+
+    editor._apply_inspector_value("water", json.dumps({
+        "x": 800.0, "y": 250.0, "w": 400.0, "h": 180.0,
+        "surface_y": 320.0, "active_surface_y": 300.0,
+        "valve_device": moving["mooring_device"],
+    }))
+    assert moving["water"]["surface_y"] == 320.0
