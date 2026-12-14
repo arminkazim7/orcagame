@@ -20,6 +20,7 @@ from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
 from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
 from .visuals import PALETTES
+from .puzzle import LEVEL_TWO_ECOSYSTEM_FIELDS
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -74,12 +75,14 @@ class Renderer:
         self._draw_water_volumes(screen, game)
         self._draw_surface(screen, game)
         self._draw_platforms(screen, game)
+        self._draw_custom_movable_objects(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
         self._draw_pressure_domes(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
         self._draw_norns_shade(screen, game)
+        self._draw_custom_companion(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -254,6 +257,39 @@ class Renderer:
                     )
                 pygame.draw.circle(screen, (255, 207, 142), (base_x, base_y - height), max(3, round(5 * scale)))
 
+    def _draw_custom_movable_objects(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw custom movable bodies and their authored stop/route affordances."""
+        simulation = getattr(game, "movable_objects", None)
+        if simulation is None:
+            return
+        camera = game.camera
+        for object_id, spec in simulation.specs.items():
+            position = simulation.positions[object_id]
+            centre = camera.world_to_screen(position["x"], position["y"])
+            rect = pygame.Rect(
+                round(centre[0] - spec.w / 2),
+                round(centre[1] - spec.h / 2),
+                max(1, round(spec.w)),
+                max(1, round(spec.h)),
+            )
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            if len(spec.stops) > 1:
+                route = [camera.world_to_screen(x, y) for x, y in spec.stops]
+                pygame.draw.lines(screen, (111, 201, 220), False,
+                                  [(round(x), round(y)) for x, y in route], 2)
+            stop_index = getattr(game, "movable_object_stops", {}).get(object_id, -1)
+            fill = (232, 183, 104) if stop_index >= 0 else (157, 145, 190)
+            pygame.draw.rect(screen, (24, 42, 63), rect.inflate(6, 6), border_radius=8)
+            pygame.draw.rect(screen, fill, rect, border_radius=6)
+            pygame.draw.rect(screen, (226, 245, 245), rect, width=2, border_radius=6)
+            for index, (stop_x, stop_y) in enumerate(spec.stops):
+                sx, sy = camera.world_to_screen(stop_x, stop_y)
+                marker_colour = (255, 222, 151) if index == stop_index else (121, 205, 222)
+                pygame.draw.circle(screen, marker_colour, (round(sx), round(sy)), 6, width=2)
+            label = self.small_font.render(object_id, True, (239, 249, 246))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
+
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
         palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
@@ -266,7 +302,16 @@ class Renderer:
             if x + platform.width < 0 or x > self.width:
                 continue
             rect = pygame.Rect(round(x), round(y), round(platform.width), round(platform.height))
-            if platform.id == "upper-reef-seal":
+            if platform.id == "garden-flee-light-baffle":
+                pygame.draw.rect(screen, (24, 76, 91), rect, border_radius=5)
+                pygame.draw.rect(screen, (119, 222, 231), rect, width=3, border_radius=5)
+                for offset in range(10, rect.height, 18):
+                    pygame.draw.line(
+                        screen, (62, 151, 169),
+                        (rect.left + 4, rect.top + offset),
+                        (rect.right - 4, rect.top + offset - 5), 2,
+                    )
+            elif platform.id == "upper-reef-seal":
                 pygame.draw.rect(screen, (18, 54, 80), rect, border_radius=7)
                 pygame.draw.rect(screen, (112, 221, 225), rect, width=3, border_radius=7)
                 for offset in range(12, rect.height, 26):
@@ -730,7 +775,11 @@ class Renderer:
             "hollow": (207, 165, 255),
             "stone": (174, 190, 213),
         }
-        for surface in LEVEL_EIGHT_ECHO_SURFACES:
+        surfaces = (
+            game.puzzle.echo_surfaces if getattr(game, "is_custom", False)
+            else LEVEL_EIGHT_ECHO_SURFACES
+        )
+        for surface in surfaces:
             if surface.id not in revealed:
                 continue
             x, y = game.camera.world_to_screen(surface.x, surface.y)
@@ -1482,6 +1531,49 @@ class Renderer:
             return
         puzzle = game.puzzle
         camera = game.camera
+        if puzzle.states.get("garden-flee-lamp", False):
+            field = next(item for item in LEVEL_TWO_ECOSYSTEM_FIELDS if item["id"] == "garden-flee-lamp-field")
+            field_x, field_y = field["center"]
+            baffle = next((platform for platform in game.active_platforms if platform.id == "garden-flee-light-baffle"), None)
+            if baffle is not None:
+                far_top = (baffle.x + baffle.width, baffle.y)
+                far_bottom = (baffle.x + baffle.width, baffle.y + baffle.height)
+                def project_shadow(point):
+                    dx, dy = point[0] - field_x, point[1] - field_y
+                    distance = max(1e-9, math.hypot(dx, dy))
+                    return (
+                        field_x + dx / distance * field["radius"],
+                        field_y + dy / distance * field["radius"],
+                    )
+                shadow_top, shadow_bottom = project_shadow(far_top), project_shadow(far_bottom)
+                shadow_points = [
+                    camera.world_to_screen(*point)
+                    for point in (far_top, far_bottom, shadow_bottom, shadow_top)
+                ]
+                shadow_points = [(round(px), round(py)) for px, py in shadow_points]
+                shadow_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                pygame.draw.polygon(shadow_surface, (3, 17, 31, 122), shadow_points)
+                pygame.draw.lines(shadow_surface, (168, 220, 235, 185), True, shadow_points, 2)
+                screen.blit(shadow_surface, (0, 0))
+                shadow_label = self.small_font.render("OCCLUDED SHADOW", True, (215, 244, 255))
+                label_world = ((far_top[0] + shadow_top[0]) / 2, (far_top[1] + shadow_top[1]) / 2 - 12)
+                label_screen = camera.world_to_screen(*label_world)
+                screen.blit(shadow_label, (round(label_screen[0] - shadow_label.get_width() / 2), round(label_screen[1])))
+            field_sx, field_sy = camera.world_to_screen(field_x, field_y)
+            radius = round(field["radius"])
+            pygame.draw.circle(screen, (111, 211, 240), (round(field_sx), round(field_sy)), radius, width=2)
+            for segment in range(24):
+                start = math.tau * segment / 24
+                end = start + math.tau / 48
+                pygame.draw.arc(
+                    screen, (166, 235, 250),
+                    pygame.Rect(round(field_sx - radius), round(field_sy - radius), radius * 2, radius * 2),
+                    start, end, 3,
+                )
+            label = self.small_font.render(
+                "FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE", True, (205, 244, 255)
+            )
+            screen.blit(label, (round(field_sx - label.get_width() / 2), round(field_sy - radius - 22)))
         sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
         centre = (round(sx), round(sy))
         # A small luminous school follows the authored route or the diver's whistle.
@@ -1512,6 +1604,21 @@ class Renderer:
             radius = round(12 + (720 - remaining) / 22)
             colour = (150, 236, 255) if call == "whistle" else (255, 220, 151)
             pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
+
+    def _draw_custom_companion(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the optional companion configured by a custom-level objective."""
+        puzzle = game.puzzle
+        if not game.is_custom or not getattr(puzzle, "companion_enabled", False):
+            return
+        x, y = game.camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        centre = (round(x), round(y))
+        glow = (165, 255, 189) if puzzle.companion_mode == "assist" else (196, 184, 255)
+        pygame.draw.circle(screen, (36, 54, 76), centre, 18)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(centre[0]-13, centre[1]-9, 26, 18))
+        pygame.draw.circle(screen, (255, 255, 224), (centre[0]+5, centre[1]-3), 3)
+        label_text = str(puzzle.companion_config.get("name", "COMPANION")).upper()
+        label = self.small_font.render(f"{label_text} · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
+        screen.blit(label, (centre[0]-label.get_width()//2, centre[1]-31))
 
     def _draw_level_ten_living_systems(self, screen: pygame.Surface, game: Game) -> None:
         """Render growing kelp, its companion and the two authored root anchors."""

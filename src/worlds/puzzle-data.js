@@ -15,10 +15,6 @@ export const PUZZLE_LEVELS = Object.freeze({
       id: 'upper-reef-seal', x: 1240, y: 48, w: 52, h: 432,
       when: { deviceId: 'bubble-vent', value: true }
     }],
-    growths: [{
-      id: 'seedshot-reef-shelf', x: 680, y: 418, w: 430, h: 18, oneWay: true,
-      when: { deviceId: 'seedshot-bud', value: true }
-    }],
     schools: [{
       id: 'reef-companion-school', x: 620, y: 326, speed: 210,
       followPlayerAfterDevice: 'outer-bud', followSpeed: 230,
@@ -29,11 +25,6 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('bubble-vent', 'activate', 850, 430, 'Wake the bubble gate', {
         requiresDevices: [{ deviceId: 'outer-bud', value: true }],
         blockedHint: 'Awaken the first coral bloom before opening the upper reef passage.'
-      }),
-      device('seedshot-bud', 'activate', 1100, 345, 'Seedshot coral bud', {
-        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true,
-        requiresDevices: [{ deviceId: 'outer-bud', value: true }],
-        blockedHint: 'Awaken the first coral bloom before firing a seedshot.'
       }),
       device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery', {
         requiresDevices: [{ deviceId: 'bubble-vent', value: true }],
@@ -60,6 +51,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
+      device('garden-flee-lamp', 'toggle', 3120, 300, 'Switch the garden flee-light lamp'),
       device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
         resonant: true, listensTo: ['whistle'], callRadius: 420, cooldownMs: 1200,
         optionalOnRestore: true,
@@ -100,7 +92,19 @@ export const PUZZLE_LEVELS = Object.freeze({
       listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
       followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
-      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
+      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'],
+      responseTags: ['attractible', 'flee_light'],
+      holdForDeviceId: 'garden-ecosystem-plate'
+    }],
+    ecosystemFields: [{
+      id: 'garden-cache-school-attractor', type: 'attract', shape: 'circle',
+      center: [3650, 420], radius: 520, strength: 24, falloff: 'smoothstep',
+      targets: ['attractible'], source_id: 'shell-plate', max_acceleration: 24
+    }, {
+      id: 'garden-flee-lamp-field', type: 'flee_light', shape: 'circle',
+      center: [3260, 420], radius: 440, strength: 52, falloff: 'smoothstep',
+      targets: ['flee_light'], source_id: 'garden-flee-lamp',
+      occlusion: 'solid_geometry', max_acceleration: 52
     }],
     currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, surfMultiplier: 1.24, when: { deviceId: 'shell-plate', value: true } }],
     required: [
@@ -283,6 +287,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('colossus-magnetic-core', 'move', 2200, 350, 'Move the magnetic core between the cradles', {
         positions: 3, target: 2, pushable: true, magnetic: true, optionalOnRestore: true,
+        fieldResponseTags: ['attractible', 'repellible'],
         w: 54, h: 42,
         bounds: { minX: 1750, maxX: 2350, minY: 300, maxY: 420 },
         stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
@@ -294,18 +299,22 @@ export const PUZZLE_LEVELS = Object.freeze({
         w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       })
     ],
-    magneticFields: [
+    ecosystemFields: [
       {
-        id: 'colossus-west-attractor', controllerDeviceId: 'colossus-attractor',
-        x: 1800, y: 350, radius: 650, strength: 200,
-        objectIds: ['colossus-magnetic-core'],
-        when: { deviceId: 'colossus-core-cradle-west', value: false }
+        id: 'colossus-west-attractor', type: 'attract', shape: 'circle',
+        center: [1800, 350], radius: 650, strength: 900,
+        falloff: 'linear', targets: ['attractible'],
+        source_id: 'colossus-attractor', source_value: 1,
+        when: { deviceId: 'colossus-core-cradle-west', value: false },
+        max_acceleration: 900
       },
       {
-        id: 'colossus-east-repeller', controllerDeviceId: 'colossus-repeller',
-        x: 1450, y: 350, radius: 1200, strength: 230,
-        objectIds: ['colossus-magnetic-core'],
-        when: { deviceId: 'colossus-core-cradle-west', value: true }
+        id: 'colossus-east-repeller', type: 'repel', shape: 'circle',
+        center: [1450, 350], radius: 1200, strength: 900,
+        falloff: 'linear', targets: ['repellible'],
+        source_id: 'colossus-repeller', source_value: 2,
+        when: { deviceId: 'colossus-core-cradle-west', value: true },
+        max_acceleration: 900
       }
     ],
     lightNetwork: {

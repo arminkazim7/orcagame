@@ -1,14 +1,16 @@
 """Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 
 from .models import Player
 from .light_beams import trace_light_network
 from .puzzle import PuzzleDevice
-from .environment import DirectionalPressureField, apply_pressure_fields
-from .environment import PressureDepthSystem as _PressureDepthSystem, PressureDome
+from .environment import (
+    DirectionalPressureField, PressureDepthSystem as _PressureDepthSystem,
+    PressureDome, PressureEmitter, PressureRelay, PressureNetwork,
+    apply_pressure_fields,
+)
 
 
 PRESSURE_ZONE_BOUNDS = (0.0, 70.0, 4800.0, 410.0)
@@ -132,6 +134,25 @@ class LevelEighteenPuzzle:
         self.pressure_pulse_seconds = 0.0
         self.pressure_cooldown_seconds = 0.0
         self.pressure_bursts: list[dict[str, object]] = []
+        self.pressure_network = PressureNetwork(
+            PressureEmitter(
+                id=str(PRESSURE_EMITTER["id"]),
+                x=float(PRESSURE_EMITTER["x"]), y=float(PRESSURE_EMITTER["y"]),
+                direction=PRESSURE_EMITTER["direction"],
+                range=float(PRESSURE_EMITTER["range"]),
+                half_angle=float(PRESSURE_EMITTER["half_angle"]),
+                strength=float(PRESSURE_EMITTER["strength"]),
+                cooldown=float(PRESSURE_EMITTER["cooldown"]),
+            ),
+            (PressureRelay(
+                id=str(PRESSURE_RELAY["id"]),
+                x=float(PRESSURE_RELAY["x"]), y=float(PRESSURE_RELAY["y"]),
+                direction=PRESSURE_RELAY["direction"],
+                range=float(PRESSURE_RELAY["range"]),
+                half_angle=float(PRESSURE_RELAY["half_angle"]),
+                strength_multiplier=float(PRESSURE_RELAY["strength_multiplier"]),
+            ),),
+        )
         self.water_surface_y = 440.0
         self.beam_segments: tuple[dict[str, object], ...] = ()
         self.boss_window_seconds = 0.0
@@ -352,48 +373,22 @@ class LevelEighteenPuzzle:
 
     @staticmethod
     def _inside_pressure_cone(source: dict[str, object], target: tuple[float, float]) -> bool:
-        dx = target[0] - float(source["x"])
-        dy = target[1] - float(source["y"])
-        distance = math.hypot(dx, dy)
-        if distance > float(source["range"]):
-            return False
-        if distance < 1.0:
-            return True
+        """Compatibility facade over the shared pressure-network cone test."""
         direction = source["direction"]
         assert isinstance(direction, tuple)
-        dot = (dx * direction[0] + dy * direction[1]) / distance
-        return dot >= math.cos(float(source["half_angle"]))
-
-    @staticmethod
-    def _apply_pressure_impulse(source: dict[str, object], actor: Player | None, strength: float) -> bool:
-        if actor is None or not LevelEighteenPuzzle._inside_pressure_cone(source, (actor.center_x, actor.center_y)):
-            return False
-        direction = source["direction"]
-        assert isinstance(direction, tuple)
-        actor.vx = max(-360.0, min(360.0, actor.vx + direction[0] * strength))
-        actor.vy = max(-300.0, min(300.0, actor.vy + direction[1] * strength))
-        return True
+        emitter = PressureEmitter(
+            id=str(source.get("id", "compat-source")),
+            x=float(source["x"]), y=float(source["y"]), direction=direction,
+            range=float(source["range"]), half_angle=float(source["half_angle"]),
+            strength=float(source.get("strength", 0.0)),
+        )
+        return PressureNetwork.inside_cone(emitter, target)
 
     def _fire_pressure_network(self, player: Player | None, partner: Player | None) -> None:
-        """Fire the primary coil and at most one directly-connected relay hop."""
-        emitter, relay = PRESSURE_EMITTER, PRESSURE_RELAY
+        """Fire the shared primary emitter and its authored downstream relay."""
         self.pressure_pulse_seconds = PRESSURE_PULSE_SECONDS
-        emitter_hits = sum(self._apply_pressure_impulse(emitter, actor, float(emitter["strength"]))
-                           for actor in (player, partner))
-        self.pressure_bursts = [{
-            "emitter_id": emitter["id"], "relay_id": None,
-            "x": emitter["x"], "y": emitter["y"], "direction": emitter["direction"],
-            "strength": emitter["strength"], "affected_players": emitter_hits,
-        }]
-        if self._inside_pressure_cone(emitter, (float(relay["x"]), float(relay["y"]))):
-            strength = float(emitter["strength"]) * float(relay["strength_multiplier"])
-            self.pressure_bursts.append({
-                "emitter_id": emitter["id"], "relay_id": relay["id"],
-                "x": relay["x"], "y": relay["y"], "direction": relay["direction"],
-                "strength": strength,
-                "affected_players": sum(self._apply_pressure_impulse(relay, actor, strength)
-                                        for actor in (player, partner)),
-            })
+        self.pressure_bursts = self.pressure_network.fire((player, partner))
+
 class PressureDepthSystem(_PressureDepthSystem):
     """Level 18 configuration of the reusable pressure-survival system."""
 

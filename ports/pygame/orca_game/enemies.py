@@ -377,6 +377,23 @@ class WalkerSystem:
         )
 
     def _spawn_level_walkers(self) -> None:
+        # Custom levels use explicit placements: one authored enemy per spawn
+        # point, with no campaign density roll or difficulty count multiplier.
+        if self.level.number == 0:
+            for index, point in enumerate(self.level.enemy_spawn_points):
+                if not self.level.platforms:
+                    break
+                platform = (
+                    self.level.platforms[point.platform_index]
+                    if 0 <= point.platform_index < len(self.level.platforms)
+                    else self.level.platforms[0]
+                )
+                enemy_type = point.enemy_type if point.enemy_type in ENEMY_PALETTES else "walker"
+                self.enemies.append(
+                    self._create_enemy(enemy_type, index + 1, point.x, point.y, platform)
+                )
+            return
+
         base_count = self.BASE_ENEMY_COUNT + self.level.number // 3
         multiplier = DIFFICULTY[self.difficulty]["count"]
         # JavaScript Math.round uses floor(x + 0.5), unlike Python's bankers rounding.

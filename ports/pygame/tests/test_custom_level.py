@@ -1,0 +1,3266 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+from orca_game.enemies import WalkerSystem
+from orca_game.game import Game
+from orca_game.world import create_campaign_level
+from orca_game.custom_puzzle import CustomLevelPuzzle
+from orca_game.save_data import default_save
+from orca_game.editor.app import Editor
+from orca_game.custom_level import (
+    LevelFileError,
+    dumps_level,
+    load_level,
+    normalize_document,
+    from_campaign_level,
+    loads_level,
+    to_campaign_level,
+    validate_level,
+)
+
+
+def sample_level() -> dict:
+    return {
+        "format": "orca-level",
+        "version": 1,
+        "name": "Test Reef",
+        "realm": "coral-coast",
+        "width": 4800,
+        "height": 840,
+        "start": {"x": 80, "y": 432},
+        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
+        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+        "theme": {
+            "terrain": "#a94f54", "trim": "#ffb36b", "accent": "#ff6f91",
+            "detail": "#ffe0a8", "style": "coral",
+        },
+        "objective": {"type": "reach_exit"},
+        "boss": None,
+        "platforms": [
+            {"id": "start-floor", "x": 0, "y": 480, "w": 760, "h": 80,
+             "one_way": False, "angle": 0.0},
+            {"id": "exit-floor", "x": 4500, "y": 480, "w": 300, "h": 80,
+             "one_way": False, "angle": 0.0},
+        ],
+        "hazards": [{"id": "h1", "kind": "spikes", "x": 600, "y": 458, "w": 60, "h": 22}],
+        "decorations": [{"kind": "coral", "x": 350, "y": 470, "scale": 1.2}],
+        "enemies": [{"id": "e1", "type": "lionfish", "x": 300, "y": 360, "platform": "start-floor"}],
+        "collectibles": [{"id": "c1", "kind": "powerup", "power_up": "sea-berry", "x": 520, "y": 350}],
+    }
+
+
+def test_json_round_trip_preserves_unknown_top_level_keys() -> None:
+    data = sample_level()
+    data["future_extension"] = {"enabled": True, "values": [1, 2, 3]}
+    loaded = loads_level(dumps_level(data))
+    assert loaded == data
+
+
+def test_loader_converts_platform_references_and_explicit_enemy_type() -> None:
+    level = to_campaign_level(sample_level())
+    assert level.number == 0
+    assert level.platforms[0].id == "start-floor"
+    assert level.enemy_spawn_points[0].platform_index == 0
+    assert level.enemy_spawn_points[0].enemy_type == "lionfish"
+    assert level.exit_bounds == (4690.0, 390.0, 70.0, 90.0)
+
+
+def test_validation_reports_missing_enemy_platform() -> None:
+    data = sample_level()
+    data["enemies"][0]["platform"] = "deleted-floor"
+    assert any("references missing platform" in issue.message
+               for issue in validate_level(data))
+
+
+def test_invalid_level_cannot_be_converted() -> None:
+    data = sample_level()
+    data["platforms"][0]["w"] = 0
+    with pytest.raises(LevelFileError):
+        to_campaign_level(data)
+
+
+def test_malformed_json_has_readable_error() -> None:
+    with pytest.raises(LevelFileError, match="Invalid level JSON"):
+        loads_level("{not json")
+
+
+
+def test_custom_enemy_placements_are_exact_and_keep_declared_types() -> None:
+    level = to_campaign_level(sample_level())
+    walkers = WalkerSystem(level)
+    assert len(walkers.enemies) == 1
+    enemy = walkers.enemies[0]
+    assert enemy.type == "lionfish"
+    assert (enemy.x, enemy.y) == (300.0, 360.0)
+
+
+def test_game_accepts_custom_level_without_campaign_puzzle() -> None:
+    level = to_campaign_level(sample_level())
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    assert game.is_custom is True
+    assert game.world.number == 0
+    assert game.puzzle.completed is True
+
+
+def test_custom_puzzle_collect_n_objective() -> None:
+    level = to_campaign_level(sample_level())
+    game = Game(custom_level=level, custom_objective={"type": "collect_n", "count": 1})
+    game.puzzle.collect(level.collectibles[0])
+    assert game.puzzle.completed is True
+
+
+
+@pytest.mark.parametrize("number", range(1, 22))
+def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> None:
+    authored = create_campaign_level(number)
+    document = from_campaign_level(authored)
+    imported = to_campaign_level(document)
+    assert imported.width == authored.width
+    assert imported.height == authored.height
+    assert imported.start == authored.start
+    assert imported.exit_bounds == authored.exit_bounds
+    assert imported.platforms == authored.platforms
+    assert imported.hazards == authored.hazards
+    assert imported.collectibles == authored.collectibles
+    assert imported.surface_profile == authored.surface_profile
+    mechanics = document["campaign_mechanics"]
+    assert mechanics["campaign_level"] == number
+    assert mechanics["editable"] is False
+    assert mechanics["source_kind"] == "inert-python-source-snapshot"
+    assert len(mechanics["source_modules"]) == 8
+    authored_puzzle = document["authored_puzzle"]
+    assert authored_puzzle["campaign_level"] == number
+    assert authored_puzzle["source_kind"] == "instantiated-authored-puzzle-inventory"
+    assert authored_puzzle["puzzle_class"]
+    assert isinstance(authored_puzzle["devices"], list)
+    assert isinstance(authored_puzzle["initial_states"], dict)
+    assert isinstance(authored_puzzle["required_states"], list)
+    restored = loads_level(dumps_level(document))
+    assert restored["campaign_mechanics"] == mechanics
+    assert restored["authored_puzzle"] == authored_puzzle
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+
+
+@pytest.mark.parametrize("number", [13, 16, 18])
+def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    if number == 13:
+        profile = document["breath_profile"]
+        assert profile["zone"] == [0.0, 0.0, 4800.0, 540.0]
+        assert len(profile["pockets"]) == 5
+        assert profile["pockets"][0] == {
+            "id": "ice-air-pocket-1", "x": 385.0, "y": 70.0, "w": 190.0, "h": 180.0,
+        }
+        assert profile["max_air"] == 100.0
+        assert "pressure_profile" not in document
+    elif number == 16:
+        profile = document["pressure_profile"]
+        assert "zone" not in profile
+        assert profile["fields"] == [{
+            "id": "sponge-gallery-pressure", "x": 1900.0, "y": 280.0,
+            "w": 820.0, "h": 180.0, "vx": 92.0, "vy": -12.0,
+            "strength": 1.0, "device_id": "hidden-sponge-receiver",
+            "device_value": True,
+        }]
+        assert "breath_profile" not in document
+    else:
+        profile = document["pressure_profile"]
+        assert profile["zone"] == [0.0, 70.0, 4800.0, 410.0]
+        assert [dome["id"] for dome in profile["domes"]] == [
+            "hadal-18-entry-dome", "hadal-18-intake-dome",
+            "hadal-18-coil-dome", "hadal-18-engine-dome",
+        ]
+        assert [field["id"] for field in profile["fields"]] == [
+            "engine-lift-pressure", "engine-crossflow-pressure",
+        ]
+        assert profile["emitters"][0]["id"] == "engine-pressure-coil"
+        assert profile["emitters"][0]["device_id"] == "pressure-coil"
+        assert profile["relays"][0]["id"] == "engine-crossflow-relay"
+        assert profile["relays"][0]["emitter_id"] == "engine-pressure-coil"
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    assert imported.breath_profile == document.get("breath_profile")
+    assert imported.pressure_profile == document.get("pressure_profile")
+    game = Game(custom_level=imported)
+    if number == 13:
+        assert game.breath_system is not None
+        assert len(game.breath_system.pockets) == 5
+        game.player.x, game.player.y = 100.0, 100.0
+        air_before = game.breath_system.state_for(0).air
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air < air_before
+        game.player.x, game.player.y = 400.0, 100.0
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air == pytest.approx(100.0)
+    elif number == 16:
+        assert len(game.custom_pressure_fields) == 1
+        assert game.pressure_depth is None
+        game.puzzle.states["hidden-sponge-receiver"] = True
+        game.player.x, game.player.y = 1900.0, 280.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vx > 0.0
+    else:
+        assert game.pressure_depth is not None
+        assert len(game.custom_pressure_fields) == 2
+        assert len(game.custom_pressure_networks) == 1
+        game.puzzle.states["pressure-coil"] = True
+        game.player.x, game.player.y = 3005.0, 262.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vy < 0.0
+        assert game.player.vx > 0.0
+
+
+def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "pressure-coil", "label": "Pressure coil", "x": 240, "y": 200,
+        "initial_state": True,
+    }]
+    document["pressure_profile"] = {
+        "emitters": [{
+            "id": "test-emitter", "device_id": "pressure-coil", "x": 80.0, "y": 200.0,
+            "direction": [1.0, 0.0], "range": 500.0, "half_angle": 1.0,
+            "strength": 100.0, "cooldown": 1.0,
+        }],
+        "relays": [{
+            "id": "test-relay", "emitter_id": "test-emitter", "x": 200.0, "y": 200.0,
+            "direction": [0.0, 1.0], "range": 300.0, "half_angle": 1.0,
+            "strength_multiplier": 0.5,
+        }],
+        "fields": [{
+            "id": "test-field", "x": 60.0, "y": 180.0, "w": 300.0, "h": 100.0,
+            "vx": 50.0, "vy": 0.0, "device_id": "pressure-coil", "device_value": True,
+        }],
+    }
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 220.0, 210.0
+    game._apply_custom_pressure_fields(0.05)
+    assert game.player.vx > 0.0
+    assert game.player.vy > 0.0
+    assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
+def test_level_three_campaign_import_requires_all_four_hearts() -> None:
+    document = from_campaign_level(create_campaign_level(3))
+    expected = [
+        {"id": "tide-heart", "state": True},
+        {"id": "glow-heart", "state": True},
+        {"id": "deep-echo-shell", "state": True},
+        {"id": "root-heart", "state": True},
+    ]
+
+    assert document["objective"] == {
+        "type": "complete_devices",
+        "required_states": expected,
+    }
+
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+    )
+    assert game.puzzle.completed is False
+    for requirement in expected:
+        game.puzzle.states[requirement["id"]] = requirement["state"]
+    assert game.puzzle.completed is True
+
+
+def test_surface_profile_is_editable_and_round_trips() -> None:
+    authored = create_campaign_level(13)
+    document = from_campaign_level(authored)
+    assert document["surface_profile"]["waterline_y"] == authored.surface_profile.waterline_y
+    assert len(document["surface_profile"]["holes"]) == len(authored.surface_profile.holes)
+
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    assert imported.surface_profile == authored.surface_profile
+
+
+def test_surface_profile_validation_rejects_duplicate_opening_ids() -> None:
+    document = from_campaign_level(create_campaign_level(13))
+    holes = document["surface_profile"]["holes"]
+    holes[1]["id"] = holes[0]["id"]
+    assert any(
+        issue.severity == "error" and "duplicate surface opening id" in issue.message
+        for issue in validate_level(document)
+    )
+
+
+def test_campaign_mechanics_snapshot_checksum_detects_tampering() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    source = document["campaign_mechanics"]["source_modules"][0]
+    source["source"] += "\n# altered after import\n"
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "checksum mismatch" in issue.message
+        for issue in issues
+    )
+
+
+
+def test_custom_puzzle_objectives_cover_badges_enemies_and_boss() -> None:
+    data = sample_level()
+    data["collectibles"].append({"id": "badge-1", "kind": "badge", "x": 540, "y": 350})
+    level = to_campaign_level(data)
+    badge_puzzle = CustomLevelPuzzle({"type": "collect_all_badges"}, level.collectibles)
+    badge = next(item for item in level.collectibles if item.kind == "badge")
+    badge_puzzle.collect(badge)
+    assert badge_puzzle.completed is True
+    assert badge_puzzle.progress == (1, 1)
+
+    enemy_puzzle = CustomLevelPuzzle({"type": "defeat_all_enemies"}, enemy_count=1)
+    assert enemy_puzzle.completed is False
+    enemy_puzzle.set_enemies_remaining(0)
+    assert enemy_puzzle.completed is True
+
+    boss_puzzle = CustomLevelPuzzle({"type": "defeat_boss"})
+    assert boss_puzzle.completed is False
+    boss_puzzle.boss_defeated()
+    assert boss_puzzle.completed is True
+
+
+def test_custom_boss_uses_arena_and_waits_for_boss_defeat() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss"}
+    game = Game(custom_level=to_campaign_level(data), custom_objective=data["objective"])
+    assert game.boss_arena == (4500.0, 480.0, 300.0, 210.0)
+    game.player.x = game.boss_arena[0]
+    game._start_boss_if_ready()
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.puzzle.completed is False
+    game.puzzle.boss_defeated()
+    assert game.puzzle.completed is True
+
+
+def test_custom_completion_does_not_mutate_campaign_save_defaults() -> None:
+    before = default_save()
+    data = sample_level()
+    game = Game(custom_level=to_campaign_level(data), custom_objective={"type": "reach_exit"})
+    game.player.x, game.player.y = data["exit"]["x"], data["exit"]["y"]
+    game._check_exit()
+    assert game.level_complete is True
+    assert game.badges == set()
+    assert game.journal_events == []
+    assert default_save() == before
+
+
+def test_boss_arena_validation_uses_selected_boss_width() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "hadal-sovereign"}
+    data["platforms"][-1]["w"] = 100
+    issues = validate_level(data)
+    assert any("Hadal Sovereign" in issue.message and issue.severity == "error" for issue in issues)
+
+
+
+def test_bundled_custom_level_examples_are_structurally_valid() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    for filename in (
+        "tutorial_reef.orcalevel.json",
+        "guardian_arena.orcalevel.json",
+        "enemy_showcase.orcalevel.json",
+    ):
+        data = loads_level((examples / filename).read_text(encoding="utf-8"))
+        assert not [issue for issue in validate_level(data) if issue.severity == "error"], filename
+
+
+def test_every_editor_palette_item_has_a_procedural_icon() -> None:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    from orca_game.editor.app import PALETTE
+    from orca_game.editor.icons import make_icon
+
+    for _, tool in PALETTE:
+        icon = make_icon(tool)
+        assert icon.get_size() == (40, 40)
+        assert icon.get_bounding_rect().width > 0
+    pygame.quit()
+
+
+
+def test_enemy_showcase_spawns_exactly_the_fifteen_authored_types() -> None:
+    path = Path(__file__).resolve().parents[1] / "examples" / "enemy_showcase.orcalevel.json"
+    document = loads_level(path.read_text(encoding="utf-8"))
+    level = to_campaign_level(document)
+    walkers = WalkerSystem(level)
+    expected = [entry["type"] for entry in document["enemies"]]
+    assert [enemy.type for enemy in walkers.enemies] == expected
+    assert [(enemy.x, enemy.y) for enemy in walkers.enemies] == [
+        (entry["x"], entry["y"]) for entry in document["enemies"]
+    ]
+
+
+def test_authored_campaign_spawn_points_keep_implicit_enemy_type() -> None:
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        assert all(point.enemy_type is None for point in level.enemy_spawn_points)
+        first = WalkerSystem(level)
+        second = WalkerSystem(level)
+        snapshot = lambda system: [
+            (enemy.type, enemy.x, enemy.y, enemy.patrol_min, enemy.patrol_max)
+            for enemy in system.enemies
+        ]
+        assert snapshot(first) == snapshot(second)
+
+
+
+def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.clipboard = []
+    editor.grid = 20
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.select_all()
+    assert len(editor.selected_items) == 6
+
+    old_platform_x = editor.doc["platforms"][0]["x"]
+    editor.nudge_selection(10, 0)
+    assert editor.doc["platforms"][0]["x"] == old_platform_x + 10
+    editor.copy_selection()
+    assert len(editor.clipboard) == 6
+    editor.paste_selection()
+    assert len(editor.selected_items) == 6
+    assert len(editor.doc["platforms"]) == 4
+    editor.delete_selection()
+    assert len(editor.doc["platforms"]) == 2
+
+
+
+def test_editor_palette_groups_and_search_filter_are_composable() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.palette_group = 3
+    editor.palette_search = "lion"
+    entries = editor.filtered_palette()
+    assert entries == [("Enemy: lionfish", "lionfish")]
+    editor.palette_search = ""
+    assert len(editor.filtered_palette()) == 15
+    editor.palette_group = 5
+    entries = editor.filtered_palette()
+    assert entries and all(tool.startswith("decoration:") for _, tool in entries)
+    editor.palette_group = 7
+    entries = editor.filtered_palette()
+    assert any(tool.startswith("boss:") for _, tool in entries)
+    assert any(tool == "puzzle_device" for _, tool in entries)
+    assert any(tool == "magnetic_field" for _, tool in entries)
+
+
+def test_editor_multi_selection_aligns_and_distributes() -> None:
+    from orca_game.editor.app import Editor
+
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("hazards", 0), ("collectibles", 0)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.align_selection("left")
+    xs = [editor.doc["platforms"][0]["x"], editor.doc["hazards"][0]["x"], editor.doc["collectibles"][0]["x"]]
+    assert xs == [0, 0, 0]
+    editor.doc["platforms"][0]["x"] = 0
+    editor.doc["hazards"][0]["x"] = 300
+    editor.doc["collectibles"][0]["x"] = 900
+    editor.distribute_selection("x")
+    centres = [editor.object_bounds(*target).centerx for target in sorted(editor.selected_items, key=lambda target: editor.object_bounds(*target).centerx)]
+    assert centres[1] == pytest.approx((centres[0] + centres[2]) / 2, abs=1)
+    pygame.quit()
+
+
+def test_editor_drag_rectangle_placement_creates_authored_dimensions() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.tool = "platform"
+    editor.grid = 20
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.place_rectangle((100, 120), (360, 220))
+    placed = editor.doc["platforms"][-1]
+    assert (placed["x"], placed["y"], placed["w"], placed["h"]) == (100, 120, 260, 100)
+    assert placed["id"] not in {"start-floor", "exit-floor"}
+
+
+def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
+    from orca_game.editor.app import Editor
+
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("theme.accent=#123456")
+    assert editor.doc["theme"]["accent"] == "#123456"
+    editor._apply_level_property("objective=collect_n:3:badge")
+    assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+    editor.doc["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+        {"id": "switch-b", "label": "Switch B", "x": 200, "y": 100},
+    ]
+    editor._apply_level_property("objective=complete_devices:switch-a=true,switch-b=2")
+    assert editor.doc["objective"] == {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ],
+    }
+    pygame.quit()
+
+
+
+def test_editor_canvas_box_selection_and_resize_handles() -> None:
+    pygame = pytest.importorskip("pygame")
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.tool = "select"
+    editor.camera_x = editor.camera_y = 0.0
+    editor.zoom = 1.0
+
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (190, 462)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {"pos": (950, 582), "rel": (760, 120), "buttons": (1, 0, 0)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": (950, 582)}))
+    assert ("platforms", 0) in editor.selected_items
+
+    editor.selected = ("platforms", 0)
+    assert editor.resize_handle_at((190, 522)) == "nw"
+    editor.resize_state = (("platforms", 0), "se", pygame.Rect(0, 480, 760, 80), (760, 560))
+    editor.resize_snapshotted = False
+    editor._apply_resize((860, 660))
+    assert (editor.doc["platforms"][0]["w"], editor.doc["platforms"][0]["h"]) == (860, 180)
+    pygame.quit()
+
+
+
+def test_editor_dirty_prompt_supports_discard_and_cancel() -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.path = None
+    editor.recovery_path = Path("/tmp/orca-editor-test-autosave.json")
+    editor.dirty = True
+    editor.pending_action = None
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    assert editor.dialog == "unsaved"
+    editor._resolve_unsaved("c")
+    assert editor.doc["name"] == "Test Reef"
+    assert editor.dialog == ""
+    editor._request_action("new")
+    editor._resolve_unsaved("d")
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+
+
+def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.boss_sprites import BossSpriteSheets
+    from orca_game.enemy_sprites import EnemySpriteSheets
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor(create_window=False)
+    editor.icon_cache = {}
+    editor.ui_scale = 1.0
+    editor.enemy_sprite_loader = EnemySpriteSheets(tmp_path / "missing-enemies")
+    editor.boss_sprite_loader = BossSpriteSheets(tmp_path / "missing-bosses")
+    assert editor.palette_icon("lionfish").get_size() == (40, 40)
+    assert editor.palette_icon("boss:coral-warden").get_size() == (40, 40)
+    pygame.quit()
+
+
+
+def test_editor_minimap_click_navigates_world_camera() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.show_minimap = True
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 1, "pos": (950, 659),
+    }))
+    assert editor.camera_x == pytest.approx(2400, abs=40)
+    assert editor.camera_y == pytest.approx(420, abs=20)
+    pygame.quit()
+
+
+def test_editor_right_click_context_menu_can_delete_selection() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 3, "pos": (290, 542),
+    }))
+    assert editor.context_open is True
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_DOWN, "mod": 0, "unicode": "",
+    }))
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_RETURN, "mod": 0, "unicode": "",
+    }))
+    assert editor.context_open is False
+    if editor.dialog == "delete_references":
+        editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+            "key": pygame.K_d, "mod": 0, "unicode": "",
+        }))
+    assert len(editor.doc["platforms"]) == 1
+    pygame.quit()
+
+
+
+def test_editor_dirty_prompt_saves_before_discarding_to_new(tmp_path) -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.path = tmp_path / "draft.orcalevel.json"
+    editor.recovery_path = tmp_path / ".autosave.json"
+    editor.recovery_path.write_text("recovery", encoding="utf-8")
+    editor.dirty = True
+    editor.pending_action = None
+    editor.save_then_continue = False
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    editor._resolve_unsaved("s")
+    assert editor.path is None
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+    assert (tmp_path / "draft.orcalevel.json").is_file()
+    assert not editor.recovery_path.exists()
+
+
+
+def test_editor_boss_arena_quick_fix_widens_last_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "hadal-sovereign"}
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    definition = BOSS_DEFINITIONS["hadal-sovereign"]
+    original_width = editor.doc["platforms"][-1]["w"]
+
+    # The sample's 300 px arena already satisfies this boss's width.
+    assert original_width > definition.width
+    assert editor.fix_boss_arena() is False
+    assert editor.doc["platforms"][-1]["w"] == original_width
+    assert editor.undo == []
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error" and "boss arena" in issue.message
+    ]
+
+
+def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "coral-warden"}
+    editor.doc["platforms"] = [
+        {"id": "one-way-only", "x": 0, "y": 400, "w": 300, "h": 20,
+         "one_way": True, "angle": 0.0}
+    ]
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.fix_boss_arena() is True
+    arena = next(platform for platform in reversed(editor.doc["platforms"])
+                 if not platform.get("one_way", False))
+    assert arena["w"] > BOSS_DEFINITIONS["coral-warden"].width
+    assert arena["x"] + arena["w"] <= editor.doc["width"]
+
+
+
+def test_editor_autosave_paths_are_unique_per_document(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.recovery_session_id = "session-a"
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    first = editor._recovery_path_for(tmp_path / "reef-a.orcalevel.json")
+    second = editor._recovery_path_for(tmp_path / "reef-b.orcalevel.json")
+    untitled = editor._recovery_path_for(None)
+    assert first != second
+    assert first != untitled
+    assert first.name.endswith(".autosave.json")
+    editor.recovery_session_id = "session-b"
+    assert editor._recovery_path_for(None) != untitled
+
+
+def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    source = tmp_path / "reef.orcalevel.json"
+    source.write_text(json.dumps(sample_level()), encoding="utf-8")
+    editor.path = source
+    editor.recovery_session_id = "session-a"
+    editor.dirty = True
+    editor.message = ""
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor.recovery_path = editor._recovery_path_for(source)
+    editor._write_recovery_copy()
+
+    editor.recovery_candidates = editor._find_recovery_files()
+    editor.recovery_index = 0
+    editor.path = None
+    editor.dirty = False
+    assert editor.recover_selected() is True
+    assert editor.path == source
+    assert editor.doc == sample_level()
+    assert editor.dirty is True
+    assert editor.recovery_path.is_file()
+    assert "__editor_recovery__" not in editor.doc
+
+
+def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, monkeypatch) -> None:
+    from orca_game.editor import app as editor_module
+    from orca_game.editor.app import Editor
+
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor = Editor(create_window=False)
+    editor.recovery_session_id = "session-a"
+    editor.recovery_path = tmp_path / ".one.autosave.json"
+    editor.recovery_candidates = []
+    editor.recovery_index = 1
+    editor.doc = sample_level()
+    editor.path = None
+    editor.dirty = False
+    editor.message = ""
+
+    first = tmp_path / ".first.autosave.json"
+    second = tmp_path / ".second.autosave.json"
+    first_doc = sample_level()
+    first_doc["name"] = "First recovery"
+    second_doc = sample_level()
+    second_doc["name"] = "Second recovery"
+    editor_module.save_level(first, first_doc)
+    editor_module.save_level(second, second_doc)
+    monkeypatch.setattr(Editor, "_find_recovery_files", lambda self: [first, second])
+    editor.recovery_candidates = [first, second]
+    editor.recovery_index = 1
+
+    assert editor.recover_selected() is True
+    assert editor.doc["name"] == "Second recovery"
+
+
+
+def test_native_inspector_supports_boolean_numeric_and_enum_values() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    specs = {field: kind for field, _, _, kind, _ in editor._inspector_specs()}
+    assert specs["one_way"] == "bool"
+    assert specs["angle"] == "number"
+    editor._apply_inspector_value("one_way", True)
+    editor._apply_inspector_value("angle", 0.5)
+    assert editor.doc["platforms"][0]["one_way"] is True
+    assert editor.doc["platforms"][0]["angle"] == pytest.approx(0.5)
+    editor.selected = None
+    editor._apply_inspector_value("objective", "collect_n")
+    editor._apply_inspector_value("objective.count", 3)
+    editor._apply_inspector_value("objective.target", "badge")
+    assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+
+
+def test_editor_inspector_numeric_scrub_and_keyboard_enum_popup() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.draw()
+    width_row = next(row for row in editor.inspector_rows if row["field"] == "width")
+    old_width = editor.doc["width"]
+    editor._handle_inspector_click(width_row["control"].center)
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {
+        "pos": (width_row["control"].centerx+10, width_row["control"].centery),
+        "rel": (10, 0), "buttons": (1, 0, 0),
+    }))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": width_row["control"].center}))
+    assert editor.doc["width"] == old_width + 20
+
+    editor.draw()
+    objective_row = next(row for row in editor.inspector_rows if row["field"] == "objective")
+    editor._handle_inspector_click(objective_row["rect"].center)
+    assert editor.inspector_popup is not None
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_DOWN, "mod": 0, "unicode": ""}))
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_RETURN, "mod": 0, "unicode": ""}))
+    assert editor.doc["objective"]["type"] == "collect_all_badges"
+    pygame.quit()
+
+
+def test_editor_ui_scale_is_persisted_and_clamped(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor(create_window=False)
+    editor.settings_path = tmp_path / "settings.json"
+    editor.icon_cache = {}
+    editor.message = ""
+    editor.set_ui_scale(2.0)
+    assert editor.ui_scale == 1.25
+    assert json.loads(editor.settings_path.read_text(encoding="utf-8"))["ui_scale"] == 1.25
+    assert editor._load_ui_scale() == 1.25
+    pygame.quit()
+
+
+
+def test_file_browser_thumbnail_renders_and_caches_preview(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+    from orca_game.custom_level import save_level
+
+    pygame.init()
+    editor = Editor()
+    directory = Path(__file__).resolve().parents[1] / "custom_levels"
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = "test-thumbnail-preview.orcalevel.json"
+    path = directory / filename
+    try:
+        save_level(path, sample_level())
+        editor._draw_level_thumbnail(filename, pygame.Rect(10, 10, 200, 120))
+        assert filename in editor.browser_thumbnail_cache
+        assert editor.browser_thumbnail_cache[filename][0].get_size() == (200, 120)
+    finally:
+        path.unlink(missing_ok=True)
+        editor.browser_thumbnail_cache.pop(filename, None)
+        pygame.quit()
+
+
+def test_recovery_browser_can_delete_selected_copy(tmp_path) -> None:
+    from orca_game.editor.app import Editor
+
+    candidate = tmp_path / "draft.autosave.json"
+    candidate.write_text("recovery", encoding="utf-8")
+    editor = Editor(create_window=False)
+    editor.recovery_candidates = [candidate]
+    editor.recovery_index = 0
+    editor.dialog = "recovery_delete_confirm"
+    editor.dialog_text = "yes"
+    editor.message = ""
+    editor._find_recovery_files = lambda: []
+    editor.finish_dialog()
+    assert not candidate.exists()
+    assert editor.recovery_candidates == []
+    assert editor.dialog == ""
+
+
+def test_recovery_cleanup_removes_only_copies_older_than_threshold(tmp_path) -> None:
+    from orca_game.editor.app import Editor
+
+    old = tmp_path / "old.autosave.json"
+    recent = tmp_path / "recent.autosave.json"
+    old.write_text("old", encoding="utf-8")
+    recent.write_text("recent", encoding="utf-8")
+    os.utime(old, (1, 1))
+    editor = Editor(create_window=False)
+    editor.recovery_candidates = [old, recent]
+    editor.recovery_index = 0
+    editor.message = ""
+    editor._find_recovery_files = lambda: [path for path in (old, recent) if path.exists()]
+    removed = editor.cleanup_recovery_files(30)
+    assert removed == [old]
+    assert not old.exists()
+    assert recent.exists()
+    assert editor.recovery_candidates == [recent]
+
+
+def test_editor_draw_order_drag_reorders_objects_within_category() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["platforms"].append({
+        "id": "platform-extra", "x": 900, "y": 400, "w": 120, "h": 20,
+        "one_way": False, "angle": 0,
+    })
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.message = ""
+    editor.reorder_draw_order("platforms", 0, 2)
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "exit-floor", "start-floor", "platform-extra"
+    ]
+    assert editor.selected == ("platforms", 1)
+    assert editor.dirty is True
+
+
+
+def test_editor_draw_order_moves_multi_selection_as_a_stable_block() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": f"platform-{index}", "x": index * 100, "y": 400, "w": 80, "h": 20,
+         "one_way": False, "angle": 0.0}
+        for index in range(4)
+    ]
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("platforms", 2)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.reorder_selection("forward") is True
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-1", "platform-0", "platform-3", "platform-2"
+    ]
+    assert editor.selected_items == {("platforms", 1), ("platforms", 3)}
+
+    editor.reorder_selection("backward")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-0", "platform-1", "platform-2", "platform-3"
+    ]
+    editor.reorder_selection("front")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-1", "platform-3", "platform-0", "platform-2"
+    ]
+    editor.reorder_selection("back")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-0", "platform-2", "platform-1", "platform-3"
+    ]
+
+
+def test_editor_context_menu_exposes_all_draw_order_actions() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    assert editor._context_actions() == (
+        ("Duplicate", "duplicate"), ("Delete", "delete"),
+        ("Bring to front", "front"), ("Send to back", "back"),
+        ("Move forward", "forward"), ("Move backward", "backward"),
+        ("Properties…", "properties"),
+    )
+
+
+
+def test_editor_draw_order_boundary_move_is_a_noop() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": "platform-0", "x": 0, "y": 400, "w": 80, "h": 20, "one_way": False, "angle": 0.0},
+        {"id": "platform-1", "x": 100, "y": 400, "w": 80, "h": 20, "one_way": False, "angle": 0.0},
+    ]
+    editor.selected = ("platforms", 1)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.reorder_selection("forward") is False
+    assert [item["id"] for item in editor.doc["platforms"]] == ["platform-0", "platform-1"]
+    assert editor.undo == []
+    assert editor.dirty is False
+
+
+def test_editor_keyboard_cycles_palette_items_and_wraps_with_focus() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.screen = pygame.Surface((1280, 720))
+    editor.palette_group = 1
+    editor.palette_search = ""
+    editor.palette_scroll = 0
+    editor.tool = "platform"
+    editor.palette_focus_tool = None
+
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "one_way"
+    assert editor.palette_focus_tool == "one_way"
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "slope"
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "platform"
+    assert editor._cycle_palette_tool(-1) is True
+    assert editor.tool == "slope"
+
+
+def test_editor_keyboard_palette_navigation_handles_empty_filter() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.palette_group = 1
+    editor.palette_search = "no matching palette item"
+    editor.tool = "platform"
+    editor.palette_focus_tool = "platform"
+
+    assert editor._cycle_palette_tool(1) is False
+    assert editor.palette_focus_tool is None
+    assert editor.tool == "platform"
+
+
+
+def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": "p0", "x": 0, "y": 400, "w": 80, "h": 20},
+        {"id": "p1", "x": 100, "y": 400, "w": 80, "h": 20},
+    ]
+    editor.doc["hazards"] = [{"id": "h0", "kind": "spikes", "x": 200, "y": 400, "w": 20, "h": 20}]
+    editor.screen = pygame.Surface((1280, 720))
+    editor.layer_focus_index = None
+    editor.layer_scroll = 0
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+
+    assert editor._move_layer_focus(1) is True
+    assert editor.layer_focus_index == 0
+    assert editor._move_layer_focus(-1) is True
+    # The layer panel now includes all five placeable categories.
+    assert editor.layer_focus_index == 5
+    assert editor._move_layer_focus(1) is True
+    assert editor.layer_focus_index == 0
+    assert editor._activate_layer_focus() is True
+    assert editor.selected == ("platforms", 0)
+    assert editor.selected_items == {("platforms", 0)}
+
+
+def test_editor_draw_order_panel_keyboard_focus_handles_empty_layers() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = {key: [] for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")}
+    editor.layer_focus_index = 0
+    editor.layer_scroll = 4
+
+    assert editor._move_layer_focus(1) is False
+    assert editor.layer_focus_index is None
+    assert editor.layer_scroll == 0
+    assert editor._activate_layer_focus() is False
+
+
+
+def test_typed_puzzle_device_graph_validates_and_round_trips() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-bud", "label": "Wake reef bud", "x": 620, "y": 385,
+         "initial_state": False, "required": True, "interaction_radius": 112},
+        {"id": "bubble-gate", "label": "Open bubble gate", "x": 850, "y": 430,
+         "initial_state": False, "required": True,
+         "requires": [{"id": "reef-bud", "state": True}]},
+    ]
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert loads_level(dumps_level(document))["puzzle_devices"] == document["puzzle_devices"]
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda devices: devices.append(dict(devices[0])), "duplicate puzzle device id"),
+    (lambda devices: devices[1].update(requires=[{"id": "missing"}]), "references missing puzzle device"),
+    (lambda devices: devices[0].update(requires=[{"id": "reef-bud"}]), "cannot depend on itself"),
+    (lambda devices: devices[1].update(requires=[{"id": "reef-bud"}, {"id": "reef-bud"}]), "repeats dependency"),
+    (lambda devices: devices[0].update(initial_state="awake"), "initial_state must be"),
+])
+def test_typed_puzzle_device_graph_rejects_invalid_records(mutate, message: str) -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-bud", "label": "Wake reef bud", "x": 620, "y": 385},
+        {"id": "bubble-gate", "label": "Open bubble gate", "x": 850, "y": 430},
+    ]
+    mutate(document["puzzle_devices"])
+    assert any(issue.severity == "error" and message in issue.message
+               for issue in validate_level(document))
+
+
+def test_custom_puzzle_devices_are_editable_and_execute_dependencies() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-switch", "label": "Reef switch", "x": 300, "y": 360,
+         "initial_state": False, "interaction_radius": 120},
+        {"id": "gate", "label": "Gate", "x": 350, "y": 360,
+         "initial_state": False, "requires": [{"id": "reef-switch", "state": True}]},
+    ]
+    level = to_campaign_level(document)
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    puzzle = game.puzzle
+    actor = SimpleNamespace(x=300.0, y=360.0)
+
+    assert [device.id for device in puzzle.devices] == ["reef-switch", "gate"]
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Reef switch activated"
+    assert puzzle.states["reef-switch"] is True
+
+    actor.x = 350.0
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Gate activated"
+    assert puzzle.states["gate"] is True
+
+
+def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=[
+            {"id": "first", "label": "First", "x": 100, "y": 100},
+            {"id": "second", "label": "Second", "x": 110, "y": 100,
+             "requires": [{"id": "first", "state": True}]},
+        ],
+    )
+    actor = SimpleNamespace(x=100.0, y=100.0)
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "First activated"
+    actor.x = 110.0
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Second activated"
+    puzzle.states["first"] = False
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
+
+
+def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["authored_puzzle"] = {
+        "schema_version": 1,
+        "campaign_level": 1,
+        "puzzle_class": "LevelOnePuzzle",
+        "devices": [{
+            "id": "reef-switch", "label": "Reef switch", "x": 120.0, "y": 140.0,
+            "initial_state": False, "hidden": False, "shootable": True,
+            "external": False, "requires": [],
+        }],
+    }
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.inspector_focus_index = None
+    editor.inspector_scroll = 0
+
+    assert editor.hit_test((120.0, 140.0)) == ("authored_puzzle_devices", 0)
+    editor.selected = ("authored_puzzle_devices", 0)
+    editor.selected_items = {editor.selected}
+    specs = {field: value for field, _, value, _, _ in editor._inspector_specs()}
+    assert specs["shootable"] is True
+    assert specs["requires"] == "[]"
+
+    editor._apply_inspector_value("label", "Hidden tide relay")
+    editor._apply_inspector_value("hidden", True)
+    editor._apply_inspector_value("requires", '[{"id":"reef-gate","state":true}]')
+    device = editor.doc["authored_puzzle"]["devices"][0]
+    assert device["label"] == "Hidden tide relay"
+    assert device["hidden"] is True
+    assert device["requires"] == [{"id": "reef-gate", "state": True}]
+
+
+def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["authored_puzzle"] = {
+        "settings": {
+            "interaction_radius": 128.0,
+            "phase_period_seconds": 4.2,
+            "enabled": True,
+            "water_volume": {"x": 20, "y": 30, "w": 400, "h": 120},
+        },
+        "module_constants": {"MAX_BOUNCES": 3},
+    }
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
+    assert specs["authored_puzzle.settings.interaction_radius"] == (128.0, "number")
+    assert specs["authored_puzzle.settings.enabled"] == (True, "bool")
+    assert specs["authored_puzzle.settings.water_volume"][1] == "text"
+    assert specs["authored_puzzle.module_constants.MAX_BOUNCES"] == (3, "number")
+
+    editor._apply_inspector_value("authored_puzzle.settings.interaction_radius", 144.0)
+    assert editor.doc["authored_puzzle"]["settings"]["interaction_radius"] == 144.0
+    editor._apply_level_property(
+        'authored_puzzle.settings.water_volume={"x":25,"y":35,"w":420,"h":130}'
+    )
+    assert editor.doc["authored_puzzle"]["settings"]["water_volume"] == {
+        "x": 25, "y": 35, "w": 420, "h": 130,
+    }
+    editor._apply_level_property("authored_puzzle.settings.enabled=false")
+    assert editor.doc["authored_puzzle"]["settings"]["enabled"] is False
+
+
+def test_editor_places_and_inspects_puzzle_device_records() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = []
+    editor.tool = "puzzle_device"
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+
+    editor.place((700.0, 360.0))
+    assert editor.selected == ("puzzle_devices", 0)
+    device = editor.doc["puzzle_devices"][0]
+    assert device["x"] == 700.0 and device["y"] == 360.0
+    assert device["required"] is True
+
+    editor._apply_inspector_value("label", "Open reef gate")
+    editor._apply_inspector_value("requires", '[{"id":"switch-1","state":true}]')
+    assert device["label"] == "Open reef gate"
+    assert device["requires"] == [{"id": "switch-1", "state": True}]
+
+
+@pytest.mark.parametrize("number", range(1, 22))
+def test_campaign_import_extracts_authored_puzzle_inventory(number: int) -> None:
+    authored = create_campaign_level(number)
+    document = from_campaign_level(authored)
+    inventory = document["authored_puzzle"]
+
+    assert inventory["campaign_level"] == number
+    assert inventory["schema_version"] == 1
+    assert inventory["editable"] is False
+    assert inventory["source_kind"] == "instantiated-authored-puzzle-inventory"
+    assert inventory["puzzle_class"].endswith("Puzzle")
+    assert inventory["devices"]
+    assert inventory["module_constants"]
+    assert isinstance(inventory["settings"], dict)
+    assert len({device["id"] for device in inventory["devices"]}) == len(inventory["devices"])
+    assert all(
+        {"id", "label", "x", "y", "initial_state", "hidden", "shootable", "requires"} <= device.keys()
+        for device in inventory["devices"]
+    )
+    restored = loads_level(dumps_level(document))
+    assert restored["authored_puzzle"] == inventory
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+
+
+def test_custom_movable_object_schema_round_trips_into_level_model() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic",
+        "x": 420.0,
+        "y": 360.0,
+        "w": 64.0,
+        "h": 52.0,
+        "bounds": [300.0, 620.0, 300.0, 430.0],
+        "stops": [[420.0, 360.0], [560.0, 360.0]],
+        "snap_radius": 28.0,
+        "field_response_tags": ["magnetic", "pushable"],
+    }]
+
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    level = to_campaign_level(document)
+    assert level.movable_objects == tuple(document["movable_objects"])
+    restored = loads_level(dumps_level(document))
+    assert restored["movable_objects"] == document["movable_objects"]
+
+
+def test_custom_movable_object_schema_rejects_invalid_bounds_and_stops() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 360, "w": 40, "h": 40,
+        "bounds": [600, 400, 300, 420],
+        "stops": [[900, 360]],
+    }]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("minimums must not exceed maximums" in message for message in errors)
+    assert any("outside object bounds" in message for message in errors)
+
+
+
+
+def test_custom_movable_objects_run_push_physics_and_track_authored_stops() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic",
+        "x": 420.0,
+        "y": 360.0,
+        "w": 64.0,
+        "h": 52.0,
+        "bounds": [300.0, 620.0, 300.0, 430.0],
+        "stops": [[420.0, 360.0], [560.0, 360.0]],
+        "snap_radius": 28.0,
+        "field_response_tags": ["magnetic", "pushable"],
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    assert game.movable_objects is not None
+    assert game.movable_objects.x("iron-relic") == 420.0
+    assert game.movable_object_stops == {}
+
+    game.player.x = 400.0
+    game.player.y = 340.0
+    game.player.vx = 100.0
+    game.player.vy = 0.0
+    game._step_custom_movable_objects(0.05)
+
+    assert game.movable_objects.x("iron-relic") == pytest.approx(422.75)
+    assert game.movable_objects.y("iron-relic") == pytest.approx(360.0)
+    assert game.movable_object_stops == {"iron-relic": 0}
+
+
+def test_custom_movable_objects_are_absent_when_level_has_none() -> None:
+    game = Game(custom_level=to_campaign_level(sample_level()))
+    assert game.movable_objects is None
+    game._step_custom_movable_objects(1.0 / 60.0)
+    assert game.movable_object_stops == {}
+
+
+def test_custom_movable_object_push_respects_solid_platforms() -> None:
+    document = sample_level()
+    document["platforms"].append({
+        "id": "relic-blocker", "x": 454, "y": 300, "w": 40, "h": 120,
+        "one_way": False, "angle": 0.0,
+    })
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "snap_radius": 28,
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 400, 340
+    game.player.vx, game.player.vy = 100, 0
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("iron-relic") == 420
+
+
+def test_custom_magnetic_fields_validate_references_and_drive_movable_objects() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "north-polarity", "label": "North polarity", "x": 300,
+        "y": 200, "initial_state": 1,
+    }]
+    data["movable_objects"] = [{
+        "id": "iron-core", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400], "stops": [[200, 200], [300, 200]],
+    }]
+    data["movable_fields"] = [{
+        "id": "north-magnet", "controller_id": "north-polarity",
+        "x": 400, "y": 200, "radius": 400, "strength": 120,
+        "object_ids": ["iron-core"], "requires": [],
+    }]
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    before = game.movable_objects.x("iron-core")
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("iron-core") > before
+
+
+def test_campaign_import_extracts_radial_magnetic_fields_and_targets() -> None:
+    forecourt = from_campaign_level(create_campaign_level(4))
+    assert forecourt["movable_fields"] == [{
+        "id": "forecourt-relic-field",
+        "controller_id": "forecourt-magnet",
+        "x": 1650.0, "y": 420.0, "radius": 700.0, "strength": 220.0,
+        "object_ids": ["forecourt-iron-relic"], "stop_radius": 18.0, "requires": [],
+    }]
+    relic = forecourt["movable_objects"][0]
+    assert relic["id"] == "forecourt-iron-relic"
+    assert relic["x"] == 2050.0 and relic["y"] == 420.0
+    assert relic["bounds"] == [1500.0, 2100.0, 380.0, 445.0]
+    imported_device_ids = {device["id"] for device in forecourt["puzzle_devices"]}
+    assert "forecourt-magnet" in imported_device_ids
+    assert {"forecourt-mirror", "forecourt-prism"} <= imported_device_ids
+
+    archive = from_campaign_level(create_campaign_level(5))
+    field = archive["movable_fields"][0]
+    assert field["id"] == "archive-relic-field"
+    assert field["controller_id"] == "archive-polarity-control"
+    assert field["requires"] == [{"id": "west-current-gate", "state": True}]
+    assert {device["id"] for device in archive["puzzle_devices"]} == {
+        "archive-polarity-control", "west-current-gate",
+    }
+    restored = loads_level(dumps_level(archive))
+    assert restored["movable_fields"] == archive["movable_fields"]
+    assert not [issue for issue in validate_level(restored) if issue.severity == "error"]
+
+
+def test_imported_archive_field_obeys_campaign_activation_gate() -> None:
+    document = from_campaign_level(create_campaign_level(5))
+    game = Game(custom_level=to_campaign_level(document))
+    field = game.movable_objects.fields[0]
+    assert field.requires == (("west-current-gate", True),)
+    game.puzzle.states["archive-polarity-control"] = 1
+    before = game.movable_objects.x("archive-iron-relic")
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("archive-iron-relic") == before
+    game.puzzle.states["west-current-gate"] = True
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("archive-iron-relic") > before
+
+
+def test_magnetic_field_activation_dependencies_are_validated() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "polarity", "label": "Polarity", "x": 300, "y": 200,
+        "initial_state": 1,
+    }]
+    data["movable_objects"] = [{
+        "id": "iron", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400], "stops": [[200, 200]],
+    }]
+    data["movable_fields"] = [{
+        "id": "magnet", "controller_id": "polarity", "x": 400, "y": 200,
+        "radius": 400, "strength": 120, "object_ids": ["iron"],
+        "requires": [{"id": "missing-gate", "state": True}],
+    }]
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("activation dependency references missing device" in message for message in errors)
+
+
+def test_custom_magnetic_field_rejects_missing_controller_and_object() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "iron-core", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400],
+    }]
+    data["movable_fields"] = [{
+        "id": "north-magnet", "controller_id": "missing-switch",
+        "x": 400, "y": 200, "radius": 400, "strength": 120,
+        "object_ids": ["missing-core"],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("missing controller" in message for message in messages)
+    assert any("missing movable object" in message for message in messages)
+
+
+def test_editor_places_selects_and_edits_magnetic_fields() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{"id": "switch-a", "label": "Switch", "x": 100, "y": 100, "initial_state": 1}]
+    editor.doc["movable_objects"] = [{"id": "core-a", "x": 200, "y": 100, "w": 30, "h": 30, "bounds": [100, 400, 50, 300]}]
+    editor.doc["movable_fields"] = []
+    editor.undo, editor.redo = [], []
+    editor.dirty, editor.message = False, ""
+    editor.selected = None
+    editor.selected_items = set()
+    editor.tool = "magnetic_field"
+    editor.place((250, 120))
+    assert editor.selected == ("movable_fields", 0)
+    field = editor.doc["movable_fields"][0]
+    assert field["controller_id"] == "switch-a"
+    assert field["object_ids"] == ["core-a"]
+    assert editor.hit_test((field["x"], field["y"])) == ("movable_fields", 0)
+    assert editor.hit_test((200, 100)) == ("movable_objects", 0)
+    specs = {spec[0]: spec for spec in editor._inspector_specs()}
+    assert specs["controller_id"][3] == "enum"
+    assert specs["controller_id"][4] == ("switch-a",)
+    assert specs["object_ids"][2] == '["core-a"]'
+    assert specs["requires"][2] == "[]"
+    editor._apply_inspector_value("object_ids", '["core-a"]')
+    editor._apply_inspector_value("requires", '[{"id":"switch-a","state":true}]')
+    assert field["object_ids"] == ["core-a"]
+    assert field["requires"] == [{"id": "switch-a", "state": True}]
+
+
+def test_editor_requires_controller_and_object_before_field_placement() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = []
+    editor.doc["movable_objects"] = []
+    editor.doc["movable_fields"] = []
+    editor.tool = "magnetic_field"
+    editor.message = ""
+    editor.place((250, 120))
+    assert editor.doc["movable_fields"] == []
+    assert "Add a puzzle device" in editor.message
+
+
+def test_custom_puzzle_device_can_require_a_movable_object_stop() -> None:
+    from types import SimpleNamespace
+
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+    }]
+    document["puzzle_devices"] = [{
+        "id": "relic-gate", "label": "Relic gate", "x": 700, "y": 360,
+        "requires": [{"id": "object:iron-relic", "state": 1}],
+    }]
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    level = to_campaign_level(document)
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"}, devices=level.puzzle_devices,
+        movable_object_ids=[item["id"] for item in level.movable_objects],
+    )
+    actor = SimpleNamespace(x=700.0, y=360.0)
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
+
+    puzzle.set_movable_object_stops({"iron-relic": 1})
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Relic gate activated"
+
+
+def test_custom_puzzle_validation_rejects_missing_movable_object_dependency() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "relic-gate", "label": "Relic gate", "x": 700, "y": 360,
+        "requires": [{"id": "object:missing-relic", "state": 0}],
+    }]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("references missing movable object" in message for message in errors)
+
+
+def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
+    import pygame
+    from orca_game.renderer import Renderer
+
+    pygame.font.init()
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    renderer = Renderer.__new__(Renderer)
+    renderer.width = 960
+    renderer.height = 540
+    renderer.small_font = pygame.font.Font(None, 20)
+    screen = pygame.Surface((960, 540))
+    renderer._draw_custom_movable_objects(screen, game)
+    centre_x, centre_y = game.camera.world_to_screen(420, 360)
+    assert screen.get_at((round(centre_x), round(centre_y)))[:3] == (157, 145, 190)
+
+
+def test_level_six_ecosystem_fields_import_and_run_in_custom_runtime() -> None:
+    authored = create_campaign_level(6)
+    document = from_campaign_level(authored)
+    assert len(document["ecosystem_fields"]) == 2
+    assert {field["id"] for field in document["ecosystem_fields"]} == {
+        "colossus-west-attractor", "colossus-east-repeller",
+    }
+    west = next(field for field in document["ecosystem_fields"] if field["id"] == "colossus-west-attractor")
+    east = next(field for field in document["ecosystem_fields"] if field["id"] == "colossus-east-repeller")
+    assert (west["source_id"], west["source_value"]) == ("colossus-attractor", 1)
+    assert (east["source_id"], east["source_value"]) == ("colossus-repeller", 2)
+    core = next(item for item in document["movable_objects"] if item["id"] == "colossus-magnetic-core")
+    assert set(core["field_response_tags"]) == {"attractible", "repellible"}
+    restored = loads_level(dumps_level(document))
+    assert restored["ecosystem_fields"] == document["ecosystem_fields"]
+    imported = to_campaign_level(restored)
+    assert imported.ecosystem_fields == tuple(document["ecosystem_fields"])
+
+    game = Game(custom_level=imported, custom_objective={"type": "reach_exit"})
+    game.puzzle.states["colossus-attractor"] = 1
+    before = game.movable_objects.x("colossus-magnetic-core")
+    game._step_custom_movable_objects(0.05)
+    after = game.movable_objects.x("colossus-magnetic-core")
+    assert after < before
+
+
+def test_ecosystem_field_validation_rejects_unknown_response_tags() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["targets"] = ["not-a-response-tag"]
+    issues = validate_level(document)
+    assert any(issue.severity == "error" and "ecosystem_fields" in (issue.object_id or "") for issue in issues)
+
+
+
+def test_ecosystem_field_validation_rejects_missing_sources_and_unmatched_targets() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["source_id"] = "missing-coil"
+    document["ecosystem_fields"][1]["targets"] = ["lureable"]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("missing source device" in message for message in errors)
+    assert any("compatible response tags" in message for message in errors)
+
+
+def test_level_six_current_zones_are_extracted_and_state_gated() -> None:
+    authored = create_campaign_level(6)
+    document = from_campaign_level(authored)
+    zones = {zone["id"]: zone for zone in document["current_zones"]}
+    assert set(zones) == {"colossus-upper-current", "colossus-lower-current"}
+    assert zones["colossus-upper-current"]["requires"] == [{"id": "engine-valve-a", "state": True}]
+    assert zones["colossus-lower-current"]["requires"] == [{"id": "engine-valve-b", "state": True}]
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    assert level.current_zones == tuple(document["current_zones"])
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    game.player.x, game.player.y = 3300, 330
+    game.puzzle.states["engine-valve-a"] = False
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
+    game.puzzle.states["engine-valve-a"] = True
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (90.0, -12.0)
+    game.player.x, game.player.y = 3800, 330
+    game.puzzle.states["engine-valve-a"] = True
+    game.puzzle.states["engine-valve-b"] = True
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (105.0, 12.0)
+
+
+def test_current_zone_validation_rejects_missing_valve_device() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["current_zones"][0]["requires"][0]["id"] = "missing-valve"
+    issues = validate_level(document)
+    assert any(issue.severity == "error" and "missing puzzle device" in issue.message for issue in issues)
+
+def test_puzzle_device_validation_rejects_dependency_cycles() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 400, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-b", "state": True}]},
+        {"id": "switch-b", "label": "Switch B", "x": 600, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-a", "state": True}]},
+    ]
+    assert any(
+        issue.severity == "error" and "dependency cycle" in issue.message
+        for issue in validate_level(data)
+    )
+
+
+def test_puzzle_device_validation_accepts_acyclic_dependency_chain() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 400, "y": 350,
+         "initial_state": True},
+        {"id": "switch-b", "label": "Switch B", "x": 600, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-a", "state": True}]},
+        {"id": "switch-c", "label": "Switch C", "x": 800, "y": 350,
+         "initial_state": False, "requires": [{"id": "switch-b", "state": True}]},
+    ]
+    assert not [
+        issue for issue in validate_level(data)
+        if issue.severity == "error"
+    ]
+
+
+def test_puzzle_device_validation_rejects_negative_movable_stop_index() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 350, "w": 40, "h": 40,
+        "bounds": [400, 700, 300, 500], "stops": [[450, 350], [650, 350]],
+        "snap_radius": 30, "field_response_tags": [],
+    }]
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 900, "y": 350,
+        "initial_state": False,
+        "requires": [{"id": "object:relic", "state": -1}],
+    }]
+    assert any(
+        issue.severity == "error" and "non-negative integer stop index" in issue.message
+        for issue in validate_level(data)
+    )
+
+def test_puzzle_device_validation_rejects_out_of_range_movable_stop_index() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 350, "w": 40, "h": 40,
+        "bounds": [400, 700, 300, 500], "stops": [[450, 350], [650, 350]],
+        "snap_radius": 30, "field_response_tags": [],
+    }]
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 900, "y": 350,
+        "initial_state": False,
+        "requires": [{"id": "object:relic", "state": 2}],
+    }]
+    assert any(
+        issue.severity == "error" and "outside movable object" in issue.message
+        for issue in validate_level(data)
+    )
+
+def test_current_zone_validation_rejects_non_device_state_types() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["current_zones"][0]["requires"][0]["state"] = "true"
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "required state must be boolean or integer" in issue.message
+        for issue in issues
+    )
+
+
+def test_current_zone_validation_rejects_duplicate_requirements() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    requirement = {"id": "engine-valve-a", "state": True}
+    document["current_zones"][0]["requires"] = [requirement, dict(requirement)]
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "repeats activation dependency" in issue.message
+        for issue in issues
+    )
+
+
+def test_ecosystem_field_validation_rejects_float_device_state_references() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["source_value"] = 1.5
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "source_value must match" in issue.message
+        for issue in issues
+    )
+
+
+def test_level_seven_echo_surfaces_import_and_custom_sonar_reveal() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    assert len(document["echo_surfaces"]) == 5
+    assert document["sonar_range"] == 760.0
+    assert {surface["material"] for surface in document["echo_surfaces"]} == {"stone", "hollow", "absorbing"}
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    game = Game(custom_level=level)
+    game.player.x, game.player.y = 2100, 250
+    game.puzzle.sonar(game.player)
+    assert "memory-west-stone" in game.puzzle.revealed_surfaces
+    assert any(device.id in game.puzzle.revealed for device in game.puzzle.devices if device.hidden)
+
+
+def test_level_eight_echo_surfaces_and_current_corridors_import() -> None:
+    document = from_campaign_level(create_campaign_level(8))
+    assert len(document["echo_surfaces"]) == 3
+    assert document["sonar_range"] == 820.0
+    assert len(document["current_zones"]) == 3
+    assert document["current_zones"][0]["requires"] == [{"id": "basalt-baffle-a", "state": 1}]
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    game = Game(custom_level=level)
+    game.player.x, game.player.y = 600, 300
+    game.puzzle.states["basalt-baffle-a"] = 0
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
+    game.puzzle.states["basalt-baffle-a"] = 1
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (110.0, 0.0)
+
+
+def test_echo_surface_validation_rejects_unknown_material_and_duplicate_ids() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    document["echo_surfaces"][0]["material"] = "metal"
+    document["echo_surfaces"][1]["id"] = document["echo_surfaces"][0]["id"]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("unsupported echo material" in message for message in errors)
+    assert any("duplicate echo surface id" in message for message in errors)
+
+def test_editor_exposes_draggable_state_indexed_mirror_normal_handle() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{
+        "id": "test-mirror", "label": "Mirror", "x": 200.0, "y": 100.0,
+        "initial_state": 1,
+    }]
+    editor.doc["light_network"] = {
+        "sources": [], "receivers": [], "obstacles": [], "prisms": [],
+        "mirrors": [{
+            "deviceId": "test-mirror", "x": 200.0, "y": 100.0,
+            "radius": 26.0, "normals": [[1.0, 0.0], [1.0, 0.0]],
+        }],
+    }
+    editor.selected = ("light_mirrors", 0)
+    editor.zoom = 1.0
+    editor.camera_x = editor.camera_y = 0.0
+    editor.snap = False
+
+    handle = (190 + 200 + 47, 42 + 100)
+    assert editor.light_normal_handle_at(handle) == (0, 1)
+    editor.light_normal_drag = (0, 1)
+    editor._apply_light_normal_drag((190 + 200, 42 + 150))
+    assert editor.doc["light_network"]["mirrors"][0]["normals"][1] == pytest.approx(
+        [0.0, 1.0], abs=0.02,
+    )
+
+
+def test_levels_thirteen_and_nineteen_extract_authored_light_networks() -> None:
+    from orca_game.world import create_campaign_level
+
+    level_thirteen = from_campaign_level(create_campaign_level(13))
+    network_thirteen = level_thirteen["light_network"]
+    assert {item["deviceId"] for item in network_thirteen["mirrors"]} == {
+        "shore-mirror", "blue-mirror", "aurora-mirror",
+    }
+    assert {item["id"] for item in network_thirteen["receivers"]} == {
+        "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism",
+    }
+    assert len(network_thirteen["prisms"]) == 1
+    assert network_thirteen["obstacles"] == []
+    assert network_thirteen["sources"][0]["direction"] == [520.0, 115.0]
+    assert not [issue for issue in validate_level(level_thirteen) if issue.severity == "error"]
+
+    level_nineteen = from_campaign_level(create_campaign_level(19))
+    network_nineteen = level_nineteen["light_network"]
+    assert network_nineteen["sources"][0]["id"] == "fjord-lantern"
+    assert network_nineteen["mirrors"][0]["deviceId"] == "fjord-gate"
+    assert network_nineteen["receivers"][0]["id"] == "fjord-prism"
+    assert network_nineteen["sources"][0]["direction"] == [600.0, 125.0]
+    assert network_nineteen["obstacles"] == []
+    assert not [issue for issue in validate_level(level_nineteen) if issue.severity == "error"]
+
+
+def test_level_four_light_network_is_extracted_as_editable_typed_data() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    network = document["light_network"]
+    assert len(network["sources"]) == 5
+    assert len(network["mirrors"]) == 4
+    assert len(network["receivers"]) == 4
+    assert network["maxBounces"] == 2
+    assert {source["id"] for source in network["sources"]} >= {
+        "forecourt-lantern", "gallery-lantern", "court-lantern", "statue-eye-beam",
+    }
+    assert {mirror["deviceId"] for mirror in network["mirrors"]} >= {
+        "forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector",
+    }
+    assert any(item["id"] == "sentinel-shield" for item in document["movable_objects"])
+    assert "sentinel-shield" in {item["object_id"] for item in network["obstacles"]}
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    assert level.light_network == network
+    assert loads_level(dumps_level(document))["light_network"] == network
+
+
+def test_custom_light_network_updates_receivers_and_respects_movable_obstacles() -> None:
+    network = {
+        "maxBounces": 2,
+        "maxSegments": 16,
+        "sources": [{
+            "id": "test-lantern", "x": 20.0, "y": 50.0,
+            "direction": [1.0, 0.0], "maxDistance": 300.0,
+            "color": "#9feaff", "harmful": True, "hazardWidth": 14.0,
+        }],
+        "mirrors": [],
+        "receivers": [{"id": "test-receiver", "x": 200.0, "y": 50.0, "radius": 12.0}],
+        "obstacles": [],
+    }
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "test-receiver", "state": True}]},
+        devices=[{"id": "test-receiver", "x": 200.0, "y": 50.0, "initial_state": False}],
+        light_network=network,
+    )
+
+    puzzle.update_light_network()
+    assert puzzle.states["test-receiver"] is True
+    assert puzzle.completed is True
+    assert puzzle.beam_segments
+    assert puzzle.beam_segments[0]["harmful"] is True
+
+    puzzle.update_light_network([{
+        "id": "movable-shield", "x": 90.0, "y": 35.0,
+        "w": 20.0, "h": 30.0, "blocksLight": True,
+    }])
+    assert puzzle.states["test-receiver"] is False
+    assert puzzle.completed is False
+    assert puzzle.beam_segments[-1]["hit_type"] == "obstacle"
+
+
+def test_game_executes_custom_light_network_against_live_movable_objects() -> None:
+    document = sample_level()
+    document["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "test-receiver", "state": True}],
+    }
+    document["puzzle_devices"] = [{
+        "id": "test-receiver", "label": "Test receiver",
+        "x": 200.0, "y": 50.0, "initial_state": False,
+    }]
+    document["movable_objects"] = [{
+        "id": "movable-shield", "x": 150.0, "y": 50.0,
+        "w": 20.0, "h": 30.0, "bounds": [150.0, 300.0, 50.0, 50.0],
+        "stops": [[150.0, 50.0], [300.0, 50.0]], "snap_radius": 18.0,
+    }]
+    document["light_network"] = {
+        "maxBounces": 2, "maxSegments": 16,
+        "sources": [{
+            "id": "test-lantern", "x": 20.0, "y": 50.0,
+            "direction": [1.0, 0.0], "maxDistance": 300.0,
+            "color": "#9feaff", "harmful": True, "hazardWidth": 14.0,
+        }],
+        "mirrors": [],
+        "receivers": [{"id": "test-receiver", "x": 200.0, "y": 50.0, "radius": 12.0}],
+        "obstacles": [{"object_id": "movable-shield", "blocksLight": True}],
+    }
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+        custom_puzzle_devices=tuple(document["puzzle_devices"]),
+    )
+
+    game._update_custom_light_network()
+    assert game.puzzle.states["test-receiver"] is False
+    assert game.puzzle.beam_segments[-1]["hit_type"] == "obstacle"
+
+    game.movable_objects.positions["movable-shield"]["x"] = 300.0
+    game._update_custom_light_network()
+    assert game.puzzle.states["test-receiver"] is True
+    assert game.puzzle.completed is True
+    assert any(segment["harmful"] for segment in game.puzzle.beam_segments)
+
+
+def test_light_network_validation_rejects_broken_device_and_object_references() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    document["light_network"]["mirrors"][0]["deviceId"] = "missing-mirror"
+    document["light_network"]["obstacles"][0]["object_id"] = "missing-shield"
+    issues = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("missing puzzle device" in message for message in issues)
+    assert any("missing movable object" in message for message in issues)
+
+    document = from_campaign_level(create_campaign_level(4))
+    document["light_network"]["maxSegments"] = 129
+    assert any(
+        issue.severity == "error" and "maxSegments" in issue.message
+        for issue in validate_level(document)
+    )
+
+
+def test_editor_exposes_light_network_controls_without_json_object_editing() -> None:
+    document = from_campaign_level(create_campaign_level(4))
+    editor = Editor(create_window=False)
+    editor.doc = document
+    editor.selected = None
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["light_network.maxBounces"][3] == "number"
+    assert specs["light_network.maxSegments"][3] == "number"
+    for section in ("sources", "mirrors", "receivers", "obstacles"):
+        assert specs[f"light_network.{section}"][3] == "text"
+    editor._apply_inspector_value("light_network.maxBounces", 1)
+    assert editor.doc["light_network"]["maxBounces"] == 1
+    editor._apply_inspector_value("light_network.maxSegments", 129)
+    assert editor.doc["light_network"]["maxSegments"] == 64
+    assert "from 1 to 128" in editor.message
+    editor._apply_inspector_value("light_network.sources", "[]")
+    assert editor.doc["light_network"]["sources"] == []
+    editor._apply_inspector_value("light_network.receivers", "{}")
+    assert "JSON array of objects" in editor.message
+
+
+
+def test_load_level_normalizes_optional_collections_and_preserves_extensions(tmp_path) -> None:
+    document = sample_level()
+    document["future_extension"] = {"enabled": True}
+    source = tmp_path / "legacy.orcalevel.json"
+    source.write_text(dumps_level(document), encoding="utf-8")
+
+    loaded = load_level(source)
+    for key in (
+        "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+        "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
+        "collectibles",
+    ):
+        assert loaded[key] == document.get(key, [])
+    assert loaded["future_extension"] == {"enabled": True}
+    assert "puzzle_devices" not in document
+    assert normalize_document(document)["future_extension"] == document["future_extension"]
+
+
+def test_validation_warns_about_gaps_spawn_proximity_embedded_and_bounds() -> None:
+    data = sample_level()
+    data["enemies"][0]["x"] = 90
+    data["enemies"][0]["y"] = 430
+    data["hazards"][0].update({"x": 4700, "y": 410})
+    data["collectibles"][0].update({"x": 120, "y": 500})
+    data["movable_objects"] = [{
+        "id": "off-map-crate", "x": 4900, "y": 350, "w": 40, "h": 40,
+        "bounds": [4800, 5000, 300, 400], "stops": [],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "warning"]
+    assert any("platform gap" in message for message in messages)
+    assert any("close to the player start" in message for message in messages)
+    assert any("close to the exit" in message for message in messages)
+    assert any("embedded inside solid platform" in message for message in messages)
+    assert any("off-map-crate extends outside the world" in message for message in messages)
+
+
+def test_validation_warning_click_selects_the_referenced_object(make_editor) -> None:
+    import pygame
+    from orca_game.editor.app import INSPECTOR
+
+    data = sample_level()
+    data["enemies"][0].update({"x": 90, "y": 430})
+    editor = make_editor()
+    try:
+        editor.doc = data
+        editor.draw()
+        panel_y = max(450, editor.screen.get_height() - 270)
+        issue_index = next(
+            index for index, issue in enumerate(validate_level(data)[:8])
+            if issue.object_id == "e1" and issue.severity == "warning"
+        )
+        editor.handle(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN,
+            {"pos": (editor.screen.get_width() - INSPECTOR + 20, panel_y + 25 + issue_index * 18), "button": 1},
+        ))
+        assert editor.selected == ("enemies", 0)
+    finally:
+        editor.running = False
+
+
+def test_validation_quick_fixes_place_start_and_attach_enemy(make_editor) -> None:
+    data = sample_level()
+    data["start"] = {"x": 1800, "y": 120}
+    data["enemies"][0]["platform"] = "missing-platform"
+    editor = make_editor()
+    try:
+        editor.doc = data
+        assert editor.fix_start_onto_platform()
+        start_floor = editor.doc["platforms"][0]
+        assert start_floor["x"] <= editor.doc["start"]["x"] <= start_floor["x"] + start_floor["w"]
+        assert editor.doc["start"]["y"] == start_floor["y"] - 48
+
+        editor.selected = ("enemies", 0)
+        assert editor.fix_enemy_platform()
+        assert editor.doc["enemies"][0]["platform"] in {
+            platform["id"] for platform in editor.doc["platforms"]
+        }
+    finally:
+        editor.running = False
+
+
+
+def test_validation_warns_for_unknown_decoration_kind() -> None:
+    data = sample_level()
+    data["decorations"] = [{
+        "id": "mystery-prop", "kind": "not-a-supported-decoration",
+        "x": 900, "y": 360, "scale": 1.0,
+    }]
+    issues = validate_level(data)
+    warning = next(
+        issue for issue in issues
+        if issue.severity == "warning" and issue.object_id == "mystery-prop"
+    )
+    assert "unknown decoration kind" in warning.message
+
+
+def test_validation_bounds_warnings_cover_mechanic_and_surface_objects() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "off-map-switch", "label": "Off map", "x": 4900, "y": 300,
+        "initial_state": False, "required": True, "interaction_radius": 100,
+        "requires": [],
+    }]
+    data["current_zones"] = [{
+        "id": "off-map-current", "x": 4700, "y": 300, "w": 200, "h": 80,
+        "flow_x": 20, "flow_y": 0, "requires": [],
+    }]
+    data["movable_fields"] = [{
+        "id": "off-map-field", "controller_id": "off-map-switch",
+        "x": 4790, "y": 300, "radius": 100, "strength": 20,
+        "object_ids": ["crate"], "requires": [],
+    }]
+    data["movable_objects"] = [{
+        "id": "crate", "x": 200, "y": 300, "w": 32, "h": 32,
+        "bounds": [100, 300, 200, 400], "stops": [], "snap_radius": 24,
+        "field_response_tags": ["attractible"],
+    }]
+    data["ecosystem_fields"] = [{
+        "id": "off-map-ecosystem", "center": [4800, 300], "radius": 100,
+        "strength": 1, "targets": ["attractible"],
+    }]
+    data["echo_surfaces"] = [{
+        "id": "off-map-echo", "x": 4700, "y": 300, "w": 200, "h": 40,
+        "material": "stone",
+    }]
+    data["surface_profile"] = {
+        "waterline_y": 300,
+        "holes": [{
+            "id": "off-map-opening", "x": 4700, "y": 300, "w": 200, "h": 40,
+        }],
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "warning"]
+    for object_id in (
+        "off-map-switch", "off-map-current", "off-map-field",
+        "off-map-ecosystem", "off-map-echo", "off-map-opening",
+    ):
+        assert any(object_id in message and "outside the world" in message for message in messages), (object_id, messages)
+
+
+def test_checkpoint_collectibles_are_supported_by_custom_runtime() -> None:
+    data = sample_level()
+    data["collectibles"] = [{
+        "id": "checkpoint-a", "kind": "checkpoint", "x": 300, "y": 400,
+    }]
+    issues = validate_level(data)
+    assert not any("checkpoint" in issue.message.lower() for issue in issues)
+    level = to_campaign_level(loads_level(dumps_level(data)))
+    assert [(item.id, item.kind) for item in level.collectibles] == [("checkpoint-a", "checkpoint")]
+
+
+
+def test_unknown_decoration_validation_issue_selects_decoration(make_editor) -> None:
+    data = sample_level()
+    data["decorations"] = [{
+        "kind": "not-a-supported-decoration", "x": 900, "y": 360, "scale": 1.0,
+    }]
+    editor = make_editor()
+    try:
+        editor.doc = data
+        issues = validate_level(data)
+        warning = next(issue for issue in issues if "unknown decoration kind" in issue.message)
+        assert editor._selection_for_issue(warning.object_id) == ("decorations", 0)
+    finally:
+        editor.running = False
+
+
+
+def test_custom_puzzle_complete_devices_requires_every_declared_state() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100, "initial_state": 1},
+        ],
+    )
+    assert puzzle.completed is False
+    assert puzzle.progress == (0, 2)
+    puzzle.states["switch-a"] = True
+    assert puzzle.progress == (1, 2)
+    puzzle.states["switch-b"] = 2
+    puzzle._refresh_completion()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_campaign_import_uses_required_puzzle_states_as_completion_rule() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    required = document["authored_puzzle"]["required_states"]
+    if required:
+        assert document["objective"]["type"] == "complete_devices"
+        assert document["objective"]["required_states"] == required
+        assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
+
+def test_complete_devices_objective_rejects_missing_or_duplicate_references() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "missing-switch", "state": True},
+            {"id": "switch-a", "state": False},
+        ],
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("references missing puzzle device" in message for message in messages)
+    assert any("duplicate required puzzle device" in message for message in messages)
+
+
+def test_complete_devices_objective_completes_after_interaction() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "switch-a", "state": True}]},
+        devices=[{"id": "switch-a", "label": "Switch A", "x": 100, "y": 100}],
+    )
+    assert puzzle.completed is False
+    puzzle.nearest(SimpleNamespace(x=100.0, y=100.0))
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "tutorial_reef.orcalevel.json",
+        "guardian_arena.orcalevel.json",
+        "ruin_colossus_arena.orcalevel.json",
+        "enemy_showcase.orcalevel.json",
+        "switchgate_reef.orcalevel.json",
+    ],
+)
+def test_documented_example_levels_load_validate_and_convert(filename: str) -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    document = load_level(examples / filename)
+    errors = [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert errors == []
+    campaign_level = to_campaign_level(document)
+    assert campaign_level.number == 0
+
+
+def test_switchgate_example_starts_with_incomplete_required_device_objective() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    document = load_level(examples / "switchgate_reef.orcalevel.json")
+    level = to_campaign_level(document)
+    game = Game(custom_level=level, custom_objective=document["objective"])
+    assert game.puzzle.kind == "complete_devices"
+    assert game.puzzle.completed is False
+    assert game.puzzle.progress == (0, 1)
+
+
+def test_custom_sequence_objective_requires_order_and_completes_in_order() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_custom_sequence_wrong_step_restarts_and_timeout_resets_progress() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "timeout_seconds": 0.5, "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.6)
+    assert puzzle.progress == (0, 2)
+    assert puzzle.sequence_failed is True
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.completed is True
+
+
+def test_custom_sequence_can_restart_from_first_step_after_wrong_order() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)  # second interaction is out of order
+    assert puzzle.progress == (0, 2)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    assert puzzle.states["switch-a"] is True
+
+
+def test_custom_sequence_wrong_device_resets_all_sequence_states() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_b)
+    puzzle.interact(actor_b)
+    assert puzzle.progress == (0, 2)
+    assert puzzle.states == {"switch-a": False, "switch-b": False}
+
+
+def test_sequence_objective_validation_rejects_empty_missing_and_invalid_steps() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "switch-a", "x": 100, "y": 100}]
+    data["objective"] = {"type": "sequence_devices", "steps": [
+        {"id": "switch-a", "state": True},
+        {"id": "missing", "state": "yes"},
+    ], "timeout_seconds": 900}
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("missing puzzle device" in message for message in errors)
+    assert any("must be bool or int" in message for message in errors)
+    assert any("timeout_seconds" in message for message in errors)
+
+
+def test_sequence_objective_validation_rejects_empty_and_oversized_sequences() -> None:
+    data = sample_level()
+    data["objective"] = {"type": "sequence_devices", "steps": []}
+    assert any("non-empty steps" in issue.message for issue in validate_level(data))
+    data["puzzle_devices"] = [{"id": f"switch-{i}", "x": 100, "y": 100} for i in range(65)]
+    data["objective"] = {
+        "type": "sequence_devices",
+        "steps": [{"id": f"switch-{i}", "state": True} for i in range(65)],
+    }
+    assert any("at most 64 steps" in issue.message for issue in validate_level(data))
+
+
+def test_editor_can_author_ordered_sequence_and_timeout() -> None:
+    from orca_game.editor.app import Editor
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("objective=sequence_devices:switch-a=true,switch-b=2:12")
+    assert editor.doc["objective"] == {
+        "type": "sequence_devices",
+        "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ],
+        "timeout_seconds": 12.0,
+    }
+
+
+
+def test_puzzle_device_timed_transition_changes_state_after_delay() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "gate", "state": True}]},
+        devices=[{
+            "id": "gate", "label": "Gate", "x": 100, "y": 100,
+            "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    assert puzzle.states["gate"] is True
+    assert puzzle.completed is True
+    puzzle.update(1.9)
+    assert puzzle.states["gate"] is True
+    puzzle.update(0.1)
+    assert puzzle.states["gate"] is False
+    assert puzzle.completed is False
+
+
+def test_puzzle_device_timed_transition_can_chain_and_rearm() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=[{
+            "id": "lamp", "label": "Lamp", "x": 100, "y": 100,
+            "transitions": [
+                {"from_state": True, "to_state": False, "after_seconds": 1.0},
+                {"from_state": False, "to_state": True, "after_seconds": 3.0},
+            ],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    puzzle.update(1.0)
+    assert puzzle.states["lamp"] is False
+    puzzle.update(2.9)
+    assert puzzle.states["lamp"] is False
+    puzzle.update(0.1)
+    assert puzzle.states["lamp"] is True
+
+
+def test_puzzle_device_transition_validation_rejects_bad_edges_and_delays() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 100, "y": 100,
+        "transitions": [
+            {"from_state": True, "to_state": True, "after_seconds": 0.1},
+            {"from_state": False, "to_state": 1, "after_seconds": 700},
+            {"from_state": False, "to_state": True, "after_seconds": 2},
+        ],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("must change state" in message for message in messages)
+    assert any("delay cannot exceed 600" in message for message in messages)
+    assert any("multiple transitions from the same state" in message for message in messages)
+
+
+def test_editor_can_edit_and_validate_timed_puzzle_devices_json() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    devices = [{
+        "id": "gate", "label": "Gate", "x": 100, "y": 100,
+        "transitions": [{"from_state": True, "to_state": False, "after_seconds": 4.0}],
+    }]
+    editor._apply_level_property("puzzle_devices=" + json.dumps(devices))
+    assert editor.doc["puzzle_devices"] == devices
+    with pytest.raises(ValueError, match="delay cannot exceed"):
+        editor._apply_level_property(
+            "puzzle_devices=" + json.dumps([{
+                "id": "bad", "label": "Bad", "x": 100, "y": 100,
+                "transitions": [{"from_state": True, "to_state": False, "after_seconds": 999}],
+            }])
+        )
+
+
+def test_complete_sequence_alias_uses_ordered_states_and_deadline() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_sequence", "timeout_seconds": 0.5, "steps": [
+            {"id": "first", "state": True}, {"id": "second", "state": True},
+        ]},
+        devices=[
+            {"id": "first", "x": 100, "y": 100},
+            {"id": "second", "x": 200, "y": 100},
+        ],
+    )
+    first = type("Actor", (), {"x": 100, "y": 100})()
+    second = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(first)
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.6)
+    assert puzzle.progress == (0, 2)
+    assert "timed out" in puzzle.last_hint.lower()
+    puzzle.nearest(first)
+    puzzle.interact()
+    puzzle.nearest(second)
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_timed_device_transition_can_complete_the_next_sequence_step() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_sequence", "steps": [
+            {"id": "gate", "state": True}, {"id": "gate", "state": False},
+        ]},
+        devices=[{
+            "id": "gate", "x": 100, "y": 100, "initial_state": False,
+            "transitions": [{"from_state": True, "to_state": False, "after_seconds": 0.5}],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.5)
+    assert puzzle.states["gate"] is False
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_custom_boss_station_limits_vulnerability_to_window_and_cooldown() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "defeat_boss", "boss_station": {
+            "device_id": "station", "active_state": True,
+            "window_seconds": 2.0, "cooldown_seconds": 3.0,
+        }},
+        devices=[{"id": "station", "x": 100, "y": 100}],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.nearest(actor)
+    puzzle.interact()
+    assert puzzle.is_boss_vulnerable() is True
+    puzzle.update_boss_station(2.0)
+    assert puzzle.is_boss_vulnerable() is False
+    assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact()  # deactivate while cooling down
+    puzzle.update_boss_station(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact()  # reactivate after cooldown
+    assert puzzle.is_boss_vulnerable() is True
+
+
+def test_boss_station_validation_and_editor_inspector_round_trip() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss", "boss_station": {
+        "device_id": "station", "active_state": True,
+        "window_seconds": 4.0, "cooldown_seconds": 5.0,
+    }}
+    data["puzzle_devices"] = [{
+        "id": "station", "label": "Boss station", "x": 4200, "y": 350,
+        "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
+    }]
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+    data["objective"]["boss_station"]["device_id"] = "missing"
+    assert any("boss station references missing puzzle device" in issue.message
+               for issue in validate_level(data))
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["objective"] = {"type": "defeat_boss"}
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    assert any(row[0] == "objective.boss_station" for row in editor._inspector_specs())
+    editor._apply_inspector_value(
+        "objective.boss_station",
+        '{"device_id":"station","active_state":true,"window_seconds":4,"cooldown_seconds":5}',
+    )
+    assert editor.doc["objective"]["boss_station"]["device_id"] == "station"
+
+    editor.doc["puzzle_devices"] = [{
+        "id": "station", "label": "Boss station", "x": 4200, "y": 350,
+        "transitions": [],
+    }]
+    editor.selected = ("puzzle_devices", 0)
+    editor._apply_inspector_value("transitions", '[{"from_state":true,"to_state":false,"after_seconds":2}]')
+    assert editor.doc["puzzle_devices"][0]["transitions"][0]["after_seconds"] == 2
+
+
+def test_custom_shade_replay_only_activates_configured_nearby_devices() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "sigil", "state": True}],
+         "shade": {"interactions": ["sigil"]}},
+        devices=[{"id": "sigil", "label": "Memory sigil", "x": 120, "y": 120}],
+    )
+    actor = {"x": 80.0, "y": 80.0, "width": 40.0, "height": 40.0}
+    assert puzzle.interact_from_shade("unconfigured", actor) is False
+    assert puzzle.states["sigil"] is False
+    assert puzzle.interact_from_shade("sigil", actor) is True
+    assert puzzle.states["sigil"] is True
+    assert puzzle.completed is True
+
+
+def test_custom_shade_replay_checks_device_requirements_and_range() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "shade": {"interactions": ["cache"]}},
+        devices=[
+            {"id": "switch", "label": "Switch", "x": 100, "y": 100},
+            {"id": "cache", "label": "Cache", "x": 400, "y": 100,
+             "requires": [{"id": "switch", "state": True}]},
+        ],
+    )
+    actor = {"x": 380.0, "y": 80.0, "width": 40.0, "height": 40.0}
+    assert puzzle.interact_from_shade("cache", actor) is False
+    puzzle.states["switch"] = True
+    assert puzzle.interact_from_shade("cache", actor) is True
+    assert puzzle.states["cache"] is True
+    assert puzzle.interact_from_shade(
+        "cache", {"x": 2000.0, "y": 2000.0, "width": 40.0, "height": 40.0}
+    ) is False
+
+
+def test_custom_shade_plate_occupancy_uses_only_playback_actors() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "shade": {"plates": [{
+            "device_id": "plate", "x": 100, "y": 100, "w": 80, "h": 40,
+        }]}},
+        devices=[{"id": "plate", "label": "Memory plate", "x": 140, "y": 120}],
+    )
+    puzzle.update_shade_occupancy([])
+    assert puzzle.states["plate"] is False
+    puzzle.update_shade_occupancy([{
+        "x": 120.0, "y": 105.0, "width": 30.0, "height": 30.0,
+        "alive": True, "shade": True,
+    }])
+    assert puzzle.states["plate"] is True
+    puzzle.update_shade_occupancy([])
+    assert puzzle.states["plate"] is False
+
+
+def test_editor_places_selects_moves_and_deletes_light_sources() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+    editor.tool = "light_source"
+    editor.place((240, 180))
+    sources = editor.doc["light_network"]["sources"]
+    assert len(sources) == 1
+    source = sources[0]
+    assert source["x"] == 240 and source["y"] == 180
+    assert editor.selected == ("light_sources", 0)
+    assert editor.hit_test((240, 180)) == ("light_sources", 0)
+    bounds = editor.object_bounds("light_sources", 0)
+    assert bounds is not None and bounds.center == (240, 180)
+    editor.nudge_selection(20, -10)
+    assert (source["x"], source["y"]) == (260, 170)
+    editor.selected_items = {("light_sources", 0)}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["sources"] == []
+
+
+def test_editor_places_moves_and_deletes_light_mirrors_and_receivers() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+    editor.tool = "light_mirror"
+    editor.place((320, 220))
+    mirror = editor.doc["light_network"]["mirrors"][0]
+    mirror_device_id = mirror["deviceId"]
+    assert mirror["normals"] == [[1.0, 0.0]]
+    assert any(device["id"] == mirror_device_id for device in editor.doc["puzzle_devices"])
+    assert editor.selected == ("light_mirrors", 0)
+    assert editor.hit_test((320, 220)) == ("light_mirrors", 0)
+    editor.nudge_selection(20, -10)
+    assert (mirror["x"], mirror["y"]) == (340, 210)
+    mirror_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == mirror_device_id)
+    assert (mirror_device["x"], mirror_device["y"]) == (340, 210)
+
+    editor.tool = "light_receiver"
+    editor.place((520, 260))
+    receiver = editor.doc["light_network"]["receivers"][0]
+    receiver_device_id = receiver["id"]
+    assert editor.selected == ("light_receivers", 0)
+    assert editor.hit_test((520, 260)) == ("light_receivers", 0)
+    assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+    editor.selected = ("light_receivers", 0)
+    editor.selected_items = {editor.selected}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["receivers"] == []
+    assert all(device["id"] != receiver_device_id for device in editor.doc["puzzle_devices"])
+    editor.selected = ("light_mirrors", 0)
+    editor.selected_items = {editor.selected}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["mirrors"] == []
+    assert all(device["id"] != mirror_device_id for device in editor.doc["puzzle_devices"])
+
+
+def test_custom_companion_cycles_modes_and_holds_its_wait_position() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 500, 0, 300], "command_radius": 80,
+        }},
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+    assert puzzle.interact(actor) == "Companion: hold position."
+    wait_position = (puzzle.companion_x, puzzle.companion_y)
+    actor.center_x = 350.0
+    puzzle.update_companion(0.1, actor)
+    assert (puzzle.companion_x, puzzle.companion_y) == wait_position
+    actor.center_x = 100.0
+    assert puzzle.interact(actor) == "Companion: complete the assigned task."
+    assert puzzle.interact(actor) == "Companion: follow."
+
+
+def test_custom_companion_assist_completes_its_configured_device_task() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "root-gate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300], "command_radius": 80,
+             "speed": 200, "task_range": 12,
+             "task": {"x": 200, "y": 100, "device_id": "root-gate",
+                      "state": True, "hint": "The companion opens the root gate."},
+         }},
+        devices=[{"id": "root-gate", "x": 200, "y": 100}],
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+    assert puzzle.states["root-gate"] is True
+    assert puzzle.completed is True
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.last_hint == "The companion opens the root gate."
+
+
+def test_custom_companion_is_opt_in_and_does_not_change_default_puzzles() -> None:
+    puzzle = CustomLevelPuzzle({"type": "reach_exit"})
+    assert puzzle.companion_enabled is False
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.interact(type("Actor", (), {
+        "x": 100.0, "y": 100.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()) == "There is no puzzle device within reach."
+
+
+def test_custom_companion_task_respects_device_prerequisites() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "root-gate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300], "command_radius": 118,
+             "speed": 200, "task_range": 12,
+             "task": {"x": 200, "y": 100, "device_id": "root-gate",
+                      "state": True},
+         }},
+        devices=[
+            {"id": "root-key", "x": 50, "y": 100},
+            {"id": "root-gate", "x": 200, "y": 100,
+             "requires": [{"id": "root-key", "state": True}]},
+        ],
+    )
+    actor = type("Actor", (), {
+        "x": 90.0, "y": 90.0, "center_x": 100.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+
+    assert puzzle.states["root-gate"] is False
+    assert puzzle.completed is False
+    assert puzzle.companion_mode == "follow"
+    assert "prerequisite" in puzzle.last_hint
+
+    puzzle.states["root-key"] = True
+    puzzle.interact(actor)  # wait
+    puzzle.interact(actor)  # assist
+    for _ in range(8):
+        puzzle.update_companion(0.1, actor)
+
+    assert puzzle.states["root-gate"] is True
+    assert puzzle.completed is True
+
+
+def test_custom_companion_follows_the_diver_who_issued_the_command() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 200, "y": 100},
+            "bounds": [0, 1000, 0, 300], "command_radius": 118,
+            "speed": 200, "follow_distance": 98,
+        }},
+    )
+    player_one = type("Actor", (), {
+        "x": 800.0, "y": 100.0, "center_x": 810.0, "center_y": 110.0,
+        "facing": 1,
+    })()
+    partner = type("Actor", (), {
+        "x": 290.0, "y": 90.0, "center_x": 300.0, "center_y": 100.0,
+        "facing": 1,
+    })()
+
+    puzzle.interact(partner)  # wait
+    puzzle.interact(partner)  # assist
+    puzzle.interact(partner)  # follow, retaining partner ownership
+    puzzle.update_companion(0.1, player_one)
+
+    assert puzzle.companion_owner is partner
+    assert puzzle.companion_x == pytest.approx(202.0)
+    assert puzzle.companion_y == pytest.approx(82.0)
+
+
+
+def test_custom_companion_occupancy_plate_activates_and_releases() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "companion-plate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300],
+             "plates": [{
+                 "device_id": "companion-plate",
+                 "x": 80, "y": 85, "w": 40, "h": 30,
+                 "active_state": True, "inactive_state": False,
+             }],
+         }},
+        devices=[{"id": "companion-plate", "x": 100, "y": 100}],
+    )
+    diver = type("Actor", (), {
+        "x": 400.0, "y": 200.0, "center_x": 410.0, "center_y": 210.0,
+        "facing": 1,
+    })()
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (100.0, 100.0)
+
+    puzzle.update_companion(0.1, diver)
+
+    assert puzzle.states["companion-plate"] is True
+    assert puzzle.completed is True
+
+    puzzle.companion_wait_position = (300.0, 200.0)
+    for _ in range(30):  # the companion walks at a bounded speed
+        puzzle.update_companion(0.1, diver)
+
+    assert puzzle.states["companion-plate"] is False
+    assert puzzle.completed is False
+
+
+def test_custom_companion_occupancy_plate_ignores_unknown_devices() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "plates": [{"device_id": "missing", "x": 80, "y": 80, "w": 40, "h": 40}],
+        }},
+    )
+    diver = type("Actor", (), {
+        "x": 100.0, "y": 100.0, "center_x": 110.0, "center_y": 110.0,
+        "facing": 1,
+    })()
+    puzzle.update_companion(0.1, diver)
+    assert puzzle.states == {}
+
+
+def test_custom_companion_configuration_validation_accepts_valid_task_and_plates() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "root-gate", "label": "Root gate", "x": 200, "y": 100},
+        {"id": "pressure-plate", "label": "Pressure plate", "x": 300, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "root-gate", "state": True}],
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "command_radius": 90,
+            "follow_distance": 80, "speed": 180, "recover_distance": 1200,
+            "task_range": 20,
+            "task": {"x": 200, "y": 100, "device_id": "root-gate", "state": True},
+            "plates": [{
+                "device_id": "pressure-plate", "x": 280, "y": 80,
+                "w": 40, "h": 40, "active_state": True, "inactive_state": False,
+            }],
+        },
+    }
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+
+
+def test_custom_companion_configuration_validation_rejects_malformed_runtime_values() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "root-gate", "label": "Root gate", "x": 200, "y": 100}]
+    data["objective"] = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": "yes", "start": {"x": float("inf"), "y": "north"},
+            "bounds": [0, 0, 10], "speed": float("nan"), "command_radius": -1,
+            "task": {"x": 200, "y": 100, "device_id": "missing", "state": "open"},
+            "plates": [{
+                "device_id": "unknown-plate", "x": 0, "y": 0, "w": -4, "h": 20,
+                "active_state": "occupied",
+            }],
+        },
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("enabled must be boolean" in message for message in messages)
+    assert any("start x must be a finite number" in message for message in messages)
+    assert any("bounds must be four finite values" in message for message in messages)
+    assert any("speed must be between" in message for message in messages)
+    assert any("command_radius must be between" in message for message in messages)
+    assert any("companion task references missing" in message for message in messages)
+    assert any("task state must be boolean or integer" in message for message in messages)
+    assert any("companion plate references missing" in message for message in messages)
+    assert any("plate width and height must be positive" in message for message in messages)
+    assert any("plate active_state must be boolean or integer" in message for message in messages)
+
+
+def test_custom_companion_configuration_validation_rejects_non_object_and_oversized_plates() -> None:
+    data = sample_level()
+    data["objective"] = {"type": "reach_exit", "companion": []}
+    assert any("objective.companion must be an object" in issue.message for issue in validate_level(data))
+
+    data["objective"] = {
+        "type": "reach_exit",
+        "companion": {"plates": [{} for _ in range(33)]},
+    }
+    assert any("at most 32 entries" in issue.message for issue in validate_level(data))
+
+
+def _custom_companion_game(objective: dict, *, coop: bool = False) -> Game:
+    data = sample_level()
+    data["start"] = {"x": 100, "y": 100}
+    data["platforms"].append({"id": "start-support", "x": 40, "y": 150, "w": 160, "h": 30, "one_way": False, "angle": 0.0})
+    data["puzzle_devices"] = [{
+        "id": "companion-signal", "label": "Companion signal",
+        "x": 100, "y": 100, "initial_state": False,
+    }]
+    data["objective"] = objective
+    return Game(custom_level=to_campaign_level(data), custom_objective=objective, coop=coop)
+
+
+def test_custom_companion_task_feedback_is_shown_in_game_loop() -> None:
+    objective = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "task_range": 20,
+            "task": {
+                "x": 100, "y": 100, "device_id": "companion-signal",
+                "state": True, "hint": "The companion has opened the signal gate.",
+            },
+        },
+    }
+    game = _custom_companion_game(objective)
+    game.puzzle.interact(game.player)  # wait
+    game.puzzle.interact(game.player)  # assist
+
+    game._step(1 / 60)
+
+    assert game.puzzle.states["companion-signal"] is True
+    assert game.status_message == "The companion has opened the signal gate."
+
+
+def test_custom_companion_completion_uses_custom_objective_message() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 1000, 0, 500], "task_range": 20,
+            "task": {
+                "x": 100, "y": 100, "device_id": "companion-signal",
+                "state": True,
+            },
+        },
+    }
+    game = _custom_companion_game(objective)
+    game.puzzle.interact(game.player)  # wait
+    game.puzzle.interact(game.player)  # assist
+
+    game._step(1 / 60)
+
+    assert game.puzzle.completed is True
+    assert game.status_message == "The custom objective is complete. Swim to the exit."
+
+
+
+def test_coop_partner_completes_shared_custom_devices_with_custom_feedback() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.partner.x = 100.0
+    game.partner.y = 100.0
+    game.partner_input.press_key("e")
+
+    game._try_interact(game.partner, game.partner_input)
+
+    assert game.puzzle.states["companion-signal"] is True
+    assert game.puzzle.completed is True
+    assert game.status_message == "The custom objective is complete. Swim to the exit."
+
+
+
+def test_coop_game_loop_recovers_companion_beside_partner_owner() -> None:
+    objective = {
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True,
+            "start": {"x": 100, "y": 100},
+            "bounds": [0, 4700, 0, 500],
+            "command_radius": 118,
+            "follow_distance": 98,
+            "recover_distance": 200,
+            "speed": 195,
+        },
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.player.x = 700.0
+    game.partner.x = 120.0
+    game.partner.y = 100.0
+
+    # The partner takes ownership through the same interaction path as play.
+    game.partner_input.press_key("e")
+    for _ in range(3):
+        game._try_interact(game.partner, game.partner_input, was_held=False)
+    assert game.puzzle.companion_owner is game.partner
+    assert game.puzzle.companion_mode == "follow"
+
+    # A long separation should recover the companion beside P2, not at the
+    # authored start where it could remain stranded for the rest of the level.
+    game.partner.x = 3000.0
+    game._step(1 / 60)
+
+    assert game.puzzle.companion_x > 2500.0
+
+
+def test_custom_diver_plates_use_either_live_diver_and_release_when_empty() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "p1-plate", "state": True}, {"id": "p2-plate", "state": True}],
+         "diver_plates": [
+             {"device_id": "p1-plate", "x": 80, "y": 80, "w": 60, "h": 60},
+             {"device_id": "p2-plate", "x": 380, "y": 80, "w": 60, "h": 60},
+         ]},
+        devices=[
+            {"id": "p1-plate", "x": 110, "y": 110},
+            {"id": "p2-plate", "x": 410, "y": 110},
+        ],
+    )
+    player_one = type("Actor", (), {"x": 100.0, "y": 100.0, "width": 36.0, "height": 28.0})()
+    partner = type("Actor", (), {"x": 400.0, "y": 100.0, "width": 36.0, "height": 28.0})()
+
+    puzzle.update_diver_occupancy((player_one, partner))
+    assert puzzle.states == {"p1-plate": True, "p2-plate": True}
+    assert puzzle.completed is True
+
+    player_one.x = 700.0
+    puzzle.update_diver_occupancy((player_one, partner))
+    assert puzzle.states["p1-plate"] is False
+    assert puzzle.states["p2-plate"] is True
+    assert puzzle.completed is False
+
+
+def test_custom_coop_game_loop_updates_live_diver_occupancy_plates() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "diver_plates": [{
+            "device_id": "companion-signal", "x": 80, "y": 80, "w": 60, "h": 60,
+        }],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.player.x = 700.0
+    game.partner.x = 100.0
+    game.partner.y = 100.0
+
+    game._step(1 / 60)
+
+    assert game.puzzle.states["companion-signal"] is True
+    assert game.puzzle.completed is True
+
+    game.partner.x = 700.0
+    game._step(1 / 60)
+    assert game.puzzle.states["companion-signal"] is False
+    assert game.puzzle.completed is False
+
+
+def test_custom_diver_plate_configuration_validation() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "co-op-plate", "label": "Co-op plate", "x": 100, "y": 100}]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "co-op-plate", "state": True}],
+        "diver_plates": [{
+            "device_id": "co-op-plate", "x": 80, "y": 80, "w": 60, "h": 60,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+
+    data["objective"]["diver_plates"] = [{
+        "device_id": "missing", "x": float("inf"), "y": 0, "w": -1, "h": 20,
+        "active_state": "occupied",
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("diver plate references missing puzzle device" in message for message in messages)
+    assert any("diver plate x must be a finite number" in message for message in messages)
+    assert any("diver plate width and height must be positive" in message for message in messages)
+    assert any("diver plate active_state must be boolean or integer" in message for message in messages)
+
+
+
+def test_custom_coop_puzzle_reset_restores_shared_runtime_state() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "gate", "state": True}],
+        "companion": {"enabled": True, "start": {"x": 210, "y": 260}},
+        "diver_plates": [{
+            "device_id": "plate", "x": 100, "y": 100, "w": 60, "h": 40,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    devices = (
+        {"id": "gate", "x": 300, "y": 200, "initial_state": False,
+         "transitions": [{"from_state": True, "to_state": False, "after_seconds": 4}]},
+        {"id": "plate", "x": 130, "y": 120, "initial_state": False},
+    )
+    puzzle = CustomLevelPuzzle(objective, devices=devices, enemy_count=2)
+    puzzle.states["gate"] = True
+    puzzle.states["plate"] = True
+    puzzle._schedule_device_transitions("gate", True)
+    puzzle.progress_count = 3
+    puzzle.enemy_remaining = 0
+    puzzle.sequence_index = 1
+    puzzle.sequence_remaining = 2.5
+    puzzle.sequence_failed = True
+    puzzle.boss_vulnerability_remaining = 2.0
+    puzzle.boss_station_cooldown_remaining = 5.0
+    puzzle.companion_x, puzzle.companion_y = 900, 700
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (900, 700)
+    puzzle.companion_owner = object()
+    puzzle.revealed.add("hidden")
+    puzzle.revealed_surfaces.add("echo")
+    puzzle.last_echoes = (("echo", "stone", 12.0),)
+    puzzle.last_hint = "stale"
+    puzzle.completed = True
+
+    puzzle.reset_runtime()
+
+    assert puzzle.states == {"gate": False, "plate": False}
+    assert puzzle.device_transition_timers == {}
+    assert puzzle.progress_count == 0
+    assert puzzle.enemy_remaining == 2
+    assert (puzzle.sequence_index, puzzle.sequence_remaining, puzzle.sequence_failed) == (0, 0.0, False)
+    assert (puzzle.boss_vulnerability_remaining, puzzle.boss_station_cooldown_remaining) == (0.0, 0.0)
+    assert puzzle.completed is False
+    assert (puzzle.companion_x, puzzle.companion_y) == (210.0, 260.0)
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.companion_wait_position == (210.0, 260.0)
+    assert puzzle.companion_owner is None
+    assert puzzle.revealed == set()
+    assert puzzle.revealed_surfaces == set()
+    assert puzzle.last_echoes == ()
+    assert puzzle.last_hint == ""
+
+
+def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "companion": {"enabled": True, "start": {"x": 180, "y": 220}},
+        "diver_plates": [{
+            "device_id": "companion-signal", "x": 80, "y": 80, "w": 60, "h": 60,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    puzzle = game.puzzle
+    puzzle.states["companion-signal"] = True
+    puzzle.device_transition_timers[("companion-signal", 0)] = 2.0
+    puzzle.companion_x, puzzle.companion_y = 900.0, 700.0
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (900.0, 700.0)
+    puzzle.companion_owner = game.partner
+    puzzle.last_hint = "stale command"
+    game.player.x, game.player.y = 1200.0, 400.0
+    game.partner.x, game.partner.y = 1500.0, 400.0
+    destination = game.checkpoint or game.world.start
+
+    game._recover_at_checkpoint()
+
+    assert puzzle.states["companion-signal"] is False
+    assert puzzle.device_transition_timers == {}
+    assert puzzle.companion_mode == "follow"
+    assert (puzzle.companion_x, puzzle.companion_y) == (180.0, 220.0)
+    assert puzzle.companion_wait_position == (180.0, 220.0)
+    assert puzzle.companion_owner is None
+    assert puzzle.last_hint == ""
+    assert game.player.x == min(game.world.width - game.player.width, destination[0])
+    assert game.partner.x == min(game.world.width - game.partner.width, destination[0] + 82)
+
+
+def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "field_response_tags": ["magnetic"],
+    }]
+    data["objective"] = {"type": "reach_exit"}
+    game = Game(custom_level=to_campaign_level(data), custom_objective=data["objective"], coop=True)
+    assert game.partner is not None
+    assert game.movable_objects is not None
+    game.movable_objects.positions["iron-relic"]["x"] = 560.0
+    game.movable_objects.positions["iron-relic"]["y"] = 390.0
+    game.movable_objects.ecosystem_velocities["iron-relic"] = [125.0, -45.0]
+    game.movable_object_stops["iron-relic"] = 1
+
+    game._recover_at_checkpoint()
+
+    assert game.movable_objects.positions["iron-relic"] == {"x": 420.0, "y": 360.0}
+    assert game.movable_objects.ecosystem_velocities == {}
+    assert game.movable_object_stops == {}

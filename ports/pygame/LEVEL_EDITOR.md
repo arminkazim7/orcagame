@@ -1,0 +1,171 @@
+# Pygame custom levels and editor
+
+The Python/Pygame port provides a versioned JSON level format, a desktop editor and a custom-level runtime. The feature is exclusive to the Pygame port.
+
+This is the **user and control reference**. Requirements, current implementation status and remaining work are in [`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md); a short code-layout note is in [`orca_game/editor/ARCHITECTURE.md`](orca_game/editor/ARCHITECTURE.md).
+
+## Contents
+
+[Launch](#launch) · [Playing custom levels from the game](#playing-custom-levels-from-the-game) · [Editor controls](#editor-controls) · [Keyboard-only walkthrough](#keyboard-only-walkthrough) · [File format](#file-format) · [Mechanics authoring](#mechanics-authoring) · [Examples](#examples) · [Verification status](#verification-status)
+
+## Launch
+
+From `ports/pygame/` after installing the project:
+
+```sh
+py -m pip install -e ".[test]"
+py -m orca_game.editor
+py -m orca_game.editor examples/tutorial_reef.orcalevel.json
+py main.py --editor
+py main.py --level examples/tutorial_reef.orcalevel.json
+```
+
+The `--level` command starts the real game directly from a custom level. Custom runs do not update campaign progression, badges, journal, or campaign resume data. The editor's F5 play-test runs the same `Game` and `Renderer` in the editor window; Esc returns to the editor with the document, camera and selection retained. Shift+F5 starts at the cursor or the selected checkpoint.
+
+## Playing custom levels from the game
+
+The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
+
+The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
+
+## Editor controls
+
+- Ctrl+S save; Ctrl+Shift+S save as; Ctrl+O open the in-app custom-level browser.
+- Ctrl+N new document; Ctrl+I opens the authored campaign picker (21 levels, arrow-key selection, Enter to import).
+- Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
+- Ctrl+L opens the native level text editor for name, author, description and realm; Tab cycles fields. Press P with an object selected to edit string properties in the native text editor. Numeric and structured properties retain the advanced `field=value` editor.
+- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. I/J/K/L move the placement cursor by one grid step (Shift for ten); Enter places the active palette tool at the cursor. Tab cycles through placed objects in horizontal order.
+- Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
+- Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
+- F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 overlays; F8 mini-map.
+- 1–8 switch palette groups; [ / ] cycle items within the active group and show a visible focus outline; Ctrl+K focuses the palette search field, which shows a high-contrast focus border and text caret; Enter selects the first filtered item and Esc leaves search; the search field filters the active group. F10 or Alt+letter opens keyboard-navigable menus; use arrows and Enter.
+- Shift-click adds/removes objects; drag empty canvas space to box-select. Drag platforms, hazards and the exit to size them; use the eight handles to resize and the platform rotation knob to rotate (5° snap, Shift for free rotation).
+- The palette includes Pan and Erase. Mouse wheel zooms around the cursor; Ctrl+wheel scrolls horizontally; Shift+wheel scrolls vertically. Clicking the mini-map navigates to that world position.
+- The properties inspector has inline boolean toggles, numeric +/- and drag-scrub controls, enum dropdowns and colour swatches. Click a field or use Ctrl+Tab to focus it; Tab moves between fields, arrows adjust values, Space toggles booleans and Enter opens a selector/editor. Focused palette entries, inspector controls, menus, import rows and text inputs use a visible high-contrast outline. Text fields support caret movement, Home/End, Shift+Arrow selection and Ctrl+A/C/X/V (clipboard support depends on the platform). ID relationships such as enemy platforms, magnetic-field controllers/targets, and mechanic prerequisites use pickers populated from the current document. Deleting a referenced object lists its dependents and offers to detach those references before deletion.
+- Multi-selection exposes align/distribute buttons; Shift+A aligns left and Shift+D distributes horizontally.
+- PageUp/PageDown moves the selected object(s) one step forward/backward in draw order. Right-click also offers Bring to front, Send to back, Move forward and Move backward.
+- Ctrl+Plus/Minus changes the persistent UI scale; Ctrl+0 resets it. UI scale is clamped to 0.75–1.25 (75–125%); this intentionally differs from the original 100–200% target to keep the current layout within the available panels.
+- F9 opens the Draw order panel; Up/Down moves its keyboard focus, Enter selects the focused object, and Esc closes the panel. The focused row has a high-contrast outline; drag rows to reorder objects within a category. Ctrl+Up/Down moves the selected object within its draw-order category.
+- Right-click an object for Duplicate, Delete, Bring to front, Send to back, Move forward, Move backward and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
+- In the file browser, F2 renames the selected level and Delete starts its delete confirmation; the selected level has a cached thumbnail preview. New/Open/Quit prompt to Save, Discard or Cancel when the document is dirty.
+- Recovery copies are kept per document. If multiple autosaves exist at startup, use Up/Down to choose one and Enter to recover it; Esc skips recovery without deleting the copies. Delete opens a confirmation to remove the selected recovery copy; C confirms cleanup of recovery files older than 30 days.
+- When validation reports a boss arena width error, click **Fix boss arena** beside the Validation heading to widen the last solid platform or create a missing arena platform.
+
+The editor includes procedural palette glyphs with original enemy/guardian sprite previews and fallbacks, searchable palette groups, drag placement, box/multi-selection, resize/rotate handles, align/distribute and draw-order controls, editable properties, menus, validation feedback, per-document periodic recovery autosaves and a multi-document recovery chooser. Validation includes a one-click boss-arena platform fix. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
+
+## Keyboard-only walkthrough
+
+This walkthrough describes a keyboard-only authoring sequence. A corresponding regression test exists at `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`; that test was not run for this WP-9 handoff, so the sequence is not being reported as verified.
+
+### Start and place
+
+1. Launch the editor with `py -m orca_game.editor`.
+2. Press `8` to open the Boss/Mechanics palette group.
+3. Press `Ctrl+K`, type `movable object`, then press `Enter` to arm that tool.
+4. Press `Enter` again to place the object at the placement cursor.
+5. Press `Ctrl+K`, `Ctrl+A`, type `movable stop`, then `Enter`. Press `L` twice and `I` once; press `Enter` to add the first stop. Press `L` twice and `K` once; press `Enter` to add the second stop.
+6. Use the same palette-search sequence for `magnetic field`, then press `Enter` to place it. If needed, the editor creates its controller and target object prerequisites.
+7. Search for `current zone`, move the cursor with `L` three times, and press `Enter`.
+8. Search for `surface profile`, move the cursor with `I` twice, and press `Enter`.
+
+### Save and play
+
+- Press `F6` to inspect validation; fix any structural errors before play-testing.
+- Press `Ctrl+Shift+S`, type a filename, and press `Enter` to save.
+- Press `F5` to play-test; press `Esc` to return to the editor.
+- `I/J/K/L` move the placement cursor by one grid step; hold `Shift` for ten grid steps. `Enter` places the active tool. Arrow keys continue to nudge the selected object.
+- Hold `Space` and left-drag to pan the canvas.
+
+### Text editing and import
+
+- `Ctrl+L` edits level name, author, description and realm. `Tab` moves between fields.
+- `P` on an object opens native editing for string properties. Use caret arrows, `Home`/`End`, `Shift+Arrow`, `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, and `Ctrl+V`. Clipboard access depends on the desktop platform.
+- `Ctrl+I` opens all 21 authored campaign levels. Use arrow keys to inspect realm/name and the summary of preserved mechanic source versus currently editable geometry; press `Enter` to import.
+- `Esc` closes the active dialog or exits a focused control.
+
+### Accessibility and verification notes
+
+- Focused palette entries, inspector fields, menu items, import rows and text inputs use a high-contrast outline.
+- UI scale is intentionally clamped to 0.75–1.25 (75–125%) so the current fixed side panels remain usable; it does not claim 100–200% support.
+- Selection, validation and play-test changes appear in the editor status line. There is no bundled speech/screen-reader backend, so spoken output is not claimed.
+- The regression test is intended to drive keyboard events, validate, save/reload and construct the playable runtime. It was not executed for this handoff. Manual desktop testing on Windows, macOS and Linux and screen-reader verification also remain outstanding.
+
+## File format
+
+Files use UTF-8 JSON with the `.orcalevel.json` extension. The root object has `format: "orca-level"` and `version: 1`. Its main fields are:
+
+- `name`, `author`, `description`, `realm`
+- `width`, `height`, `start: {x,y}`, `exit: {x,y,w,h}`
+- `background: {top,bottom}` and `theme: {terrain,trim,accent,detail,style}`
+- `objective: {type,count?,target?}` and optional `boss: {id}`
+- `platforms`: `{id,x,y,w,h,one_way,angle}`; enemy platform references use platform IDs
+- `hazards`: `{id,kind,x,y,w,h}`
+- `decorations`: `{kind,x,y,scale}`
+- `enemies`: `{id,type,x,y,platform}`
+- `collectibles`: `{id,kind,power_up?,x,y}`
+
+Supported objectives are `reach_exit`, `collect_all_badges`, `collect_n` (target `badge`, `powerup`, or `either`), `defeat_boss`, and `defeat_all_enemies`. A custom level with a boss starts that encounter when the player reaches the boss arena and the selected objective is complete. `defeat_boss` is the deliberate exception: the guardian starts when the player reaches the arena even though that objective is still incomplete, and the objective completes when the guardian is defeated. Thus a collect objective plus a boss requires the collection first and the guardian second. The loader/validator reports structural errors separately from warnings. Unknown top-level fields are retained when the document is loaded and saved, allowing forward-compatible extensions.
+
+The pure-Python conversion and IO functions live in `orca_game.custom_level`: `loads_level`, `load_level`, `dumps_level`, `save_level`, `validate_level`, `to_campaign_level`, and `from_campaign_level`. Saving uses a temporary file and atomic replacement, retaining the previous version as `.bak`. Level files are limited to 16 MiB and must be valid UTF-8 JSON objects; invalid encoding, excessive nesting and malformed JSON are reported as readable file errors. A failed open leaves the current document and its recovery copy untouched.
+
+### Mechanic sections and objectives
+
+Beyond the core fields, a document may carry these optional mechanic sections. Absent collections are filled with empty lists on load, and unknown top-level keys are preserved on save. Field-level detail and the implementation status of each family are in [Part C of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-c--campaign-parity).
+
+| Section | Purpose | Editor support |
+|---|---|---|
+| `puzzle_devices` | Switch-like devices with states, dependencies (`requires`) and timed transitions | palette tool, inspector, `puzzle_devices=<JSON>` |
+| `movable_objects`, `movable_fields` | Pushable bodies with stops; magnetic fields driven by a device | tools for object, stop and field |
+| `ecosystem_fields`, `current_zones` | Attract/repel fields and flow rectangles gated by device state | tools / inspector |
+| `echo_surfaces` | Sonar-revealed surfaces with material labels | inspector |
+| `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools (no runtime execution yet) |
+| `surface_profile` | Waterline and surface openings | typed and validated; no editor tool yet |
+| `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
+| `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
+
+Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.
+
+## Mechanics authoring
+
+The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
+
+This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+
+### Light-network inspector
+
+Imported optical networks expose their bounce and segment limits as native numeric
+inspector controls. Sources, mirrors, receivers and light-blocking obstacle
+references are separated into their own JSON-array fields, so a designer can
+update one collection without replacing the entire network. Canvas authoring is
+available for light sources, mirrors and receivers; ray-tracing preview and
+mirror-normal manipulation are still outstanding.
+
+### Canvas optical-component authoring
+
+The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
+
+### Canvas light-source authoring
+
+The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
+
+## Examples
+
+- [`examples/tutorial_reef.orcalevel.json`](examples/tutorial_reef.orcalevel.json) — compact platforming tutorial.
+- [`examples/guardian_arena.orcalevel.json`](examples/guardian_arena.orcalevel.json) — Coral Warden boss arena.
+- [`examples/ruin_colossus_arena.orcalevel.json`](examples/ruin_colossus_arena.orcalevel.json) — second boss arena (Ruin Colossus).
+- [`examples/enemy_showcase.orcalevel.json`](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types with representative collectibles and hazards.
+- [`examples/switchgate_reef.orcalevel.json`](examples/switchgate_reef.orcalevel.json) — device-based `complete_devices` objective with an interactive switch.
+
+These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The switch example demonstrates only the `complete_devices` objective; other mechanic families (see Part C of the agent brief) do not have examples yet. Add an example alongside each family that reaches "done".
+
+## Verification status
+
+This document is an implementation and control reference, not a platform acceptance report. A feature being documented here does not mean it has been run or manually accepted.
+
+- **Windows desktop — Verified on:** Not verified; no manual Windows desktop session recorded.
+- **macOS desktop — Verified on:** Not verified; no manual macOS desktop session recorded.
+- **Linux desktop/headless — Verified on:** Not verified for this handoff; automated tests and headless smoke were not run in this environment.
+- **Pygbag/web — Verified on:** Not verified; no browser build or browser play-test recorded.
+- **Screen reader — Verified on:** Not verified; no speech backend is bundled and no assistive-technology session was run.
+
+For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat historical test counts in other documents as a current passing baseline.

@@ -1,0 +1,157 @@
+"""Pure editor geometry helpers. Importing this module never opens a window."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import pygame
+
+
+def snap_value(value: float, grid: float, enabled: bool = True) -> float:
+    if not enabled or grid <= 0:
+        return value
+    return round(value / grid) * grid
+
+
+def world_position(
+    pos: tuple[int, int], *, zoom: float, camera_x: float, camera_y: float,
+    sidebar: int, topbar: int, grid: float, snap: bool = True,
+    bypass_snap: bool = False,
+) -> tuple[float, float]:
+    x = (pos[0] - sidebar) / zoom + camera_x
+    y = (pos[1] - topbar) / zoom + camera_y
+    return snap_value(x, grid, snap and not bypass_snap), snap_value(y, grid, snap and not bypass_snap)
+
+
+def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key == "authored_puzzle_devices":
+        devices = document.get("authored_puzzle", {}).get("devices", [])
+        if index < 0 or index >= len(devices):
+            return None
+        item = devices[index]
+    elif key in {"movable_fields", "ecosystem_fields"}:
+        fields = document.get(key, [])
+        if index < 0 or index >= len(fields):
+            return None
+        item = fields[index]
+        radius = float(item.get("radius", 0))
+        centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+        cx, cy = centre
+        return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
+                           max(1, round(radius * 2)), max(1, round(radius * 2)))
+    elif key == "echo_surfaces":
+        surfaces = document.get("echo_surfaces", [])
+        if index < 0 or index >= len(surfaces):
+            return None
+        item = surfaces[index]
+        return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                           max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
+    elif key == "movable_objects":
+        objects = document.get("movable_objects", [])
+        if index < 0 or index >= len(objects):
+            return None
+        item = objects[index]
+        return pygame.Rect(
+            round(float(item["x"]) - float(item.get("w", 32)) / 2),
+            round(float(item["y"]) - float(item.get("h", 32)) / 2),
+            max(1, round(float(item.get("w", 32)))),
+            max(1, round(float(item.get("h", 32)))),
+        )
+    elif isinstance(document.get(key), list):
+        items = document.get(key, [])
+        if index < 0 or index >= len(items):
+            return None
+        item = items[index]
+    elif key in ("start", "exit"):
+        item = document.get(key)
+        if not isinstance(item, dict):
+            return None
+    elif key == "boss" and document.get("boss"):
+        return pygame.Rect(max(0, int(document.get("width", 0)) - 100), 400, 48, 48)
+    else:
+        return None
+    width = item.get("w", 32 if key == "enemies" else 24)
+    height = item.get("h", 24)
+    if key == "decorations":
+        width = height = 48 * item.get("scale", 1.0)
+    return pygame.Rect(item["x"], item["y"], max(1, width), max(1, height))
+
+
+def resize_handle_points(bounds: pygame.Rect, *, key: str, camera_x: float,
+                         camera_y: float, zoom: float, sidebar: int, topbar: int) -> dict[str, tuple[float, float]]:
+    left = sidebar + (bounds.left - camera_x) * zoom
+    right = sidebar + (bounds.right - camera_x) * zoom
+    top = topbar + (bounds.top - camera_y) * zoom
+    bottom = topbar + (bounds.bottom - camera_y) * zoom
+    points = {
+        "nw": (left, top), "n": ((left + right) / 2, top), "ne": (right, top),
+        "e": (right, (top + bottom) / 2), "se": (right, bottom),
+        "s": ((left + right) / 2, bottom), "sw": (left, bottom),
+        "w": (left, (top + bottom) / 2),
+    }
+    if key == "platforms":
+        points["rotate"] = ((left + right) / 2, top - 20)
+    return points
+
+
+def handle_at(points: dict[str, tuple[float, float]], pos: tuple[int, int], tolerance: int = 7) -> str | None:
+    return next((name for name, point in points.items()
+                 if abs(pos[0] - point[0]) <= tolerance and abs(pos[1] - point[1]) <= tolerance), None)
+
+
+def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str, int] | None:
+    x, y = point
+    for key in ("movable_fields",):
+        items = document.get(key, [])
+        for i in range(len(items) - 1, -1, -1):
+            item = items[i]
+            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
+                return key, i
+    for key in ("current_zones", "echo_surfaces"):
+        items = document.get(key, [])
+        for i in range(len(items) - 1, -1, -1):
+            item = items[i]
+            if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
+                    and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
+                return key, i
+    items = document.get("ecosystem_fields", [])
+    for i in range(len(items) - 1, -1, -1):
+        centre = items[i].get("center", (0, 0))
+        if math.hypot(x - float(centre[0]), y - float(centre[1])) <= 14:
+            return "ecosystem_fields", i
+    items = document.get("movable_objects", [])
+    for i in range(len(items) - 1, -1, -1):
+        item = items[i]
+        if (abs(x - float(item.get("x", 0))) <= max(16, float(item.get("w", 32)) / 2)
+                and abs(y - float(item.get("y", 0))) <= max(16, float(item.get("h", 32)) / 2)):
+            return "movable_objects", i
+    devices = document.get("authored_puzzle", {}).get("devices", [])
+    for i in range(len(devices) - 1, -1, -1):
+        device = devices[i]
+        if abs(x - float(device.get("x", 0))) <= 14 and abs(y - float(device.get("y", 0))) <= 14:
+            return "authored_puzzle_devices", i
+    for key in ("puzzle_devices", "collectibles", "enemies", "hazards", "platforms"):
+        items = document.get(key, [])
+        for i in range(len(items) - 1, -1, -1):
+            obj = items[i]
+            ox, oy = obj["x"], obj["y"]
+            width, height = obj.get("w", 38), obj.get("h", 28)
+            if ox <= x <= ox + width and oy <= y <= oy + height:
+                return key, i
+    start = document.get("start", {})
+    if abs(x - start.get("x", 0)) < 24 and abs(y - start.get("y", 0)) < 24:
+        return "start", 0
+    exit_box = document.get("exit", {})
+    if (exit_box.get("x", 0) <= x <= exit_box.get("x", 0) + exit_box.get("w", 0)
+            and exit_box.get("y", 0) <= y <= exit_box.get("y", 0) + exit_box.get("h", 0)):
+        return "exit", 0
+    width = document.get("width", 0)
+    if document.get("boss") and max(0, width - 100) <= x <= width - 52 and 400 <= y <= 448:
+        return "boss", 0
+    items = document.get("decorations", [])
+    for i in range(len(items) - 1, -1, -1):
+        item = items[i]
+        extent = 24 * item.get("scale", 1)
+        if abs(x - item["x"]) < extent and abs(y - item["y"]) < extent:
+            return "decorations", i
+    return None

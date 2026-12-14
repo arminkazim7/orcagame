@@ -36,6 +36,7 @@ class EnemySpawnPoint:
     x: float
     y: float
     platform_index: int
+    enemy_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +68,16 @@ class CampaignLevel:
     collectibles: tuple[Collectible, ...]
     boss_id: str | None = None
     surface_profile: SurfaceProfile | None = None
+    puzzle_devices: tuple[dict, ...] = ()
+    movable_objects: tuple[dict, ...] = ()
+    movable_fields: tuple[dict, ...] = ()
+    ecosystem_fields: tuple[dict, ...] = ()
+    current_zones: tuple[dict, ...] = ()
+    echo_surfaces: tuple[dict, ...] = ()
+    sonar_range: float = 800.0
+    light_network: dict | None = None
+    breath_profile: dict | None = None
+    pressure_profile: dict | None = None
 
 
 def _checkpoint_position(
@@ -90,6 +101,7 @@ def _create_coral_level_two() -> CampaignLevel:
         Platform(780, 480, 880, 80, False, "lagoon-mid"),
         Platform(1820, 480, 840, 80, False, "reef-bed"),
         Platform(2820, 480, 1980, 80, False, "lagoon-end"),
+        Platform(3350, 330, 20, 26, False, "garden-flee-light-baffle"),
         Platform(430, 410, 180, 18, True, "bubble-step"),
         Platform(780, 405, 170, 18, True, "pink-coral"),
         Platform(1190, 430, 220, 18, True, "shell-ridge"),

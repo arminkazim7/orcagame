@@ -1,3 +1,6 @@
+import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster, stepPreyLifecycleRecovery, stepPreyRecoveryGrace } from './PredatorPrey.js';
+
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
   const dx = to.x - from.x, dy = to.y - from.y;
@@ -596,6 +599,10 @@ export class PuzzleSystem {
     this.states = new Map();
     this.objectPositions = new Map();
     this.schools = [];
+    this.processedHuntEventIds = new Set();
+    this.predatorPreyRuntime = null;
+    this.ecosystemFields = [];
+    this.ecosystemObjectVelocities = new Map();
     this.companions = [];
     this.nearbyCompanion = null;
     this.sequenceProgress = 0;
@@ -631,6 +638,7 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.ecosystemObjectVelocities = new Map();
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
     this.waterVolumes = [];
@@ -649,6 +657,8 @@ export class PuzzleSystem {
 
   start(config = null) {
     this.config = config;
+    this.processedHuntEventIds.clear();
+    this.predatorPreyRuntime = null;
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
     this.growths = [];
@@ -711,6 +721,16 @@ export class PuzzleSystem {
       )) || (!hasListener && (item.callRadius != null || item.cooldownMs != null));
     });
     if (invalidCallListener) throw new TypeError(`Invalid call listener definition: ${invalidCallListener.id}`);
+    const invalidFieldTarget = this.devices.find(item =>
+      item.fieldResponseTags != null && (
+        !item.pushable || !Array.isArray(item.fieldResponseTags) || !item.fieldResponseTags.length ||
+        item.fieldResponseTags.length > FIELD_RESPONSE_TAGS.length ||
+        new Set(item.fieldResponseTags).size !== item.fieldResponseTags.length ||
+        item.fieldResponseTags.some(tag => !FIELD_RESPONSE_TAGS.includes(tag)) ||
+        (item.fieldResponseTags.includes('field_immune') && item.fieldResponseTags.length > 1)
+      )
+    );
+    if (invalidFieldTarget) throw new TypeError(`Invalid ecosystem field response tags: ${invalidFieldTarget.id}`);
     const invalidLightBlocker = this.devices.find(item =>
       item.blocksLight != null && (typeof item.blocksLight !== 'boolean' || (item.blocksLight && !item.pushable))
     );
@@ -722,12 +742,19 @@ export class PuzzleSystem {
       const invalid = !school || typeof school !== 'object' || typeof school.id !== 'string' || !school.id ||
         schoolIds.has(school.id) || !Number.isFinite(school.x) || !Number.isFinite(school.y) ||
         !Number.isFinite(school.speed) || school.speed <= 0 || school.speed > 260 ||
+        (school.responseTags != null && (!Array.isArray(school.responseTags) || school.responseTags.length > FIELD_RESPONSE_TAGS.length ||
+          school.responseTags.some(tag => !FIELD_RESPONSE_TAGS.includes(tag)) ||
+          new Set(school.responseTags).size !== school.responseTags.length ||
+          (school.responseTags.includes('field_immune') && school.responseTags.length > 1))) ||
         (school.route != null && (!Array.isArray(school.route) || school.route.length > 16 ||
           school.route.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)))) ||
         (school.routeDevices != null && (!Array.isArray(school.routeDevices) ||
           school.routeDevices.length > (school.route?.length ?? 0) ||
           school.routeDevices.some(id => !this.deviceById.has(id)))) ||
         (school.followPlayerAfterDevice != null && !this.deviceById.has(school.followPlayerAfterDevice)) ||
+        (school.holdForDeviceId != null && (!this.deviceById.has(school.holdForDeviceId) ||
+          this.deviceById.get(school.holdForDeviceId).type !== 'plate' ||
+          this.deviceById.get(school.holdForDeviceId).acceptCreatures !== true)) ||
         (school.lureDeviceId != null && (!this.deviceById.has(school.lureDeviceId) ||
           !['activate', 'toggle'].includes(this.deviceById.get(school.lureDeviceId).type))) ||
         (school.listensTo != null && (!Array.isArray(school.listensTo) || school.listensTo.length !== 1 ||
@@ -749,13 +776,108 @@ export class PuzzleSystem {
         (school.recovery != null && (!Number.isFinite(school.recovery.x) || !Number.isFinite(school.recovery.y) ||
           (school.bounds && (school.recovery.x < school.bounds.minX || school.recovery.x > school.bounds.maxX ||
             school.recovery.y < school.bounds.minY || school.recovery.y > school.bounds.maxY))));
-      if (!invalid) schoolIds.add(school.id);
-      return invalid;
+      const invalidMembers = (school.members != null && (!school.bounds ||
+        !Array.isArray(school.members) || school.members.length < 1 || school.members.length > 32 ||
+        school.members.some(member => !member || typeof member.id !== 'string' ||
+          !/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(member.id) ||
+          !Number.isFinite(member.x) || !Number.isFinite(member.y) ||
+          member.x < school.bounds.minX || member.x > school.bounds.maxX ||
+          member.y < school.bounds.minY || member.y > school.bounds.maxY) ||
+        new Set(school.members.map(member => member.id)).size !== school.members.length ||
+        !Array.isArray(school.scatterSafePoints) ||
+        school.scatterSafePoints.length < school.members.length || school.scatterSafePoints.length > 64 ||
+        school.scatterSafePoints.some(point => !point || typeof point.id !== 'string' ||
+          !/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(point.id) ||
+          !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+          point.x < school.bounds.minX || point.x > school.bounds.maxX ||
+          point.y < school.bounds.minY || point.y > school.bounds.maxY) ||
+        new Set(school.scatterSafePoints.map(point => point.id)).size !== school.scatterSafePoints.length)) ||
+        (school.members == null && school.scatterSafePoints != null) ||
+        !Number.isFinite(school.scatterSeconds ?? 1.5) || (school.scatterSeconds ?? 1.5) < 0.1 ||
+        (school.scatterSeconds ?? 1.5) > 10 ||
+        !Number.isFinite(school.reformSeconds ?? 1) || (school.reformSeconds ?? 1) < 0.1 ||
+        (school.reformSeconds ?? 1) > 10 ||
+        !Number.isFinite(school.memberSpeed ?? 90) || (school.memberSpeed ?? 90) < 1 ||
+        (school.memberSpeed ?? 90) > 260;
+      if (!invalid && !invalidMembers) schoolIds.add(school.id);
+      return invalid || invalidMembers;
     })) throw new TypeError('Invalid glowfish school definition');
     this.schools = schoolDefinitions.map(school => ({
       ...school, lureSatisfied: false, callFollowMs: 0, callOwnerIndex: null, followingCall: false,
-      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
+      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y },
+      members: school.members?.map(member => ({ ...member })) ?? null,
+      homeMembers: school.members?.map(member => ({ ...member })) ?? null,
+      scatterState: 'schooling', scatterRemaining: 0, reformRemaining: 0,
+      scatterDestinations: new Map()
     }));
+    const predatorPrey = config?.predatorPrey ?? null;
+    if (predatorPrey != null) {
+      if (!predatorPrey || typeof predatorPrey !== 'object' || Array.isArray(predatorPrey) ||
+          !Array.isArray(predatorPrey.species) || !Array.isArray(predatorPrey.relationships) ||
+          !Array.isArray(predatorPrey.roster) || predatorPrey.roster.length > 256 ||
+          !Array.isArray(predatorPrey.bounds) || predatorPrey.bounds.length !== 4 ||
+          !predatorPrey.bounds.every(Number.isFinite) ||
+          predatorPrey.bounds[2] < predatorPrey.bounds[0] || predatorPrey.bounds[3] < predatorPrey.bounds[1] ||
+          (predatorPrey.refuges != null && (!Array.isArray(predatorPrey.refuges) ||
+            predatorPrey.refuges.some(rect => !Array.isArray(rect) || rect.length !== 4 ||
+              !rect.every(Number.isFinite) || rect[2] < 0 || rect[3] < 0))) ||
+          (predatorPrey.occluders != null && (!Array.isArray(predatorPrey.occluders) ||
+            predatorPrey.occluders.some(rect => !Array.isArray(rect) || rect.length !== 4 ||
+              !rect.every(Number.isFinite) || rect[2] < 0 || rect[3] < 0))) ||
+          (predatorPrey.puzzleTags != null && (!Array.isArray(predatorPrey.puzzleTags) ||
+            predatorPrey.puzzleTags.some(id => typeof id !== 'string' || !this.deviceById.has(id))))) {
+        throw new TypeError('Invalid predator-prey runtime definition');
+      }
+      const speciesRegistry = createSpeciesRegistry(predatorPrey.species);
+      const relationships = createHuntRelationships(predatorPrey.relationships, speciesRegistry);
+      const roster = predatorPrey.roster.map(actor => ({ ...actor }));
+      const recoveryTargets = predatorPrey.recoveryTargets ?? {};
+      if (!recoveryTargets || typeof recoveryTargets !== 'object' || Array.isArray(recoveryTargets) ||
+          Object.keys(recoveryTargets).length > 256 ||
+          Object.entries(recoveryTargets).some(([id, target]) => {
+            const actor = roster.find(item => item.id === id);
+            return !actor || speciesRegistry.get(actor.species_id)?.ecosystem_role !== 'prey' ||
+              !target || !Number.isFinite(target.x) || !Number.isFinite(target.y) ||
+              target.x < predatorPrey.bounds[0] || target.x > predatorPrey.bounds[2] ||
+              target.y < predatorPrey.bounds[1] || target.y > predatorPrey.bounds[3];
+          }) ||
+          relationships.some(relationship => relationship.prey_recovery === 'return_to_school' &&
+            roster.some(actor => actor.species_id === relationship.prey_species &&
+              !Object.hasOwn(recoveryTargets, actor.id))) ||
+          !Number.isFinite(predatorPrey.recoverySpeed ?? 90) ||
+          (predatorPrey.recoverySpeed ?? 90) < 1 || (predatorPrey.recoverySpeed ?? 90) > 260) {
+        throw new TypeError('Invalid predator-prey recovery targets');
+      }
+      if (roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id ||
+          typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
+          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+          actor.x < predatorPrey.bounds[0] || actor.x > predatorPrey.bounds[2] ||
+          actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
+          (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
+            'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
+            (['consumed', 'recovering'].includes(actor.lifecycleState)) !== (actor.active === false)))) ||
+          new Set(roster.map(actor => actor.id)).size !== roster.length) {
+        throw new TypeError('Invalid predator-prey actor roster');
+      }
+      this.predatorPreyRuntime = {
+        speciesRegistry, relationships, roster, bounds: [...predatorPrey.bounds],
+        refuges: (predatorPrey.refuges ?? []).map(rect => [...rect]),
+        occluders: (predatorPrey.occluders ?? []).map(rect => [...rect]),
+        puzzleTags: [...(predatorPrey.puzzleTags ?? [])],
+        originPositions: new Map(roster.map(actor => [actor.id, { x: actor.x, y: actor.y }])),
+        recoveryTargets: Object.fromEntries(Object.entries(recoveryTargets).map(([id, target]) => [id, { ...target }])),
+        recoverySpeed: predatorPrey.recoverySpeed ?? 90,
+        assignments: [], huntStates: {}, tickId: 0, eventPrefix: config.id
+      };
+    }
+    const fieldDefinitions = config?.ecosystemFields ?? [];
+    if (!Array.isArray(fieldDefinitions) || fieldDefinitions.length > 16) {
+      throw new TypeError('Invalid ecosystem field definitions');
+    }
+    this.ecosystemFields = fieldDefinitions.map(createFieldSpec);
+    if (new Set(this.ecosystemFields.map(field => field.id)).size !== this.ecosystemFields.length) {
+      throw new TypeError('Ecosystem field IDs must be unique');
+    }
     const companionIds = new Set();
     const companionDefinitions = config?.companions ?? [];
     if (!Array.isArray(companionDefinitions) || companionDefinitions.length > 4 || companionDefinitions.some(companion => {
@@ -1357,13 +1479,15 @@ export class PuzzleSystem {
       if (next === 0) this.pressurePulseMs.delete(id); else this.pressurePulseMs.set(id, next);
     }
     this.#updateHarmonyGates(actors);
-    this.#updateSchools(dt, actors);
+    this.#updatePredatorPrey(dt, collisionRects);
+    this.#updateSchools(dt, actors, collisionRects);
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
     this.#applyWaterVolumes(dt, actors);
     this.#applyPressureFields(dt, actors);
     this.#applyMagneticFields(dt, actors, collisionRects);
+    this.#applyEcosystemObjectFields(dt, collisionRects);
     this.#applyPressureObjectForces(dt);
     this.#applyWaterObjectForces(dt);
     this.#updateIceFloes(dt, actors, collisionRects);
@@ -2137,9 +2261,213 @@ export class PuzzleSystem {
     return Math.max(0, Math.min(1, transmission));
   }
 
-  #updateSchools(dt, actors = []) {
+
+  /**
+   * Bridge an already-authorized capture outcome into its authored school runtime.
+   * Only explicit scatter relationships targeting this exact school can trigger it.
+   * The caller remains responsible for applying/persisting the returned lifecycle event.
+   */
+  applyHuntOutcomeToSchool({ schoolId, eventId, relationship, predator, prey, ownership,
+    huntState, processedEventIds = [], predatorCooldownSeconds = 0, creatureRoster = null }) {
+    const school = this.schools.find(item => item.id === schoolId);
+    if (!school?.members || !school.scatterSafePoints ||
+        relationship?.outcome !== 'scatter' || prey?.group_id !== schoolId ||
+        prey?.protected === true) return null;
+    if (!Array.isArray(processedEventIds) || processedEventIds.some(id => typeof id !== 'string' || !id)) {
+      throw new TypeError('Invalid caller hunt event ledger');
+    }
+    const ledger = new Set([...this.processedHuntEventIds, ...processedEventIds]);
+    const outcome = resolveHuntOutcome({
+      eventId, relationship, predator, prey, ownership, huntState,
+      processedEventIds: [...ledger], predatorCooldownSeconds
+    });
+    if (!outcome.applied) return outcome;
+    if (ledger.size >= 512) throw new RangeError('Hunt event ledger capacity reached');
+    const rosterTransition = creatureRoster == null ? null : applyHuntOutcomeToRoster({
+      roster: creatureRoster, outcome, processedEventIds: [...ledger]
+    });
+    if (rosterTransition && !rosterTransition.applied) return rosterTransition;
+    if (!this.scatterSchool(schoolId, { x: predator.x, y: predator.y })) return null;
+    this.processedHuntEventIds.add(eventId);
+    this.events?.emit?.('puzzle.schoolHuntOutcomeApplied', {
+      puzzleId: this.config.id, schoolId, eventId, predatorId: predator.id, preyId: prey.id
+    });
+    return Object.freeze({ ...outcome, ...(rosterTransition ? { rosterTransition } : {}),
+      processedEventIds: Object.freeze([...this.processedHuntEventIds]) });
+  }
+
+  /** Begin or renew an authored school scatter in response to an eligible threat. */
+  scatterSchool(schoolId, threat) {
+    const school = this.schools.find(item => item.id === schoolId);
+    if (!school?.members || !school.scatterSafePoints) return false;
+    const destinations = planSchoolScatterDestinations({
+      members: school.members, safePoints: school.scatterSafePoints, threat
+    });
+    const transition = stepSchoolScatterReform({
+      state: school.scatterState, dt: 0.01, threatPresent: true,
+      scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining,
+      scatterSeconds: school.scatterSeconds ?? 1.5, reformSeconds: school.reformSeconds ?? 1
+    });
+    school.scatterDestinations = new Map(destinations.map(item => [item.memberId, item]));
+    school.scatterState = transition.state;
+    school.scatterRemaining = transition.scatterRemaining;
+    school.reformRemaining = transition.reformRemaining;
+    this.events?.emit?.('puzzle.schoolScattered', {
+      puzzleId: this.config.id, schoolId, memberIds: destinations.map(item => item.memberId)
+    });
+    return true;
+  }
+
+  #updatePredatorPrey(dt, collisionRects = []) {
+    const runtime = this.predatorPreyRuntime;
+    if (!runtime || dt <= 0) return;
+    const stepTime = Math.min(0.25, dt);
+    const predators = runtime.roster.filter(actor =>
+      actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
+    const creatures = runtime.roster.filter(actor =>
+      runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'prey');
+    const activePuzzleTags = runtime.puzzleTags.filter(id => this.states.get(id) === true);
+    const occluders = [
+      ...runtime.occluders,
+      ...(collisionRects ?? []).filter(rect => rect &&
+        [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0)
+        .map(rect => [rect.x, rect.y, rect.w, rect.h])
+    ];
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
+    const frame = stepPredatorPreyFrame({
+      predators, creatures, speciesRegistry: runtime.speciesRegistry,
+      relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
+      existingAssignments: runtime.assignments, huntStates: runtime.huntStates,
+      occluders, refuges: runtime.refuges, activePuzzleTags,
+      ecosystemFields: this.ecosystemFields, sourceStates
+    });
+    const committed = commitPredatorPreyFrame({
+      frame, roster: runtime.roster, relationships: runtime.relationships,
+      speciesRegistry: runtime.speciesRegistry, huntStates: runtime.huntStates,
+      processedEventIds: [...this.processedHuntEventIds],
+      eventPrefix: runtime.eventPrefix, tickId: runtime.tickId
+    });
+    const beforeById = new Map(runtime.roster.map(actor => [actor.id, actor]));
+    const afterById = new Map(committed.roster.map(actor => [actor.id, actor]));
+    for (const outcome of committed.outcomes) {
+      const preyId = outcome.preyTransition.id;
+      const encounter = frame.encounters.find(item => item.ownership.targetId === preyId);
+      const prey = beforeById.get(preyId);
+      const predator = encounter && afterById.get(encounter.ownership.predatorId);
+      const relationship = encounter && runtime.relationships.find(item =>
+        item.id === encounter.ownership.relationshipId);
+      if (relationship?.outcome === 'scatter' && prey?.group_id && predator) {
+        this.scatterSchool(prey.group_id, { x: predator.x, y: predator.y });
+      }
+      this.events?.emit?.('puzzle.predatorPreyOutcome', {
+        puzzleId: this.config.id, eventId: outcome.eventId, outcome: outcome.outcome,
+        predatorId: predator?.id, preyId
+      });
+    }
+    const nextRoster = committed.roster.map(actor => ({ ...actor }));
+    const recoveryObstacles = occluders.filter(rect => rect[2] > 0 && rect[3] > 0).slice(0, 32);
+    for (let index = 0; index < nextRoster.length; index += 1) {
+      const actor = nextRoster[index];
+      if (actor.recoveryGraceRemaining != null) {
+        nextRoster[index] = stepPreyRecoveryGrace({ actor, dt: stepTime });
+        continue;
+      }
+      if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(actor.lifecycleState) ||
+          !['respawn_at_origin', 'return_to_school'].includes(actor.recoveryPolicy)) continue;
+      const target = actor.recoveryPolicy === 'respawn_at_origin'
+        ? runtime.originPositions.get(actor.id) : runtime.recoveryTargets[actor.id];
+      if (!target) continue;
+      const recovery = stepPreyLifecycleRecovery({
+        actor, target, bounds: runtime.bounds, dt: stepTime,
+        speed: runtime.recoverySpeed, obstacles: recoveryObstacles
+      });
+      nextRoster[index] = {
+        ...actor, x: recovery.actor.x, y: recovery.actor.y,
+        active: recovery.actor.active, lifecycleState: recovery.actor.lifecycleState,
+        ...(recovery.recovered && actor.huntable !== false
+          ? { huntable: false, recoveryGraceRemaining: 1.5 } : {})
+      };
+    }
+    runtime.roster = nextRoster;
+    runtime.assignments = committed.assignments.map(item => ({ ...item }));
+    runtime.huntStates = { ...committed.huntStates };
+    runtime.tickId += 1;
+    this.processedHuntEventIds = new Set(committed.processedEventIds);
+  }
+
+  #updateSchoolMembers(school, dt, solids) {
+    if (!school.members?.length) return;
     const stepTime = Math.max(0, Math.min(dt, 0.1));
+    if (stepTime <= 0) return;
+    const wasReforming = school.scatterState === 'reforming';
+    const transition = stepSchoolScatterReform({
+      state: school.scatterState, dt: stepTime,
+      threatPresent: false, scatterRemaining: school.scatterRemaining,
+      reformRemaining: school.reformRemaining,
+      scatterSeconds: school.scatterSeconds ?? 1.5, reformSeconds: school.reformSeconds ?? 1
+    });
+    school.scatterState = transition.state;
+    school.scatterRemaining = transition.scatterRemaining;
+    school.reformRemaining = transition.reformRemaining;
+    const count = school.members.length;
+    school.members.forEach((member, index) => {
+      let target;
+      if (school.scatterState === 'scattered') {
+        target = school.scatterDestinations.get(member.id) ?? member;
+      } else {
+        const angle = index * Math.PI * 2 / count;
+        const radius = 12 + Math.ceil(count / 8) * 5;
+        target = { x: school.x + Math.cos(angle) * radius, y: school.y + Math.sin(angle) * radius };
+      }
+      const result = stepSchoolMemberMovement({
+        member, target,
+        bounds: [school.bounds.minX, school.bounds.minY, school.bounds.maxX, school.bounds.maxY],
+        dt: Math.max(0.001, stepTime || 0.001), speed: school.memberSpeed ?? 90,
+        obstacles: [...(school.obstacles ?? []), ...solids].map(rect => [rect.x, rect.y, rect.w, rect.h])
+      });
+      member.x = result.x; member.y = result.y;
+    });
+    if (wasReforming && school.scatterState === 'schooling') {
+      school.scatterState = 'schooling';
+      school.reformRemaining = 0;
+      school.scatterDestinations.clear();
+      this.events?.emit?.('puzzle.schoolReformed', { puzzleId: this.config.id, schoolId: school.id });
+    }
+  }
+
+  #updateSchools(dt, actors = [], collisionRects = []) {
+    const stepTime = Math.max(0, Math.min(dt, 0.1));
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    const fieldTargets = this.schools.map(school => {
+      const lure = school.lureDeviceId ? this.deviceById.get(school.lureDeviceId) : null;
+      const lurePosition = lure ? this.#position(lure) : null;
+      const lureDistance = lurePosition ? Math.hypot(lurePosition.x - school.x, lurePosition.y - school.y) : Infinity;
+      const lureActive = Boolean(lure && !school.lureSatisfied &&
+        this.states.get(lure.id) === true &&
+        lureDistance <= (school.lureRadius ?? 900) &&
+        lureDistance > (school.lureArrivalRadius ?? 36));
+      return {
+        id: school.id, x: school.x, y: school.y,
+        tags: school.responseTags ?? [], lure_active: lureActive
+      };
+    });
+    const fieldAccelerations = this.ecosystemFields.length
+      ? evaluateFields(this.ecosystemFields, fieldTargets, {
+          sourceStates: Object.fromEntries([...new Set(this.ecosystemFields.flatMap(field =>
+            [field.source_id, field.when?.deviceId].filter(Boolean)
+          ))].filter(id => this.states.has(id)).map(id => [id, this.states.get(id)])),
+          occluders: solids.map(rect => [rect.x, rect.y, rect.w, rect.h])
+        })
+      : new Map();
     for (const school of this.schools) {
+      this.#updateSchoolMembers(school, stepTime, solids);
       if (school.bounds && (school.x < school.bounds.minX || school.x > school.bounds.maxX ||
           school.y < school.bounds.minY || school.y > school.bounds.maxY)) {
         school.x = school.recovery.x; school.y = school.recovery.y;
@@ -2180,6 +2508,10 @@ export class PuzzleSystem {
           routeIndex = nextDeviceIndex < 0 ? school.route.length - 1 : nextDeviceIndex;
         }
         target = school.route[Math.min(routeIndex, school.route.length - 1)];
+        if (school.holdForDeviceId && this.states.get(school.holdForDeviceId) !== true) {
+          const holdDevice = this.deviceById.get(school.holdForDeviceId);
+          if (holdDevice) target = this.#position(holdDevice);
+        }
         school.following = false;
       } else {
         school.following = false;
@@ -2225,6 +2557,20 @@ export class PuzzleSystem {
         const paddedObstacles = (school.obstacles ?? []).map(rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 }));
         const blocked = paddedObstacles.some(rect => segmentIntersectsRect(school, proposed, rect));
         if (!blocked) { vx += currentX; vy += currentY; }
+      }
+      const fieldAcceleration = fieldAccelerations.get(school.id) ?? [0, 0];
+      if (fieldAcceleration[0] !== 0 || fieldAcceleration[1] !== 0) {
+        const proposed = {
+          x: school.x + (vx + fieldAcceleration[0] * stepTime) * stepTime,
+          y: school.y + (vy + fieldAcceleration[1] * stepTime) * stepTime
+        };
+        const padded = rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 });
+        const blockedBySchool = (school.obstacles ?? []).some(rect => segmentIntersectsRect(school, proposed, padded(rect)));
+        const blockedByWorld = solids.some(rect => segmentIntersectsRect(school, proposed, padded(rect)));
+        if (!blockedBySchool && !blockedByWorld) {
+          vx += fieldAcceleration[0] * stepTime;
+          vy += fieldAcceleration[1] * stepTime;
+        }
       }
       const maxSpeed = speed * 1.35;
       const velocityLength = Math.hypot(vx, vy);
@@ -2727,6 +3073,48 @@ export class PuzzleSystem {
     }
   }
 
+  #applyEcosystemObjectFields(dt, collisionRects = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0 || !this.ecosystemFields.length) return;
+    const targets = this.devices
+      .filter(item => item.pushable && Array.isArray(item.fieldResponseTags) && item.fieldResponseTags.length)
+      .filter(item => !this.#unmetRequirement(item))
+      .map(item => {
+        const position = this.objectPositions.get(item.id);
+        return position ? { id: item.id, x: position.x, y: position.y, tags: item.fieldResponseTags } : null;
+      }).filter(Boolean);
+    if (!targets.length) return;
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    const accelerations = evaluateFields(this.ecosystemFields, targets, {
+      sourceStates, occluders: solids.map(rect => [rect.x, rect.y, rect.w, rect.h])
+    });
+    for (const target of targets) {
+      const item = this.deviceById.get(target.id), position = this.objectPositions.get(target.id);
+      if (!item || !position) continue;
+      const [ax, ay] = accelerations.get(target.id) ?? [0, 0];
+      const velocity = this.ecosystemObjectVelocities.get(target.id) ?? { x: 0, y: 0 };
+      velocity.x = (velocity.x + ax * step) * Math.exp(-2.2 * step);
+      velocity.y = (velocity.y + ay * step) * Math.exp(-2.2 * step);
+      const speed = Math.hypot(velocity.x, velocity.y);
+      if (speed > 180) { velocity.x *= 180 / speed; velocity.y *= 180 / speed; }
+      this.ecosystemObjectVelocities.set(target.id, velocity);
+      const bounds = item.bounds ?? {
+        minX: item.x - 280, maxX: item.x + 420,
+        minY: item.y - 100, maxY: item.y + 100
+      };
+      this.#moveMagneticObject(item, position, velocity.x * step, velocity.y * step, bounds, solids);
+      this.#syncObjectState(item);
+    }
+  }
+
   #applyMagneticFields(dt, actors = [], collisionRects = []) {
     const step = Math.max(0, Math.min(dt, 0.05));
     if (step <= 0) return;
@@ -2907,10 +3295,15 @@ export class PuzzleSystem {
       if (plate.acceptCreatures) {
         for (const creature of this.schools) {
           const creatureWidth = creature.w ?? 40, creatureHeight = creature.h ?? 28;
-          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
-              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
-            occupants.push(`creature:school:${creature.id}`);
-          }
+          const centerOnPlate = creature.x - creatureWidth / 2 < left + width &&
+            creature.x + creatureWidth / 2 > left &&
+            creature.y - creatureHeight / 2 < top + height &&
+            creature.y + creatureHeight / 2 > top;
+          const memberOnPlate = creature.members?.some(member =>
+            member.x - 7 < left + width && member.x + 7 > left &&
+            member.y - 7 < top + height && member.y + 7 > top
+          ) ?? false;
+          if (centerOnPlate || memberOnPlate) occupants.push(`creature:school:${creature.id}`);
         }
         for (const creature of this.companions) {
           const creatureWidth = creature.w ?? 34, creatureHeight = creature.h ?? 28;
@@ -3019,7 +3412,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed, processedHuntEventIds: [...this.processedHuntEventIds], ...(this.predatorPreyRuntime ? { predatorPrey: { roster: this.predatorPreyRuntime.roster.map(actor => ({ ...actor })), assignments: this.predatorPreyRuntime.assignments.map(item => ({ ...item })), huntStates: { ...this.predatorPreyRuntime.huntStates }, tickId: this.predatorPreyRuntime.tickId } } : {}) };
   }
 
   validateSnapshot(snapshot) {
@@ -3110,14 +3503,158 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
+    const processedHuntEventIds = snapshot.processedHuntEventIds ?? [];
+    if (!Array.isArray(processedHuntEventIds) || processedHuntEventIds.length > 512 ||
+        processedHuntEventIds.some(id => typeof id !== 'string' || !id || id.length > 128) ||
+        new Set(processedHuntEventIds).size !== processedHuntEventIds.length) {
+      throw new TypeError('Saved hunt event ledger is invalid');
+    }
+    const savedPredatorPrey = snapshot.predatorPrey;
+    const runtime = this.predatorPreyRuntime;
+    if (runtime == null && savedPredatorPrey != null) {
+      throw new TypeError('Saved predator-prey runtime does not match the active level');
+    }
+    if (runtime != null && savedPredatorPrey != null) {
+      if (!Array.isArray(savedPredatorPrey.roster) ||
+          savedPredatorPrey.roster.length !== runtime.roster.length ||
+          !Array.isArray(savedPredatorPrey.assignments) ||
+          savedPredatorPrey.assignments.length > runtime.roster.length ||
+          !savedPredatorPrey.huntStates || typeof savedPredatorPrey.huntStates !== 'object' ||
+          Array.isArray(savedPredatorPrey.huntStates) ||
+          !Number.isSafeInteger(savedPredatorPrey.tickId) || savedPredatorPrey.tickId < 0) {
+        throw new TypeError('Saved predator-prey runtime does not match the active level');
+      }
+      const dynamicFields = new Set([
+        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy', 'huntable', 'recoveryGraceRemaining',
+        'vx', 'vy', 'heading', 'cooldownRemaining', 'huntState',
+      ]);
+      const savedById = new Map();
+      for (const actor of savedPredatorPrey.roster) {
+        const original = runtime.roster.find(item => item.id === actor?.id);
+        const staticActor = Object.fromEntries(Object.entries(actor ?? {})
+          .filter(([key]) => !dynamicFields.has(key)));
+        const originalStatic = Object.fromEntries(Object.entries(original ?? {})
+          .filter(([key]) => !dynamicFields.has(key)));
+        const role = actor && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role;
+        if (!original || JSON.stringify(staticActor) !== JSON.stringify(originalStatic) ||
+            savedById.has(actor.id) || typeof actor.active !== 'boolean' ||
+            !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+            actor.x < runtime.bounds[0] || actor.x > runtime.bounds[2] ||
+            actor.y < runtime.bounds[1] || actor.y > runtime.bounds[3] ||
+            (actor.lifecycleState != null && ![
+              'active', 'fleeing', 'in-refuge', 'consumed', 'scattered',
+              'recovering', 'returned', 'displaced'
+            ].includes(actor.lifecycleState)) ||
+            ((['consumed', 'recovering'].includes(actor.lifecycleState)) !== (actor.active === false)) ||
+            ['vx', 'vy'].some(key => key in actor &&
+              (!Number.isFinite(actor[key]) || Math.abs(actor[key]) > 400)) ||
+            ('heading' in actor && !Number.isFinite(actor.heading)) ||
+            (actor.recoveryPolicy != null && (role !== 'prey' ||
+              !['return_to_school', 'respawn_at_origin', 'remain_absent'].includes(actor.recoveryPolicy))) ||
+            (actor.huntable != null && typeof actor.huntable !== 'boolean') ||
+            (actor.recoveryGraceRemaining != null && (role !== 'prey' ||
+              actor.lifecycleState !== 'returned' || actor.huntable !== false ||
+              !Number.isFinite(actor.recoveryGraceRemaining) ||
+              actor.recoveryGraceRemaining <= 0 || actor.recoveryGraceRemaining > 1.5)) ||
+            (actor.cooldownRemaining != null && (role !== 'predator' ||
+              !Number.isFinite(actor.cooldownRemaining) || actor.cooldownRemaining < 0 ||
+              actor.cooldownRemaining > 60)) ||
+            (actor.huntState != null && (role !== 'predator' || actor.huntState !== 'cooldown'))) {
+          throw new TypeError('Saved predator-prey roster does not match the authored runtime');
+        }
+        savedById.set(actor.id, actor);
+      }
+      if (savedById.size !== runtime.roster.length) {
+        throw new TypeError('Saved predator-prey roster is incomplete');
+      }
+      const predatorCounts = new Map();
+      for (const actor of savedById.values()) {
+        if (actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator') {
+          predatorCounts.set(actor.species_id, (predatorCounts.get(actor.species_id) ?? 0) + 1);
+        }
+      }
+      const activeTags = new Set(runtime.puzzleTags.filter(id => this.states.get(id) === true));
+      const assignedPredators = new Set(), assignedPrey = new Set(), relationshipCounts = new Map();
+      for (const item of savedPredatorPrey.assignments) {
+        const predator = savedById.get(item?.predatorId);
+        const prey = savedById.get(item?.targetId);
+        const relationship = runtime.relationships.find(entry => entry.id === item?.relationshipId);
+        if (!predator || !prey || !relationship ||
+            assignedPredators.has(predator.id) || assignedPrey.has(prey.id) ||
+            !predator.active || !prey.active || predator.huntState === 'cooldown' ||
+            (predator.cooldownRemaining ?? 0) > 0 ||
+            runtime.speciesRegistry.get(predator.species_id)?.ecosystem_role !== 'predator' ||
+            runtime.speciesRegistry.get(prey.species_id)?.ecosystem_role !== 'prey' ||
+            relationship.enabled !== true || relationship.predator_species !== predator.species_id ||
+            relationship.prey_species !== prey.species_id || prey.protected === true ||
+            prey.huntable === false ||
+            (prey.lifecycleState != null && !['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) ||
+            (predatorCounts.get(predator.species_id) ?? 0) < relationship.min_predator_count ||
+            relationship.puzzle_tags.some(tag => !activeTags.has(tag))) {
+          throw new TypeError('Saved predator-prey assignment is inconsistent');
+        }
+        assignedPredators.add(predator.id);
+        assignedPrey.add(prey.id);
+        const count = (relationshipCounts.get(relationship.id) ?? 0) + 1;
+        if (relationship.max_active_hunts !== null && count > relationship.max_active_hunts) {
+          throw new TypeError('Saved predator-prey assignment exceeds relationship capacity');
+        }
+        relationshipCounts.set(relationship.id, count);
+      }
+      const allowedHuntKeys = new Set([
+        'state', 'telegraph', 'captureReady', 'telegraphRemaining', 'unreachableFor', 'cooldownRemaining',
+      ]);
+      for (const [id, state] of Object.entries(savedPredatorPrey.huntStates)) {
+        const actor = savedById.get(id);
+        if (!actor || runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role !== 'predator' ||
+            !state || typeof state !== 'object' || Array.isArray(state) ||
+            !['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover'].includes(state.state) ||
+            Object.keys(state).some(key => !allowedHuntKeys.has(key)) ||
+            ['telegraph', 'captureReady'].some(key => key in state && typeof state[key] !== 'boolean') ||
+            ['telegraphRemaining', 'unreachableFor', 'cooldownRemaining'].some(key =>
+              key in state && (!Number.isFinite(state[key]) || state[key] < 0 ||
+                state[key] > (key === 'telegraphRemaining' ? 10 : 60))) ||
+            (state.state === 'cooldown' && assignedPredators.has(id))) {
+          throw new TypeError('Saved predator-prey hunt state is inconsistent');
+        }
+      }
+    }
     const schoolData = snapshot.schools ?? [];
     if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
         schoolData.some(saved => !saved || !this.schools.some(school => school.id === saved.id) ||
           !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || typeof saved.lureSatisfied !== 'boolean') ||
         this.schools.some(school => {
           const saved = schoolData.find(item => item.id === school.id);
-          return saved && school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
-            saved.y < school.bounds.minY || saved.y > school.bounds.maxY);
+          if (!saved) return false;
+          if (school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
+              saved.y < school.bounds.minY || saved.y > school.bounds.maxY)) return true;
+          if (!school.members || saved.members == null) return false;
+          return !Array.isArray(saved.members) || saved.members.length !== school.members.length ||
+            new Set(saved.members.map(member => member?.id)).size !== school.members.length ||
+            saved.members.some(member => !member || !school.members.some(original => original.id === member.id) ||
+              !Number.isFinite(member.x) || !Number.isFinite(member.y) ||
+              member.x < school.bounds.minX || member.x > school.bounds.maxX ||
+              member.y < school.bounds.minY || member.y > school.bounds.maxY) ||
+            !['schooling', 'scattered', 'reforming'].includes(saved.scatterState) ||
+            !Number.isFinite(saved.scatterRemaining) || saved.scatterRemaining < 0 ||
+            saved.scatterRemaining > (school.scatterSeconds ?? 1.5) ||
+            !Number.isFinite(saved.reformRemaining) || saved.reformRemaining < 0 ||
+            saved.reformRemaining > (school.reformSeconds ?? 1) ||
+            !Array.isArray(saved.scatterDestinations) || saved.scatterDestinations.length > school.members.length ||
+            (saved.scatterState !== 'schooling' && saved.scatterDestinations.length !== school.members.length) ||
+            (saved.scatterState === 'schooling' &&
+              (saved.scatterRemaining !== 0 || saved.reformRemaining !== 0 || saved.scatterDestinations.length !== 0)) ||
+            (saved.scatterState === 'scattered' &&
+              (saved.scatterRemaining <= 0 || saved.reformRemaining !== 0)) ||
+            (saved.scatterState === 'reforming' &&
+              (saved.scatterRemaining !== 0 || saved.reformRemaining <= 0)) ||
+            new Set(saved.scatterDestinations.map(item => item?.memberId)).size !== saved.scatterDestinations.length ||
+            saved.scatterDestinations.some(item => !item ||
+              !school.members.some(member => member.id === item.memberId) ||
+              !school.scatterSafePoints.some(point => point.id === item.destinationId) ||
+              !Number.isFinite(item.x) || !Number.isFinite(item.y) ||
+              item.x < school.bounds.minX || item.x > school.bounds.maxX ||
+              item.y < school.bounds.minY || item.y > school.bounds.maxY);
         })) throw new TypeError('Saved glowfish school states do not match the active level');
     const companionData = snapshot.companions ?? {};
     if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
@@ -3188,12 +3725,32 @@ export class PuzzleSystem {
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.platePlayerOccupancy.clear();
     this.plateOccupancy.clear();
+    this.processedHuntEventIds = new Set(snapshot.processedHuntEventIds ?? []);
+    if (this.predatorPreyRuntime) {
+      const saved = snapshot.predatorPrey;
+      this.predatorPreyRuntime.roster = (saved?.roster ?? this.predatorPreyRuntime.roster)
+        .map(actor => ({ ...actor }));
+      this.predatorPreyRuntime.assignments = (saved?.assignments ?? []).map(item => ({ ...item }));
+      this.predatorPreyRuntime.huntStates = { ...(saved?.huntStates ?? {}) };
+      this.predatorPreyRuntime.tickId = saved?.tickId ?? 0;
+    }
     for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
     for (const school of this.schools) {
       const saved = snapshot.schools?.find(item => item.id === school.id);
       school.x = saved?.x ?? school.recovery.x;
       school.y = saved?.y ?? school.recovery.y;
       school.lureSatisfied = saved?.lureSatisfied ?? false;
+      if (school.members) {
+        const savedMembers = saved?.members ?? school.homeMembers;
+        for (const member of school.members) {
+          const restored = savedMembers.find(item => item.id === member.id);
+          member.x = restored?.x ?? school.x; member.y = restored?.y ?? school.y;
+        }
+        school.scatterState = saved?.scatterState ?? 'schooling';
+        school.scatterRemaining = saved?.scatterRemaining ?? 0;
+        school.reformRemaining = saved?.reformRemaining ?? 0;
+        school.scatterDestinations = new Map((saved?.scatterDestinations ?? []).map(item => [item.memberId, { ...item }]));
+      }
       school.callFollowMs = 0;
       school.callOwnerIndex = null;
       school.followingCall = false;
@@ -3216,6 +3773,60 @@ export class PuzzleSystem {
 
   render(ctx) {
     if (!this.config) return;
+    if (this.config.id === 'anemone-gardens' && this.states.get('garden-flee-lamp') === true) {
+      const field = this.ecosystemFields.find(item => item.id === 'garden-flee-lamp-field');
+      if (field) {
+        // Match the authored solid baffle and project its far edge to the field radius.
+        const lamp = { x: field.center[0], y: field.center[1] };
+        // Authored in Level 2 world geometry as a solid floating coral baffle.
+        const blocker = { x: 3350, y: 330, w: 20, h: 26 };
+        const farTop = { x: blocker.x + blocker.w, y: blocker.y };
+        const farBottom = { x: blocker.x + blocker.w, y: blocker.y + blocker.h };
+        const project = point => {
+          const dx = point.x - lamp.x, dy = point.y - lamp.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          return { x: lamp.x + dx / distance * field.radius, y: lamp.y + dy / distance * field.radius };
+        };
+        const shadowTop = project(farTop), shadowBottom = project(farBottom);
+        ctx.save();
+        ctx.fillStyle = 'rgba(3, 17, 31, 0.48)';
+        ctx.strokeStyle = 'rgba(168, 220, 235, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(farTop.x, farTop.y);
+        ctx.lineTo(farBottom.x, farBottom.y);
+        ctx.lineTo(shadowBottom.x, shadowBottom.y);
+        ctx.lineTo(shadowTop.x, shadowTop.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d7f4ff';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OCCLUDED SHADOW', (farTop.x + shadowTop.x) / 2, (farTop.y + shadowTop.y) / 2 - 7);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 0.2;
+        ctx.fillStyle = '#9deaff';
+        ctx.beginPath();
+        ctx.arc(field.center[0], field.center[1], field.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.82;
+        ctx.strokeStyle = '#a8edff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 9]);
+        ctx.beginPath();
+        ctx.arc(field.center[0], field.center[1], field.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = '#d9f8ff';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE', field.center[0], field.center[1] - field.radius - 12);
+        ctx.restore();
+      }
+    }
     for (const anchor of this.kelpAnchors) {
       const held = [...this.kelpAnchorHolds.values()].some(item => item.id === anchor.id);
       const color = held ? '#d9ffad' : '#9be8bd';
@@ -3469,6 +4080,15 @@ export class PuzzleSystem {
       ctx.restore();
     }
     for (const school of this.schools) {
+      if (school.members?.length) {
+        ctx.save(); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
+        for (const member of school.members) {
+          ctx.beginPath(); ctx.ellipse(member.x, member.y, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(member.x - 5, member.y); ctx.lineTo(member.x - 11, member.y - 4); ctx.lineTo(member.x - 11, member.y + 4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        continue;
+      }
       ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
       for (let i = 0; i < 5; i++) {
         const offset = (i - 2) * 15;

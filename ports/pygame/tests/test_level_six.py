@@ -192,3 +192,18 @@ def test_game_sonar_opens_ruin_colossus_weak_point_window():
 
     assert game.puzzle.is_boss_vulnerable()
     assert "COLOSSUS RUNE CORE EXPOSED" in game.status_message
+
+
+def test_level_six_core_uses_shared_attract_and_repel_field_specs():
+    from orca_game.level_six import CORE_FIELDS
+
+    puzzle = LevelSixPuzzle()
+
+    assert puzzle.core_objects.fields == ()
+    assert [field.type for field in CORE_FIELDS] == ["attract", "repel"]
+    assert [field.source_id for field in CORE_FIELDS] == [
+        "colossus-attractor", "colossus-repeller"
+    ]
+    assert puzzle.core_objects.specs["colossus-magnetic-core"].field_response_tags == frozenset({
+        "attractible", "repellible"
+    })

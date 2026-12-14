@@ -1,0 +1,648 @@
+"""Small data-driven objective adapter for v1 custom levels."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Any, Mapping
+
+from .light_beams import trace_light_network
+
+
+@dataclass(frozen=True, slots=True)
+class CustomPuzzleDevice:
+    id: str
+    label: str
+    x: float
+    y: float
+    initial_state: bool | int = False
+    required: bool = True
+    interaction_radius: float = 112.0
+    requires: tuple[dict[str, Any], ...] = ()
+    hidden: bool = False
+    shootable: bool = False
+    transitions: tuple[dict[str, Any], ...] = ()
+
+
+
+@dataclass(frozen=True, slots=True)
+class CustomEchoSurface:
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    material: str
+
+
+class CustomLevelPuzzle:
+    """Implements the puzzle surface consumed by Game without campaign mechanics."""
+
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None) -> None:
+        self.objective = dict(objective)
+        self.kind = str(self.objective.get("type", "reach_exit"))
+        self.target = max(1, int(self.objective.get("count", 1)))
+        self.target_kind = str(self.objective.get("target", "powerup"))
+        self.badge_total = sum(item.kind == "badge" for item in collectibles)
+        self.progress_count = 0
+        self.enemy_remaining = max(0, int(enemy_count))
+        self.initial_enemy_count = self.enemy_remaining
+        self.required_states = tuple(
+            (str(item["id"]), item.get("state", True))
+            for item in self.objective.get("required_states", ())
+        )
+        self.sequence_steps = tuple(
+            (str(item["id"]), item.get("state", True))
+            for item in self.objective.get("steps", ())
+        )
+        self.sequence_index = 0
+        self.sequence_timeout = max(0.0, float(self.objective.get("timeout_seconds", 0.0)))
+        self.sequence_remaining = 0.0
+        self.sequence_failed = False
+        self.boss_station = dict(self.objective.get("boss_station") or {})
+        self.boss_vulnerability_remaining = 0.0
+        self.boss_station_cooldown_remaining = 0.0
+        self.completed = self.kind == "reach_exit" or (
+            self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
+        )
+        self.last_hint = ""
+        self.last_interaction_id = None
+        companion = self.objective.get("companion")
+        self.companion_config = dict(companion) if isinstance(companion, Mapping) else {}
+        self.companion_enabled = bool(self.companion_config.get("enabled", bool(self.companion_config)))
+        start = self.companion_config.get("start", {})
+        self.companion_x = float(start.get("x", 320.0)) if isinstance(start, Mapping) else 320.0
+        self.companion_y = float(start.get("y", 245.0)) if isinstance(start, Mapping) else 245.0
+        self.companion_mode = "follow"
+        self.companion_wait_position = (self.companion_x, self.companion_y)
+        self.companion_owner = None
+        self.companion_task = self.companion_config.get("task", {})
+        if not isinstance(self.companion_task, Mapping):
+            self.companion_task = {}
+        shade_config = self.objective.get("shade") or {}
+        if not isinstance(shade_config, Mapping):
+            shade_config = {}
+        self.shade_interactions = frozenset(
+            str(item) for item in shade_config.get("interactions", ())
+            if isinstance(item, str)
+        )
+        self.shade_plates = tuple(
+            dict(item) for item in shade_config.get("plates", ())
+            if isinstance(item, Mapping)
+        )
+        self.devices = tuple(CustomPuzzleDevice(
+            id=str(device["id"]), label=str(device.get("label", device["id"])),
+            x=float(device["x"]), y=float(device["y"]),
+            initial_state=device.get("initial_state", False),
+            required=bool(device.get("required", True)),
+            interaction_radius=float(device.get("interaction_radius", 112)),
+            requires=tuple(dict(item) for item in device.get("requires", [])),
+            hidden=bool(device.get("hidden", False)),
+            shootable=bool(device.get("shootable", False)),
+            transitions=tuple(dict(item) for item in device.get("transitions", [])),
+        ) for device in devices)
+        self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.companion_plates = tuple(
+            dict(item) for item in self.companion_config.get("plates", ())
+            if isinstance(item, Mapping)
+        )
+        self.diver_plates = tuple(
+            dict(item) for item in self.objective.get("diver_plates", ())
+            if isinstance(item, Mapping)
+        )
+        self.device_transition_timers: dict[tuple[str, int], float] = {}
+        self.initial_states: dict[str, Any] = dict(self.states)
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
+        self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
+        self.movable_object_stops: dict[str, int] = {}
+        self.revealed: set[str] = set()
+        self.sonar_range = max(1.0, float(sonar_range))
+        self.echo_surfaces = tuple(CustomEchoSurface(
+            id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+            width=float(item["w"]), height=float(item["h"]), material=str(item["material"]),
+        ) for item in echo_surfaces)
+        self.revealed_surfaces: set[str] = set()
+        self.last_echoes: tuple[tuple[str, str, float], ...] = ()
+        self._nearest_device: CustomPuzzleDevice | None = None
+        self.definition: dict[str, Any] = {"title": "Custom level objective"}
+        self.light_network = dict(light_network) if isinstance(light_network, Mapping) else None
+        self.light_obstacles: tuple[Any, ...] = ()
+        self.beam_segments: tuple[Any, ...] = ()
+        self.thermal_warning = False
+        self.player_is_riding_floe = False
+        self.gate_blocked = False
+        self.floe_transform = None
+
+    def reset_runtime(self) -> None:
+        """Restore custom puzzle state after a co-op restart.
+
+        This resets shared puzzle mechanics, not the Game's diver positions or
+        world simulation. Occupancy plates return to their authored inactive
+        state and are recomputed from live actors on the next game step.
+        """
+        self.states = dict(self.initial_states)
+        for plate in (*self.diver_plates, *self.shade_plates):
+            device_id = str(plate.get("device_id", ""))
+            if device_id in self.states:
+                self.states[device_id] = plate.get("inactive_state", False)
+        self.device_transition_timers.clear()
+        self.progress_count = 0
+        self.enemy_remaining = self.initial_enemy_count
+        self.sequence_index = 0
+        self.sequence_remaining = 0.0
+        self.sequence_failed = False
+        self.boss_vulnerability_remaining = 0.0
+        self.boss_station_cooldown_remaining = 0.0
+        self.completed = self.kind == "reach_exit" or (
+            self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
+        )
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
+        self.companion_x = float(self.companion_config.get("start", {}).get("x", 320.0))
+        self.companion_y = float(self.companion_config.get("start", {}).get("y", 245.0))
+        self.companion_mode = "follow"
+        self.companion_wait_position = (self.companion_x, self.companion_y)
+        self.companion_owner = None
+        self.movable_object_stops.clear()
+        self.revealed.clear()
+        self.revealed_surfaces.clear()
+        self.last_echoes = ()
+        self.light_obstacles = ()
+        self.beam_segments = ()
+        self._nearest_device = None
+        self.last_hint = ""
+        self.last_interaction_id = None
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        if self.kind == "collect_all_badges":
+            return min(self.progress_count, self.badge_total), self.badge_total
+        if self.kind == "collect_n":
+            return min(self.progress_count, self.target), self.target
+        if self.kind == "defeat_all_enemies":
+            return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
+        if self.kind == "complete_sequence":
+            return self.sequence_index, len(self.sequence_steps)
+        if self.kind == "complete_devices":
+            total = len(self.required_states)
+            solved = sum(
+                self.states.get(device_id) == expected
+                for device_id, expected in self.required_states
+            )
+            return solved, total
+        if self.kind == "sequence_devices":
+            return self.sequence_index, len(self.sequence_steps)
+        return (1, 1) if self.completed else (0, 1)
+
+    def _required_devices_complete(self) -> bool:
+        return bool(self.required_states) and all(
+            self.states.get(device_id) == expected
+            for device_id, expected in self.required_states
+        )
+
+    def _refresh_completion(self) -> None:
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
+        elif self.kind in {"sequence_devices", "complete_sequence"}:
+            self.completed = bool(self.sequence_steps) and self.sequence_index >= len(self.sequence_steps)
+
+    def _schedule_device_transitions(self, device_id: str, state: Any) -> None:
+        device = next((item for item in self.devices if item.id == device_id), None)
+        if device is None:
+            return
+        for key in tuple(self.device_transition_timers):
+            if key[0] == device_id:
+                self.device_transition_timers.pop(key, None)
+        for index, transition in enumerate(device.transitions):
+            if transition.get("from_state") == state:
+                self.device_transition_timers[(device_id, index)] = float(transition["after_seconds"])
+
+    def update(self, delta_time: float = 0.0, *args: Any, **kwargs: Any) -> None:
+        """Advance sequence deadlines and authored per-device state timers."""
+        dt = max(0.0, float(delta_time))
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed and self.sequence_timeout > 0:
+            if self.sequence_remaining > 0:
+                self.sequence_remaining = max(0.0, self.sequence_remaining - dt)
+                if self.sequence_remaining <= 1e-9:
+                    self.sequence_index = 0
+                    self._reset_sequence_devices()
+                    self.sequence_failed = True
+                    self.last_hint = "Puzzle sequence timed out. Start the sequence again."
+
+        due: list[tuple[str, int]] = []
+        for key, remaining in tuple(self.device_transition_timers.items()):
+            remaining = max(0.0, remaining - dt)
+            if remaining <= 1e-9:
+                due.append(key)
+            else:
+                self.device_transition_timers[key] = remaining
+        for device_id, transition_index in due:
+            self.device_transition_timers.pop((device_id, transition_index), None)
+            device = next((item for item in self.devices if item.id == device_id), None)
+            if device is None or transition_index >= len(device.transitions):
+                continue
+            transition = device.transitions[transition_index]
+            if self.states.get(device_id) != transition.get("from_state"):
+                continue
+            next_state = transition.get("to_state")
+            self.states[device_id] = next_state
+            self.last_hint = f"{device.label} changed state automatically"
+            self._schedule_device_transitions(device_id, next_state)
+            self._record_sequence_state(device_id, next_state)
+            self._refresh_completion()
+
+    def _reset_sequence_devices(self) -> None:
+        for device_id, _ in self.sequence_steps:
+            if device_id in self.initial_states:
+                self.states[device_id] = self.initial_states[device_id]
+            for key in tuple(self.device_transition_timers):
+                if key[0] == device_id:
+                    self.device_transition_timers.pop(key, None)
+
+    def _record_sequence_state(self, device_id: str, next_state: Any) -> None:
+        if self.kind not in {"sequence_devices", "complete_sequence"} or self.completed or not self.sequence_steps:
+            return
+        expected_id, expected_state = self.sequence_steps[self.sequence_index]
+        if device_id == expected_id and next_state == expected_state:
+            self.sequence_index += 1
+            self.sequence_failed = False
+            if self.sequence_index == 1 and self.sequence_timeout > 0:
+                self.sequence_remaining = self.sequence_timeout
+            if self.sequence_index >= len(self.sequence_steps):
+                self.sequence_remaining = 0.0
+                self.completed = True
+            self.last_hint = f"Sequence step {self.sequence_index}/{len(self.sequence_steps)} complete"
+        else:
+            first_id, first_state = self.sequence_steps[0]
+            self.sequence_index = 1 if device_id == first_id and next_state == first_state else 0
+            self.sequence_remaining = self.sequence_timeout if self.sequence_index and self.sequence_timeout > 0 else 0.0
+            self._reset_sequence_devices()
+            if self.sequence_index == 1:
+                self.states[first_id] = first_state
+                self._schedule_device_transitions(first_id, first_state)
+            self.sequence_failed = True
+            self.last_hint = "Wrong sequence step. Sequence reset and restarted."
+
+    def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
+        """Publish current nearest authored stop indices for dependency checks."""
+        self.movable_object_stops = {
+            str(object_id): int(stop_index)
+            for object_id, stop_index in stops.items()
+            if str(object_id) in self.movable_object_ids
+        }
+
+    def update_light_network(self, obstacles: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()) -> None:
+        """Trace the authored light graph and publish its receiver states.
+
+        Obstacle rectangles are supplied by Game so movable blockers are sampled
+        at their current world positions on every simulation step.
+        """
+        if self.light_network is None:
+            self.beam_segments = ()
+            self.light_obstacles = ()
+            return
+        self.light_obstacles = tuple(dict(item) for item in obstacles)
+        result = trace_light_network(self.light_network, self.states, self.light_obstacles)
+        self.beam_segments = tuple(result["segments"])
+        active_receivers = {
+            str(receiver["id"]): bool(receiver.get("active", False))
+            for receiver in result["receivers"]
+        }
+        changed = False
+        for receiver_id, active in active_receivers.items():
+            if receiver_id in self.states and self.states[receiver_id] is not active:
+                self.states[receiver_id] = active
+                changed = True
+        if changed:
+            self._refresh_completion()
+
+    def _dependency_state(self, dependency_id: str) -> Any:
+        if dependency_id.startswith("object:"):
+            return self.movable_object_stops.get(dependency_id.removeprefix("object:"), -1)
+        return self.states.get(dependency_id)
+
+    def collect(self, collectible: Any) -> None:
+        if self.completed:
+            return
+        if self.kind == "collect_all_badges" and collectible.kind == "badge":
+            self.progress_count += 1
+            self.completed = self.progress_count >= self.badge_total
+        elif self.kind == "collect_n" and collectible.kind in (
+            ("badge", "powerup") if self.target_kind == "either" else (self.target_kind,)
+        ):
+            self.progress_count += 1
+            self.completed = self.progress_count >= self.target
+
+    def enemy_defeated(self) -> None:
+        self.enemy_remaining = max(0, self.enemy_remaining - 1)
+        if self.kind == "defeat_all_enemies" and self.enemy_remaining == 0:
+            self.completed = True
+
+    def set_enemies_remaining(self, count: int) -> None:
+        self.enemy_remaining = max(0, int(count))
+        if self.kind == "defeat_all_enemies" and self.enemy_remaining == 0:
+            self.completed = True
+
+    def boss_defeated(self) -> None:
+        if self.kind == "defeat_boss":
+            self.completed = True
+
+    def _arm_boss_station(self, device_id: str, state: Any) -> None:
+        if (
+            self.boss_station
+            and device_id == self.boss_station.get("device_id")
+            and state == self.boss_station.get("active_state", True)
+            and self.boss_station_cooldown_remaining <= 0.0
+        ):
+            self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
+            self.boss_station_cooldown_remaining = (
+                self.boss_vulnerability_remaining
+                + float(self.boss_station.get("cooldown_seconds", 2.0))
+            )
+            self.last_hint = "Boss exposed! Strike during the recovery window."
+
+    def sonar(self, actor: Any, *args: Any, **kwargs: Any) -> tuple[str, ...]:
+        origin_x, origin_y = float(actor.center_x), float(actor.center_y)
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed:
+                continue
+            if math.hypot(origin_x - device.x, origin_y - device.y) <= self.sonar_range:
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+        echoes = []
+        for surface in self.echo_surfaces:
+            centre_x = surface.x + surface.width / 2
+            centre_y = surface.y + surface.height / 2
+            distance = math.hypot(origin_x - centre_x, origin_y - centre_y)
+            if distance <= self.sonar_range:
+                self.revealed_surfaces.add(surface.id)
+                echoes.append((surface.id, surface.material, distance))
+        self.last_echoes = tuple(echoes)
+        if echoes:
+            self.last_hint = "Sonar returns: " + ", ".join(
+                f"{material} ({round(distance)}px)" for _, material, distance in echoes
+            ) + "."
+        elif newly_revealed:
+            self.last_hint = "Sonar reveals " + ", ".join(newly_revealed) + "."
+        else:
+            self.last_hint = "Sonar sweep complete. No echo surfaces in range."
+        return tuple(newly_revealed)
+    def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
+        elapsed = max(0.0, float(dt))
+        self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
+        self.boss_station_cooldown_remaining = max(0.0, self.boss_station_cooldown_remaining - elapsed)
+
+    def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
+        return not self.boss_station or self.boss_vulnerability_remaining > 0.0
+    def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
+    def update_environment(self, *args: Any, **kwargs: Any) -> None: return None
+    def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
+    def update_companion(self, dt: float, player: Any) -> None:
+        """Advance an optional authored companion without campaign-specific dependencies."""
+        if not self.companion_enabled or player is None:
+            return
+        owner = self.companion_owner or player
+        centre_x = float(getattr(owner, "center_x", owner.x))
+        centre_y = float(getattr(owner, "center_y", owner.y))
+        command_radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
+        follow_distance = max(1.0, float(self.companion_config.get("follow_distance", 98.0)))
+        speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
+        recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
+        recovering = (
+            self.companion_mode != "assist"
+            and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
+        )
+        if recovering:
+            # Recover beside the current owner. Returning to the authored start
+            # can strand the companion there forever on long co-op levels.
+            self.companion_mode = "follow"
+        if self.companion_mode == "follow":
+            target = (centre_x - float(getattr(owner, "facing", 1)) * follow_distance, centre_y - 18.0)
+        elif self.companion_mode == "wait":
+            target = self.companion_wait_position
+        else:
+            target = (float(self.companion_task.get("x", self.companion_x)),
+                      float(self.companion_task.get("y", self.companion_y)))
+        bounds = self.companion_config.get("bounds", (240.0, 4580.0, 180.0, 470.0))
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
+            bounds = (240.0, 4580.0, 180.0, 470.0)
+        min_x, max_x, min_y, max_y = (float(value) for value in bounds)
+        tx, ty = max(min_x, min(max_x, target[0])), max(min_y, min(max_y, target[1]))
+        if recovering:
+            self.companion_x, self.companion_y = tx, ty
+        dx, dy = tx-self.companion_x, ty-self.companion_y
+        distance = math.hypot(dx, dy)
+        step = speed * max(0.0, min(float(dt), 0.1))
+        if distance <= step or distance < 1.0:
+            self.companion_x, self.companion_y = tx, ty
+        elif distance:
+            self.companion_x += dx / distance * step
+            self.companion_y += dy / distance * step
+        if self.companion_mode == "assist":
+            task_range = max(1.0, float(self.companion_config.get("task_range", 48.0)))
+            if math.hypot(tx-self.companion_x, ty-self.companion_y) <= task_range:
+                device_id = str(self.companion_task.get("device_id", ""))
+                device = next((item for item in self.devices if item.id == device_id), None)
+                if device is None:
+                    self.last_hint = "The companion has no valid device task configured."
+                else:
+                    unmet = [
+                        requirement for requirement in device.requires
+                        if self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+                    ]
+                    if unmet:
+                        self.last_hint = "The companion cannot complete this task until its prerequisite is met."
+                    else:
+                        next_state = self.companion_task.get("state", True)
+                        self.states[device_id] = next_state
+                        self._schedule_device_transitions(device_id, next_state)
+                        self._arm_boss_station(device_id, next_state)
+                        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+                            self._record_sequence_state(device_id, next_state)
+                        else:
+                            self._refresh_completion()
+                        self.last_hint = str(self.companion_task.get("hint", "Your companion completes its assigned task."))
+                self.companion_mode = "follow"
+        self._update_companion_plates()
+
+    def _update_companion_plates(self) -> None:
+        """Set authored occupancy devices from the companion's current footprint."""
+        if not self.companion_plates:
+            return
+        left, top = self.companion_x - 18.0, self.companion_y - 14.0
+        right, bottom = left + 36.0, top + 28.0
+        changed = False
+        for plate in self.companion_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
+            width = max(0.0, float(plate.get("w", 0.0)))
+            height = max(0.0, float(plate.get("h", 0.0)))
+            occupied = left < x + width and right > x and top < y + height and bottom > y
+            state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
+            if self.states[device_id] != state:
+                self.states[device_id] = state
+                changed = True
+        if changed:
+            self._refresh_completion()
+
+    def update_diver_occupancy(self, actors: Any = None) -> None:
+        """Drive authored plate states from either live local diver's footprint."""
+        if not self.diver_plates:
+            return
+        candidates = (
+            (actors,) if actors is not None and not isinstance(actors, (tuple, list))
+            else tuple(item for item in (actors or ()) if item is not None)
+        )
+        changed = False
+        for plate in self.diver_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
+            width, height = float(plate.get("w", 0.0)), float(plate.get("h", 0.0))
+            occupied = any(
+                float(getattr(actor, "x", 0.0)) < x + width
+                and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
+                and float(getattr(actor, "y", 0.0)) < y + height
+                and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
+                for actor in candidates
+            )
+            state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
+            if self.states[device_id] != state:
+                self.states[device_id] = state
+                changed = True
+        if changed:
+            self._refresh_completion()
+
+    def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
+    def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
+        candidates = [
+            device for device in self.devices
+            if (not device.hidden or device.id in self.revealed)
+            and (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2
+            <= device.interaction_radius ** 2
+        ]
+        self._nearest_device = min(
+            candidates,
+            key=lambda device: (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2,
+            default=None,
+        )
+        self.last_hint = (
+            f"Interact: {self._nearest_device.label}"
+            if self._nearest_device else ""
+        )
+
+    def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
+        if self.companion_enabled and actor is not None:
+            ax = float(getattr(actor, "center_x", actor.x))
+            ay = float(getattr(actor, "center_y", actor.y))
+            radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
+            if math.hypot(ax-self.companion_x, ay-self.companion_y) <= radius:
+                self.companion_owner = actor
+                modes = ("follow", "wait", "assist")
+                self.companion_mode = modes[(modes.index(self.companion_mode)+1) % len(modes)]
+                if self.companion_mode == "wait":
+                    self.companion_wait_position = (self.companion_x, self.companion_y)
+                self.last_hint = {
+                    "follow": "Companion: follow.",
+                    "wait": "Companion: hold position.",
+                    "assist": "Companion: complete the assigned task.",
+                }[self.companion_mode]
+                return self.last_hint
+        device = getattr(self, "_nearest_device", None)
+        if device is None and actor is not None:
+            self.nearest(actor)
+            device = getattr(self, "_nearest_device", None)
+        if device is None:
+            return "There is no puzzle device within reach."
+        unmet = [
+            dependency for dependency in device.requires
+            if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
+        ]
+        if unmet:
+            return "This device is still locked by another puzzle mechanism."
+        device_id = device.id
+        current = self.states.get(device_id, False)
+        next_state = not current if isinstance(current, bool) else int(current) + 1
+        self.states[device_id] = next_state
+        self._schedule_device_transitions(device_id, next_state)
+        self._arm_boss_station(device_id, next_state)
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+            self._record_sequence_state(device_id, next_state)
+        else:
+            self._refresh_completion()
+            self.last_hint = f"{device.label} activated"
+        self.last_interaction_id = device_id
+        return self.last_hint
+    def interact_from_shade(
+        self, device_id: str, actor: Mapping[str, Any] | None,
+    ) -> bool:
+        """Apply a recorded shade interaction only to explicitly opted-in devices."""
+        if actor is None or device_id not in self.shade_interactions:
+            return False
+        device = next((item for item in self.devices if item.id == device_id), None)
+        if device is None:
+            return False
+        try:
+            x, y = float(actor["x"]), float(actor["y"])
+            width, height = float(actor["width"]), float(actor["height"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        if not all(math.isfinite(value) for value in (x, y, width, height)) or width <= 0 or height <= 0:
+            return False
+        if math.hypot(x + width / 2 - device.x, y + height / 2 - device.y) > device.interaction_radius:
+            return False
+        if any(
+            self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+            for requirement in device.requires
+        ):
+            return False
+        next_state = next(
+            (item.get("state", True) for item in self.shade_plates if item.get("device_id") == device_id),
+            True,
+        )
+        self.states[device_id] = next_state
+        self._schedule_device_transitions(device_id, next_state)
+        self._arm_boss_station(device_id, next_state)
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+            self._record_sequence_state(device_id, next_state)
+        else:
+            self._refresh_completion()
+        self.last_interaction_id = device_id
+        self.last_hint = f"{device.label} activated by the recorded shade"
+        return True
+
+    def update_shade_occupancy(self, actors: Any = None) -> None:
+        """Drive authored plate states from shade actors, never live divers."""
+        candidates = (
+            (actors,) if isinstance(actors, Mapping)
+            else tuple(item for item in (actors or ()) if isinstance(item, Mapping))
+        )
+        for plate in self.shade_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            try:
+                px, py = float(plate["x"]), float(plate["y"])
+                pw, ph = float(plate["w"]), float(plate["h"])
+                active = plate.get("active_state", True)
+                inactive = plate.get("inactive_state", False)
+            except (KeyError, TypeError, ValueError):
+                continue
+            occupied = any(
+                float(actor.get("x", 0.0)) < px + pw
+                and float(actor.get("x", 0.0)) + float(actor.get("width", 0.0)) > px
+                and float(actor.get("y", 0.0)) < py + ph
+                and float(actor.get("y", 0.0)) + float(actor.get("height", 0.0)) > py
+                for actor in candidates
+            )
+            next_state = active if occupied else inactive
+            if self.states.get(device_id) != next_state:
+                self.states[device_id] = next_state
+                self._refresh_completion()
+    def update_floes(self, *args: Any, **kwargs: Any) -> None: return None

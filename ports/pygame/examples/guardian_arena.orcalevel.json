@@ -1,0 +1,73 @@
+{
+  "format": "orca-level",
+  "version": 1,
+  "author": "Orca Adventure",
+  "description": "A wide final platform supports a Coral Warden encounter.",
+  "realm": "coral-coast",
+  "width": 4800,
+  "height": 840,
+  "start": {
+    "x": 80,
+    "y": 432
+  },
+  "exit": {
+    "x": 4690,
+    "y": 390,
+    "w": 70,
+    "h": 90
+  },
+  "background": {
+    "top": "#0b7189",
+    "bottom": "#43c6ac"
+  },
+  "theme": {
+    "terrain": "#a94f54",
+    "trim": "#ffb36b",
+    "accent": "#ff6f91",
+    "detail": "#ffe0a8",
+    "style": "coral"
+  },
+  "boss": {
+    "id": "coral-warden"
+  },
+  "platforms": [
+    {
+      "id": "reef-floor",
+      "x": 0,
+      "y": 480,
+      "w": 4800,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    }
+  ],
+  "hazards": [],
+  "decorations": [
+    {
+      "kind": "coral",
+      "x": 420,
+      "y": 470,
+      "scale": 1.2
+    },
+    {
+      "kind": "coral-arch",
+      "x": 4200,
+      "y": 470,
+      "scale": 1.4
+    }
+  ],
+  "enemies": [],
+  "collectibles": [
+    {
+      "id": "arena-berry",
+      "kind": "powerup",
+      "power_up": "sea-berry",
+      "x": 2400,
+      "y": 420
+    }
+  ],
+  "name": "Guardian Arena",
+  "objective": {
+    "type": "defeat_boss"
+  }
+}

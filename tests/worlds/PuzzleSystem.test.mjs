@@ -23,6 +23,129 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('PuzzleSystem runs and atomically commits an authored predator-prey frame', () => {
+  const config = {
+    id: 'live-hunt-test',
+    devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'remain_absent'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 100, y: 100, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 110, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  for (let index = 0; index < 8; index += 1) h.puzzles.update(0.1, []);
+  const state = h.puzzles.serialize().predatorPrey;
+  assert.equal(state.roster.find(actor => actor.id === 'minnow-1').active, false);
+  assert.equal(state.roster.find(actor => actor.id === 'minnow-1').lifecycleState, 'consumed');
+  assert.equal(state.roster.find(actor => actor.id === 'hunter-1').huntState, 'cooldown');
+  assert.equal(state.processedEventIds?.length ?? h.puzzles.serialize().processedHuntEventIds.length, 1);
+  assert.equal(state.assignments.length, 0);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.predatorPreyOutcome').length, 1);
+  const restored = harness(config);
+  assert.equal(restored.puzzles.restore(h.puzzles.serialize()), true);
+  assert.equal(restored.puzzles.serialize().predatorPrey.roster
+    .find(actor => actor.id === 'minnow-1').lifecycleState, 'consumed');
+  assert.equal(restored.puzzles.serialize().processedHuntEventIds.length, 1);
+});
+
+test('Level 2 authors a switch-gated flee-light field for the glowfish school', () => {
+  const h = harness(PUZZLE_LEVELS[2]);
+  const lamp = PUZZLE_LEVELS[2].devices.find(device => device.id === 'garden-flee-lamp');
+  const field = h.puzzles.ecosystemFields.find(item => item.id === 'garden-flee-lamp-field');
+  assert.equal(lamp?.type, 'toggle');
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), false);
+  assert.equal(field?.type, 'flee_light');
+  assert.equal(field?.source_id, 'garden-flee-lamp');
+  assert.equal(field?.occlusion, 'solid_geometry');
+  assert.ok(PUZZLE_LEVELS[2].schools[0].responseTags.includes('flee_light'));
+  assert.equal(PUZZLE_LEVELS[2].schools[0].holdForDeviceId, 'garden-ecosystem-plate');
+  assert.ok(!PUZZLE_LEVELS[2].required.some(item => item.deviceId === 'garden-flee-lamp'),
+    'the lamp remains an optional solo puzzle interaction');
+  h.player.x = 3105; h.player.y = 288;
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), true, 'the player can switch the lamp on');
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), false, 'the player can switch the lamp back off');
+});
+
+
+test('Level 2 authors a solid baffle between the flee-light lamp and school route', () => {
+  const baffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.deepEqual(
+    baffle && { x: baffle.x, y: baffle.y, w: baffle.w, h: baffle.h },
+    { x: 3350, y: 330, w: 20, h: 26 },
+  );
+});
+
+test('ecosystem fields steer explicitly tagged movable puzzle objects with bounded collision-safe motion', () => {
+  const config = {
+    id: 'movable-ecosystem-field',
+    devices: [
+      { id: 'field-switch', type: 'toggle', x: 100, y: 100 },
+      { id: 'field-shell', type: 'activate', x: 260, y: 100, pushable: true,
+        w: 30, h: 24, bounds: { minX: 40, maxX: 300, minY: 70, maxY: 130 },
+        fieldResponseTags: ['attractible'] }
+    ],
+    ecosystemFields: [{
+      id: 'shell-attractor', type: 'attract', shape: 'circle', center: [100, 100],
+      radius: 220, strength: 180, falloff: 'linear', targets: ['attractible'],
+      source_id: 'field-switch', max_acceleration: 180
+    }]
+  };
+  const make = () => { const puzzles = new PuzzleSystem(); puzzles.start(config); return puzzles; };
+  const inactive = make(), active = make();
+  inactive.update(0.05, []);
+  active.states.set('field-switch', true);
+  active.update(0.05, []);
+  assert.equal(inactive.objectPositions.get('field-shell').x, 260,
+    'a source-gated field is inert while its switch is off');
+  assert.ok(active.objectPositions.get('field-shell').x < 260,
+    'the tagged movable object is attracted when its source is active');
+  assert.ok(active.objectPositions.get('field-shell').x >= 40,
+    'field movement remains inside the authored object bounds');
+  assert.equal(active.isComplete(), false, 'field influence does not complete puzzle objectives');
+});
+
+test('Level 2 flee-light changes school steering and solid geometry casts a true shadow', () => {
+  const step = (lampOn, collisionRects = [], schoolY = 420) => {
+    const puzzles = new PuzzleSystem();
+    puzzles.start(PUZZLE_LEVELS[2]);
+    for (const id of ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone']) {
+      puzzles.states.set(id, true);
+    }
+    puzzles.states.set('garden-flee-lamp', lampOn);
+    const school = puzzles.schools[0];
+    school.x = 3400; school.y = schoolY;
+    puzzles.update(0.1, [], null, [], collisionRects);
+    return school.x;
+  };
+  const lampOff = step(false);
+  const lampOn = step(true);
+  const authoredBaffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.ok(authoredBaffle && !authoredBaffle.oneWay, 'the authored baffle is solid world geometry');
+  const lampOffInShadowLane = step(false, [], 300);
+  const shadowed = step(true, [{ x: authoredBaffle.x, y: authoredBaffle.y, w: authoredBaffle.w, h: authoredBaffle.h }], 300);
+  assert.ok(lampOn > lampOff, 'an exposed school receives flee-light acceleration away from the lamp');
+  assert.ok(Math.abs(shadowed - lampOffInShadowLane) < 1e-8,
+    'a solid wall blocks the light field without blocking the school movement path');
+});
+
 test('sonar pulse emits a per-player scan event with its world-space origin and range', () => {
   const h = harness({ id: 'journal-sonar-test', sonarRange: 540, devices: [] });
   h.player.x = 100; h.player.y = 80; h.controls.sonar = true; h.tick();
@@ -91,7 +214,8 @@ test('kelp growth survives save restore, accepts legacy snapshots, and rejects i
   puzzles.states.set('fan', true);
   puzzles.update(0.2, []);
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   assert.equal(restored.kelpFields[0].growth, snapshot.kelpGrowth.vine);
@@ -160,7 +284,8 @@ test('latched linked pressure plates record sequential object visits and survive
   assert.equal(puzzles.states.get('east-cradle'), true);
 
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   restored.objectPositions.set('core', { x: 100, y: 100 });
@@ -2516,6 +2641,96 @@ test('whistle temporarily attracts the nearest authored glowfish school to its c
   assert.ok(school.x > resumedX, 'the school resumes its authored route after the call expires');
 });
 
+
+test('ecosystem fields steer tagged schools without replacing route steering or speed limits', () => {
+  const config = {
+    id: 'school-field-steering-test',
+    devices: [],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['attractible']
+    }],
+    ecosystemFields: [{
+      id: 'reef-lure', type: 'attract', center: [250, 100], radius: 300,
+      strength: 900, targets: ['attractible']
+    }]
+  };
+  const withField = harness(config);
+  const withoutField = harness({ ...config, ecosystemFields: [] });
+  withField.tick();
+  withoutField.tick();
+  assert.ok(withField.puzzles.schools[0].x > withoutField.puzzles.schools[0].x,
+    'the field acceleration bends the school toward the field while route steering remains active');
+  assert.ok(withField.puzzles.schools[0].x < 100, 'the field does not replace the authored route target');
+  assert.ok(withField.puzzles.schools[0].x > 99, 'movement remains bounded by the existing per-step speed cap');
+});
+
+test('ecosystem fields respect source activation, response tags, immunity and solid occlusion', () => {
+  const base = {
+    id: 'school-field-gates-test',
+    devices: [{ id: 'reef-switch', type: 'activate', x: 900, y: 900 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['attractible']
+    }],
+    ecosystemFields: [{
+      id: 'gated-reef-lure', type: 'attract', center: [250, 100], radius: 300,
+      strength: 900, targets: ['attractible'], source_id: 'reef-switch'
+    }]
+  };
+  const inactive = harness(base);
+  const baseline = harness({ ...base, ecosystemFields: [] });
+  inactive.tick(); baseline.tick();
+  assert.equal(inactive.puzzles.schools[0].x, baseline.puzzles.schools[0].x,
+    'an inactive source contributes no acceleration');
+
+  const active = harness(base);
+  active.puzzles.states.set('reef-switch', true);
+  active.tick();
+  assert.ok(active.puzzles.schools[0].x > inactive.puzzles.schools[0].x,
+    'an active source enables the authored field');
+
+  const immune = harness({
+    ...base,
+    schools: [{ ...base.schools[0], responseTags: ['field_immune'] }]
+  });
+  immune.puzzles.states.set('reef-switch', true);
+  immune.tick();
+  assert.equal(immune.puzzles.schools[0].x, inactive.puzzles.schools[0].x,
+    'field_immune schools ignore all fields');
+
+  const fleeConfig = {
+    id: 'school-field-occlusion-test',
+    devices: [{ id: 'reef-lamp', type: 'activate', x: 900, y: 900 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['flee_light']
+    }],
+    ecosystemFields: [{
+      id: 'reef-light', type: 'flee_light', center: [250, 100], radius: 300,
+      strength: 900, targets: ['flee_light'], source_id: 'reef-lamp',
+      occlusion: 'solid_geometry'
+    }]
+  };
+  const clearPath = harness(fleeConfig);
+  const blockedPath = harness(fleeConfig);
+  clearPath.puzzles.states.set('reef-lamp', true);
+  blockedPath.puzzles.states.set('reef-lamp', true);
+  clearPath.puzzles.update(1 / 60, [clearPath.actor]);
+  blockedPath.puzzles.update(1 / 60, [blockedPath.actor], null, [], [
+    { x: 160, y: 80, w: 20, h: 40 }
+  ]);
+  assert.ok(blockedPath.puzzles.schools[0].x > clearPath.puzzles.schools[0].x,
+    'solid geometry blocks flee-light influence between the source and school');
+
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], responseTags: ['field_immune', 'attractible'] }]
+  }), /Invalid glowfish school definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, ecosystemFields: [{ ...base.ecosystemFields[0], targets: ['unknown'] }]
+  }), /response tags/);
+});
+
 test('whistle school attraction respects its authored range and configuration bounds', () => {
   const h = harness({
     id: 'whistle-school-range-test',
@@ -2758,4 +2973,321 @@ test('low-pulse calls activate only matching listeners with a distinct visible w
   for (let frame = 0; frame < 5; frame += 1) h.tick();
   assert.equal(h.events.filter(event => event.name === 'player.call').length, 1,
     'holding low pulse does not repeat the call');
+});
+
+
+test('Anemone Gardens shell plate gates its authored optional glowfish attractor', () => {
+  const config = PUZZLE_LEVELS[2];
+  const influenced = harness(config);
+  const baseline = harness({ ...config, ecosystemFields: [] });
+  for (const h of [influenced, baseline]) {
+    const school = h.puzzles.schools.find(item => item.id === 'glowfish-school');
+    school.x = 3300; school.y = 390;
+    h.puzzles.states.set('blue-anemone', true);
+    h.puzzles.states.set('crosscurrent-anemone', true);
+  }
+  influenced.puzzles.update(1 / 60, [influenced.actor]);
+  baseline.puzzles.update(1 / 60, [baseline.actor]);
+  assert.equal(influenced.puzzles.schools[0].x, baseline.puzzles.schools[0].x,
+    'the source-gated field is inert before the shell plate is active');
+  assert.equal(influenced.puzzles.schools[0].y, baseline.puzzles.schools[0].y);
+
+  influenced.puzzles.states.set('shell-plate', true);
+  baseline.puzzles.states.set('shell-plate', true);
+  influenced.puzzles.update(1 / 60, [influenced.actor]);
+  baseline.puzzles.update(1 / 60, [baseline.actor]);
+  assert.ok(influenced.puzzles.schools[0].x > baseline.puzzles.schools[0].x);
+  assert.ok(influenced.puzzles.schools[0].y > baseline.puzzles.schools[0].y);
+  assert.equal(influenced.puzzles.isComplete(), false,
+    'the optional field does not satisfy mandatory campaign objectives');
+});
+
+
+test('authored school members scatter through the live runtime and restore their lifecycle snapshot', () => {
+  const config = {
+    id: 'school-scatter-runtime-test', devices: [],
+    schools: [{
+      id: 'school', x: 200, y: 200, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [
+        { id: 'member-a', x: 100, y: 100 },
+        { id: 'member-b', x: 120, y: 100 },
+      ],
+      scatterSafePoints: [
+        { id: 'safe-a', x: 400, y: 400 },
+        { id: 'safe-b', x: 400, y: 100 },
+      ],
+      scatterSeconds: 1.5, reformSeconds: 0.5, memberSpeed: 100,
+    }]
+  };
+  const runtimeEvents = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => runtimeEvents.push({ name, payload }) });
+  puzzles.start(config);
+  const school = puzzles.schools[0];
+  const before = school.members.map(member => ({ ...member }));
+  assert.equal(puzzles.scatterSchool('school', { x: 110, y: 100 }), true);
+  assert.equal(school.scatterState, 'scattered');
+  for (let frame = 0; frame < 10; frame += 1) puzzles.update(0.1, []);
+  assert.ok(school.members.some((member, index) =>
+    Math.hypot(member.x - before[index].x, member.y - before[index].y) > 20));
+  assert.equal(school.scatterState, 'scattered');
+
+  const snapshot = puzzles.serialize();
+  assert.equal(puzzles.validateSnapshot(snapshot), true);
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  restored.restore(snapshot);
+  assert.deepEqual(restored.schools[0].members, school.members);
+  assert.equal(restored.schools[0].scatterState, 'scattered');
+  assert.equal(restored.schools[0].scatterDestinations.size, 2);
+
+  const resumedSchool = restored.schools[0];
+  assert.equal(restored.scatterSchool('school', { x: 410, y: 410 }), true);
+  assert.equal(resumedSchool.scatterRemaining, 1.5,
+    'a renewed threat interrupts recovery and restarts the scatter hold');
+  for (let frame = 0; frame < 20; frame += 1) restored.update(0.1, []);
+  assert.equal(resumedSchool.scatterState, 'schooling');
+  assert.ok(restoredEvents.some(event => event.name === 'puzzle.schoolReformed'));
+  assert.ok(runtimeEvents.some(event => event.name === 'puzzle.schoolScattered'));
+});
+
+test('school member scatter configuration and saved roster reject invalid identities and positions', () => {
+  const base = {
+    id: 'school-scatter-validation-test', devices: [],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 40,
+      bounds: { minX: 0, maxX: 200, minY: 0, maxY: 200 },
+      members: [{ id: 'member-a', x: 90, y: 90 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 180, y: 180 }],
+    }]
+  };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], scatterSafePoints: [] }]
+  }), /Invalid glowfish school definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], members: [{ id: 'member-a', x: 250, y: 90 }] }]
+  }), /Invalid glowfish school definition/);
+
+  const puzzles = new PuzzleSystem();
+  puzzles.start(base);
+  const snapshot = puzzles.serialize();
+  snapshot.schools[0].members[0].x = 250;
+  assert.throws(() => puzzles.validateSnapshot(snapshot),
+    /Saved glowfish school states do not match the active level/);
+});
+
+
+test('scattered school members can occupy a creature-only pressure plate independently of the school centroid', () => {
+  const config = {
+    id: 'school-member-plate-test',
+    devices: [{
+      id: 'member-plate', type: 'plate', x: 300, y: 300, w: 80, h: 80,
+      acceptCreatures: true, acceptPlayer: false, holdMs: 0, latch: true,
+    }],
+    schools: [{
+      id: 'school', x: 80, y: 80, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [{ id: 'member-a', x: 300, y: 300 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 400, y: 400 }],
+    }],
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('member-plate'), true);
+});
+
+
+test('authorized scatter capture outcomes bridge only to their explicitly assigned school', () => {
+  const config = {
+    id: 'school-hunt-bridge-test', devices: [],
+    schools: [{
+      id: 'school', x: 200, y: 200, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [{ id: 'member-a', x: 100, y: 100 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 400, y: 400 }],
+    }]
+  };
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start(config);
+  const relationship = {
+    id: 'reef-hunt', predator_species: 'reef-shark', prey_species: 'silver-fish',
+    enabled: true, outcome: 'scatter', prey_recovery: 'return_to_school'
+  };
+  const predator = { id: 'predator-1', species_id: 'reef-shark', active: true, x: 80, y: 90 };
+  const prey = {
+    id: 'school-actor', species_id: 'silver-fish', group_id: 'school',
+    active: true, protected: false, huntable: true
+  };
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const creatureRoster = [
+    { id: 'predator-1', active: true, species_id: 'reef-shark' },
+    { id: 'school-actor', active: true, species_id: 'silver-fish' },
+  ];
+  const args = { schoolId: 'school', eventId: 'capture-1', relationship, predator, prey, ownership,
+    huntState: 'capture', creatureRoster };
+
+  const result = puzzles.applyHuntOutcomeToSchool(args);
+  assert.equal(result.applied, true);
+  assert.equal(result.rosterTransition.applied, true);
+  assert.equal(result.rosterTransition.roster.find(actor => actor.id === 'school-actor').lifecycleState, 'scattered');
+  assert.equal(result.rosterTransition.roster.find(actor => actor.id === 'predator-1').huntState, 'cooldown');
+  assert.equal(creatureRoster.every(actor => actor.lifecycleState == null && actor.huntState == null), true,
+    'the caller roster is not mutated');
+  assert.equal(puzzles.schools[0].scatterState, 'scattered');
+  const rejected = new PuzzleSystem();
+  rejected.start(config);
+  assert.throws(() => rejected.applyHuntOutcomeToSchool({
+    ...args, eventId: 'capture-invalid-roster', creatureRoster: [creatureRoster[1]]
+  }), /hunt lifecycle actors must exist and be active in roster/);
+  assert.equal(rejected.schools[0].scatterState, 'schooling',
+    'invalid roster transitions cannot partially scatter the school');
+  assert.deepEqual(rejected.serialize().processedHuntEventIds, []);
+  assert.ok(events.some(event => event.name === 'puzzle.schoolHuntOutcomeApplied'));
+  assert.equal(puzzles.applyHuntOutcomeToSchool(args).duplicate, true);
+  const saved = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.applyHuntOutcomeToSchool(args).duplicate, true);
+
+  const unrelated = { ...prey, id: 'unrelated-fish', group_id: 'other-school' };
+  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-2', prey: unrelated }), null);
+  const protectedPrey = { ...prey, protected: true };
+  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-3', prey: protectedPrey }), null);
+});
+
+
+test('PuzzleSystem rejects tampered predator metadata, assignments and hunt timers on restore', () => {
+  const config = {
+    id: 'snapshot-hunt-validation',
+    devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{ id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'remain_absent' }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 100, y: 100, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 110, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  h.puzzles.update(0.1, []);
+  const snapshot = h.puzzles.serialize();
+  const clone = () => JSON.parse(JSON.stringify(snapshot));
+
+  const tamperedMetadata = clone();
+  tamperedMetadata.predatorPrey.roster[1].protected = true;
+  assert.throws(() => h.puzzles.validateSnapshot(tamperedMetadata), /roster/);
+
+  const invalidAssignment = clone();
+  invalidAssignment.predatorPrey.assignments[0].targetId = 'hunter-1';
+  assert.throws(() => h.puzzles.validateSnapshot(invalidAssignment), /assignment/);
+
+  const invalidTimer = clone();
+  invalidTimer.predatorPrey.huntStates['hunter-1'].cooldownRemaining = 61;
+  assert.throws(() => h.puzzles.validateSnapshot(invalidTimer), /hunt state/);
+});
+
+
+test('PuzzleSystem advances consumed prey toward its authored school anchor and reactivates on arrival', () => {
+  const config = {
+    id: 'prey-recovery-test', devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 20, y: 20, active: false },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 180, y: 100, active: false,
+          lifecycleState: 'consumed', recoveryPolicy: 'return_to_school' }
+      ],
+      recoveryTargets: { 'minnow-1': { x: 100, y: 100 } },
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  h.puzzles.update(0.1, []);
+  let state = h.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(state.lifecycleState, 'recovering');
+  assert.equal(state.active, false);
+  assert.ok(state.x < 180);
+  for (let index = 0; index < 12 && !state.active; index += 1) {
+    h.puzzles.update(0.1, []);
+    state = h.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  }
+  assert.equal(state.active, true);
+  assert.equal(state.lifecycleState, 'returned');
+  assert.equal(state.x, 100);
+});
+
+test('PuzzleSystem rejects return-to-school prey without an authored recovery anchor', () => {
+  const config = {
+    id: 'prey-recovery-anchor-required', devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 20, y: 20, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 100, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  assert.throws(() => harness(config), /Invalid predator-prey recovery targets/);
+});
+
+
+test('Level 6 magnetic core uses shared attraction and repulsion fields', () => {
+  const config = PUZZLE_LEVELS[6];
+  assert.equal(config.magneticFields, undefined, 'legacy magnetic-field definitions are removed');
+  const core = config.devices.find(item => item.id === 'colossus-magnetic-core');
+  assert.deepEqual(core.fieldResponseTags, ['attractible', 'repellible']);
+  assert.deepEqual(config.ecosystemFields.map(field => field.type), ['attract', 'repel']);
+
+  const attracted = new PuzzleSystem();
+  attracted.start(config);
+  attracted.states.set('colossus-attractor', 1);
+  const startX = attracted.objectPositions.get('colossus-magnetic-core').x;
+  attracted.update(0.05, []);
+  assert.ok(attracted.objectPositions.get('colossus-magnetic-core').x < startX,
+    'the west coil pulls the core toward the western cradle');
+
+  const repelled = new PuzzleSystem();
+  repelled.start(config);
+  repelled.states.set('colossus-core-cradle-west', true);
+  repelled.states.set('colossus-repeller', 2);
+  const cradleX = repelled.objectPositions.get('colossus-magnetic-core').x;
+  repelled.update(0.05, []);
+  assert.ok(repelled.objectPositions.get('colossus-magnetic-core').x > cradleX,
+    'after the west latch, the east coil pushes the core toward the eastern cradle');
 });

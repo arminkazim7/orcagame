@@ -237,6 +237,141 @@ def apply_pressure_fields(
 
 
 @dataclass(frozen=True, slots=True)
+class PressureEmitter:
+    """A pulse source that applies an impulse inside a directional cone."""
+
+    id: str
+    x: float
+    y: float
+    direction: tuple[float, float]
+    range: float
+    half_angle: float
+    strength: float
+    cooldown: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class PressureRelay:
+    """A downstream pressure outlet activated by a connected emitter."""
+
+    id: str
+    x: float
+    y: float
+    direction: tuple[float, float]
+    range: float
+    half_angle: float
+    strength_multiplier: float = 1.0
+
+
+class PressureNetwork:
+    """Reusable, bounded emitter-to-relay pulse simulation.
+
+    A pulse affects each actor at most once per stage and follows only the
+    explicitly authored emitter-to-relay connection; relay output is not
+    recursively routed back through the network.
+    """
+
+    def __init__(
+        self,
+        emitter: PressureEmitter,
+        relays: Sequence[PressureRelay] = (),
+        *,
+        max_horizontal_speed: float = 360.0,
+        max_vertical_speed: float = 300.0,
+    ) -> None:
+        self._validate_source(emitter.id, emitter.x, emitter.y, emitter.direction,
+                             emitter.range, emitter.half_angle, emitter.strength)
+        if emitter.cooldown < 0 or not math.isfinite(emitter.cooldown):
+            raise ValueError("Pressure emitter cooldown must be finite and non-negative")
+        if len({relay.id for relay in relays}) != len(relays):
+            raise ValueError("Pressure relay IDs must be unique")
+        for relay in relays:
+            self._validate_source(relay.id, relay.x, relay.y, relay.direction,
+                                  relay.range, relay.half_angle, relay.strength_multiplier)
+            if relay.strength_multiplier < 0:
+                raise ValueError("Pressure relay strength multiplier must be non-negative")
+        if (not math.isfinite(max_horizontal_speed) or max_horizontal_speed <= 0
+                or not math.isfinite(max_vertical_speed) or max_vertical_speed <= 0):
+            raise ValueError("Pressure network speed limits must be finite and positive")
+        self.emitter = emitter
+        self.relays = tuple(relays)
+        self.max_horizontal_speed = float(max_horizontal_speed)
+        self.max_vertical_speed = float(max_vertical_speed)
+
+    @staticmethod
+    def _validate_source(
+        source_id: str, x: float, y: float, direction: tuple[float, float],
+        reach: float, half_angle: float, strength: float,
+    ) -> None:
+        values = (x, y, *direction, reach, half_angle, strength)
+        if not source_id or len(direction) != 2 or any(
+            type(value) not in (int, float) or not math.isfinite(value) for value in values
+        ):
+            raise ValueError("Pressure source geometry must contain finite values and an ID")
+        if reach < 0 or not 0 <= half_angle <= math.pi or strength < 0:
+            raise ValueError("Pressure source range, angle or strength is invalid")
+        if math.hypot(*direction) <= 1e-9:
+            raise ValueError("Pressure source direction must be non-zero")
+
+    @staticmethod
+    def inside_cone(
+        source: PressureEmitter | PressureRelay, target: tuple[float, float]
+    ) -> bool:
+        dx, dy = target[0] - source.x, target[1] - source.y
+        distance = math.hypot(dx, dy)
+        if distance > source.range:
+            return False
+        if distance < 1.0:
+            return True
+        direction_length = math.hypot(*source.direction)
+        dot = (dx * source.direction[0] + dy * source.direction[1]) / (
+            distance * direction_length
+        )
+        return dot >= math.cos(source.half_angle)
+
+    def _apply_impulse(
+        self, source: PressureEmitter | PressureRelay, actor: Player | None, strength: float
+    ) -> bool:
+        if actor is None or not self.inside_cone(source, (actor.center_x, actor.center_y)):
+            return False
+        direction_length = math.hypot(*source.direction)
+        actor.vx = max(-self.max_horizontal_speed, min(
+            self.max_horizontal_speed,
+            actor.vx + source.direction[0] / direction_length * strength,
+        ))
+        actor.vy = max(-self.max_vertical_speed, min(
+            self.max_vertical_speed,
+            actor.vy + source.direction[1] / direction_length * strength,
+        ))
+        return True
+
+    def fire(self, actors: Sequence[Player | None]) -> list[dict[str, object]]:
+        """Apply one pulse and return render-ready records for each active stage."""
+        emitter = self.emitter
+        emitter_hits = sum(
+            self._apply_impulse(emitter, actor, emitter.strength) for actor in actors
+        )
+        bursts: list[dict[str, object]] = [{
+            "emitter_id": emitter.id, "relay_id": None,
+            "x": emitter.x, "y": emitter.y, "direction": emitter.direction,
+            "strength": emitter.strength, "affected_players": emitter_hits,
+        }]
+        for relay in self.relays:
+            if not self.inside_cone(emitter, (relay.x, relay.y)):
+                continue
+            strength = emitter.strength * relay.strength_multiplier
+            relay_hits = sum(
+                self._apply_impulse(relay, actor, strength) for actor in actors
+            )
+            bursts.append({
+                "emitter_id": emitter.id, "relay_id": relay.id,
+                "x": relay.x, "y": relay.y, "direction": relay.direction,
+                "strength": strength, "affected_players": relay_hits,
+            })
+        return bursts
+
+
+@dataclass(frozen=True, slots=True)
 class PressureDome:
     id: str
     x: float

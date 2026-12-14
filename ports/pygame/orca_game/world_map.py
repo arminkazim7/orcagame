@@ -247,12 +247,12 @@ def draw_world_map(
 
     selected_world = WORLDS[(selected - 1) // 3][0]
     footer = heading_font.render(
-        f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     ESC: MENU",
+        f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     U: CUSTOMS     ESC: MENU",
         True, gold)
     footer_rect = footer.get_rect(center=(width // 2, height - max(16, round(height * 0.035))))
     if footer_rect.width > width - 16:
         footer = tiny_font.render(
-            f"LEVEL {selected:02d} · {selected_world}   ENTER DIVE   ← / → SELECT   J JOURNAL   ESC MENU",
+            f"LEVEL {selected:02d} · {selected_world}   ENTER DIVE   ← / → SELECT   J JOURNAL   U CUSTOMS   ESC MENU",
             True, gold)
         footer_rect = footer.get_rect(center=(width // 2, height - 14))
     screen.blit(footer, footer_rect)

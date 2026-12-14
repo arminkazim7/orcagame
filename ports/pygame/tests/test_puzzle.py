@@ -1,4 +1,6 @@
 from orca_game.models import Player
+import pytest
+
 from orca_game.puzzle import LevelOnePuzzle
 
 
@@ -191,3 +193,79 @@ def test_level_two_shell_shows_crosscurrent_prerequisite_hint_before_it_can_move
 
     assert puzzle.shell_position == 0
     assert "crosscurrent anemone" in message.lower()
+
+
+def test_level_two_glowfish_school_uses_individual_runtime_members():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    assert len(puzzle.school_runtime.members) == 5
+    before = {member["id"]: (member["x"], member["y"]) for member in puzzle.school_runtime.members}
+
+    destinations = puzzle.scatter_school({"x": 400, "y": 320})
+    assert set(destinations) == set(before)
+    assert puzzle.school_runtime.state == "scattered"
+
+    puzzle.update(0.1)
+    after = {member["id"]: (member["x"], member["y"]) for member in puzzle.school_runtime.members}
+    assert any(after[key] != before[key] for key in before)
+    assert len(after) == 5
+
+
+
+def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_identity():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    relationship = {
+        "id": "reef-hunt", "predator_species": "reef-shark",
+        "prey_species": "silver-fish", "enabled": True,
+        "outcome": "scatter", "prey_recovery": "return_to_school",
+    }
+    predator = {"id": "predator-1", "species_id": "reef-shark",
+                "active": True, "x": 400.0, "y": 320.0}
+    prey = {"id": "glowfish-0", "species_id": "silver-fish",
+            "group_id": "level-two-glowfish", "active": True,
+            "protected": False, "huntable": True}
+    ownership = {"predator_id": predator["id"],
+                 "relationship_id": relationship["id"], "target_id": prey["id"]}
+    creature_roster = [
+        {"id": "predator-1", "active": True, "species_id": "reef-shark"},
+        {"id": "glowfish-0", "active": True, "species_id": "silver-fish"},
+    ]
+    args = {
+        "event_id": "capture-1", "relationship": relationship,
+        "predator": predator, "prey": prey, "ownership": ownership,
+        "hunt_state": "capture", "creature_roster": creature_roster,
+    }
+
+    outcome = puzzle.apply_hunt_outcome_to_school(**args)
+    assert outcome["applied"] is True
+    assert outcome["roster_transition"]["applied"] is True
+    updated = {actor["id"]: actor for actor in outcome["roster_transition"]["roster"]}
+    assert updated["glowfish-0"]["lifecycle_state"] == "scattered"
+    assert updated["predator-1"]["hunt_state"] == "cooldown"
+    assert all("lifecycle_state" not in actor and "hunt_state" not in actor for actor in creature_roster)
+    assert puzzle.school_runtime.state == "scattered"
+    rejected = LevelTwoPuzzle()
+    with pytest.raises(ValueError, match="hunt lifecycle actors must exist and be active in roster"):
+        rejected.apply_hunt_outcome_to_school(
+            **{**args, "event_id": "capture-invalid-roster", "creature_roster": [creature_roster[1]]}
+        )
+    assert rejected.school_runtime.state == "schooling"
+    assert rejected.school_runtime.processed_event_ids == []
+    duplicate = puzzle.apply_hunt_outcome_to_school(**args)
+    assert duplicate["duplicate"] is True
+    saved_school = puzzle.school_runtime.snapshot()
+    restored = LevelTwoPuzzle()
+    assert restored.school_runtime.restore(saved_school)
+    assert restored.apply_hunt_outcome_to_school(**args)["duplicate"] is True
+
+    unrelated = {**prey, "group_id": "another-school"}
+    assert puzzle.apply_hunt_outcome_to_school(
+        **{**args, "event_id": "capture-2", "prey": unrelated}
+    ) is None
+    protected = {**prey, "protected": True}
+    assert puzzle.apply_hunt_outcome_to_school(
+        **{**args, "event_id": "capture-3", "prey": protected}
+    ) is None

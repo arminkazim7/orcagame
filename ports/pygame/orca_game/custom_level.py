@@ -1,0 +1,2237 @@
+"""Versioned JSON custom-level format, conversion, validation, and atomic IO.
+
+This module deliberately has no pygame imports so files can be checked in tools and
+unit tests without opening a display.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import tempfile
+from functools import lru_cache
+from dataclasses import dataclass, fields, is_dataclass
+from pathlib import Path
+from typing import Any, Mapping
+
+from .models import Platform
+from .config import MOVE_SPEED
+from .bosses import BOSS_DEFINITIONS
+from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard, create_campaign_level
+from .surface import SurfaceProfile
+
+FORMAT = "orca-level"
+VERSION = 1
+MAX_LEVEL_FILE_BYTES = 16 * 1024 * 1024
+MIN_WIDTH, MAX_WIDTH = 1600, 20_000
+MIN_HEIGHT, MAX_HEIGHT = 540, 2_000
+ENEMY_TYPES = frozenset({
+    "walker", "flyer", "shooter", "razorfin", "electricRay", "undertowEel",
+    "bubbleMine", "frostWisp", "angelfish", "clownfish", "piranha",
+    "swordfish", "lionfish", "lanternfish", "barracuda",
+})
+BOSS_IDS = frozenset({
+    "coral-warden", "ruin-colossus", "abyss-emperor", "kelp-guardian",
+    "ice-leviathan", "hadal-sovereign", "frost-jotunn",
+})
+POWER_UPS = frozenset({"sea-berry", "golden-krill", "bubble-shell", "double-shot"})
+COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
+HAZARD_KINDS = frozenset({"spikes", "vent"})
+OBJECTIVE_TYPES = frozenset({
+    "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
+    "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence",
+})
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Pygame levels use swimming rather than a ballistic jump arc. Warn about
+# same-height platform gaps that require more than ~1.68 s at baseline speed.
+RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
+MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
+
+
+@lru_cache(maxsize=1)
+def _known_decoration_kinds() -> frozenset[str]:
+    """Return decoration kinds used by supported campaign content."""
+    kinds: set[str] = set()
+    for number in range(1, 22):
+        try:
+            kinds.update(item.kind for item in create_campaign_level(number).decorations)
+        except (NotImplementedError, ValueError):
+            continue
+    return frozenset(kinds)
+
+
+@dataclass(frozen=True, slots=True)
+class ValidationIssue:
+    severity: str
+    message: str
+    object_id: str | None = None
+
+    def __str__(self) -> str:
+        return f'{"Error" if self.severity == "error" else "Warning"}: {self.message}'
+
+
+class LevelFileError(ValueError):
+    """Readable custom-level file error, suitable for showing in the editor."""
+
+
+_OPTIONAL_LIST_KEYS = (
+    "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+    "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
+    "collectibles",
+)
+
+
+def normalize_document(document: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy a level document and supply absent optional collections.
+
+    Existing values and unknown extension keys are preserved verbatim; malformed
+    present values are deliberately left for validation to report.
+    """
+    if not isinstance(document, Mapping):
+        raise LevelFileError("Level document must be an object")
+    normalized = dict(document)
+    for key in _OPTIONAL_LIST_KEYS:
+        normalized.setdefault(key, [])
+    return normalized
+
+
+def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise LevelFileError(f"{label} must be a number")
+    result = float(value)
+    if not math.isfinite(result):
+        raise LevelFileError(f"{label} must be finite")
+    if minimum is not None and result < minimum:
+        raise LevelFileError(f"{label} must be at least {minimum:g}")
+    return result
+
+
+def _mapping(value: Any, label: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise LevelFileError(f"{label} must be an object")
+    return value
+
+
+def _sequence(value: Any, label: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise LevelFileError(f"{label} must be an array")
+    return value
+
+
+def _hex(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not HEX.fullmatch(value):
+        raise LevelFileError(f"{label} must be a six-digit hex colour")
+    return value.lower()
+
+
+def _required_text(data: Mapping[str, Any], key: str, label: str | None = None) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise LevelFileError(f"{label or key} must be a non-empty string")
+    return value.strip()
+
+
+
+_CAMPAIGN_LEVEL_MODULES = (
+    "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+    "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty_one",
+)
+_SHARED_MECHANIC_MODULES = (
+    "environment.py", "light_beams.py", "movable_objects.py",
+    "ecosystem_fields.py", "school_runtime.py", "predator_prey.py", "surface.py",
+)
+
+
+
+def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
+    """Capture authored mechanic source as inert, checksummed text.
+
+    The editor must never execute these strings. They are a lossless preservation
+    envelope until the mechanic definitions have typed, editable JSON adapters.
+    """
+    if not 1 <= level_number <= len(_CAMPAIGN_LEVEL_MODULES):
+        return {}
+    level_module = (
+        "puzzle.py" if level_number <= 4
+        else f"level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}.py"
+    )
+    module_names = tuple(dict.fromkeys((level_module, *_SHARED_MECHANIC_MODULES)))
+    package_dir = Path(__file__).resolve().parent
+    modules = []
+    for module_name in module_names:
+        source_path = package_dir / module_name
+        if not source_path.is_file():
+            raise LevelFileError(
+                f"Cannot preserve campaign mechanics: source module {module_name!r} is missing"
+            )
+        source = source_path.read_text(encoding="utf-8")
+        modules.append({
+            "path": module_name,
+            "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "source": source,
+        })
+    return {
+        "schema_version": 1,
+        "source_kind": "inert-python-source-snapshot",
+        "campaign_level": level_number,
+        "editable": False,
+        "notice": (
+            "Preserved authored mechanic source. This payload is not executed by the "
+            "custom-level runtime and is not yet exposed as editable mechanic objects."
+        ),
+        "source_modules": modules,
+    }
+
+
+def _requirement_records(raw: Any) -> list[dict[str, Any]]:
+    """Convert authored (device_id, state) pairs to the document's {"id", "state"} objects."""
+    records: list[dict[str, Any]] = []
+    for item in raw or ():
+        if isinstance(item, Mapping):
+            record = _json_snapshot_value(dict(item))
+            if isinstance(record, dict) and isinstance(record.get("id"), str):
+                records.append(record)
+        elif isinstance(item, (tuple, list)) and len(item) == 2 and isinstance(item[0], str):
+            records.append({"id": item[0], "state": _json_snapshot_value(item[1])})
+    return records
+
+
+def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
+    """Return a bounded JSON-safe copy of authored puzzle configuration values."""
+    if depth > 12:
+        return None
+    if value is None or type(value) in (str, bool, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
+            for item in fields(value)
+        }
+    if isinstance(value, (set, frozenset)):
+        return [_json_snapshot_value(item, depth + 1) for item in sorted(value)]
+    if isinstance(value, (tuple, list)):
+        return [_json_snapshot_value(item, depth + 1) for item in value]
+    if isinstance(value, Mapping):
+        return {
+            str(key): _json_snapshot_value(item, depth + 1)
+            for key, item in value.items()
+        }
+    return None
+
+
+def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
+    """Instantiate the authored puzzle adapter and capture its declarative inventory.
+
+    This is data extraction only: the resulting JSON never contains executable
+    code and the custom runtime does not run the campaign puzzle class.
+    """
+    if not 1 <= level_number <= 21:
+        return {}
+    from importlib import import_module
+
+    module_name = (
+        ".puzzle" if level_number <= 4
+        else f".level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}"
+    )
+    class_names = {
+        1: "LevelOnePuzzle", 2: "LevelTwoPuzzle", 3: "LevelThreePuzzle",
+        4: "LevelFourPuzzle", 5: "LevelFivePuzzle", 6: "LevelSixPuzzle",
+        7: "LevelSevenPuzzle", 8: "LevelEightPuzzle", 9: "LevelNinePuzzle",
+        10: "LevelTenPuzzle", 11: "LevelElevenPuzzle", 12: "LevelTwelvePuzzle",
+        13: "LevelThirteenPuzzle", 14: "LevelFourteenPuzzle",
+        15: "LevelFifteenPuzzle", 16: "LevelSixteenPuzzle",
+        17: "LevelSeventeenPuzzle", 18: "LevelEighteenPuzzle",
+        19: "LevelNineteenPuzzle", 20: "LevelTwentyPuzzle",
+        21: "LevelTwentyOnePuzzle",
+    }
+    class_name = class_names[level_number]
+    module = import_module(module_name, package=__package__)
+    puzzle_type = getattr(module, class_name)
+    puzzle = puzzle_type()
+    states = getattr(puzzle, "states", {})
+    if not isinstance(states, Mapping):
+        states = {}
+    devices = []
+    for device in getattr(puzzle, "devices", ()):
+        device_id = getattr(device, "id", None)
+        if not isinstance(device_id, str):
+            continue
+        record = {
+            "id": device_id,
+            "label": str(getattr(device, "label", device_id)),
+            "x": float(getattr(device, "x", 0.0)),
+            "y": float(getattr(device, "y", 0.0)),
+            "initial_state": _json_snapshot_value(states.get(device_id, False)),
+            "hidden": bool(getattr(device, "hidden", False)),
+            "shootable": bool(getattr(device, "shootable", False)),
+            "external": bool(getattr(device, "external", False)),
+            "requires": _requirement_records(getattr(device, "requires", ())),
+        }
+        devices.append(record)
+
+    required_states = []
+    candidates = [getattr(puzzle, "required", None)]
+    candidates.extend(
+        value for name, value in vars(module).items()
+        if name.endswith("_REQUIRED") or name.startswith("REQUIRED_")
+    )
+    for candidate in candidates:
+        if not isinstance(candidate, (tuple, list)) or not candidate:
+            continue
+        normalized = []
+        valid = True
+        for item in candidate:
+            if isinstance(item, str):
+                key, expected = item, True
+            elif isinstance(item, (tuple, list)) and len(item) == 2:
+                key, expected = item
+            else:
+                valid = False
+                break
+            if key not in states or type(expected) not in (bool, int):
+                valid = False
+                break
+            normalized.append({"id": key, "state": expected})
+        if valid and len(normalized) > len(required_states):
+            required_states = normalized
+
+    settings = {}
+    for name, value in vars(puzzle_type).items():
+        if name.startswith("_") or callable(value) or isinstance(value, (classmethod, staticmethod, property)):
+            continue
+        snapshot = _json_snapshot_value(value)
+        if snapshot is not None:
+            settings[name] = snapshot
+    module_constants = {}
+    for name, value in vars(module).items():
+        if not name.isupper():
+            continue
+        snapshot = _json_snapshot_value(value)
+        if snapshot is not None:
+            module_constants[name] = snapshot
+
+    # Convert authored survival/pressure constants into declarative profiles.
+    authored_breath_profile = None
+    authored_pressure_profile = None
+    if level_number == 13:
+        authored_breath_profile = {
+            "zone": [0.0, 0.0, 4800.0, 540.0],
+            "pockets": [
+                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
+                 "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
+                for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
+            ],
+            "max_air": float(getattr(puzzle_type, "max_air", 100.0)),
+            "drain_per_second": float(getattr(puzzle_type, "air_drain_per_second", 4.0)),
+            "refill_per_second": float(getattr(puzzle_type, "air_refill_per_second", 40.0)),
+            "warning_at": float(getattr(puzzle_type, "air_warning_at", 30.0)),
+            "grace_seconds": float(getattr(puzzle_type, "air_grace_seconds", 5.0)),
+            "damage_interval_seconds": float(getattr(puzzle_type, "air_damage_interval_seconds", 2.5)),
+        }
+    if level_number == 16:
+        authored_pressure_profile = {
+            "fields": [{
+                "id": str(field["id"]), "x": float(field["x"]), "y": float(field["y"]),
+                "w": float(field["width"]), "h": float(field["height"]),
+                "vx": float(field["vx"]), "vy": float(field["vy"]),
+                "strength": float(field.get("strength", 1.0)),
+                "device_id": field.get("device_id"),
+                "device_value": field.get("device_value", True),
+            } for field in module_constants.get("LEVEL_SIXTEEN_PRESSURE_FIELDS", [])],
+        }
+    if level_number == 18:
+        authored_pressure_profile = {
+            "zone": [float(value) for value in module_constants["PRESSURE_ZONE_BOUNDS"]],
+            "domes": [{
+                "id": str(dome["id"]), "x": float(dome["x"]), "y": float(dome["y"]),
+                "w": float(dome["width"]), "h": float(dome["height"]),
+                "device_id": dome.get("device_id"),
+                "device_value": dome.get("device_value", True),
+            } for dome in module_constants.get("PRESSURE_DOMES", [])],
+            "fields": [{
+                "id": str(field["id"]), "x": float(field["x"]), "y": float(field["y"]),
+                "w": float(field["width"]), "h": float(field["height"]),
+                "vx": float(field["vx"]), "vy": float(field["vy"]),
+                "strength": float(field.get("strength", 1.0)),
+                "device_id": field.get("device_id"),
+                "device_value": field.get("device_value", True),
+            } for field in module_constants.get("LEVEL_EIGHTEEN_PRESSURE_FIELDS", [])],
+            "max_exposure": float(module_constants["PRESSURE_MAX_EXPOSURE"]),
+            "exposure_per_second": float(module_constants["PRESSURE_EXPOSURE_PER_SECOND"]),
+            "recovery_per_second": float(module_constants["PRESSURE_RECOVERY_PER_SECOND"]),
+            "warning_at": float(module_constants["PRESSURE_WARNING_AT"]),
+            "grace_seconds": float(module_constants["PRESSURE_GRACE_SECONDS"]),
+            "damage_interval_seconds": float(module_constants["PRESSURE_DAMAGE_INTERVAL_SECONDS"]),
+            "emitters": [{
+                **dict(module_constants["PRESSURE_EMITTER"]),
+                "device_id": "pressure-coil",
+                "direction": list(module_constants["PRESSURE_EMITTER"]["direction"]),
+            }],
+            "relays": [{
+                **dict(module_constants["PRESSURE_RELAY"]),
+                "emitter_id": "engine-pressure-coil",
+                "direction": list(module_constants["PRESSURE_RELAY"]["direction"]),
+            }],
+        }
+
+    # Adapt legacy radial magnetic fields here; Level Six ecosystem fields
+    # and Level Four optical networks are adapted separately below.
+    from .movable_objects import MagneticFieldSpec
+    movable_set = getattr(puzzle, "objects", None)
+    object_specs = getattr(movable_set, "specs", {})
+    authored_fields = []
+    authored_objects = []
+    required_device_ids: set[str] = set()
+    activation_requirements = {
+        # The archive relic field is gated by the west-current sluice in its
+        # campaign update loop, in addition to its polarity controller.
+        5: {"archive-relic-field": [{"id": "west-current-gate", "state": True}]},
+    }.get(level_number, {})
+    for field in getattr(movable_set, "fields", ()):
+        if not isinstance(field, MagneticFieldSpec):
+            continue
+        requirements = activation_requirements.get(field.id, [])
+        required_device_ids.add(field.controller_id)
+        required_device_ids.update(
+            str(entry["id"]) for entry in requirements if isinstance(entry, Mapping) and "id" in entry
+        )
+        authored_fields.append({
+            "id": field.id,
+            "controller_id": field.controller_id,
+            "x": float(field.x),
+            "y": float(field.y),
+            "radius": float(field.radius),
+            "strength": float(field.strength),
+            "object_ids": list(field.object_ids),
+            "stop_radius": float(field.stop_radius),
+            "requires": _json_snapshot_value(requirements) or [],
+        })
+        for object_id in field.object_ids:
+            spec = object_specs.get(object_id) if isinstance(object_specs, Mapping) else None
+            if spec is None or any(item["id"] == object_id for item in authored_objects):
+                continue
+            start_x, start_y = spec.start
+            authored_objects.append({
+                "id": str(spec.id),
+                "x": float(start_x),
+                "y": float(start_y),
+                "w": float(spec.w),
+                "h": float(spec.h),
+                "bounds": [float(value) for value in spec.bounds],
+                "stops": [[float(x), float(y)] for x, y in spec.stops],
+                "snap_radius": float(spec.snap_radius),
+                "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+            })
+    authored_ecosystem_fields = []
+    if level_number == 6:
+        from .ecosystem_fields import FieldSpec
+        from .movable_objects import ObjectSpec
+        for field in getattr(module, "CORE_FIELDS", ()):
+            if isinstance(field, FieldSpec):
+                record = _json_snapshot_value(field)
+                if field.source_id and field.type in {"attract", "repel"}:
+                    record["source_value"] = 1 if field.type == "attract" else 2
+                authored_ecosystem_fields.append(record)
+                if field.source_id:
+                    required_device_ids.add(field.source_id)
+        core_objects = getattr(puzzle, "core_objects", None)
+        core_specs = getattr(core_objects, "specs", {})
+        if isinstance(core_specs, Mapping):
+            for spec in core_specs.values():
+                if not isinstance(spec, ObjectSpec) or any(item["id"] == spec.id for item in authored_objects):
+                    continue
+                start_x, start_y = spec.start
+                authored_objects.append({
+                    "id": str(spec.id), "x": float(start_x), "y": float(start_y),
+                    "w": float(spec.w), "h": float(spec.h),
+                    "bounds": [float(value) for value in spec.bounds],
+                    "stops": [[float(x), float(y)] for x, y in spec.stops],
+                    "snap_radius": float(spec.snap_radius),
+                    "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+                })
+    authored_current_zones = []
+    if level_number == 6:
+        authored_current_zones = [
+            {
+                "id": "colossus-upper-current", "x": 3220.0, "y": 280.0,
+                "w": 500.0, "h": 175.0, "flow_x": 90.0, "flow_y": -12.0,
+                "requires": [{"id": "engine-valve-a", "state": True}],
+            },
+            {
+                "id": "colossus-lower-current", "x": 3720.0, "y": 280.0,
+                "w": 500.0, "h": 175.0, "flow_x": 105.0, "flow_y": 12.0,
+                "requires": [{"id": "engine-valve-b", "state": True}],
+            },
+        ]
+        required_device_ids.update({"engine-valve-a", "engine-valve-b"})
+    authored_light_network = None
+    if level_number == 13:
+        # Three authored lantern routes: shore refraction, blue cavern mirror,
+        # and the aurora mirror. The split is represented as a bounded prism.
+        authored_light_network = {
+            "maxBounces": 4,
+            "maxSegments": 24,
+            "sources": [
+                {"id": "shore-lantern", "x": 180.0, "y": 225.0,
+                 "direction": [520.0, 115.0], "maxDistance": 2300.0, "color": "#e8fbff"},
+                {"id": "blue-lantern", "x": 1500.0, "y": 225.0,
+                 "direction": [630.0, 110.0], "maxDistance": 1900.0, "color": "#d8f6ff"},
+                {"id": "aurora-lantern", "x": 3000.0, "y": 225.0,
+                 "direction": [980.0, 110.0], "maxDistance": 1900.0, "color": "#e8fbff"},
+            ],
+            "mirrors": [
+                {"deviceId": "shore-mirror", "x": 700.0, "y": 340.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [-0.107, 0.994]]},
+                {"deviceId": "blue-mirror", "x": 2130.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0], [-0.085, 0.996]]},
+                {"deviceId": "aurora-mirror", "x": 3980.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [-0.056, 0.998]]},
+            ],
+            "prisms": [
+                {"id": "shore-splitter", "x": 1450.0, "y": 340.0, "radius": 22.0,
+                 "outputs": [
+                     {"angle": -0.18, "color": "#62e7ff", "intensity": 0.5},
+                     {"angle": 0.18, "color": "#ffb45e", "intensity": 0.5},
+                 ]},
+            ],
+            "receivers": [
+                {"id": "shore-prism", "x": 2100.0, "y": 220.0, "radius": 28.0, "color": "#62e7ff"},
+                {"id": "shore-ice-prism", "x": 2100.0, "y": 460.0, "radius": 28.0, "color": "#ffb45e"},
+                {"id": "frost-prism", "x": 2920.0, "y": 335.0, "radius": 28.0},
+                {"id": "aurora-prism", "x": 4500.0, "y": 335.0, "radius": 28.0},
+            ],
+        }
+        required_device_ids.update({"shore-mirror", "blue-mirror", "aurora-mirror",
+                                    "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism"})
+    if level_number == 19:
+        from .level_nineteen import LEVEL_NINETEEN_LIGHT_NETWORK
+        authored_light_network = _json_snapshot_value(LEVEL_NINETEEN_LIGHT_NETWORK)
+        # Normalize the campaign's vector-shaped source and mirror data to the
+        # shared JSON schema used by validation, editor handles and ray tracing.
+        for source in authored_light_network.get("sources", []):
+            direction = source.get("direction", {})
+            if isinstance(direction, Mapping):
+                source["direction"] = [float(direction.get("x", 0.0)), float(direction.get("y", 0.0))]
+            source.setdefault("maxDistance", 1300.0)
+            source.setdefault("color", "#9feaff")
+        for mirror in authored_light_network.get("mirrors", []):
+            mirror["normals"] = [
+                [float(normal.get("x", 0.0)), float(normal.get("y", 0.0))]
+                if isinstance(normal, Mapping) else list(normal)
+                for normal in mirror.get("normals", [])
+            ]
+        authored_light_network.setdefault("obstacles", [])
+        required_device_ids.update({"fjord-gate", "fjord-prism"})
+    if authored_light_network is not None:
+        authored_light_network.setdefault("obstacles", [])
+        authored_light_network.setdefault("prisms", [])
+    if level_number == 4:
+        authored_light_network = {
+            "maxBounces": int(getattr(puzzle_type, "max_bounces", 2)),
+            "maxSegments": 64,
+            "sources": [
+                {
+                    "id": str(source[0]), "x": float(source[1]), "y": float(source[2]),
+                    "direction": [float(source[3]), float(source[4])],
+                    "maxDistance": float(source[5]), "color": str(source[6]),
+                    "harmful": bool(source[7]), "hazardWidth": float(source[8]),
+                }
+                for source in getattr(puzzle_type, "_SOURCES", ())
+            ],
+            "mirrors": [
+                {
+                    "deviceId": str(device_id), "x": float(definition[0]),
+                    "y": float(definition[1]), "radius": 26.0,
+                    "normals": [[float(vector[0]), float(vector[1])] for vector in definition[2]],
+                }
+                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
+            ],
+            "receivers": [
+                {"id": str(device_id), "x": float(definition[0]),
+                 "y": float(definition[1]), "radius": float(definition[2])}
+                for device_id, definition in getattr(puzzle_type, "_RECEIVERS", {}).items()
+            ],
+            "obstacles": [{"object_id": "sentinel-shield", "blocksLight": True}],
+        }
+        required_device_ids.update(authored_light_network["receivers"][index]["id"] for index in range(len(authored_light_network["receivers"])))
+        required_device_ids.update(mirror["deviceId"] for mirror in authored_light_network["mirrors"])
+        shield_spec = object_specs.get("sentinel-shield") if isinstance(object_specs, Mapping) else None
+        if shield_spec is not None and not any(item["id"] == "sentinel-shield" for item in authored_objects):
+            start_x, start_y = shield_spec.start
+            authored_objects.append({
+                "id": str(shield_spec.id), "x": float(start_x), "y": float(start_y),
+                "w": float(shield_spec.w), "h": float(shield_spec.h),
+                "bounds": [float(value) for value in shield_spec.bounds],
+                "stops": [[float(x), float(y)] for x, y in shield_spec.stops],
+                "snap_radius": float(shield_spec.snap_radius),
+                "field_response_tags": sorted(str(tag) for tag in shield_spec.field_response_tags),
+            })
+    authored_echo_surfaces = []
+    if level_number == 7:
+        for surface_id, x, y, width, height, material in getattr(module, "ECHO_SURFACES", ()):
+            authored_echo_surfaces.append({
+                "id": str(surface_id), "x": float(x), "y": float(y),
+                "w": float(width), "h": float(height), "material": str(material),
+            })
+        required_device_ids.update(
+            device["id"] for device in devices
+            if device.get("hidden") and device["id"] != "memory-cache"
+        )
+    if level_number == 8:
+        for index, zone in enumerate(getattr(module, "LEVEL_EIGHT_CURRENTS", ())):
+            zone_id = f"{zone.device_id}-current-{index + 1}"
+            authored_current_zones.append({
+                "id": zone_id, "x": float(zone.x), "y": float(zone.y),
+                "w": float(zone.width), "h": float(zone.height),
+                "flow_x": float(zone.vx), "flow_y": float(zone.vy),
+                "requires": [{"id": str(zone.device_id), "state": zone.active_value}],
+            })
+            required_device_ids.add(str(zone.device_id))
+        for surface in getattr(module, "LEVEL_EIGHT_ECHO_SURFACES", ()):
+            authored_echo_surfaces.append({
+                "id": str(surface.id), "x": float(surface.x), "y": float(surface.y),
+                "w": float(surface.width), "h": float(surface.height),
+                "material": str(surface.material),
+            })
+    field_devices = [
+        {
+            **device,
+            "required": False,
+            "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
+        }
+        for device in devices if device["id"] in required_device_ids
+    ]
+    return {
+        "schema_version": 1,
+        "campaign_level": level_number,
+        "source_kind": "instantiated-authored-puzzle-inventory",
+        "editable": False,
+        "editor_editable": True,
+        "runtime_executable": False,
+        "puzzle_class": class_name,
+        "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
+        "sonar_range": _json_snapshot_value(getattr(puzzle, "sonar_range", None)),
+        "devices": devices,
+        "initial_states": _json_snapshot_value(dict(states)),
+        "required_states": required_states,
+        "settings": settings,
+        "module_constants": module_constants,
+        "movable_objects": authored_objects,
+        "movable_fields": authored_fields,
+        "ecosystem_fields": authored_ecosystem_fields,
+        "current_zones": authored_current_zones,
+        "echo_surfaces": authored_echo_surfaces,
+        "light_network": authored_light_network,
+        "breath_profile": authored_breath_profile,
+        "pressure_profile": authored_pressure_profile,
+        "field_devices": field_devices,
+        "notice": (
+            "Extracted from the Pygame campaign puzzle class. This is an authored-data "
+            "inventory, not a complete editable or executable mechanic graph. "
+            "Supported radial magnetic fields, Level Four optical configuration, Level Six "
+            "ecosystem/current data and selected Level Seven/Eight sonar-current data are "
+            "exported as editable custom-level data; bespoke campaign logic remains inert."
+        ),
+    }
+
+
+def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate the integrity envelope without importing or executing its source."""
+    raw = data.get("campaign_mechanics")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        mechanics = _mapping(raw, "campaign_mechanics")
+        if mechanics.get("schema_version") != 1:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.schema_version must be 1", "campaign_mechanics"
+            ))
+        level_number = mechanics.get("campaign_level")
+        if type(level_number) is not int or not 1 <= level_number <= 21:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.campaign_level must be between 1 and 21",
+                "campaign_mechanics",
+            ))
+        modules = _sequence(mechanics.get("source_modules"), "campaign_mechanics.source_modules")
+        seen: set[str] = set()
+        for index, raw_module in enumerate(modules):
+            module = _mapping(raw_module, f"campaign_mechanics.source_modules[{index}]")
+            module_path = _required_text(
+                module, "path", f"campaign_mechanics.source_modules[{index}].path"
+            )
+            if module_path in seen:
+                issues.append(ValidationIssue(
+                    "error", f"duplicate preserved source module {module_path!r}", module_path
+                ))
+            seen.add(module_path)
+            if Path(module_path).name != module_path or not module_path.endswith(".py"):
+                issues.append(ValidationIssue(
+                    "error", f"unsafe preserved source module path {module_path!r}", module_path
+                ))
+            source = module.get("source")
+            digest = module.get("sha256")
+            if not isinstance(source, str) or not isinstance(digest, str):
+                issues.append(ValidationIssue(
+                    "error", f"preserved source module {module_path!r} needs source and sha256",
+                    module_path,
+                ))
+                continue
+            actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
+            if actual != digest:
+                issues.append(ValidationIssue(
+                    "error", f"preserved source checksum mismatch for {module_path!r}",
+                    module_path,
+                ))
+        if not modules:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics must preserve at least one source module",
+                "campaign_mechanics",
+            ))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
+    return issues
+
+def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Check the data-only authored puzzle inventory and its references."""
+    raw = data.get("authored_puzzle")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        snapshot = _mapping(raw, "authored_puzzle")
+        if snapshot.get("schema_version") != 1:
+            issues.append(ValidationIssue("error", "authored_puzzle.schema_version must be 1"))
+        level = snapshot.get("campaign_level")
+        if type(level) is not int or not 1 <= level <= 21:
+            issues.append(ValidationIssue("error", "authored_puzzle.campaign_level must be 1–21"))
+        devices = _sequence(snapshot.get("devices"), "authored_puzzle.devices")
+        ids: set[str] = set()
+        for index, raw_device in enumerate(devices):
+            device = _mapping(raw_device, f"authored_puzzle.devices[{index}]")
+            device_id = _required_text(device, "id", f"authored_puzzle.devices[{index}].id")
+            if device_id in ids:
+                issues.append(ValidationIssue("error", f"duplicate authored device id {device_id!r}", device_id))
+            ids.add(device_id)
+            _required_text(device, "label", f"{device_id}.label")
+            _number(device.get("x"), f"{device_id}.x")
+            _number(device.get("y"), f"{device_id}.y")
+            if type(device.get("hidden", False)) is not bool or type(device.get("shootable", False)) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id} visibility and shootable flags must be boolean", device_id))
+        states = _mapping(snapshot.get("initial_states"), "authored_puzzle.initial_states")
+        _mapping(snapshot.get("settings"), "authored_puzzle.settings")
+        _mapping(snapshot.get("module_constants"), "authored_puzzle.module_constants")
+        for device_id, state in states.items():
+            if not isinstance(device_id, str) or type(state) not in (bool, int):
+                issues.append(ValidationIssue("error", "authored_puzzle.initial_states must map IDs to boolean/integer states"))
+        for index, requirement in enumerate(_sequence(snapshot.get("required_states", []), "authored_puzzle.required_states")):
+            item = _mapping(requirement, f"authored_puzzle.required_states[{index}]")
+            required_id = _required_text(item, "id", f"authored_puzzle.required_states[{index}].id")
+            if required_id not in states or type(item.get("state")) not in (bool, int):
+                issues.append(ValidationIssue("error", f"invalid authored required state for {required_id!r}", required_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "authored_puzzle"))
+    return issues
+
+
+def _validate_movable_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate magnetic-field controllers and movable-object references."""
+    raw = data.get("movable_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        fields = _sequence(raw, "movable_fields")
+        if len(fields) > 128:
+            issues.append(ValidationIssue("error", "movable_fields supports at most 128 fields"))
+        object_ids = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            item = _mapping(raw_field, f"movable_fields[{index}]")
+            field_id = _required_text(item, "id", f"movable_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate movable field id {field_id!r}", field_id))
+            seen.add(field_id)
+            controller = _required_text(item, "controller_id", f"{field_id}.controller_id")
+            if controller not in device_ids:
+                issues.append(ValidationIssue("error", f"{field_id} references missing controller {controller!r}", field_id))
+            for key in ("x", "y"):
+                _number(item.get(key), f"{field_id}.{key}")
+            _number(item.get("radius"), f"{field_id}.radius", minimum=1)
+            _number(item.get("strength"), f"{field_id}.strength", minimum=0)
+            _number(item.get("stop_radius", 18), f"{field_id}.stop_radius", minimum=0)
+            targets = _sequence(item.get("object_ids"), f"{field_id}.object_ids")
+            if not targets:
+                issues.append(ValidationIssue("error", f"{field_id}.object_ids must not be empty", field_id))
+            if len(set(str(target) for target in targets)) != len(targets):
+                issues.append(ValidationIssue("error", f"{field_id}.object_ids contains duplicates", field_id))
+            for target in targets:
+                if not isinstance(target, str) or target not in object_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing movable object {target!r}", field_id))
+            requirements = _sequence(item.get("requires", []), f"{field_id}.requires")
+            if len(requirements) > 32:
+                issues.append(ValidationIssue("error", f"{field_id} has more than 32 activation dependencies", field_id))
+            seen_requirements: set[str] = set()
+            for requirement_index, raw_requirement in enumerate(requirements):
+                requirement = _mapping(raw_requirement, f"{field_id}.requires[{requirement_index}]")
+                dependency_id = _required_text(
+                    requirement, "id", f"{field_id}.requires[{requirement_index}].id"
+                )
+                expected = requirement.get("state", True)
+                if dependency_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} activation dependency references missing device {dependency_id!r}", field_id
+                    ))
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} activation dependency state must be boolean or integer", field_id
+                    ))
+                if dependency_id in seen_requirements:
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} repeats activation dependency {dependency_id!r}", field_id
+                    ))
+                seen_requirements.add(dependency_id)
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "movable_fields"))
+    return issues
+
+
+def _validate_movable_objects(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate declarative movable-object geometry before runtime construction."""
+    raw = data.get("movable_objects")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        objects = _sequence(raw, "movable_objects")
+        if len(objects) > 128:
+            issues.append(ValidationIssue("error", "movable_objects supports at most 128 objects"))
+        seen: set[str] = set()
+        for index, raw_object in enumerate(objects):
+            item = _mapping(raw_object, f"movable_objects[{index}]")
+            object_id = _required_text(item, "id", f"movable_objects[{index}].id")
+            if object_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate movable object id {object_id!r}", object_id))
+            seen.add(object_id)
+            for key in ("x", "y"):
+                _number(item.get(key), f"{object_id}.{key}")
+            for key in ("w", "h"):
+                if _number(item.get(key), f"{object_id}.{key}", minimum=0) <= 0:
+                    issues.append(ValidationIssue("error", f"{object_id}.{key} must be positive", object_id))
+            bounds = _sequence(item.get("bounds"), f"{object_id}.bounds")
+            if len(bounds) != 4:
+                issues.append(ValidationIssue("error", f"{object_id}.bounds must be [min_x,max_x,min_y,max_y]", object_id))
+                min_x = max_x = min_y = max_y = 0.0
+            else:
+                min_x, max_x, min_y, max_y = (_number(value, f"{object_id}.bounds[{axis}]") for axis, value in enumerate(bounds))
+                if min_x > max_x or min_y > max_y:
+                    issues.append(ValidationIssue("error", f"{object_id}.bounds minimums must not exceed maximums", object_id))
+                if not (min_x <= float(item["x"]) <= max_x and min_y <= float(item["y"]) <= max_y):
+                    issues.append(ValidationIssue("error", f"{object_id} start position must be inside its bounds", object_id))
+            stops = _sequence(item.get("stops", []), f"{object_id}.stops")
+            if len(stops) > 64:
+                issues.append(ValidationIssue("error", f"{object_id} supports at most 64 authored stops", object_id))
+            for stop_index, raw_stop in enumerate(stops):
+                stop = _sequence(raw_stop, f"{object_id}.stops[{stop_index}]")
+                if len(stop) != 2:
+                    issues.append(ValidationIssue("error", f"{object_id}.stops[{stop_index}] must be [x,y]", object_id))
+                    continue
+                sx = _number(stop[0], f"{object_id}.stops[{stop_index}].x")
+                sy = _number(stop[1], f"{object_id}.stops[{stop_index}].y")
+                if len(bounds) == 4 and not (min_x <= sx <= max_x and min_y <= sy <= max_y):
+                    issues.append(ValidationIssue("error", f"{object_id}.stops[{stop_index}] is outside object bounds", object_id))
+            _number(item.get("snap_radius", 34), f"{object_id}.snap_radius", minimum=0)
+            tags = _sequence(item.get("field_response_tags", []), f"{object_id}.field_response_tags")
+            if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
+                issues.append(ValidationIssue("error", f"{object_id}.field_response_tags must contain non-empty strings", object_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "movable_objects"))
+    return issues
+
+def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate editable, data-only puzzle devices and their state dependencies."""
+    raw_devices = data.get("puzzle_devices")
+    if raw_devices is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        movable_objects = _sequence(data.get("movable_objects", []), "movable_objects")
+        movable_ids = {
+            str(item.get("id")) for item in movable_objects
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        movable_stop_counts = {
+            str(item.get("id")): len(item.get("stops", []))
+            for item in movable_objects
+            if isinstance(item, Mapping)
+            and isinstance(item.get("id"), str)
+            and isinstance(item.get("stops", []), list)
+        }
+        devices = _sequence(raw_devices, "puzzle_devices")
+        if len(devices) > 256:
+            issues.append(ValidationIssue("error", "puzzle_devices supports at most 256 devices"))
+        ids: set[str] = set()
+        normalized: list[tuple[str, Any, list[Any]]] = []
+        for index, raw in enumerate(devices):
+            device = _mapping(raw, f"puzzle_devices[{index}]")
+            device_id = _required_text(device, "id", f"puzzle_devices[{index}].id")
+            if device_id in ids:
+                issues.append(ValidationIssue("error", f"duplicate puzzle device id {device_id!r}", device_id))
+            ids.add(device_id)
+            _required_text(device, "label", f"{device_id}.label")
+            _number(device.get("x"), f"{device_id}.x")
+            _number(device.get("y"), f"{device_id}.y")
+            radius = _number(device.get("interaction_radius", 112), f"{device_id}.interaction_radius", minimum=1)
+            state = device.get("initial_state", False)
+            if type(state) not in (bool, int):
+                issues.append(ValidationIssue("error", f"{device_id}.initial_state must be a boolean or integer", device_id))
+            required = device.get("required", True)
+            if type(required) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
+            transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
+            if len(transitions) > 16:
+                issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))
+            seen_transition_states: set[tuple[str, Any]] = set()
+            for transition_index, raw_transition in enumerate(transitions):
+                transition = _mapping(raw_transition, f"{device_id}.transitions[{transition_index}]")
+                from_state = transition.get("from_state")
+                to_state = transition.get("to_state")
+                if type(from_state) not in (bool, int) or type(to_state) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{device_id} transition states must be boolean or integer", device_id))
+                if type(from_state) in (bool, int) and type(to_state) in (bool, int) and type(from_state) is type(to_state) and from_state == to_state:
+                    issues.append(ValidationIssue("error", f"{device_id} transition must change state", device_id))
+                if type(from_state) in (bool, int):
+                    state_key = (type(from_state).__name__, from_state)
+                    if state_key in seen_transition_states:
+                        issues.append(ValidationIssue("error", f"{device_id} has multiple transitions from the same state", device_id))
+                    seen_transition_states.add(state_key)
+                delay = _number(transition.get("after_seconds"), f"{device_id}.transitions[{transition_index}].after_seconds", minimum=0.1)
+                if delay > 600:
+                    issues.append(ValidationIssue("error", f"{device_id} transition delay cannot exceed 600 seconds", device_id))
+            dependencies = _sequence(device.get("requires", []), f"{device_id}.requires")
+            if len(dependencies) > 32:
+                issues.append(ValidationIssue("error", f"{device_id} has more than 32 dependencies", device_id))
+            normalized.append((device_id, state, dependencies))
+        dependency_graph: dict[str, set[str]] = {device_id: set() for device_id in ids}
+        for device_id, _, dependencies in normalized:
+            seen_dependencies: set[str] = set()
+            for index, raw_dependency in enumerate(dependencies):
+                dependency = _mapping(raw_dependency, f"{device_id}.requires[{index}]")
+                dependency_id = _required_text(dependency, "id", f"{device_id}.requires[{index}].id")
+                expected = dependency.get("state", True)
+                if dependency_id.startswith("object:"):
+                    if type(expected) is not int or expected < 0:
+                        issues.append(ValidationIssue("error", f"{device_id} movable-object dependency state must be a non-negative integer stop index", device_id))
+                elif type(expected) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{device_id} dependency state must be a boolean or integer", device_id))
+                if dependency_id == device_id:
+                    issues.append(ValidationIssue("error", f"{device_id} cannot depend on itself", device_id))
+                if dependency_id in seen_dependencies:
+                    issues.append(ValidationIssue("error", f"{device_id} repeats dependency {dependency_id!r}", device_id))
+                seen_dependencies.add(dependency_id)
+                if dependency_id.startswith("object:"):
+                    object_id = dependency_id.removeprefix("object:")
+                    if not object_id:
+                        issues.append(ValidationIssue("error", f"{device_id} has an empty movable-object dependency ID", device_id))
+                    elif object_id not in movable_ids:
+                        issues.append(ValidationIssue("error", f"{device_id} references missing movable object {object_id!r}", device_id))
+                    elif type(expected) is int and expected >= movable_stop_counts.get(object_id, 0):
+                        issues.append(ValidationIssue(
+                            "error",
+                            f"{device_id} references stop index {expected} outside movable object {object_id!r}",
+                            device_id,
+                        ))
+                elif dependency_id not in ids:
+                    issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
+                else:
+                    dependency_graph[device_id].add(dependency_id)
+
+        # Dependencies are evaluated as a prerequisite graph. A cycle means
+        # no device in that loop can become interactable from a valid initial state.
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(device_id: str) -> None:
+            if device_id in visited:
+                return
+            if device_id in visiting:
+                issues.append(ValidationIssue(
+                    "error", f"puzzle device dependency cycle includes {device_id!r}", device_id
+                ))
+                return
+            visiting.add(device_id)
+            for dependency_id in dependency_graph.get(device_id, ()):
+                visit(dependency_id)
+            visiting.remove(device_id)
+            visited.add(device_id)
+
+        for device_id in dependency_graph:
+            visit(device_id)
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "puzzle_devices"))
+    return issues
+
+
+def _validate_current_zones(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate rectangular player-current zones and their puzzle-state gates."""
+    raw = data.get("current_zones")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        zones = _sequence(raw, "current_zones")
+        if len(zones) > 128:
+            issues.append(ValidationIssue("error", "current_zones supports at most 128 zones"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_zone in enumerate(zones):
+            zone = _mapping(raw_zone, f"current_zones[{index}]")
+            zone_id = _required_text(zone, "id", f"current_zones[{index}].id")
+            if zone_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate current zone id {zone_id!r}", zone_id))
+            seen.add(zone_id)
+            for key in ("x", "y", "flow_x", "flow_y"):
+                _number(zone.get(key), f"{zone_id}.{key}")
+            for key in ("w", "h"):
+                if _number(zone.get(key), f"{zone_id}.{key}", minimum=0) <= 0:
+                    issues.append(ValidationIssue("error", f"{zone_id}.{key} must be positive", zone_id))
+            seen_requirements: set[str] = set()
+            requirements = _sequence(zone.get("requires", []), f"{zone_id}.requires")
+            if len(requirements) > 32:
+                issues.append(ValidationIssue("error", f"{zone_id} has more than 32 activation dependencies", zone_id))
+            for requirement_index, raw_requirement in enumerate(requirements):
+                dependency = _mapping(raw_requirement, f"{zone_id}.requires[{requirement_index}]")
+                dependency_id = _required_text(
+                    dependency, "id", f"{zone_id}.requires[{requirement_index}].id"
+                )
+                if dependency_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{zone_id} references missing puzzle device {dependency_id!r}", zone_id))
+                if type(dependency.get("state", True)) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{zone_id} required state must be boolean or integer", zone_id
+                    ))
+                if dependency_id in seen_requirements:
+                    issues.append(ValidationIssue(
+                        "error", f"{zone_id} repeats activation dependency {dependency_id!r}", zone_id
+                    ))
+                seen_requirements.add(dependency_id)
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "current_zones"))
+    return issues
+def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate typed ecosystem-field definitions and their source-device links."""
+    raw = data.get("ecosystem_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        from .ecosystem_fields import FieldSpec
+        fields = _sequence(raw, "ecosystem_fields")
+        if len(fields) > 128:
+            issues.append(ValidationIssue("error", "ecosystem_fields supports at most 128 fields"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            item = _mapping(raw_field, f"ecosystem_fields[{index}]")
+            field_id = _required_text(item, "id", f"ecosystem_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate ecosystem field id {field_id!r}", f"ecosystem_fields.{field_id}"))
+            seen.add(field_id)
+            try:
+                field = FieldSpec.from_mapping(item)
+                if field.source_id and field.source_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing source device {field.source_id!r}", f"ecosystem_fields.{field_id}"))
+                if field.source_id and type(field.source_value) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} source_value must match a boolean or integer puzzle-device state",
+                        f"ecosystem_fields.{field_id}",
+                    ))
+                if field.when and field.when[0] not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing condition device {field.when[0]!r}", f"ecosystem_fields.{field_id}"))
+                if field.when and type(field.when[1]) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} condition value must match a boolean or integer puzzle-device state",
+                        f"ecosystem_fields.{field_id}",
+                    ))
+                required_tag = {
+                    "attract": "attractible", "repel": "repellible",
+                    "flee_light": "flee_light", "lure": "lureable",
+                }[field.type]
+                compatible_targets = [
+                    item for item in _sequence(data.get("movable_objects", []), "movable_objects")
+                    if isinstance(item, Mapping)
+                    and required_tag in item.get("field_response_tags", [])
+                    and bool(set(item.get("field_response_tags", [])) & set(field.targets))
+                ]
+                if not compatible_targets:
+                    issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
+            except (TypeError, ValueError, KeyError) as exc:
+                issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "ecosystem_fields"))
+    return issues
+
+
+def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    raw = data.get("echo_surfaces")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        surfaces = _sequence(raw, "echo_surfaces")
+        if len(surfaces) > 128:
+            issues.append(ValidationIssue("error", "echo_surfaces supports at most 128 surfaces"))
+        seen: set[str] = set()
+        for index, raw_surface in enumerate(surfaces):
+            surface = _mapping(raw_surface, f"echo_surfaces[{index}]")
+            surface_id = _required_text(surface, "id", f"echo_surfaces[{index}].id")
+            if surface_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate echo surface id {surface_id!r}", surface_id))
+            seen.add(surface_id)
+            for key in ("x", "y"): _number(surface.get(key), f"{surface_id}.{key}")
+            for key in ("w", "h"): _number(surface.get(key), f"{surface_id}.{key}", minimum=0.001)
+            if surface.get("material") not in {"stone", "hollow", "absorbing"}:
+                issues.append(ValidationIssue("error", f"{surface_id} has unsupported echo material", surface_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
+    return issues
+
+def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate reusable breath and crush-depth zones for custom levels."""
+    issues: list[ValidationIssue] = []
+    device_ids = {
+        str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
+
+    def validate_zone(profile: Mapping[str, Any], label: str) -> None:
+        zone = _sequence(profile.get("zone"), f"{label}.zone")
+        if len(zone) != 4:
+            raise LevelFileError(f"{label}.zone must be [x,y,width,height]")
+        _number(zone[0], f"{label}.zone.x")
+        _number(zone[1], f"{label}.zone.y")
+        if _number(zone[2], f"{label}.zone.width") <= 0 or _number(zone[3], f"{label}.zone.height") <= 0:
+            raise LevelFileError(f"{label}.zone width and height must be positive")
+
+    def validate_rectangles(
+        raw_items: Any, label: str, *, device_gate: bool = False,
+    ) -> None:
+        items = _sequence(raw_items, label)
+        if len(items) > 64:
+            issues.append(ValidationIssue("error", f"{label} supports at most 64 rectangles", label))
+        seen: set[str] = set()
+        for index, raw_item in enumerate(items):
+            item = _mapping(raw_item, f"{label}[{index}]")
+            item_id = _required_text(item, "id", f"{label}[{index}].id")
+            if item_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate {label} id {item_id!r}", item_id))
+            seen.add(item_id)
+            for key in ("x", "y"):
+                _number(item.get(key), f"{item_id}.{key}")
+            for key in ("w", "h"):
+                _number(item.get(key), f"{item_id}.{key}", minimum=0.001)
+            if device_gate and item.get("device_id") is not None:
+                device_id = _required_text(item, "device_id", f"{item_id}.device_id")
+                if device_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id} references missing puzzle device {device_id!r}", item_id
+                    ))
+                expected = item.get("device_value", True)
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id}.device_value must be boolean or integer", item_id
+                    ))
+
+    for key in ("breath_profile", "pressure_profile"):
+        raw = data.get(key)
+        if raw is None:
+            continue
+        try:
+            profile = _mapping(raw, key)
+            if key == "breath_profile" or "zone" in profile:
+                validate_zone(profile, key)
+            elif not any(profile.get(name) for name in ("fields", "emitters")):
+                raise LevelFileError(f"{key} needs a zone, pressure field or emitter")
+            if key == "breath_profile":
+                validate_rectangles(profile.get("pockets", []), "breath_profile.pockets")
+                numeric = (
+                    ("max_air", 100.0, 0.001),
+                    ("drain_per_second", 4.0, 0.0),
+                    ("refill_per_second", 40.0, 0.0),
+                    ("warning_at", 30.0, 0.0),
+                    ("grace_seconds", 5.0, 0.0),
+                    ("damage_interval_seconds", 2.5, 0.001),
+                )
+                values = {}
+                for name, default, minimum in numeric:
+                    values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
+                if values["warning_at"] > values["max_air"]:
+                    issues.append(ValidationIssue("error", "breath_profile.warning_at cannot exceed max_air", key))
+            else:
+                validate_rectangles(profile.get("domes", []), "pressure_profile.domes", device_gate=True)
+                fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
+                emitters = _sequence(profile.get("emitters", []), "pressure_profile.emitters")
+                relays = _sequence(profile.get("relays", []), "pressure_profile.relays")
+                if len(emitters) > 16 or len(relays) > 32:
+                    issues.append(ValidationIssue("error", "pressure_profile supports at most 16 emitters and 32 relays", key))
+                emitter_ids: set[str] = set()
+                for index, raw_emitter in enumerate(emitters):
+                    emitter = _mapping(raw_emitter, f"pressure_profile.emitters[{index}]")
+                    emitter_id = _required_text(emitter, "id", f"pressure_profile.emitters[{index}].id")
+                    if emitter_id in emitter_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure emitter id {emitter_id!r}", emitter_id))
+                    emitter_ids.add(emitter_id)
+                    for name in ("x", "y", "range", "half_angle", "strength"):
+                        _number(emitter.get(name), f"{emitter_id}.{name}", minimum=0.0)
+                    _number(emitter.get("cooldown", 0.0), f"{emitter_id}.cooldown", minimum=0.0)
+                    direction = _sequence(emitter.get("direction"), f"{emitter_id}.direction")
+                    if len(direction) != 2 or math.hypot(*(_number(value, f"{emitter_id}.direction") for value in direction)) <= 1e-6:
+                        issues.append(ValidationIssue("error", f"{emitter_id} direction must be a non-zero [x,y] vector", emitter_id))
+                    if emitter.get("device_id") is not None and _required_text(emitter, "device_id", f"{emitter_id}.device_id") not in device_ids:
+                        issues.append(ValidationIssue("error", f"{emitter_id} references a missing device", emitter_id))
+                relay_ids: set[str] = set()
+                for index, raw_relay in enumerate(relays):
+                    relay = _mapping(raw_relay, f"pressure_profile.relays[{index}]")
+                    relay_id = _required_text(relay, "id", f"pressure_profile.relays[{index}].id")
+                    if relay_id in relay_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure relay id {relay_id!r}", relay_id))
+                    relay_ids.add(relay_id)
+                    if relay.get("emitter_id") not in emitter_ids:
+                        issues.append(ValidationIssue("error", f"{relay_id} references a missing pressure emitter", relay_id))
+                    for name in ("x", "y", "range", "half_angle", "strength_multiplier"):
+                        _number(relay.get(name), f"{relay_id}.{name}", minimum=0.0)
+                    direction = _sequence(relay.get("direction"), f"{relay_id}.direction")
+                    if len(direction) != 2 or math.hypot(*(_number(value, f"{relay_id}.direction") for value in direction)) <= 1e-6:
+                        issues.append(ValidationIssue("error", f"{relay_id} direction must be a non-zero [x,y] vector", relay_id))
+                if len(fields) > 64:
+                    issues.append(ValidationIssue("error", "pressure_profile.fields supports at most 64 fields", key))
+                field_ids: set[str] = set()
+                for index, raw_field in enumerate(fields):
+                    field = _mapping(raw_field, f"pressure_profile.fields[{index}]")
+                    field_id = _required_text(field, "id", f"pressure_profile.fields[{index}].id")
+                    if field_id in field_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure field id {field_id!r}", field_id))
+                    field_ids.add(field_id)
+                    for name in ("x", "y", "vx", "vy"):
+                        _number(field.get(name), f"{field_id}.{name}")
+                    for name in ("w", "h"):
+                        _number(field.get(name), f"{field_id}.{name}", minimum=0.001)
+                    strength = _number(field.get("strength", 1.0), f"{field_id}.strength", minimum=0.0)
+                    if strength > 5.0:
+                        issues.append(ValidationIssue("error", f"{field_id}.strength must not exceed 5", field_id))
+                    if field.get("device_id") is not None:
+                        device_id = _required_text(field, "device_id", f"{field_id}.device_id")
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue("error", f"{field_id} references missing puzzle device {device_id!r}", field_id))
+                        if type(field.get("device_value", True)) not in (bool, int):
+                            issues.append(ValidationIssue("error", f"{field_id}.device_value must be boolean or integer", field_id))
+                numeric = (
+                    ("max_exposure", 100.0, 0.001),
+                    ("exposure_per_second", 16.0, 0.0),
+                    ("recovery_per_second", 32.0, 0.0),
+                    ("warning_at", 60.0, 0.0),
+                    ("grace_seconds", 5.0, 0.0),
+                    ("damage_interval_seconds", 2.5, 0.001),
+                )
+                values = {}
+                for name, default, minimum in numeric:
+                    values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
+                if values["warning_at"] > values["max_exposure"]:
+                    issues.append(ValidationIssue("error", "pressure_profile.warning_at cannot exceed max_exposure", key))
+        except (LevelFileError, TypeError, KeyError) as exc:
+            issues.append(ValidationIssue("error", str(exc), key))
+    return issues
+
+
+def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    raw = data.get("light_network")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        network = _mapping(raw, "light_network")
+        devices = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        objects = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        if type(network.get("maxBounces", 0)) is not int or not 0 <= network.get("maxBounces", 0) <= 32:
+            issues.append(ValidationIssue("error", "light_network.maxBounces must be an integer from 0 to 32"))
+        if type(network.get("maxSegments", 64)) is not int or not 1 <= network.get("maxSegments", 64) <= 128:
+            issues.append(ValidationIssue("error", "light_network.maxSegments must be an integer from 1 to 128"))
+        for key in ("sources", "mirrors", "receivers", "obstacles"):
+            if key not in network:
+                issues.append(ValidationIssue("error", f"light_network.{key} must be an array"))
+        sources = _sequence(network.get("sources", []), "light_network.sources")
+        mirrors = _sequence(network.get("mirrors", []), "light_network.mirrors")
+        receivers = _sequence(network.get("receivers", []), "light_network.receivers")
+        obstacles = _sequence(network.get("obstacles", []), "light_network.obstacles")
+        prisms = _sequence(network.get("prisms", []), "light_network.prisms")
+        if (len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64
+                or len(obstacles) > 64 or len(prisms) > 32):
+            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, prism, receiver or obstacle limits"))
+        prism_ids: set[str] = set()
+        for index, raw_prism in enumerate(prisms):
+            prism = _mapping(raw_prism, f"light_network.prisms[{index}]")
+            prism_id = _required_text(prism, "id", f"light_network.prisms[{index}].id")
+            if prism_id in prism_ids:
+                issues.append(ValidationIssue("error", f"duplicate light prism id {prism_id!r}", prism_id))
+            prism_ids.add(prism_id)
+            for key in ("x", "y"):
+                _number(prism.get(key), f"{prism_id}.{key}")
+            _number(prism.get("radius", 24.0), f"{prism_id}.radius", minimum=1)
+            outputs = _sequence(prism.get("outputs", []), f"{prism_id}.outputs")
+            if not 1 <= len(outputs) <= 8:
+                issues.append(ValidationIssue("error", f"{prism_id} must have 1 to 8 outputs", prism_id))
+            for output_index, raw_output in enumerate(outputs):
+                output = _mapping(raw_output, f"{prism_id}.outputs[{output_index}]")
+                _number(output.get("angle"), f"{prism_id}.outputs[{output_index}].angle")
+                _hex(output.get("color"), f"{prism_id}.outputs[{output_index}].color")
+                _number(output.get("intensity", 1.0), f"{prism_id}.outputs[{output_index}].intensity", minimum=0, maximum=1)
+        source_ids: set[str] = set()
+        for index, raw_source in enumerate(sources):
+            source = _mapping(raw_source, f"light_network.sources[{index}]")
+            source_id = _required_text(source, "id", f"light_network.sources[{index}].id")
+            if source_id in source_ids:
+                issues.append(ValidationIssue("error", f"duplicate light source id {source_id!r}", source_id))
+            source_ids.add(source_id)
+            for key in ("x", "y"):
+                _number(source.get(key), f"{source_id}.{key}")
+            direction = _sequence(source.get("direction"), f"{source_id}.direction")
+            if len(direction) != 2 or math.hypot(*(_number(value, f"{source_id}.direction") for value in direction)) <= 1e-6:
+                issues.append(ValidationIssue("error", f"{source_id} direction must be a non-zero [x,y] vector", source_id))
+            _number(source.get("maxDistance"), f"{source_id}.maxDistance", minimum=1)
+            _hex(source.get("color"), f"{source_id}.color")
+            if type(source.get("harmful", False)) is not bool:
+                issues.append(ValidationIssue("error", f"{source_id}.harmful must be boolean", source_id))
+            _number(source.get("hazardWidth", 18.0), f"{source_id}.hazardWidth", minimum=1)
+        for index, raw_mirror in enumerate(mirrors):
+            mirror = _mapping(raw_mirror, f"light_network.mirrors[{index}]")
+            mirror_id = _required_text(mirror, "deviceId", f"light_network.mirrors[{index}].deviceId")
+            if mirror_id not in devices:
+                issues.append(ValidationIssue("error", f"light mirror references missing puzzle device {mirror_id!r}", mirror_id))
+            for key in ("x", "y"):
+                _number(mirror.get(key), f"{mirror_id}.{key}")
+            _number(mirror.get("radius"), f"{mirror_id}.radius", minimum=1)
+            normals = _sequence(mirror.get("normals"), f"{mirror_id}.normals")
+            if not normals or len(normals) > 8:
+                issues.append(ValidationIssue("error", f"{mirror_id} must have 1 to 8 mirror normals", mirror_id))
+            for normal in normals:
+                vector = _sequence(normal, f"{mirror_id}.normal")
+                if len(vector) != 2 or math.hypot(*(_number(value, f"{mirror_id}.normal") for value in vector)) <= 1e-6:
+                    issues.append(ValidationIssue("error", f"{mirror_id} normals must be non-zero [x,y] vectors", mirror_id))
+        for index, raw_receiver in enumerate(receivers):
+            receiver = _mapping(raw_receiver, f"light_network.receivers[{index}]")
+            receiver_id = _required_text(receiver, "id", f"light_network.receivers[{index}].id")
+            if receiver_id not in devices:
+                issues.append(ValidationIssue("error", f"light receiver references missing puzzle device {receiver_id!r}", receiver_id))
+            for key in ("x", "y"):
+                _number(receiver.get(key), f"{receiver_id}.{key}")
+            _number(receiver.get("radius"), f"{receiver_id}.radius", minimum=1)
+        for index, raw_obstacle in enumerate(obstacles):
+            obstacle = _mapping(raw_obstacle, f"light_network.obstacles[{index}]")
+            object_id = _required_text(obstacle, "object_id", f"light_network.obstacles[{index}].object_id")
+            if object_id not in objects:
+                issues.append(ValidationIssue("error", f"light obstacle references missing movable object {object_id!r}", object_id))
+            if type(obstacle.get("blocksLight", True)) is not bool:
+                issues.append(ValidationIssue("error", f"{object_id}.blocksLight must be boolean", object_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "light_network"))
+    return issues
+
+
+def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Return structural errors and gameplay warnings without raising."""
+    issues: list[ValidationIssue] = []
+    try:
+        _mapping(data, "Level")
+        if data.get("format") != FORMAT:
+            issues.append(ValidationIssue("error", f'format must be "{FORMAT}"'))
+        if data.get("version") != VERSION:
+            issues.append(ValidationIssue("error", f"unsupported level version: {data.get('version')!r}"))
+        width = _number(data.get("width"), "width")
+        height = _number(data.get("height"), "height")
+        _number(data.get("sonar_range", 800.0), "sonar_range", minimum=1.0)
+        if not MIN_WIDTH <= width <= MAX_WIDTH:
+            issues.append(ValidationIssue("error", f"width must be between {MIN_WIDTH} and {MAX_WIDTH}"))
+        if not MIN_HEIGHT <= height <= MAX_HEIGHT:
+            issues.append(ValidationIssue("error", f"height must be between {MIN_HEIGHT} and {MAX_HEIGHT}"))
+        start = _mapping(data.get("start"), "start")
+        sx, sy = _number(start.get("x"), "start.x"), _number(start.get("y"), "start.y")
+        exit_data = _mapping(data.get("exit"), "exit")
+        ex, ey = _number(exit_data.get("x"), "exit.x"), _number(exit_data.get("y"), "exit.y")
+        ew, eh = _number(exit_data.get("w"), "exit.w"), _number(exit_data.get("h"), "exit.h")
+        if ew <= 0 or eh <= 0:
+            issues.append(ValidationIssue("error", "exit width and height must be positive", "exit"))
+        if not (0 <= sx <= width and 0 <= sy <= height):
+            issues.append(ValidationIssue("error", "start is outside the world bounds", "start"))
+        if not (0 <= ex <= width and 0 <= ey <= height and ex + ew <= width and ey + eh <= height):
+            issues.append(ValidationIssue("error", "exit is outside the world bounds", "exit"))
+
+        platforms = _sequence(data.get("platforms", []), "platforms")
+        platform_ids: set[str] = set()
+        solid_platforms = []
+        all_platform_rects = []
+        for i, raw in enumerate(platforms):
+            p = _mapping(raw, f"platforms[{i}]")
+            pid = _required_text(p, "id", f"platforms[{i}].id")
+            if pid in platform_ids:
+                issues.append(ValidationIssue("error", f"duplicate platform id {pid!r}", pid))
+            platform_ids.add(pid)
+            px, py = _number(p.get("x"), f"{pid}.x"), _number(p.get("y"), f"{pid}.y")
+            pw, ph = _number(p.get("w"), f"{pid}.w"), _number(p.get("h"), f"{pid}.h")
+            _number(p.get("angle", 0), f"{pid}.angle")
+            if pw <= 0 or ph <= 0:
+                issues.append(ValidationIssue("error", f"platform {pid!r} width and height must be positive", pid))
+            all_platform_rects.append((px, py, pw, ph))
+            if not p.get("one_way", False):
+                solid_platforms.append((px, py, pw, ph))
+            if px < 0 or py < 0 or px + pw > width or py + ph > height:
+                issues.append(ValidationIssue("warning", f"platform {pid!r} extends outside the world", pid))
+        if not any(px - 10 <= sx <= px + pw + 10 and abs(py - sy) <= 200 for px, py, pw, ph in solid_platforms):
+            issues.append(ValidationIssue("error", "no solid platform supports the start position within 200 px", "start"))
+        if platforms and not any(px <= ex + ew + 300 and px + pw >= ex - 300 for px, _py, pw, _ph in all_platform_rects):
+            issues.append(ValidationIssue("error", "no platform is within 300 px horizontally of the exit", "exit"))
+        elif not platforms:
+            issues.append(ValidationIssue("error", "at least one platform is required", "platforms"))
+
+        enemies = _sequence(data.get("enemies", []), "enemies")
+        for i, raw in enumerate(enemies):
+            enemy = _mapping(raw, f"enemies[{i}]")
+            eid = str(enemy.get("id", f"enemy-{i + 1}"))
+            if enemy.get("platform") not in platform_ids:
+                issues.append(ValidationIssue("error", f"enemy {eid!r} references missing platform {enemy.get('platform')!r}", eid))
+            if enemy.get("type") not in ENEMY_TYPES:
+                issues.append(ValidationIssue("warning", f"unknown enemy type {enemy.get('type')!r}; it will use a placeholder", eid))
+            _number(enemy.get("x"), f"{eid}.x")
+            _number(enemy.get("y"), f"{eid}.y")
+        if len(enemies) > 60:
+            issues.append(ValidationIssue("warning", f"{len(enemies)} enemies may be performance-heavy"))
+
+        hazard_ids: set[str] = set()
+        for i, raw in enumerate(_sequence(data.get("hazards", []), "hazards")):
+            h = _mapping(raw, f"hazards[{i}]")
+            hid = _required_text(h, "id", f"hazards[{i}].id")
+            if hid in hazard_ids:
+                issues.append(ValidationIssue("error", f"duplicate hazard id {hid!r}", hid))
+            hazard_ids.add(hid)
+            if h.get("kind") not in HAZARD_KINDS:
+                issues.append(ValidationIssue("warning", f"unknown hazard kind {h.get('kind')!r}", hid))
+            for key in ("x", "y", "w", "h"):
+                _number(h.get(key), f"{hid}.{key}")
+        collectibles = _sequence(data.get("collectibles", []), "collectibles")
+        collectible_ids: set[str] = set()
+        for i, raw in enumerate(collectibles):
+            c = _mapping(raw, f"collectibles[{i}]")
+            cid = _required_text(c, "id", f"collectibles[{i}].id")
+            if cid in collectible_ids:
+                issues.append(ValidationIssue("error", f"duplicate collectible id {cid!r}", cid))
+            collectible_ids.add(cid)
+            if c.get("kind") not in COLLECTIBLE_KINDS:
+                issues.append(ValidationIssue("warning", f"unknown collectible kind {c.get('kind')!r}", cid))
+            if c.get("kind") == "powerup" and c.get("power_up") not in POWER_UPS:
+                issues.append(ValidationIssue("warning", f"unknown power-up {c.get('power_up')!r}", cid))
+            _number(c.get("x"), f"{cid}.x")
+            _number(c.get("y"), f"{cid}.y")
+        for i, raw in enumerate(_sequence(data.get("decorations", []), "decorations")):
+            d = _mapping(raw, f"decorations[{i}]")
+            decoration_kind = _required_text(d, "kind", f"decorations[{i}].kind")
+            if decoration_kind not in _known_decoration_kinds():
+                decoration_id = str(d.get("id", f"decoration-{i + 1}"))
+                issues.append(ValidationIssue(
+                    "warning",
+                    f"unknown decoration kind {decoration_kind!r}; renderer fallback may be used",
+                    decoration_id,
+                ))
+            _number(d.get("x"), f"decorations[{i}].x")
+            _number(d.get("y"), f"decorations[{i}].y")
+            _number(d.get("scale", 1), f"decorations[{i}].scale", minimum=0.01)
+
+        # Gameplay warnings are advisory: retain valid authored geometry while
+        # pointing out likely playability and placement problems.
+        def warn_point_bounds(object_id: str, x_value: Any, y_value: Any, label: str) -> None:
+            x_pos = _number(x_value, f"{label}.x")
+            y_pos = _number(y_value, f"{label}.y")
+            if not (0 <= x_pos <= width and 0 <= y_pos <= height):
+                issues.append(ValidationIssue("warning", f"{label} is outside the world", object_id))
+
+        def warn_rect_bounds(object_id: str, item: Mapping[str, Any], label: str) -> tuple[float, float, float, float]:
+            x_pos = _number(item.get("x"), f"{label}.x")
+            y_pos = _number(item.get("y"), f"{label}.y")
+            w_pos = _number(item.get("w", 0), f"{label}.w")
+            h_pos = _number(item.get("h", 0), f"{label}.h")
+            if x_pos < 0 or y_pos < 0 or x_pos + w_pos > width or y_pos + h_pos > height:
+                issues.append(ValidationIssue("warning", f"{label} extends outside the world", object_id))
+            return x_pos, y_pos, w_pos, h_pos
+
+        # A long horizontal swim between nearby-height platforms is a useful
+        # authoring warning, not a hard error. At the configured 250 px/s move
+        # speed, 420 px is about 1.7 seconds of uninterrupted horizontal travel.
+        recommended_platform_gap = MAX_RECOMMENDED_PLATFORM_GAP
+        solid_rects = [
+            (
+                str(item.get("id", f"platform-{index}")),
+                _number(item.get("x"), f"platforms[{index}].x"),
+                _number(item.get("y"), f"platforms[{index}].y"),
+                _number(item.get("w"), f"platforms[{index}].w"),
+                _number(item.get("h"), f"platforms[{index}].h"),
+            )
+            for index, item in enumerate(platforms)
+            if isinstance(item, Mapping) and not item.get("one_way", False)
+        ]
+        for index, (left_id, lx, ly, lw, lh) in enumerate(solid_rects):
+            for right_id, rx, ry, rw, rh in solid_rects[index + 1:]:
+                vertical_gap = max(0.0, max(ly, ry) - min(ly + lh, ry + rh))
+                horizontal_gap = max(0.0, max(lx, rx) - min(lx + lw, rx + rw))
+                if vertical_gap <= 180 and recommended_platform_gap < horizontal_gap <= width:
+                    issues.append(ValidationIssue(
+                        "warning",
+                        f"platform gap between {left_id!r} and {right_id!r} is {horizontal_gap:g} px; review traversal",
+                        right_id,
+                    ))
+
+        for collection_key in ("enemies", "puzzle_devices", "decorations", "collectibles"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if not isinstance(item, Mapping):
+                    continue
+                object_id = str(item.get("id", f"{collection_key}-{index}"))
+                warn_point_bounds(object_id, item.get("x"), item.get("y"), object_id)
+
+        for collection_key in ("hazards", "current_zones", "echo_surfaces"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if isinstance(item, Mapping):
+                    object_id = str(item.get("id", f"{collection_key}-{index}"))
+                    warn_rect_bounds(object_id, item, object_id)
+
+        for index, item in enumerate(_sequence(data.get("movable_objects", []), "movable_objects")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"movable-{index}"))
+                cx, cy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                object_width = _number(item.get("w"), f"{object_id}.w")
+                object_height = _number(item.get("h"), f"{object_id}.h")
+                if (cx-object_width/2 < 0 or cy-object_height/2 < 0
+                        or cx+object_width/2 > width or cy+object_height/2 > height):
+                    issues.append(ValidationIssue("warning", f"{object_id} extends outside the world", object_id))
+
+        for index, item in enumerate(_sequence(data.get("movable_fields", []), "movable_fields")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"field-{index}"))
+                cx, cy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
+                if cx-radius < 0 or cy-radius < 0 or cx+radius > width or cy+radius > height:
+                    issues.append(ValidationIssue("warning", f"{object_id} influence radius extends outside the world", object_id))
+
+        for index, item in enumerate(_sequence(data.get("ecosystem_fields", []), "ecosystem_fields")):
+            if isinstance(item, Mapping):
+                object_id = str(item.get("id", f"ecosystem-field-{index}"))
+                center = item.get("center", (0, 0))
+                if isinstance(center, (list, tuple)) and len(center) == 2:
+                    cx, cy = _number(center[0], f"{object_id}.center.x"), _number(center[1], f"{object_id}.center.y")
+                    radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
+                    if cx-radius < 0 or cy-radius < 0 or cx+radius > width or cy+radius > height:
+                        issues.append(ValidationIssue("warning", f"{object_id} influence radius extends outside the world", object_id))
+
+        surface_profile = data.get("surface_profile")
+        if isinstance(surface_profile, Mapping):
+            waterline_y = _number(surface_profile.get("waterline_y"), "surface_profile.waterline_y")
+            if not 0 <= waterline_y <= height:
+                issues.append(ValidationIssue("warning", "surface waterline is outside the world", "surface_profile"))
+            for index, opening in enumerate(_sequence(surface_profile.get("holes", []), "surface_profile.holes")):
+                if isinstance(opening, Mapping):
+                    opening_id = str(opening.get("id", f"surface-opening-{index}"))
+                    warn_rect_bounds(opening_id, opening, opening_id)
+
+        # Keep dangerous spawn placements visible to authors without rejecting them.
+        for collection_key in ("enemies", "hazards"):
+            for index, item in enumerate(_sequence(data.get(collection_key, []), collection_key)):
+                if not isinstance(item, Mapping):
+                    continue
+                object_id = str(item.get("id", f"{collection_key}-{index}"))
+                ox, oy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                if math.hypot(ox-sx, oy-sy) < 120:
+                    issues.append(ValidationIssue("warning", f"{object_id} is very close to the player start", object_id))
+                if ex-120 <= ox <= ex+ew+120 and ey-120 <= oy <= ey+eh+120:
+                    issues.append(ValidationIssue("warning", f"{object_id} is very close to the exit", object_id))
+
+        for collectible in collectibles:
+            if not isinstance(collectible, Mapping):
+                continue
+            cid = str(collectible.get("id", "collectible"))
+            cx, cy = _number(collectible.get("x"), f"{cid}.x"), _number(collectible.get("y"), f"{cid}.y")
+            if any(
+                not platform.get("one_way", False)
+                and _number(platform.get("x"), "platform.x") < cx < _number(platform.get("x"), "platform.x") + _number(platform.get("w"), "platform.w")
+                and _number(platform.get("y"), "platform.y") < cy < _number(platform.get("y"), "platform.y") + _number(platform.get("h"), "platform.h")
+                for platform in platforms if isinstance(platform, Mapping)
+            ):
+                issues.append(ValidationIssue("warning", f"{cid} is embedded inside solid platform geometry", cid))
+
+        objective = _mapping(data.get("objective", {"type": "reach_exit"}), "objective")
+        objective_type = objective.get("type", "reach_exit")
+        if objective_type not in OBJECTIVE_TYPES:
+            issues.append(ValidationIssue("error", f"unknown objective type {objective_type!r}"))
+        badge_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "badge"
+            for item in collectibles
+        )
+        powerup_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "powerup"
+            for item in collectibles
+        )
+        if objective_type == "sequence_devices":
+            steps = objective.get("steps")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(steps, list) or not steps:
+                issues.append(ValidationIssue("error", "sequence_devices requires a non-empty steps list", "objective"))
+            else:
+                if len(steps) > 64:
+                    issues.append(ValidationIssue("error", "sequence_devices supports at most 64 steps", "objective"))
+                for index, raw_step in enumerate(steps):
+                    try:
+                        step = _mapping(raw_step, f"objective.steps[{index}]")
+                        device_id = _required_text(step, "id", f"objective.steps[{index}].id")
+                        expected = step.get("state", True)
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue("error", f"sequence references missing puzzle device {device_id!r}", device_id))
+                        if type(expected) not in (bool, int):
+                            issues.append(ValidationIssue("error", f"sequence state for {device_id!r} must be bool or int", device_id))
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
+            timeout = objective.get("timeout_seconds", 0)
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 <= timeout <= 600:
+                issues.append(ValidationIssue("error", "sequence timeout_seconds must be between 0 and 600", "objective"))
+        if objective_type == "complete_devices":
+            required_states = objective.get("required_states")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(required_states, list) or not required_states:
+                issues.append(ValidationIssue(
+                    "error", "complete_devices requires a non-empty required_states list", "objective"
+                ))
+            else:
+                seen_required: set[str] = set()
+                for index, raw_required in enumerate(required_states):
+                    try:
+                        requirement = _mapping(raw_required, f"objective.required_states[{index}]")
+                        device_id = _required_text(
+                            requirement, "id", f"objective.required_states[{index}].id"
+                        )
+                        expected = requirement.get("state", True)
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue(
+                                "error", f"objective references missing puzzle device {device_id!r}", device_id
+                            ))
+                        if device_id in seen_required:
+                            issues.append(ValidationIssue(
+                                "error", f"duplicate required puzzle device {device_id!r}", device_id
+                            ))
+                        if type(expected) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"required state for {device_id!r} must be bool or int", device_id
+                            ))
+                        seen_required.add(device_id)
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
+        if objective_type == "complete_sequence":
+            steps = objective.get("steps")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(steps, list) or not steps:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence requires a non-empty steps list", "objective"
+                ))
+            elif len(steps) > 64:
+                issues.append(ValidationIssue("error", "complete_sequence supports at most 64 steps", "objective"))
+            else:
+                for index, raw_step in enumerate(steps):
+                    try:
+                        step = _mapping(raw_step, f"objective.steps[{index}]")
+                        device_id = _required_text(step, "id", f"objective.steps[{index}].id")
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue(
+                                "error", f"sequence references missing puzzle device {device_id!r}", device_id
+                            ))
+                        if type(step.get("state", True)) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"sequence state for {device_id!r} must be bool or int", device_id
+                            ))
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
+            timeout = objective.get("timeout_seconds", 0)
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence timeout_seconds must be a non-negative number", "objective"
+                ))
+            elif timeout > 0 and timeout < 0.1:
+                issues.append(ValidationIssue(
+                    "error", "complete_sequence timeout_seconds must be at least 0.1 seconds", "objective"
+                ))
+        companion = objective.get("companion")
+        if companion is not None:
+            try:
+                config = _mapping(companion, "objective.companion")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                if "enabled" in config and type(config["enabled"]) is not bool:
+                    issues.append(ValidationIssue("error", "companion enabled must be boolean", "objective.companion.enabled"))
+                start = config.get("start", {})
+                if not isinstance(start, Mapping):
+                    issues.append(ValidationIssue("error", "companion start must be an object", "objective.companion.start"))
+                else:
+                    for axis in ("x", "y"):
+                        if axis in start and (
+                            isinstance(start[axis], bool) or not isinstance(start[axis], (int, float))
+                            or not math.isfinite(float(start[axis]))
+                        ):
+                            issues.append(ValidationIssue("error", f"companion start {axis} must be a finite number", "objective.companion.start"))
+                bounds = config.get("bounds")
+                if bounds is not None:
+                    if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4
+                            or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                                   or not math.isfinite(float(value)) for value in bounds)
+                            or (len(bounds) == 4 and (bounds[0] >= bounds[1] or bounds[2] >= bounds[3]))):
+                        issues.append(ValidationIssue("error", "companion bounds must be four finite values with min less than max", "objective.companion.bounds"))
+                for key, default, minimum, maximum in (
+                    ("command_radius", 118.0, 1.0, 1000.0),
+                    ("follow_distance", 98.0, 1.0, 2000.0),
+                    ("speed", 195.0, 0.0, 2000.0),
+                    ("recover_distance", 1500.0, 1.0, 10000.0),
+                    ("task_range", 48.0, 1.0, 1000.0),
+                ):
+                    value = config.get(key, default)
+                    if (isinstance(value, bool) or not isinstance(value, (int, float))
+                            or not math.isfinite(float(value)) or not minimum <= float(value) <= maximum):
+                        issues.append(ValidationIssue("error", f"companion {key} must be between {minimum:g} and {maximum:g}", f"objective.companion.{key}"))
+                task = config.get("task", {})
+                if not isinstance(task, Mapping):
+                    issues.append(ValidationIssue("error", "companion task must be an object", "objective.companion.task"))
+                else:
+                    if task:
+                        task_device = _required_text(task, "device_id", "objective.companion.task.device_id")
+                        if task_device not in device_ids:
+                            issues.append(ValidationIssue("error", f"companion task references missing puzzle device {task_device!r}", task_device))
+                        for axis in ("x", "y"):
+                            value = task.get(axis)
+                            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                                issues.append(ValidationIssue("error", f"companion task {axis} must be a finite number", "objective.companion.task"))
+                        if type(task.get("state", True)) not in (bool, int):
+                            issues.append(ValidationIssue("error", "companion task state must be boolean or integer", "objective.companion.task.state"))
+                plates = config.get("plates", [])
+                if not isinstance(plates, list) or len(plates) > 32:
+                    issues.append(ValidationIssue("error", "companion plates must be a list of at most 32 entries", "objective.companion.plates"))
+                else:
+                    for index, raw_plate in enumerate(plates):
+                        plate = _mapping(raw_plate, f"objective.companion.plates[{index}]")
+                        plate_device = _required_text(plate, "device_id", f"objective.companion.plates[{index}].device_id")
+                        if plate_device not in device_ids:
+                            issues.append(ValidationIssue("error", f"companion plate references missing puzzle device {plate_device!r}", plate_device))
+                        for key in ("x", "y", "w", "h"):
+                            value = plate.get(key)
+                            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                                issues.append(ValidationIssue("error", f"companion plate {key} must be a finite number", f"objective.companion.plates[{index}]"))
+                        if all(isinstance(plate.get(key), (int, float)) and not isinstance(plate.get(key), bool)
+                               and math.isfinite(float(plate[key])) for key in ("w", "h")) and (plate["w"] <= 0 or plate["h"] <= 0):
+                            issues.append(ValidationIssue("error", "companion plate width and height must be positive", f"objective.companion.plates[{index}]"))
+                        for state_key in ("active_state", "inactive_state"):
+                            if state_key in plate and type(plate[state_key]) not in (bool, int):
+                                issues.append(ValidationIssue("error", f"companion plate {state_key} must be boolean or integer", f"objective.companion.plates[{index}]"))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.companion"))
+        diver_plates = objective.get("diver_plates", [])
+        if not isinstance(diver_plates, list) or len(diver_plates) > 32:
+            issues.append(ValidationIssue(
+                "error", "diver_plates must be a list of at most 32 entries", "objective.diver_plates"
+            ))
+        else:
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            for index, raw_plate in enumerate(diver_plates):
+                try:
+                    plate = _mapping(raw_plate, f"objective.diver_plates[{index}]")
+                    plate_device = _required_text(
+                        plate, "device_id", f"objective.diver_plates[{index}].device_id"
+                    )
+                    if plate_device not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"diver plate references missing puzzle device {plate_device!r}", plate_device
+                        ))
+                    for key in ("x", "y", "w", "h"):
+                        value = plate.get(key)
+                        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                                or not math.isfinite(float(value))):
+                            issues.append(ValidationIssue(
+                                "error", f"diver plate {key} must be a finite number",
+                                f"objective.diver_plates[{index}]"
+                            ))
+                    if all(isinstance(plate.get(key), (int, float)) and not isinstance(plate.get(key), bool)
+                           and math.isfinite(float(plate[key])) for key in ("w", "h")) and (
+                               plate["w"] <= 0 or plate["h"] <= 0
+                           ):
+                        issues.append(ValidationIssue(
+                            "error", "diver plate width and height must be positive",
+                            f"objective.diver_plates[{index}]"
+                        ))
+                    for state_key in ("active_state", "inactive_state"):
+                        if state_key in plate and type(plate[state_key]) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"diver plate {state_key} must be boolean or integer",
+                                f"objective.diver_plates[{index}]"
+                            ))
+                except LevelFileError as exc:
+                    issues.append(ValidationIssue("error", str(exc), f"objective.diver_plates[{index}]"))
+        boss_station = objective.get("boss_station")
+        if boss_station is not None:
+            try:
+                station = _mapping(boss_station, "objective.boss_station")
+                station_device_id = _required_text(station, "device_id", "objective.boss_station.device_id")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                if station_device_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"boss station references missing puzzle device {station_device_id!r}", station_device_id))
+                if type(station.get("active_state", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", "boss station active_state must be boolean or integer", station_device_id))
+                window = station.get("window_seconds", 3.0)
+                if isinstance(window, bool) or not isinstance(window, (int, float)) or not math.isfinite(float(window)) or not 0.1 <= float(window) <= 60:
+                    issues.append(ValidationIssue("error", "boss station window_seconds must be between 0.1 and 60", station_device_id))
+                cooldown = station.get("cooldown_seconds", 2.0)
+                if isinstance(cooldown, bool) or not isinstance(cooldown, (int, float)) or not math.isfinite(float(cooldown)) or not 0 <= float(cooldown) <= 600:
+                    issues.append(ValidationIssue("error", "boss station cooldown_seconds must be between 0 and 600", station_device_id))
+                if objective_type != "defeat_boss":
+                    issues.append(ValidationIssue("error", "boss_station can only be used with defeat_boss", station_device_id))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.boss_station"))
+        if objective_type == "collect_all_badges" and badge_count == 0:
+            issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
+        if objective_type == "collect_n":
+            count = objective.get("count", 1)
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                issues.append(ValidationIssue("error", "collect_n count must be a positive integer"))
+            else:
+                target_kind = objective.get("target", "powerup")
+                available = (
+                    badge_count + powerup_count if target_kind == "either"
+                    else badge_count if target_kind == "badge"
+                    else powerup_count if target_kind == "powerup"
+                    else 0
+                )
+                if target_kind not in {"badge", "powerup", "either"}:
+                    issues.append(ValidationIssue("error", "collect_n target must be badge, powerup or either"))
+                elif available < count:
+                    issues.append(ValidationIssue("error", f"collect_n requires {count} {target_kind} item(s), but only {available} are placed", "collectibles"))
+        boss = data.get("boss")
+        if boss is not None:
+            boss_data = _mapping(boss, "boss")
+            boss_id = boss_data.get("id")
+            definition = BOSS_DEFINITIONS.get(boss_id)
+            if boss_id not in BOSS_IDS:
+                issues.append(ValidationIssue("warning", f"unknown boss id {boss_id!r}", "boss"))
+                if objective_type == "defeat_boss":
+                    issues.append(ValidationIssue("error", "defeat_boss requires a supported boss definition", "boss"))
+            last_solid = next((p for p in reversed(platforms) if not p.get("one_way", False)), None)
+            if last_solid is None:
+                issues.append(ValidationIssue("error", "a boss requires a last non-one-way arena platform", "boss"))
+            elif definition is not None and _number(last_solid.get("w"), "boss arena width") <= definition.width:
+                issues.append(ValidationIssue(
+                    "error",
+                    f"boss arena rule: the last non-one-way platform must be wider than {definition.name} ({definition.width:g} px)",
+                    str(last_solid.get("id", "boss-arena")),
+                ))
+        elif objective_type == "defeat_boss":
+            issues.append(ValidationIssue("error", "objective defeat_boss requires a boss", "boss"))
+
+        background = _mapping(data.get("background"), "background")
+        _hex(background.get("top"), "background.top")
+        _hex(background.get("bottom"), "background.bottom")
+        theme = _mapping(data.get("theme"), "theme")
+        for key in ("terrain", "trim", "accent", "detail"):
+            _hex(theme.get(key), f"theme.{key}")
+        if theme.get("style") not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
+            issues.append(ValidationIssue("warning", f"unknown theme style {theme.get('style')!r}"))
+        surface_data = data.get("surface_profile")
+        if surface_data is not None:
+            surface = _mapping(surface_data, "surface_profile")
+            _number(surface.get("waterline_y"), "surface_profile.waterline_y", minimum=0.01)
+            holes = _sequence(surface.get("holes"), "surface_profile.holes")
+            if len(holes) > 16:
+                issues.append(ValidationIssue(
+                    "error", "surface_profile supports at most 16 openings", "surface_profile"
+                ))
+            hole_ids: set[str] = set()
+            for index, raw_hole in enumerate(holes):
+                hole = _mapping(raw_hole, f"surface_profile.holes[{index}]")
+                hole_id = _required_text(
+                    hole, "id", f"surface_profile.holes[{index}].id"
+                )
+                if hole_id in hole_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"duplicate surface opening id {hole_id!r}", hole_id
+                    ))
+                hole_ids.add(hole_id)
+                for key in ("x", "y", "w", "h"):
+                    _number(hole.get(key), f"{hole_id}.{key}")
+                if _number(hole.get("w"), f"{hole_id}.w") <= 0 or _number(
+                    hole.get("h"), f"{hole_id}.h"
+                ) <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface opening {hole_id!r} must have positive dimensions",
+                        hole_id,
+                    ))
+            for key, default in (
+                ("breach_min_speed", 155.0), ("air_gravity", 620.0),
+                ("max_airtime", 1.15), ("spyhop_hold_seconds", 0.18),
+                ("spyhop_offset", 10.0), ("surface_drag", 0.985),
+            ):
+                value = _number(surface.get(key, default), f"surface_profile.{key}")
+                if key != "spyhop_offset" and value <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface_profile.{key} must be positive", "surface_profile"
+                    ))
+                if key == "surface_drag" and value > 1:
+                    issues.append(ValidationIssue(
+                        "error", "surface_profile.surface_drag must be at most 1",
+                        "surface_profile",
+                    ))
+        issues.extend(_validate_campaign_mechanics(data))
+        issues.extend(_validate_authored_puzzle(data))
+        issues.extend(_validate_puzzle_devices(data))
+        issues.extend(_validate_movable_objects(data))
+        issues.extend(_validate_movable_fields(data))
+        issues.extend(_validate_ecosystem_fields(data))
+        issues.extend(_validate_current_zones(data))
+        issues.extend(_validate_echo_surfaces(data))
+        issues.extend(_validate_light_network(data))
+        issues.extend(_validate_environment_profiles(data))
+    except Exception as exc:
+        # Validation is a trust boundary: malformed or truncated JSON must be
+        # reported as a readable issue, never escape into editor rendering.
+        message = str(exc).strip() or exc.__class__.__name__
+        issues.append(ValidationIssue("error", f"Invalid level document: {message}"))
+    return issues
+
+
+def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
+    """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    if errors:
+        raise LevelFileError("; ".join(errors))
+    platforms = tuple(Platform(
+        float(p["x"]), float(p["y"]), float(p["w"]), float(p["h"]),
+        bool(p.get("one_way", False)), str(p["id"]), float(p.get("angle", 0.0)),
+    ) for p in data.get("platforms", []))
+    platform_index = {p.id: i for i, p in enumerate(platforms)}
+    enemies = tuple(EnemySpawnPoint(
+        float(e["x"]), float(e["y"]), platform_index[str(e["platform"])],
+        str(e.get("type", "walker")),
+    ) for e in data.get("enemies", []) if e.get("type", "walker") in ENEMY_TYPES)
+    hazards = tuple(Hazard(
+        str(h["id"]), str(h["kind"]), float(h["x"]), float(h["y"]),
+        float(h["w"]), float(h["h"]),
+    ) for h in data.get("hazards", []) if h.get("kind") in HAZARD_KINDS)
+    decorations = tuple(Decoration(
+        str(d["kind"]), float(d["x"]), float(d["y"]), float(d.get("scale", 1.0)),
+    ) for d in data.get("decorations", []))
+    collectibles = tuple(Collectible(
+        str(c["id"]), str(c["kind"]), float(c["x"]), float(c["y"]), c.get("power_up"),
+    ) for c in data.get("collectibles", []) if c.get("kind") in COLLECTIBLE_KINDS)
+    background, theme = data["background"], data["theme"]
+    surface_data = data.get("surface_profile")
+    surface_profile = None
+    if surface_data is not None:
+        surface_profile = SurfaceProfile(
+            waterline_y=float(surface_data["waterline_y"]),
+            holes=tuple(
+                (str(hole["id"]), float(hole["x"]), float(hole["y"]),
+                 float(hole["w"]), float(hole["h"]))
+                for hole in surface_data["holes"]
+            ),
+            breach_min_speed=float(surface_data.get("breach_min_speed", 155.0)),
+            air_gravity=float(surface_data.get("air_gravity", 620.0)),
+            max_airtime=float(surface_data.get("max_airtime", 1.15)),
+            spyhop_hold_seconds=float(surface_data.get("spyhop_hold_seconds", 0.18)),
+            spyhop_offset=float(surface_data.get("spyhop_offset", 10.0)),
+            surface_drag=float(surface_data.get("surface_drag", 0.985)),
+        )
+    return CampaignLevel(
+        number=0, id=str(data.get("id", "custom-level")), name=str(data.get("name", "Custom Level")),
+        world_id=str(data.get("realm", "custom")), world_name=str(data.get("realm", "Custom")),
+        width=int(data["width"]), height=int(data["height"]),
+        start=(float(data["start"]["x"]), float(data["start"]["y"])),
+        exit_bounds=(float(data["exit"]["x"]), float(data["exit"]["y"]),
+                     float(data["exit"]["w"]), float(data["exit"]["h"])),
+        background=(str(background["top"]), str(background["bottom"])),
+        theme=tuple((key, str(theme[key])) for key in ("terrain", "trim", "accent", "detail", "style")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=enemies, collectibles=collectibles,
+        boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
+        surface_profile=surface_profile,
+        puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
+        movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
+        movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
+        ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
+        current_zones=tuple(dict(item) for item in data.get("current_zones", [])),
+        echo_surfaces=tuple(dict(item) for item in data.get("echo_surfaces", [])),
+        sonar_range=float(data.get("sonar_range", 800.0)),
+        light_network=(dict(data["light_network"]) if isinstance(data.get("light_network"), Mapping) else None),
+        breath_profile=(dict(data["breath_profile"]) if isinstance(data.get("breath_profile"), Mapping) else None),
+        pressure_profile=(dict(data["pressure_profile"]) if isinstance(data.get("pressure_profile"), Mapping) else None),
+    )
+
+
+def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
+    """Export base fields and preserve authored mechanics as inert source snapshots.
+
+    The source snapshot prevents campaign mechanics from silently disappearing
+    during import/edit/save while typed editor/runtime adapters are being built.
+    """
+    platforms = [{
+        "id": p.id or f"platform-{i + 1}", "x": p.x, "y": p.y,
+        "w": p.width, "h": p.height, "one_way": p.one_way, "angle": p.angle,
+    } for i, p in enumerate(level.platforms)]
+    platform_ids = [p["id"] for p in platforms]
+    enemies = []
+    for i, spawn in enumerate(level.enemy_spawn_points):
+        index = spawn.platform_index
+        if 0 <= index < len(platform_ids):
+            enemies.append({
+                "id": f"enemy-{i + 1}", "type": getattr(spawn, "enemy_type", None) or "walker",
+                "x": spawn.x, "y": spawn.y, "platform": platform_ids[index],
+            })
+    theme = dict(level.theme)
+    document = {
+        "format": FORMAT, "version": VERSION, "name": level.name, "author": "",
+        "description": "", "realm": level.world_id, "width": level.width, "height": level.height,
+        "start": {"x": level.start[0], "y": level.start[1]},
+        "exit": {"x": level.exit_bounds[0], "y": level.exit_bounds[1],
+                 "w": level.exit_bounds[2], "h": level.exit_bounds[3]},
+        "background": {"top": level.background[0], "bottom": level.background[1]},
+        "theme": {**{k: theme[k] for k in ("terrain", "trim", "accent", "detail")},
+                  "style": theme.get("style", "coral")},
+        "objective": {"type": "reach_exit"},
+        "boss": {"id": level.boss_id} if level.boss_id else None,
+        "platforms": platforms,
+        "hazards": [{"id": h.id, "kind": h.kind, "x": h.x, "y": h.y,
+                     "w": h.width, "h": h.height} for h in level.hazards],
+        "decorations": [{"kind": d.kind, "x": d.x, "y": d.y, "scale": d.scale}
+                        for d in level.decorations],
+        "enemies": enemies,
+        "collectibles": [{"id": c.id, "kind": c.kind, "x": c.x, "y": c.y,
+                          **({"power_up": c.power_up} if c.power_up else {})}
+                         for c in level.collectibles],
+        "puzzle_devices": [dict(device) for device in level.puzzle_devices],
+        "movable_objects": [dict(item) for item in level.movable_objects],
+        "movable_fields": [dict(item) for item in level.movable_fields],
+        "ecosystem_fields": [dict(item) for item in level.ecosystem_fields],
+        "current_zones": [dict(item) for item in level.current_zones],
+        "echo_surfaces": [dict(item) for item in level.echo_surfaces],
+        "sonar_range": float(level.sonar_range),
+        **({"light_network": dict(level.light_network)} if level.light_network is not None else {}),
+        **({"breath_profile": dict(level.breath_profile)} if level.breath_profile is not None else {}),
+        **({"pressure_profile": dict(level.pressure_profile)} if level.pressure_profile is not None else {}),
+    }
+    if level.surface_profile is not None:
+        profile = level.surface_profile
+        document["surface_profile"] = {
+            "waterline_y": profile.waterline_y,
+            "holes": [
+                {"id": hole_id, "x": x, "y": y, "w": width, "h": height}
+                for hole_id, x, y, width, height in profile.holes
+            ],
+            "breach_min_speed": profile.breach_min_speed,
+            "air_gravity": profile.air_gravity,
+            "max_airtime": profile.max_airtime,
+            "spyhop_hold_seconds": profile.spyhop_hold_seconds,
+            "spyhop_offset": profile.spyhop_offset,
+            "surface_drag": profile.surface_drag,
+        }
+    if 1 <= level.number <= 21:
+        document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+        authored_puzzle = _campaign_puzzle_snapshot(level.number)
+        document["authored_puzzle"] = authored_puzzle
+        if isinstance(authored_puzzle.get("breath_profile"), Mapping):
+            document["breath_profile"] = dict(authored_puzzle["breath_profile"])
+        if isinstance(authored_puzzle.get("pressure_profile"), Mapping):
+            document["pressure_profile"] = dict(authored_puzzle["pressure_profile"])
+        existing_device_ids = {item["id"] for item in document["puzzle_devices"]}
+        document["puzzle_devices"].extend(
+            dict(device) for device in authored_puzzle.get("devices", [])
+            if device["id"] not in existing_device_ids
+        )
+        required_states = authored_puzzle.get("required_states", [])
+        if required_states:
+            document["objective"] = {
+                "type": "complete_devices",
+                "required_states": [dict(item) for item in required_states],
+            }
+        if authored_puzzle.get("light_network"):
+            document["light_network"] = dict(authored_puzzle["light_network"])
+        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
+            document["movable_objects"] = list(authored_puzzle["movable_objects"])
+            document["movable_fields"] = list(authored_puzzle["movable_fields"])
+            document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
+            document["current_zones"] = list(authored_puzzle.get("current_zones", []))
+            document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
+            document["sonar_range"] = float(authored_puzzle.get("sonar_range") or 800.0)
+            existing_devices = {item["id"] for item in document["puzzle_devices"]}
+            document["puzzle_devices"].extend(
+                dict(device) for device in authored_puzzle["field_devices"]
+                if device["id"] not in existing_devices
+            )
+    return document
+
+
+MAX_JSON_NESTING = 100
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+_JSON_BRACKET = re.compile(r"[\[\]{}]")
+
+
+def _json_nesting_exceeds(text: str, limit: int = MAX_JSON_NESTING) -> bool:
+    """True when brackets nest deeper than `limit` (independent of the Python version's recursion limit)."""
+    depth = 0
+    for match in _JSON_BRACKET.finditer(_JSON_STRING.sub('""', text)):
+        if match.group() in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        else:
+            depth -= 1
+    return False
+
+
+def loads_level(text: str) -> dict[str, Any]:
+    """Parse bounded UTF-8 JSON and return the full mapping.
+
+    Unknown keys are intentionally retained for forward-compatible extensions.
+    """
+    if not isinstance(text, str):
+        raise LevelFileError("Level JSON content must be text")
+    try:
+        encoded_size = len(text.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise LevelFileError(f"Level JSON is not valid UTF-8 text: {exc}") from exc
+    if encoded_size > MAX_LEVEL_FILE_BYTES:
+        raise LevelFileError(
+            f"Level file is too large ({encoded_size} bytes; maximum is {MAX_LEVEL_FILE_BYTES})"
+        )
+    if _json_nesting_exceeds(text):
+        raise LevelFileError("Invalid level JSON: nesting is too deep")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise LevelFileError(f"Invalid level JSON: {exc}") from exc
+    except RecursionError as exc:
+        raise LevelFileError("Invalid level JSON: nesting is too deep") from exc
+    if not isinstance(data, dict):
+        raise LevelFileError("Level JSON root must be an object")
+    return data
+
+
+def load_level(path: str | Path) -> dict[str, Any]:
+    """Read a bounded UTF-8 level file and normalize optional collections."""
+    source = Path(path)
+    try:
+        with source.open("rb") as stream:
+            raw = stream.read(MAX_LEVEL_FILE_BYTES + 1)
+    except OSError as exc:
+        raise LevelFileError(f"Could not read level file: {exc}") from exc
+    if len(raw) > MAX_LEVEL_FILE_BYTES:
+        raise LevelFileError(
+            f"Level file is too large (maximum is {MAX_LEVEL_FILE_BYTES} bytes)"
+        )
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise LevelFileError(f"Level file is not valid UTF-8: {exc}") from exc
+    return normalize_document(loads_level(text))
+
+
+def dumps_level(data: Mapping[str, Any]) -> str:
+    """Serialize a document, retaining extensions and rejecting invalid JSON values."""
+    if not isinstance(data, Mapping):
+        raise LevelFileError("Level document must be an object")
+    try:
+        return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    except (TypeError, ValueError, RecursionError) as exc:
+        detail = str(exc).strip() or exc.__class__.__name__
+        raise LevelFileError(f"Could not serialize level document: {detail}") from exc
+
+
+def save_level(path: str | Path, data: Mapping[str, Any]) -> None:
+    """Atomically save a level, retaining the previous file as a .bak copy.
+
+    Both temporary files are created beside their destination so replacement stays
+    on the same filesystem. A failed write never replaces the current level.
+    """
+    destination = Path(path)
+    payload = dumps_level(data).encode("utf-8")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, temp_name = tempfile.mkstemp(
+        prefix=destination.name + ".", suffix=".tmp", dir=str(destination.parent)
+    )
+    backup_temp_name: str | None = None
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        if destination.exists():
+            backup = destination.with_suffix(destination.suffix + ".bak")
+            backup_fd, backup_temp_name = tempfile.mkstemp(
+                prefix=backup.name + ".", suffix=".tmp", dir=str(backup.parent)
+            )
+            with os.fdopen(backup_fd, "wb") as backup_stream:
+                with destination.open("rb") as current:
+                    while True:
+                        chunk = current.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        backup_stream.write(chunk)
+                backup_stream.flush()
+                os.fsync(backup_stream.fileno())
+            os.replace(backup_temp_name, backup)
+            backup_temp_name = None
+
+        os.replace(temp_name, destination)
+        temp_name = ""
+    finally:
+        for temporary in (temp_name, backup_temp_name):
+            if temporary:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass

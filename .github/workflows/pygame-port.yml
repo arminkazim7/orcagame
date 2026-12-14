@@ -15,8 +15,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -24,9 +29,12 @@ jobs:
         run: python -m pip install -e "ports/pygame[test]"
       - name: Compile Pygame package and integrated bonus subpackage
         run: python -m compileall -q ports/pygame/orca_game
+      - name: Verify editor package imports
+        working-directory: ports/pygame
+        run: python -c "import orca_game.editor"
       - name: Run Pygame tests
         working-directory: ports/pygame
-        run: python -m pytest -q
+        run: python -m pytest -q -rA
       - name: Upload Pygame test report
         if: always()
         uses: actions/upload-artifact@v4

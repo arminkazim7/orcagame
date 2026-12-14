@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import math
 from typing import Iterable, Mapping, Sequence
 
+from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
+
 MAX_MAGNETIC_STEP = 16.0
 MAX_STEP_SECONDS = 0.05
 PUSH_SPEED_X = 180.0
@@ -29,9 +31,15 @@ class ObjectSpec:
     bounds: tuple[float, float, float, float]  # min_x, max_x, min_y, max_y
     stops: tuple[tuple[float, float], ...] = ()
     snap_radius: float = 34.0
+    field_response_tags: frozenset[str] = frozenset()
+    initial_position: tuple[float, float] | None = None
 
     @property
     def start(self) -> tuple[float, float]:
+        if self.initial_position is not None:
+            return self.initial_position
+        if not self.stops:
+            raise ValueError(f"movable object {self.id!r} needs an initial position or at least one stop")
         return self.stops[0]
 
 
@@ -47,6 +55,7 @@ class MagneticFieldSpec:
     strength: float
     object_ids: tuple[str, ...]
     stop_radius: float = 18.0
+    requires: tuple[tuple[str, bool | int], ...] = ()
 
 
 # (x, y, w, h, one_way)
@@ -75,7 +84,7 @@ def nearest_stop(spec: ObjectSpec, position: dict[str, float]) -> int:
 
 
 def push_objects(positions: Positions, specs: Sequence[ObjectSpec], players: Iterable[object], dt: float,
-                 locked: frozenset[str] = frozenset()) -> None:
+                 locked: frozenset[str] = frozenset(), solids: Sequence[Solid] = ()) -> None:
     """Move objects that a moving swimmer is touching (JS: velocity * 0.55 / 0.45)."""
     step = max(0.0, min(dt, MAX_STEP_SECONDS))
     for spec in specs:
@@ -91,8 +100,10 @@ def push_objects(positions: Positions, specs: Sequence[ObjectSpec], players: Ite
             )
             if not touching:
                 continue
-            pos["x"] += max(-PUSH_SPEED_X, min(PUSH_SPEED_X, player.vx * 0.55)) * step
-            pos["y"] += max(-PUSH_SPEED_Y, min(PUSH_SPEED_Y, player.vy * 0.45)) * step
+            dx = max(-PUSH_SPEED_X, min(PUSH_SPEED_X, player.vx * 0.55)) * step
+            dy = max(-PUSH_SPEED_Y, min(PUSH_SPEED_Y, player.vy * 0.45)) * step
+            _move_axis(spec, pos, "x", dx, solids)
+            _move_axis(spec, pos, "y", dy, solids)
             clamp_to_bounds(spec, pos)
 
 
@@ -187,6 +198,45 @@ class MovableObjectSet:
         self.specs = {spec.id: spec for spec in specs}
         self.fields = tuple(fields)
         self.positions: Positions = initial_positions(specs)
+        self.ecosystem_velocities: dict[str, list[float]] = {}
+
+    def apply_ecosystem_fields(self, dt: float, fields: Sequence[FieldSpec],
+                               source_states: Mapping[str, bool | int | float],
+                               solids: Sequence[Solid] = (),
+                               locked: frozenset[str] = frozenset()) -> None:
+        """Apply shared field acceleration only to explicitly tagged movable objects."""
+        step = max(0.0, min(float(dt), MAX_STEP_SECONDS))
+        if step <= 0 or not fields:
+            return
+        targets = tuple(
+            FieldTarget(object_id, self.positions[object_id]["x"], self.positions[object_id]["y"],
+                        spec.field_response_tags)
+            for object_id, spec in self.specs.items()
+            if object_id not in locked and spec.field_response_tags
+        )
+        if not targets:
+            return
+        occluders = tuple((x, y, width, height) for x, y, width, height, _one_way in solids)
+        accelerations = evaluate_fields(fields, targets, source_states=source_states, occluders=occluders)
+        for target in targets:
+            object_id = target.id
+            spec, pos = self.specs[object_id], self.positions[object_id]
+            velocity = self.ecosystem_velocities.setdefault(object_id, [0.0, 0.0])
+            ax, ay = accelerations.get(object_id, (0.0, 0.0))
+            drag = math.exp(-2.2 * step)
+            velocity[0] = (velocity[0] + ax * step) * drag
+            velocity[1] = (velocity[1] + ay * step) * drag
+            speed = math.hypot(*velocity)
+            if speed > 180.0:
+                velocity[0] *= 180.0 / speed
+                velocity[1] *= 180.0 / speed
+            _move_axis(spec, pos, "x", velocity[0] * step, solids)
+            _move_axis(spec, pos, "y", velocity[1] * step, solids)
+
+    def reset(self) -> None:
+        """Restore every movable object to its authored start and clear momentum."""
+        self.positions = initial_positions(self.specs.values())
+        self.ecosystem_velocities.clear()
 
     def x(self, object_id: str) -> float:
         return self.positions[object_id]["x"]
@@ -196,15 +246,17 @@ class MovableObjectSet:
 
     def step(self, dt: float, players: Iterable[object], controls: Mapping[str, object], *,
              field_active=lambda field: True, locked: frozenset[str] = frozenset(),
-             solids: Sequence[Solid] = ()) -> dict[str, int]:
-        """Push, magnetise, clamp and report each object's resting stop index (-1 between stops)."""
+             solids: Sequence[Solid] = (), ecosystem_fields: Sequence[FieldSpec] = (),
+             source_states: Mapping[str, bool | int | float] | None = None) -> dict[str, int]:
+        """Push, apply legacy magnets and tagged ecosystem fields, then report resting stops."""
         players = tuple(players)
-        push_objects(self.positions, tuple(self.specs.values()), players, dt, locked)
+        push_objects(self.positions, tuple(self.specs.values()), players, dt, locked, solids)
         active = [
             (field, int(controls.get(field.controller_id, 0)))
             for field in self.fields if field_active(field)
         ]
         apply_magnetic_fields(self.positions, self.specs, active, dt, solids, locked)
+        self.apply_ecosystem_fields(dt, ecosystem_fields, source_states or {}, solids, locked)
         result: dict[str, int] = {}
         for object_id, spec in self.specs.items():
             clamp_to_bounds(spec, self.positions[object_id])

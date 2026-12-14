@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 21; number += 1) {
@@ -475,4 +476,40 @@ test('Anemone Gardens authors an optional, validated whistle resonator', () => {
   assert.equal(puzzle.required.some(requirement => requirement.deviceId === resonator.id), false,
     'the first voice lesson cannot block solo campaign completion');
   assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
+});
+
+
+test('Anemone Gardens authors a shell-plate-gated optional glowfish attractor', () => {
+  const config = PUZZLE_LEVELS[2];
+  const school = config.schools.find(item => item.id === 'glowfish-school');
+  assert.deepEqual(school.responseTags, ['attractible']);
+  assert.deepEqual(config.ecosystemFields, [{
+    id: 'garden-cache-school-attractor', type: 'attract', shape: 'circle',
+    center: [3650, 420], radius: 520, strength: 24, falloff: 'smoothstep',
+    targets: ['attractible'], source_id: 'shell-plate', max_acceleration: 24
+  }]);
+  assert.equal(config.required.some(item => item.deviceId === 'garden-ecosystem-plate'), false,
+    'the ecosystem cache remains optional');
+});
+
+
+test('Colossus Sanctuary keeps its authored shared-field polarity and cradle conditions', () => {
+  const config = PUZZLE_LEVELS[6];
+  const core = config.devices.find(item => item.id === 'colossus-magnetic-core');
+  assert.equal(config.magneticFields, undefined);
+  assert.deepEqual(core.fieldResponseTags, ['attractible', 'repellible']);
+  assert.deepEqual(config.ecosystemFields.map(field => ({
+    id: field.id, type: field.type, source_id: field.source_id,
+    source_value: field.source_value, when: field.when
+  })), [
+    {
+      id: 'colossus-west-attractor', type: 'attract', source_id: 'colossus-attractor',
+      source_value: 1, when: { deviceId: 'colossus-core-cradle-west', value: false }
+    },
+    {
+      id: 'colossus-east-repeller', type: 'repel', source_id: 'colossus-repeller',
+      source_value: 2, when: { deviceId: 'colossus-core-cradle-west', value: true }
+    }
+  ]);
+  assert.doesNotThrow(() => new PuzzleSystem().start(config));
 });

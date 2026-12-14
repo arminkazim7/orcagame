@@ -234,6 +234,7 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `project/architecture/`. Use the latest relevant handoff in `project/architecture/handoffs/` to resume work, and use `project/architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
 
 
+
 ## Experimental Python/Pygame port
 
 A separate Python implementation is maintained in [`ports/pygame/`](ports/pygame/README.md), alongside the browser game as an independent port. It currently has **21 playable campaign levels** across all seven campaign worlds. Level 21 adds Ragnarok Sanctum, including the ordered fjord runes, moving World Root, gravity anchor, sanctum prism route and Frost Jötunn encounter. It uses the Orca, Raccoon, Octopus and Fox character sheets, all 15 regular-enemy sprite sheets and the campaign guardian sprite sets. Press 1–4 to select a character and F1–F21 to launch the 21 ported stages.

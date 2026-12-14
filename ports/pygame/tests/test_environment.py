@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from types import SimpleNamespace
 
 from orca_game.environment import (
@@ -9,6 +11,9 @@ from orca_game.environment import (
     LightPropagationSystem,
     PressureDepthSystem,
     PressureDome,
+    PressureEmitter,
+    PressureRelay,
+    PressureNetwork,
 )
 from orca_game.models import Player
 from orca_game.game import Game
@@ -156,3 +161,153 @@ def test_bioluminescence_has_authored_landmarks_across_all_campaign_worlds():
         assert len(game.bioluminescence.sources) <= 64
         assert all(source.radius > 0 and 0 < source.intensity <= 1
                    for source in game.bioluminescence.sources)
+
+
+
+def test_environment_transition_moves_linked_water_breath_and_pressure_geometry_without_resetting_state():
+    game = Game(level_number=13, coop=True)
+    game.pressure_depth = PressureDepthSystem(
+        (0, 0, 1000, 500), (PressureDome("old-dome", 10, 10, 100, 100),)
+    )
+    game.pressure_depth_partner = PressureDepthSystem(
+        (0, 0, 1000, 500), (PressureDome("old-dome", 10, 10, 100, 100),)
+    )
+
+    breath_one = game.breath_system.state_for(0)
+    breath_two = game.breath_system.state_for(1)
+    breath_one.air, breath_one.grace_remaining = 23.0, 1.5
+    breath_two.air, breath_two.damage_remaining = 61.0, 0.75
+    pressure_one = game.pressure_depth
+    pressure_two = game.pressure_depth_partner
+    pressure_one.exposure, pressure_one.grace_remaining = 72.0, 2.0
+    pressure_two.exposure, pressure_two.damage_cooldown = 84.0, 1.25
+    game.surface_system.state_for(0).airtime = 0.4
+
+    new_domes = (PressureDome("new-dome", 200, 30, 120, 100, "gate", True),)
+    game.transition_environment(
+        waterline_y=90.0,
+        pressure_zone=(0, 30, 1000, 450),
+        pressure_domes=new_domes,
+    )
+
+    assert game.surface_system.surface_y == 90.0
+    assert game.surface_system.profile.holes[0][2] == 90.0
+    assert game.breath_system.zone == (0.0, 90.0, float(game.world.width), float(game.world.height - 90.0))
+    assert game.breath_system.pockets[0].y == 90.0
+    assert (breath_one.air, breath_one.grace_remaining) == (23.0, 1.5)
+    assert (breath_two.air, breath_two.damage_remaining) == (61.0, 0.75)
+    assert game.surface_system.state_for(0).airtime == 0.4
+    for system in (pressure_one, pressure_two):
+        assert system.zone == (0.0, 30.0, 1000.0, 450.0)
+        assert system.domes == new_domes
+    assert (pressure_one.exposure, pressure_one.grace_remaining) == (72.0, 2.0)
+    assert (pressure_two.exposure, pressure_two.damage_cooldown) == (84.0, 1.25)
+
+
+def test_environment_transition_validates_all_geometry_before_mutating_any_system():
+    import pytest
+
+    game = Game(level_number=13)
+    original_waterline = game.surface_system.surface_y
+    original_breath_zone = game.breath_system.zone
+    with pytest.raises(ValueError, match="Pressure zone"):
+        game.transition_environment(
+            waterline_y=95.0,
+            pressure_zone=(0, 0, float("nan"), 100),
+        )
+    assert game.surface_system.surface_y == original_waterline
+    assert game.breath_system.zone == original_breath_zone
+
+
+def test_shared_pressure_network_fires_connected_relay_for_multiple_divers():
+    network = PressureNetwork(
+        PressureEmitter(
+            "coil", 0.0, 100.0, (0.0, -1.0), 300.0, 0.6, 190.0, 1.4
+        ),
+        (PressureRelay(
+            "crossflow", 0.0, 40.0, (1.0, 0.0), 300.0, 0.8, 0.82
+        ),),
+    )
+    player = Player(x=100.0, y=0.0)
+    partner = Player(x=150.0, y=0.0)
+
+    bursts = network.fire((player, partner))
+
+    assert len(bursts) == 2
+    assert bursts[0]["emitter_id"] == "coil"
+    assert bursts[0]["relay_id"] is None
+    assert bursts[0]["affected_players"] == 0
+    assert bursts[1]["relay_id"] == "crossflow"
+    assert bursts[1]["strength"] == 190.0 * 0.82
+    assert bursts[1]["affected_players"] == 2
+    assert player.vx == pytest.approx(190.0 * 0.82)
+    assert partner.vx == pytest.approx(190.0 * 0.82)
+
+
+def test_shared_pressure_network_only_fires_relays_inside_primary_cone():
+    network = PressureNetwork(
+        PressureEmitter("coil", 0.0, 100.0, (0.0, -1.0), 300.0, 0.4, 100.0),
+        (
+            PressureRelay("connected", 0.0, 50.0, (1.0, 0.0), 200.0, 0.8, 0.5),
+            PressureRelay("off-axis", 200.0, 100.0, (1.0, 0.0), 200.0, 0.8, 0.5),
+        ),
+    )
+    actor = Player(x=100.0, y=40.0)
+
+    bursts = network.fire((actor,))
+
+    assert [burst["relay_id"] for burst in bursts] == [None, "connected"]
+
+
+def test_shared_pressure_network_validates_source_geometry_and_caps_impulses():
+    with pytest.raises(ValueError, match="direction"):
+        PressureNetwork(PressureEmitter("bad", 0, 0, (0.0, 0.0), 10, 0.5, 10))
+    with pytest.raises(ValueError, match="unique"):
+        PressureNetwork(
+            PressureEmitter("coil", 0, 0, (0.0, -1.0), 10, 0.5, 10),
+            (
+                PressureRelay("same", 0, -1, (1.0, 0.0), 10, 0.5),
+                PressureRelay("same", 0, -2, (1.0, 0.0), 10, 0.5),
+            ),
+        )
+
+    network = PressureNetwork(
+        PressureEmitter("coil", 0, 100, (0.0, -1.0), 300, 0.5, 500)
+    )
+    actor = Player(x=0, y=0)
+    actor.vx, actor.vy = 350.0, -290.0
+    network.fire((actor,))
+    assert actor.vx == 350.0
+    assert actor.vy == -300.0
+
+
+def test_game_step_updates_coop_breath_state_for_each_diver_independently():
+    game = Game(level_number=13, coop=True)
+    game.player.x, game.player.y = 80.0, 250.0
+    game.partner.x, game.partner.y = 450.0, 80.0
+    player_air = game.breath_system.state_for(0)
+    partner_air = game.breath_system.state_for(1)
+    player_air.air = 40.0
+    partner_air.air = 65.0
+
+    game._step(0.05)
+
+    assert player_air.air < 40.0
+    assert partner_air.air > 65.0  # refills gradually (refill_per_second), not instantly
+    assert player_air.air != partner_air.air
+
+
+def test_game_step_updates_coop_pressure_exposure_independently():
+    game = Game(level_number=18, coop=True)
+    assert game.pressure_depth is not None
+    assert game.pressure_depth_partner is not None
+    game.player.x, game.player.y = 1000.0, 120.0  # Outside every authored safe dome.
+    game.partner.x, game.partner.y = 150.0, 260.0  # Inside the entry dome.
+    game.pressure_depth.exposure = 50.0
+    game.pressure_depth_partner.exposure = 50.0
+
+    game._step(0.05)
+
+    assert game.pressure_depth.exposure > 50.0
+    assert game.pressure_depth_partner.exposure < 50.0
+    assert game.pressure_depth is not game.pressure_depth_partner

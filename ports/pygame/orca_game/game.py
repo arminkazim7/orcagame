@@ -31,9 +31,16 @@ from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
 from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
+from .custom_puzzle import CustomLevelPuzzle
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
-from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .environment import (
+    BreathPocket, BreathSystem, BioluminescenceSystem,
+    DirectionalPressureField, PressureDome, PressureEmitter, PressureRelay, PressureNetwork,
+    PressureDepthSystem as GenericPressureDepthSystem, apply_pressure_fields,
+)
 from .surface import SurfaceSystem
 from .tide_trials import TideTrialPuzzle
 from .journal import nearest_species
@@ -50,11 +57,20 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False, tide_trial: dict | None = None) -> None:
+    def __init__(
+        self, level_number: int = 1, difficulty: str = "easy", *,
+        bonus_stage: int | None = None, coop: bool = False,
+        tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
+        custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
+    ) -> None:
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
+        self.is_custom = custom_level is not None
+        self.custom_objective = dict(custom_objective or {"type": "reach_exit"})
         if tide_trial is not None:
             level_number = int(tide_trial["realm"]["level"])
+        if self.is_custom:
+            level_number = 0
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
@@ -63,6 +79,8 @@ class Game:
                 raise NotImplementedError("Pygame supports Echo stages 1–7 and the Convergence finale")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
+        elif self.is_custom:
+            self.world = custom_level
         else:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
                 raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
@@ -99,8 +117,21 @@ class Game:
             self.partner.invulnerability_seconds = 1.1
         self.input = InputState()
         self.physics = SwimPhysics()
+        self.movable_objects = self._create_custom_movable_objects()
+        self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
+        self.current_zones = tuple(dict(item) for item in self.world.current_zones)
+        self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
-            EchoPuzzle(bonus_stage) if self.is_bonus
+            CustomLevelPuzzle(
+                self.custom_objective, self.world.collectibles,
+                enemy_count=len(self.world.enemy_spawn_points),
+                devices=custom_puzzle_devices or self.world.puzzle_devices,
+                movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
+                echo_surfaces=self.world.echo_surfaces,
+                sonar_range=self.world.sonar_range,
+                light_network=self.world.light_network,
+            ) if self.is_custom
+            else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
@@ -126,25 +157,116 @@ class Game:
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
-        self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
-        self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+        pressure_profile = self.world.pressure_profile if self.is_custom else None
+        self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
+        if pressure_profile is not None:
+            if "zone" in pressure_profile:
+                pressure_domes = tuple(PressureDome(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    width=float(item["w"]), height=float(item["h"]),
+                    device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                    device_value=item.get("device_value", True),
+                ) for item in pressure_profile.get("domes", ()))
+                pressure_kwargs = {
+                    "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
+                    "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
+                    "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
+                    "warning_at": float(pressure_profile.get("warning_at", 60.0)),
+                    "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
+                    "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
+                }
+                self.pressure_depth = GenericPressureDepthSystem(
+                    zone=tuple(float(value) for value in pressure_profile["zone"]),
+                    domes=pressure_domes, **pressure_kwargs,
+                )
+                self.pressure_depth_partner = (
+                    GenericPressureDepthSystem(
+                        zone=tuple(float(value) for value in pressure_profile["zone"]),
+                        domes=pressure_domes, **pressure_kwargs,
+                    ) if self.partner is not None else None
+                )
+            else:
+                self.pressure_depth = None
+                self.pressure_depth_partner = None
+            self.custom_pressure_fields = tuple(DirectionalPressureField(
+                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                width=float(item["w"]), height=float(item["h"]),
+                vx=float(item["vx"]), vy=float(item["vy"]),
+                strength=float(item.get("strength", 1.0)),
+                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
+            ) for item in pressure_profile.get("fields", ()))
+            emitters = pressure_profile.get("emitters", ())
+            relays = pressure_profile.get("relays", ())
+            for emitter_data in emitters:
+                emitter_id = str(emitter_data["id"])
+                emitter = PressureEmitter(
+                    id=emitter_id, x=float(emitter_data["x"]), y=float(emitter_data["y"]),
+                    direction=tuple(float(value) for value in emitter_data["direction"]),
+                    range=float(emitter_data["range"]), half_angle=float(emitter_data["half_angle"]),
+                    strength=float(emitter_data["strength"]),
+                    cooldown=float(emitter_data.get("cooldown", 0.0)),
+                )
+                linked_relays = tuple(PressureRelay(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    direction=tuple(float(value) for value in item["direction"]),
+                    range=float(item["range"]), half_angle=float(item["half_angle"]),
+                    strength_multiplier=float(item.get("strength_multiplier", 1.0)),
+                ) for item in relays if item.get("emitter_id") == emitter_id)
+                self.custom_pressure_networks.append((
+                    str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
+                    PressureNetwork(emitter, linked_relays), 0.0,
+                ))
+        else:
+            self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
+            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+            self.custom_pressure_fields = ()
         surface_profile = self.world.surface_profile
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
-        self.breath_system = (
-            BreathSystem(
-                zone=(0.0, surface_profile.waterline_y, float(self.world.width),
-                      float(self.world.height - surface_profile.waterline_y)),
-                pockets=tuple(
-                    BreathPocket(hole_id, x, y, width, height)
-                    for hole_id, x, y, width, height in surface_profile.holes
-                ),
+        breath_profile = self.world.breath_profile if self.is_custom else None
+        if breath_profile is not None:
+            self.breath_system = BreathSystem(
+                zone=tuple(float(value) for value in breath_profile["zone"]),
+                pockets=tuple(BreathPocket(
+                    str(item["id"]), float(item["x"]), float(item["y"]),
+                    float(item["w"]), float(item["h"]),
+                ) for item in breath_profile.get("pockets", ())),
+                max_air=float(breath_profile.get("max_air", 100.0)),
+                drain_per_second=float(breath_profile.get("drain_per_second", 4.0)),
+                refill_per_second=float(breath_profile.get("refill_per_second", 40.0)),
+                warning_at=float(breath_profile.get("warning_at", 30.0)),
+                grace_seconds=float(breath_profile.get("grace_seconds", 5.0)),
+                damage_interval_seconds=float(breath_profile.get("damage_interval_seconds", 2.5)),
             )
-            if surface_profile is not None else None
-        )
+        else:
+            self.breath_system = (
+                BreathSystem(
+                    zone=(0.0, surface_profile.waterline_y, float(self.world.width),
+                          float(self.world.height - surface_profile.waterline_y)),
+                    pockets=tuple(
+                        BreathPocket(hole_id, x, y, width, height)
+                        for hole_id, x, y, width, height in surface_profile.holes
+                    ),
+                )
+                if surface_profile is not None else None
+            )
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
-        self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
+        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
+        if level_number == 19:
+            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
+        elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
+            allowed_shade_devices = tuple(
+                str(item) for item in custom_shade.get("interactions", ())
+                if isinstance(item, str)
+            )
+            self.shades = [
+                NornsShadeSystem(allowed_shade_devices)
+                for _ in range(2 if self.partner is not None else 1)
+            ]
+        else:
+            self.shades = []
         # Keep the original P1 attribute for callers that only need the first trace.
         self.shade = self.shades[0] if self.shades else None
         # One shared encounter system owns all fifteen regular enemy types.
@@ -249,6 +371,227 @@ class Game:
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
 
+    def transition_environment(
+        self,
+        *,
+        waterline_y: float | None = None,
+        breath_zone: tuple[float, float, float, float] | None = None,
+        breath_pockets: tuple[BreathPocket, ...] | None = None,
+        pressure_zone: tuple[float, float, float, float] | None = None,
+        pressure_domes: tuple[PressureDome, ...] | None = None,
+    ) -> None:
+        """Atomically move authored environmental boundaries without resetting divers.
+
+        Campaign triggers can use this when a sluice, floodgate or water-level
+        objective changes the playable environment. Geometry is validated before
+        any system is mutated. Existing per-diver air, exposure, grace and damage
+        timers are deliberately retained.
+        """
+        def valid_rect(rect: tuple[float, float, float, float], label: str) -> tuple[float, float, float, float]:
+            if len(rect) != 4 or any(
+                type(value) not in (int, float) or not math.isfinite(value) for value in rect
+            ):
+                raise ValueError(f"{label} must contain four finite numbers")
+            normalized = tuple(float(value) for value in rect)
+            if normalized[2] <= 0 or normalized[3] <= 0:
+                raise ValueError(f"{label} must have positive dimensions")
+            return normalized
+
+        next_surface_profile = None
+        next_breath_zone = None
+        next_breath_pockets = None
+        next_pressure_zone = None
+        next_pressure_domes = None
+
+        if waterline_y is not None:
+            if type(waterline_y) not in (int, float) or not math.isfinite(waterline_y):
+                raise ValueError("Waterline must be a finite number")
+            if self.surface_system is None:
+                raise ValueError("This level has no authored water surface")
+            if not 0 < waterline_y < self.world.height:
+                raise ValueError("Waterline must be inside the world bounds")
+            old_y = self.surface_system.surface_y
+            delta_y = float(waterline_y) - old_y
+            next_surface_profile = replace(
+                self.surface_system.profile,
+                waterline_y=float(waterline_y),
+                holes=tuple(
+                    (hole_id, x, y + delta_y, width, height)
+                    for hole_id, x, y, width, height in self.surface_system.profile.holes
+                ),
+            )
+            # The campaign Arctic breath zone and its air shafts are authored
+            # directly from the surface profile. Keep those linked by default.
+            if self.breath_system is not None and breath_zone is None and breath_pockets is None:
+                expected_zone = (0.0, old_y, float(self.world.width),
+                                 float(self.world.height - old_y))
+                if all(abs(a - b) <= 1e-6 for a, b in zip(self.breath_system.zone, expected_zone)):
+                    next_breath_zone = (0.0, float(waterline_y), float(self.world.width),
+                                        float(self.world.height - float(waterline_y)))
+                    next_breath_pockets = tuple(
+                        BreathPocket(item.id, item.x, item.y + delta_y, item.width, item.height)
+                        for item in self.breath_system.pockets
+                    )
+
+        if breath_zone is not None:
+            if self.breath_system is None:
+                raise ValueError("This level has no breath system")
+            next_breath_zone = valid_rect(breath_zone, "Breath zone")
+        if breath_pockets is not None:
+            if self.breath_system is None:
+                raise ValueError("This level has no breath system")
+            if len({item.id for item in breath_pockets}) != len(breath_pockets):
+                raise ValueError("Breath pocket IDs must be unique")
+            for item in breath_pockets:
+                valid_rect((item.x, item.y, item.width, item.height), "Breath pocket")
+                if not item.id:
+                    raise ValueError("Breath pocket IDs must not be empty")
+            next_breath_pockets = tuple(breath_pockets)
+
+        pressure_systems = tuple(
+            system for system in (self.pressure_depth, self.pressure_depth_partner)
+            if system is not None
+        )
+        if pressure_zone is not None:
+            # Validate caller geometry before checking whether this level has a
+            # pressure system, preserving the transition's atomic error contract.
+            next_pressure_zone = valid_rect(pressure_zone, "Pressure zone")
+            if not pressure_systems:
+                raise ValueError("This level has no pressure-depth system")
+        if pressure_domes is not None:
+            if not pressure_systems:
+                raise ValueError("This level has no pressure-depth system")
+            if len({item.id for item in pressure_domes}) != len(pressure_domes):
+                raise ValueError("Pressure dome IDs must be unique")
+            for item in pressure_domes:
+                valid_rect((item.x, item.y, item.width, item.height), "Pressure dome")
+                if not item.id:
+                    raise ValueError("Pressure dome IDs must not be empty")
+            next_pressure_domes = tuple(pressure_domes)
+
+        # Commit only after every requested geometry change has validated.
+        if next_surface_profile is not None:
+            self.surface_system.profile = next_surface_profile
+            self.surface_system.surface_y = next_surface_profile.waterline_y
+        if self.breath_system is not None:
+            if next_breath_zone is not None:
+                self.breath_system.zone = next_breath_zone
+            if next_breath_pockets is not None:
+                self.breath_system.pockets = next_breath_pockets
+        for system in pressure_systems:
+            if next_pressure_zone is not None:
+                system.zone = next_pressure_zone
+            if next_pressure_domes is not None:
+                system.domes = next_pressure_domes
+
+    def _create_custom_movable_objects(self) -> MovableObjectSet | None:
+        """Build the generic pushable-object simulation for custom-level data."""
+        if not self.is_custom or not self.world.movable_objects:
+            return None
+        specs = []
+        for item in self.world.movable_objects:
+            stops = tuple((float(stop[0]), float(stop[1])) for stop in item.get("stops", ()))
+            specs.append(ObjectSpec(
+                id=str(item["id"]),
+                w=float(item["w"]),
+                h=float(item["h"]),
+                bounds=tuple(float(value) for value in item["bounds"]),
+                stops=stops,
+                snap_radius=float(item.get("snap_radius", 34.0)),
+                field_response_tags=frozenset(str(tag) for tag in item.get("field_response_tags", ())),
+                initial_position=(float(item["x"]), float(item["y"])),
+            ))
+        fields = tuple(MagneticFieldSpec(
+            id=str(item["id"]), controller_id=str(item["controller_id"]),
+            x=float(item["x"]), y=float(item["y"]),
+            radius=float(item["radius"]), strength=float(item["strength"]),
+            object_ids=tuple(str(object_id) for object_id in item["object_ids"]),
+            stop_radius=float(item.get("stop_radius", 18.0)),
+            requires=tuple(
+                (str(requirement["id"]), requirement.get("state", True))
+                for requirement in item.get("requires", ())
+            ),
+        ) for item in self.world.movable_fields)
+        return MovableObjectSet(specs, fields)
+
+    def _update_custom_light_network(self) -> None:
+        """Trace custom light rays against current movable-object positions."""
+        if not isinstance(self.puzzle, CustomLevelPuzzle) or self.world.light_network is None:
+            return
+        obstacles = []
+        for obstacle in self.world.light_network.get("obstacles", ()):
+            object_id = str(obstacle.get("object_id", ""))
+            if self.movable_objects is not None and object_id in self.movable_objects.specs:
+                spec = self.movable_objects.specs[object_id]
+                position = self.movable_objects.positions[object_id]
+                obstacles.append({
+                    "id": object_id,
+                    "x": float(position["x"]) - spec.w / 2,
+                    "y": float(position["y"]) - spec.h / 2,
+                    "w": spec.w,
+                    "h": spec.h,
+                    "blocksLight": obstacle.get("blocksLight", True),
+                })
+            elif all(key in obstacle for key in ("x", "y", "w", "h")):
+                obstacles.append(dict(obstacle))
+        self.puzzle.update_light_network(obstacles)
+
+    def _apply_custom_pressure_fields(self, dt: float) -> None:
+        """Apply state-gated pressure currents to all active custom-level divers."""
+        if not self.custom_pressure_fields and not self.custom_pressure_networks:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        if self.custom_pressure_fields:
+            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        updated_networks = []
+        for device_id, network, cooldown in self.custom_pressure_networks:
+            cooldown = max(0.0, cooldown - max(0.0, dt))
+            if device_id is None or self.puzzle.states.get(device_id) is True:
+                if cooldown <= 0.0:
+                    network.fire(actors)
+                    cooldown = network.emitter.cooldown
+            updated_networks.append((device_id, network, cooldown))
+        self.custom_pressure_networks = updated_networks
+
+    def _update_custom_currents(self, player: Player) -> None:
+        """Apply authored custom current zones using puzzle-state requirements."""
+        if not self.is_custom:
+            return
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+        cx, cy = player.center_x, player.center_y
+        for zone in self.current_zones:
+            if not (float(zone["x"]) <= cx <= float(zone["x"]) + float(zone["w"])
+                    and float(zone["y"]) <= cy <= float(zone["y"]) + float(zone["h"])):
+                continue
+            if any(self.puzzle.states.get(str(req["id"])) != req.get("state", True)
+                   for req in zone.get("requires", ())):
+                continue
+            player.current_flow_x = float(zone["flow_x"])
+            player.current_flow_y = float(zone["flow_y"])
+            return
+    def _step_custom_movable_objects(self, dt: float) -> None:
+        """Advance custom pushable objects and refresh their authored stop indices."""
+        if self.movable_objects is None:
+            return
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        solids = tuple(
+            (platform.x, platform.y, platform.width, platform.height, platform.one_way)
+            for platform in self.active_platforms
+        )
+        self.movable_object_stops = self.movable_objects.step(
+            dt, actors, self.puzzle.states, solids=solids,
+            field_active=lambda field: all(
+                self.puzzle.states.get(device_id) == expected
+                for device_id, expected in field.requires
+            ),
+            ecosystem_fields=self.ecosystem_fields,
+            source_states=self.puzzle.states,
+        )
+        if isinstance(self.puzzle, CustomLevelPuzzle):
+            self.puzzle.set_movable_object_stops(self.movable_object_stops)
+
     def toggle_shade_recording(self, player_index: int = 0) -> bool:
         """Start or stop the selected player's independent Level 19 shade trace."""
         if not self.shades or type(player_index) is not int or player_index not in (0, 1):
@@ -336,7 +679,11 @@ class Game:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 2:
             previous_optional_hint = self.puzzle.last_hint
-            self.puzzle.update(dt, self.player, self.partner)
+            solid_rects = tuple(
+                (platform.x, platform.y, platform.width, platform.height)
+                for platform in self.world.platforms
+            )
+            self.puzzle.update(dt, self.player, self.partner, collision_rects=solid_rects)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
         elif self.world.number == 21:
@@ -369,7 +716,7 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
-        if self.world.number == 18:
+        if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
@@ -384,6 +731,9 @@ class Game:
                 if shade.actor is not None:
                     shade_actors.append(shade.actor)
             self.puzzle.update_shade_occupancy(shade_actors)
+        if hasattr(self.puzzle, "update_diver_occupancy"):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_diver_occupancy(active_players)
         if self.breath_system is not None:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             for player_index, actor in enumerate(actors):
@@ -406,11 +756,12 @@ class Game:
             # The diver who last commanded the companion owns its follow target.
             # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
-            if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
+            if (self.is_custom or self.world.number == 12) and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = (
-                    "All three root gates are open. Swim to the exit." if self.world.number == 10
+                    "The custom objective is complete. Swim to the exit." if self.is_custom
+                    else "All three root gates are open. Swim to the exit." if self.world.number == 10
                     else "The Mooncap Bloom is awake. Swim to the exit." if self.world.number == 11
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
@@ -438,6 +789,8 @@ class Game:
         update_currents = getattr(self.puzzle, "update_currents", None)
         if callable(update_currents):
             update_currents(self.player)
+        self._update_custom_currents(self.player)
+        self._apply_custom_pressure_fields(dt)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
@@ -458,6 +811,7 @@ class Game:
                 partner_was_surfing = self.partner.is_surfing_current
                 if callable(update_currents):
                     update_currents(self.partner)
+                self._update_custom_currents(self.partner)
                 partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
                 if partner_airborne:
                     self.surface_system.update_airborne(self.partner, dt, 1)
@@ -477,6 +831,8 @@ class Game:
             self.player.vy = 0.0
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
+        self._step_custom_movable_objects(dt)
+        self._update_custom_light_network()
         if self.partner is not None:
             partner_ceiling = 0.0 if self.surface_system is not None else 48.0
             self.partner.y = max(partner_ceiling, self.partner.y)
@@ -763,7 +1119,9 @@ class Game:
 
 
     def _start_boss_if_ready(self) -> None:
-        if self.boss_arena is None or self.boss_started or not self.puzzle.completed:
+        if self.boss_arena is None or self.boss_started:
+            return
+        if not self.puzzle.completed and not (self.is_custom and self.custom_objective.get("type") == "defeat_boss"):
             return
         arena_x, _, _, _ = self.boss_arena
         if self.player.x + self.player.width < arena_x:
@@ -846,6 +1204,8 @@ class Game:
                     else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
                     else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
+                    else "The custom objective is complete. Swim to the exit."
+                    if self.is_custom
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
@@ -952,6 +1312,8 @@ class Game:
             if collector is None:
                 continue
             self.collected_ids.add(item.id)
+            if self.is_custom:
+                self.puzzle.collect(item)
             if item.kind == "powerup":
                 self._emit_audio_event("powerUp")
                 self._apply_power_up(item.power_up or "", collector)
@@ -1104,6 +1466,8 @@ class Game:
             self.breath_system.reset(0)
         if self.surface_system is not None:
             self.surface_system.reset(0)
+        if self.pressure_depth is not None:
+            self.pressure_depth.reset()
         self.freeze_seconds = freeze
 
     def _recover_at_checkpoint(self) -> None:
@@ -1126,6 +1490,13 @@ class Game:
                 self.breath_system.reset(1)
             if self.surface_system is not None:
                 self.surface_system.reset(1)
+            if self.pressure_depth_partner is not None:
+                self.pressure_depth_partner.reset()
+        if self.is_custom and hasattr(self.puzzle, "reset_runtime"):
+            self.puzzle.reset_runtime()
+        if self.movable_objects is not None:
+            self.movable_objects.reset()
+        self.movable_object_stops.clear()
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
@@ -1141,6 +1512,10 @@ class Game:
             self.surface_system.reset(1 if is_partner else 0)
         if self.breath_system is not None:
             self.breath_system.reset(1 if is_partner else 0)
+        if is_partner and self.pressure_depth_partner is not None:
+            self.pressure_depth_partner.reset()
+        elif not is_partner and self.pressure_depth is not None:
+            self.pressure_depth.reset()
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
@@ -1182,6 +1557,10 @@ class Game:
         )
 
     def _check_exit(self) -> None:
+        if self.is_custom:
+            self.puzzle.set_enemies_remaining(len(self.walkers.enemies))
+            if self.world.boss_id and self.bosses.defeated:
+                self.puzzle.boss_defeated()
         x, y, width, height = self.world.exit_bounds
         players = [self.player] + ([self.partner] if self.partner is not None else [])
         inside = [_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players]
