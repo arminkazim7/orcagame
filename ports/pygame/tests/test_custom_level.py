@@ -6254,3 +6254,34 @@ def test_editor_light_network_hit_testing_matches_rendered_radii() -> None:
     # Mirrors and receivers use their rendered default 20px radius.
     assert editor.hit_test((259, 120)) == ("light_mirrors", 0)
     assert editor.hit_test((399, 120)) == ("light_receivers", 0)
+
+
+
+def test_mechanics_showcase_example_validates_and_round_trips() -> None:
+    example_path = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "mechanics_showcase.orcalevel.json"
+    )
+    document = loads_level(example_path.read_text(encoding="utf-8"))
+    errors = [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert errors == []
+
+    restored = loads_level(dumps_level(document))
+    assert restored == document
+    imported = to_campaign_level(restored)
+    assert imported.width == document["width"]
+    assert imported.height == document["height"]
+    assert len(document["puzzle_devices"]) >= 8
+    assert document["movable_objects"]
+    assert document["movable_fields"]
+    assert document["ecosystem_fields"]
+    assert document["current_zones"]
+    assert document["echo_surfaces"]
+    assert document["gravity_fields"]
+    assert document["moving_platforms"]
+    assert document["kelp_fields"]
+    assert document["predator_prey"]["roster"]
+    assert document["light_network"]["sources"]
+    assert document["breath_profile"]["pockets"]
+    assert document["pressure_profile"]["emitters"]
