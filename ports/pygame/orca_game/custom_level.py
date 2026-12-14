@@ -326,9 +326,9 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     authored_pressure_profile = None
     if level_number == 13:
         authored_breath_profile = {
-            "zone": [0.0, 70.0, 4800.0, 770.0],
+            "zone": [0.0, 0.0, 4800.0, 540.0],
             "pockets": [
-                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
+                {"id": f"arctic-surface-hole-{index + 1}", "x": float(rect[0]),
                  "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
                 for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
             ],
@@ -562,6 +562,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
+    authored_companion = None
     if level_number == 10:
         from .level_ten import LevelTenPuzzle
         authored_companion = {
@@ -976,7 +977,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         })
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
 
-    authored_companion = None
     authored_school = None
     authored_diver_plates = []
     authored_duet = None
