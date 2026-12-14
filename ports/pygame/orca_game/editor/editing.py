@@ -971,6 +971,10 @@ class EditorEditingMixin:
             return
         current = next((i for i, item in enumerate(objects)
                         if self.selected == (item[0], item[1])), -1)
+        if current < 0:
+            # With no current selection, forward starts at the first item and
+            # reverse starts at the last item.
+            current = len(objects) if reverse else -1
         current = (current + (-1 if reverse else 1)) % len(objects)
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
