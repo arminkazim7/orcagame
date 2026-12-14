@@ -5823,3 +5823,25 @@ def test_editor_align_and_distribute_nested_actor_and_light_objects() -> None:
     ordered = sorted((source.centerx, actor.centerx, platform.centerx))
     assert ordered[1] == pytest.approx((ordered[0] + ordered[2]) / 2, abs=1)
     assert editor.doc["predator_prey"]["roster"][0]["species_id"] == "reef-fish"
+
+
+def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["ecosystem_fields"] = [{
+        "id": "reef-attractor", "type": "attract", "center": [320.0, 180.0],
+        "radius": 120.0, "strength": 80.0, "targets": ["attractible"],
+    }]
+    editor.doc["objective"]["boss_station"] = {
+        "id": "reef-warden", "x": 640.0, "y": 240.0, "radius": 36.0,
+    }
+    editor.selected = ("ecosystem_fields", 0)
+    editor.selected_items = {("ecosystem_fields", 0), ("boss_station", 0)}
+
+    editor.nudge_selection(20.0, -15.0)
+
+    field = editor.doc["ecosystem_fields"][0]
+    assert field["center"] == [340.0, 165.0]
+    assert "x" not in field and "y" not in field
+    station = editor.doc["objective"]["boss_station"]
+    assert (station["x"], station["y"]) == (660.0, 225.0)
