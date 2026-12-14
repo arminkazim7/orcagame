@@ -1277,7 +1277,7 @@ class EditorEditingMixin:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings", "movable_objects", "moving_platforms"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -1319,7 +1319,13 @@ class EditorEditingMixin:
         if ("n" in handle or "s" in handle) and height < self.grid:
             if "n" in handle: top -= self.grid-height
             height = self.grid
-        item.update({"x": left, "y": top, "w": width, "h": height})
+        if key in {"movable_objects", "moving_platforms"}:
+            # These records store their centre, while resize math operates on
+            # the rectangle's top-left corner.
+            item.update({"x": left + width / 2, "y": top + height / 2,
+                         "w": width, "h": height})
+        else:
+            item.update({"x": left, "y": top, "w": width, "h": height})
 
     def _move_boss_station_by(self, dx: float, dy: float) -> bool:
         station = self.doc.get("objective", {}).get("boss_station")
