@@ -5970,3 +5970,57 @@ def test_editor_select_all_includes_all_copyable_canvas_mechanics() -> None:
     assert expected <= editor.selected_items
     assert editor.selected == ("platforms", 0)
     assert "Selected" in editor.message
+
+
+
+def test_editor_box_selection_includes_all_copyable_canvas_mechanics() -> None:
+    import pygame
+    from orca_game.editor.shared import SIDEBAR
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "puzzle_devices": [{"id": "switch", "x": 180, "y": 120}],
+        "moving_platforms": [{"id": "lift", "x": 260, "y": 120, "w": 80, "h": 20}],
+        "movable_fields": [{"id": "magnet", "center": [420, 160], "radius": 40}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [560, 160], "radius": 40}],
+        "gravity_fields": [{"id": "gravity", "center": [700, 160], "radius": 40}],
+        "current_zones": [{"id": "current", "x": 780, "y": 120, "w": 80, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 900, "y": 120, "w": 80, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 1020, "y": 120, "w": 80, "h": 100}],
+        "movable_objects": [{"id": "crate", "x": 1140, "y": 120, "w": 40, "h": 40}],
+    })
+    editor.doc["surface_profile"] = {"holes": [{"id": "opening", "x": 1260, "y": 100, "w": 80, "h": 30}]}
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 1400, "y": 150, "species_id": "reef-fish"}],
+        "refuges": [{"id": "refuge", "x": 1480, "y": 120, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 1640, "y": 150, "radius": 10}],
+        "mirrors": [{"id": "mirror", "deviceId": "mirror-device", "x": 1740, "y": 150}],
+        "receivers": [{"id": "receiver", "x": 1840, "y": 150}],
+    }
+    editor.doc["objective"]["boss_station"] = {
+        "id": "station", "x": 1940, "y": 150, "radius": 30,
+    }
+
+    editor.box_start = (0.0, 0.0)
+    end = (2100.0, 400.0)
+    screen_pos = (
+        round(SIDEBAR + (end[0] + editor.grid - editor.camera_x) * editor.zoom),
+        round(42 + (end[1] + editor.grid - editor.camera_y) * editor.zoom),
+    )
+    editor.handle(pygame.event.Event(
+        pygame.MOUSEBUTTONUP, {"button": 1, "pos": screen_pos},
+    ))
+
+    expected = {
+        ("puzzle_devices", 0), ("moving_platforms", 0),
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+        ("current_zones", 0), ("echo_surfaces", 0), ("kelp_fields", 0),
+        ("movable_objects", 0), ("surface_openings", 0),
+        ("predator_prey_roster", 0), ("predator_prey_refuges", 0),
+        ("light_sources", 0), ("light_mirrors", 0), ("light_receivers", 0),
+        ("boss_station", 0),
+    }
+    assert expected <= editor.selected_items
