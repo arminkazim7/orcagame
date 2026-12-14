@@ -417,6 +417,15 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         raise ValueError(reason)
     if not getattr(game, "is_custom", False):
         raise ValueError("Custom resume snapshots cannot be restored into campaign games.")
+    # Validate the nested ecosystem checkpoint against a fresh runtime before
+    # mutating the live game, preserving all-or-nothing restore semantics.
+    from .game import Game
+    probe = Game(
+        custom_level=game.world, custom_objective=game.custom_objective,
+        difficulty=game.difficulty, coop=game.partner is not None,
+    )
+    probe_players = [probe.player] + ([probe.partner] if probe.partner is not None else [])
+    probe.restore_custom_ecosystem_state(data["ecosystem_state"])
     for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
         if player is None or saved is None:
             continue
