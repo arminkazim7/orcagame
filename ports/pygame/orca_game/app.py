@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -23,7 +24,10 @@ from .save_transfer import (
     add_browser_upload_listener, download_browser_text, is_browser,
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
-from .resume_data import ResumeDataStore, restore_game, snapshot_game
+from .resume_data import (
+    CustomResumeDataStore, ResumeDataStore, restore_custom_game,
+    restore_game, snapshot_custom_game, snapshot_game,
+)
 from .import_transaction import commit_import_stores
 from .narration import Narrator
 
@@ -33,10 +37,15 @@ def create_custom_level_game(path: str | Path) -> Game:
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     if errors:
         raise LevelFileError("; ".join(errors))
-    return Game(
+    game = Game(
         custom_level=to_campaign_level(document),
         custom_objective=document.get("objective", {"type": "reach_exit"}),
     )
+    # Bind the checkpoint to the exact source bytes. Editing/replacing the level
+    # invalidates its old run state instead of applying stale coordinates.
+    game.custom_resume_id = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    game.custom_resume_path = Path(str(path) + ".resume.json")
+    return game
 
 
 def _commit_campaign_import_stores(
@@ -63,6 +72,16 @@ def _save_campaign_resume(resume_store, game: Game | None, custom_mode: bool) ->
     if custom_mode or game is None or game.level_complete or getattr(game, "is_tide_trial", False):
         return False
     return resume_store.save_if_changed(snapshot_game(game))
+
+
+
+def _save_custom_resume(resume_store, game: Game | None) -> bool:
+    if (resume_store is None or game is None or game.level_complete
+            or not getattr(game, "is_custom", False)):
+        return False
+    return resume_store.save_if_changed(
+        snapshot_custom_game(game, game.custom_resume_id)
+    )
 
 
 LEVEL_KEYS = {
@@ -128,6 +147,20 @@ async def main(level_path: str | None = None) -> None:
     audio_game: Game | None = None
     save_store = SaveDataStore()
     resume_store = ResumeDataStore()
+    custom_resume_store = (
+        CustomResumeDataStore(game.custom_resume_path, game.custom_resume_id)
+        if custom_mode and game is not None else None
+    )
+    if custom_resume_store is not None:
+        custom_snapshot = custom_resume_store.load()
+        if custom_snapshot is not None:
+            try:
+                restore_custom_game(game, custom_snapshot, game.custom_resume_id)
+                presentation.save_notice = "Custom level progress restored."
+            except (ValueError, TypeError, KeyError) as error:
+                presentation.save_notice = "Custom resume unavailable: " + str(error)
+        elif custom_resume_store.last_error:
+            presentation.save_notice = "Custom resume unavailable: " + custom_resume_store.last_error
     resume_snapshot = None if custom_mode else resume_store.load()
     if resume_store.last_error:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
@@ -344,13 +377,30 @@ async def main(level_path: str | None = None) -> None:
                 requested_path = presentation.pending_custom_level_path
                 presentation.pending_custom_level_path = None
                 try:
-                    game = create_custom_level_game(requested_path)
-                    game.profile_name = presentation.profile_name
-                    game.profile_title = presentation.profile_title
-                    game.profile_palette = presentation.profile_palette
-                    game.trail_style = presentation.trail_style
-                    game.victory_effect = presentation.victory_effect
-                    game.accessibility = {**presentation.options, "palette": presentation.palette}
+                    candidate_game = create_custom_level_game(requested_path)
+                    candidate_resume_store = CustomResumeDataStore(
+                        candidate_game.custom_resume_path, candidate_game.custom_resume_id
+                    )
+                    custom_snapshot = candidate_resume_store.load()
+                    if custom_snapshot is not None:
+                        restore_custom_game(
+                            candidate_game, custom_snapshot, candidate_game.custom_resume_id
+                        )
+                        presentation.save_notice = "Custom level progress restored."
+                    elif candidate_resume_store.last_error:
+                        presentation.save_notice = (
+                            "Custom resume unavailable: " + candidate_resume_store.last_error
+                        )
+                    candidate_game.profile_name = presentation.profile_name
+                    candidate_game.profile_title = presentation.profile_title
+                    candidate_game.profile_palette = presentation.profile_palette
+                    candidate_game.trail_style = presentation.trail_style
+                    candidate_game.victory_effect = presentation.victory_effect
+                    candidate_game.accessibility = {**presentation.options, "palette": presentation.palette}
+                    if game is not None:
+                        game.stop()
+                    game = candidate_game
+                    custom_resume_store = candidate_resume_store
                     presentation.mode = "playing"
                     presentation.custom_run_active = True
                     presentation._last_deaths = game.deaths
@@ -366,7 +416,10 @@ async def main(level_path: str | None = None) -> None:
                             break
 
             if custom_mode and presentation.mode == "custom_levels":
+                if game is not None and not game.level_complete:
+                    _save_custom_resume(custom_resume_store, game)
                 custom_mode = False
+                custom_resume_store = None
                 presentation.custom_run_active = False
                 if game is not None:
                     game.stop()
@@ -416,8 +469,19 @@ async def main(level_path: str | None = None) -> None:
         if game is not None and presentation.mode == "playing":
             if custom_mode:
                 if game.level_complete:
+                    if custom_resume_store is not None:
+                        custom_resume_store.clear()
                     presentation.mode = "victory"
                     presentation.save_notice = "Custom level complete · no campaign progress was changed"
+                else:
+                    resume_save_elapsed += dt
+                    if resume_save_elapsed >= 1.0:
+                        if not _save_custom_resume(custom_resume_store, game):
+                            if custom_resume_store is not None and custom_resume_store.last_error:
+                                presentation.save_notice = (
+                                    "Custom resume warning: " + custom_resume_store.last_error
+                                )
+                        resume_save_elapsed = 0.0
             else:
                 presentation.observe(game)
                 resume_save_elapsed += dt
@@ -455,7 +519,10 @@ async def main(level_path: str | None = None) -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if not custom_mode:
+    if custom_mode:
+        if game is not None and not game.level_complete:
+            _save_custom_resume(custom_resume_store, game)
+    else:
         _save_campaign_resume(resume_store, game, custom_mode)
         _save_campaign_progress(save_store, presentation, custom_mode)
     narrator.close()
