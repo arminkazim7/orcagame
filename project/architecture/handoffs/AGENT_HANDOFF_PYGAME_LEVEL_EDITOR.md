@@ -258,3 +258,10 @@ These are exact counts for this handoff's execution environment, not claims abou
   - No dedicated mechanic-family example levels have been added for the newly supported systems.
   - The standalone native editor/browser/assistive-technology manual acceptance requirements are separate work and remain unverified.
 - Verification: this source-editing environment does not contain a local Pygame checkout/runtime. The new tests, compile/import checks and full suite have **not** been executed here. Local executed/passed/failed counts for this follow-up are 0/0/0. GitHub Actions on the new PR must establish the actual CI result; no pass claim is made.
+
+### RW-5 parity coverage extension (same branch)
+
+- Added a scripted Level 14 campaign/custom comparison: all three imported floes are advanced through twelve valve-active simulation steps, then position, velocity, rotation, angular velocity and basin surface levels are compared.
+- Added a Level 19 campaign/custom Norn's Shade comparison: both systems record the same bounded route and allowed memory-sigil interaction, then replay it and compare recorded frames, emitted interactions and final playback actor state.
+- Acoustic-memory validation now bounds echoes per pulse to 1–32, and the objective inspector exposes that setting as an integer control.
+- The tests above are committed but have not been executed in this environment. The full five-point RW-5 definition of done remains open for additional floe push/riding/recovery scenarios, Shade plate/co-op scenarios, full school/companion progression parity and authored predator/prey support.
