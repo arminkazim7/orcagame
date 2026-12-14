@@ -8,9 +8,8 @@ Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaSc
 2. `project/architecture/INTEGRATION_STATUS.md` and `project/architecture/INTERFACES.md` for module contracts.
 3. `docs/` (API docs, `docs/level-design/` for puzzle and level design, `docs/BOSS_SPRITES.md`, `docs/ENEMY_SPRITES.md`).
 4. `project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
-5. `project/UNIVERSAL_AGENT_RULES.md` (written for the original multi-agent build; "work only on assigned files" and "lead architect" apply whenever a task names an owner).
 
-`project/agents/` contains specialist role briefs and level-design instructions. They define responsibilities and constraints; they are not evidence that requested features have been implemented. The `src/AGENT_*_HANDOFF.md` files are historical planning material, not current status.
+Per-module requirements, invariants and guarding tests live in one place: `src/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/AGENTS_COVERAGE_CHECKLIST.md`). `docs/*_API.md` hold method signatures only; behaviour is described in the module `AGENTS.md`, not repeated. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `project/architecture/handoffs/` holds resumable task handoffs (use the template).
 
 If documents disagree with the code, the code wins; then fix the document in the same change.
 

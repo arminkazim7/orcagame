@@ -41,6 +41,5 @@ Tests are stored in the repository-level `tests/` directory. The standalone HTML
 - `audio/` — synthesized music and sound effects
 - `save/` — portable JSON save/load
 - `engine/` — reusable engine modules; not all of these standalone modules are the active campaign runtime path
-- Maintenance helpers that operate on application source live in `../project/tools/`.
 
 See `../project/architecture/INTEGRATION_STATUS.md` for current integration boundaries and known acceptance gaps, and `../docs/` for API references.
