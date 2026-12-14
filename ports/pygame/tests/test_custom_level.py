@@ -134,6 +134,25 @@ def test_platform_gap_warning_is_actionable_and_threshold_is_respected() -> None
     assert not [issue for issue in issues if "platform gap between" in issue.message]
 
 
+def test_platform_gap_warning_uses_configurable_travel_time() -> None:
+    data = sample_level()
+    # Set a 500 px gap: beyond one second of baseline travel but below three.
+    data["platforms"][1]["x"] = 1260
+    strict = validate_level(data, platform_gap_seconds=1.0)
+    relaxed = validate_level(data, platform_gap_seconds=3.0)
+    assert any("platform gap between" in issue.message for issue in strict)
+    assert not any("platform gap between" in issue.message for issue in relaxed)
+
+
+def test_platform_gap_warning_rejects_invalid_configuration_without_raising() -> None:
+    data = sample_level()
+    issues = validate_level(data, platform_gap_seconds=float("nan"))
+    assert any(
+        issue.severity == "error" and "platform_gap_seconds" in issue.message
+        for issue in issues
+    )
+
+
 def test_invalid_level_cannot_be_converted() -> None:
     data = sample_level()
     data["platforms"][0]["w"] = 0

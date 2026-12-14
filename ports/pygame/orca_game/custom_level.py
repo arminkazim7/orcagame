@@ -47,7 +47,6 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Pygame levels use swimming rather than a ballistic jump arc. Warn about
 # same-height platform gaps that require more than ~1.68 s at baseline speed.
 RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
-MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
 # Checkpoint markers should sit just above a walkable/swimmable support surface.
 MAX_CHECKPOINT_SUPPORT_DISTANCE = 80.0
 
@@ -2004,11 +2003,27 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
-def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
-    """Return structural errors and gameplay warnings without raising."""
+def validate_level(
+    data: Mapping[str, Any], *,
+    platform_gap_seconds: float = RECOMMENDED_PLATFORM_TRAVEL_SECONDS,
+) -> list[ValidationIssue]:
+    """Return structural errors and gameplay warnings without raising.
+
+    ``platform_gap_seconds`` configures the optional same-height traversal
+    warning. It is an authoring heuristic, not a physics limit; callers can
+    tune it for a different movement profile without changing level data.
+    """
     issues: list[ValidationIssue] = []
     try:
         _mapping(data, "Level")
+        if (isinstance(platform_gap_seconds, bool)
+                or not isinstance(platform_gap_seconds, (int, float))
+                or not math.isfinite(float(platform_gap_seconds))
+                or not 0.1 <= float(platform_gap_seconds) <= 60.0):
+            issues.append(ValidationIssue(
+                "error", "platform_gap_seconds must be between 0.1 and 60"
+            ))
+            platform_gap_seconds = RECOMMENDED_PLATFORM_TRAVEL_SECONDS
         if data.get("format") != FORMAT:
             issues.append(ValidationIssue("error", f'format must be "{FORMAT}"'))
         if data.get("version") != VERSION:
@@ -2131,7 +2146,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         # A long horizontal swim between nearby-height platforms is a useful
         # authoring warning, not a hard error. At the configured 250 px/s move
         # speed, 420 px is about 1.7 seconds of uninterrupted horizontal travel.
-        recommended_platform_gap = MAX_RECOMMENDED_PLATFORM_GAP
+        recommended_platform_gap = MOVE_SPEED * float(platform_gap_seconds)
         solid_rects = [
             (
                 str(item.get("id", f"platform-{index}")),
