@@ -34,7 +34,7 @@ The catalog excludes autosave/recovery artifacts and backup files. Custom runs d
 - Ctrl+N new document; Ctrl+I opens the authored campaign picker (21 levels, arrow-key selection, Enter to import).
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens the native level text editor for name, author, description and realm; Tab cycles fields. Press P with an object selected to edit string properties in the native text editor. Numeric and structured properties retain the advanced `field=value` editor.
-- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. I/J/K/L move the placement cursor by one grid step (Shift for ten); Enter places the active palette tool at the cursor. Tab cycles through placed objects in horizontal order.
+- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. I/J/K/L move the placement cursor by one grid step (Shift for ten); Enter places the active palette tool at the cursor. Tab/Shift+Tab cycle through all selectable canvas objects in horizontal order, including nested mechanics and start/exit/boss markers.
 - Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 overlays; F8 mini-map.
