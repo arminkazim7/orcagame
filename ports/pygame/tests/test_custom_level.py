@@ -5434,6 +5434,9 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
     editor.dirty = False
     editor.message = ""
     editor.tool = "boss_station"
+    editor.palette_group = 7
+    editor.palette_search = ""
+    assert ("Boss station", "boss_station") in editor.filtered_palette()
 
     editor.place((1800.0, 320.0))
     station = editor.doc["objective"]["boss_station"]
