@@ -578,7 +578,10 @@ class EditorEditingMixin:
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
+        remove_station = ("boss_station", 0) in targets and isinstance(
+            self.doc.get("objective", {}).get("boss_station"), dict
+        )
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -586,6 +589,8 @@ class EditorEditingMixin:
             self._detach_references(target_ids)
         if remove_boss:
             self.doc["boss"] = None
+        if remove_station:
+            self.doc.setdefault("objective", {}).pop("boss_station", None)
         removed_platforms = {self.doc.get(key, [])[index].get("id")
                              for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
@@ -623,7 +628,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -653,7 +658,10 @@ class EditorEditingMixin:
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
+        remove_station = ("boss_station", 0) in targets and isinstance(
+            self.doc.get("objective", {}).get("boss_station"), dict
+        )
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
@@ -844,6 +852,17 @@ class EditorEditingMixin:
             self.doc.get("enemies", []).append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc.get("enemies", [])) - 1)
+        elif tool == "boss_station":
+            objective = self.doc.setdefault("objective", {"type": "defeat_boss"})
+            objective.setdefault("boss_station", {
+                "trigger": "sonar", "x": float(x), "y": float(y),
+                "radius": 132.0, "requires_complete": True,
+                "window_seconds": 2.0, "cooldown_seconds": 0.0,
+                "hint": "GUARDIAN CORE EXPOSED — FIRE!",
+            })
+            station = objective["boss_station"]
+            station["x"], station["y"] = float(x), float(y)
+            self.selected = ("boss_station", 0)
         elif tool in {"light_source", "light_mirror", "light_receiver"}:
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
@@ -1085,7 +1104,7 @@ class EditorEditingMixin:
         self.dirty = True
 
     def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
-        if not self.selected:
+        if not self.selected or self.selected[0] == "boss_station":
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
