@@ -136,7 +136,8 @@ def test_platform_gap_warning_is_actionable_and_threshold_is_respected() -> None
 
 def test_platform_gap_warning_uses_configurable_travel_time() -> None:
     data = sample_level()
-    # The sample's gap is beyond one second of baseline travel but below three.
+    # Set a 500 px gap: beyond one second of baseline travel but below three.
+    data["platforms"][1]["x"] = 1260
     strict = validate_level(data, platform_gap_seconds=1.0)
     relaxed = validate_level(data, platform_gap_seconds=3.0)
     assert any("platform gap between" in issue.message for issue in strict)
