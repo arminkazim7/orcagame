@@ -75,3 +75,16 @@ def test_validation_and_widget_helpers_are_pure():
     assert issue_label(issue).startswith("!")
     assert clamp_ui_scale(1.7) == 1.25
     assert visible_window(20, 12, 5) == (8, 13)
+
+
+def test_editor_shell_is_small_and_controller_methods_are_extracted():
+    import inspect
+    from pathlib import Path
+
+    app_path = Path(inspect.getsourcefile(Editor))
+    assert len(app_path.read_text(encoding="utf-8").splitlines()) < 1500
+    assert Editor.draw.__module__.endswith(".rendering")
+    assert Editor._draw_inspector.__module__.endswith(".inspector")
+    assert Editor._draw_dialog.__module__.endswith(".dialogs")
+    assert Editor._activate_menu_item.__module__.endswith(".menus")
+    assert Editor.place.__module__.endswith(".editing")
