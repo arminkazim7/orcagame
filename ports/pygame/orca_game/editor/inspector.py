@@ -180,6 +180,10 @@ class EditorInspectorMixin:
             return specs
         objective = self.doc.get("objective", {"type": "reach_exit"})
         specs.extend([
+            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
+            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
+            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
+            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
             ("name", "Name", self.doc.get("name", ""), "text", ()),
             ("author", "Author", self.doc.get("author", ""), "text", ()),
             ("description", "Description", self.doc.get("description", ""), "text", ()),
@@ -363,6 +367,12 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
+        elif field in {
+            "objective.school", "objective.companion", "objective.duet",
+            "objective.diver_plates",
+        }:
+            name = field.split(".", 1)[1]
+            self.doc.setdefault("objective", {})[name] = value
         elif field.startswith("light_network."):
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
@@ -442,6 +452,24 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if not self.selected and field in {
+            "objective.school", "objective.companion", "objective.duet",
+            "objective.diver_plates",
+        }:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be valid JSON"
+                return
+            expected = list if field == "objective.diver_plates" else dict
+            if not isinstance(parsed, expected):
+                shape = "a JSON array of objects" if expected is list else "a JSON object"
+                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
+                return
+            if expected is list and any(not isinstance(item, dict) for item in parsed):
+                self.message = "Diver plates must be a JSON array of objects"
+                return
+            value = parsed
         if not self.selected and field == "objective.steps":
             try:
                 parsed = json.loads(str(value))
