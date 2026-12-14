@@ -359,3 +359,13 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added inspector validation coverage and a campaign/custom regression for Level 10 kelp import, growth/current response, gate release and entanglement after JSON round-trip.
 - Updated `ports/pygame/LEVEL_EDITOR.md` and the agent brief.
 - PR #384 is draft pending CI. Tests were added but not executed in this editing environment.
+
+
+
+## 2026-12-14 — Editor interaction fixes and verification-status refresh
+
+- Merged editor interaction regressions #397–#416: objective inspector ordering and kelp-gate JSON null handling; recovery optional-key preservation; nested copy/paste and align/distribute; centre-aware keyboard nudge, hit-testing, Select All, paste offsets and canvas dragging; complete box selection and Tab/Shift+Tab cycling; boss-station clipboard support; light-network selection bounds and click-radius parity.
+- Latest merge: PR #416, commit `945310636c3c338418e630a2b47d81c16ba4098a`. The editor now routes light-network point hit-testing through the shared geometry helper, avoiding inconsistent radii between direct selection and rendered bounds.
+- Updated `LEVEL_EDITOR_AGENT_BRIEF.md` to distinguish the historical 1,317-test/44-failure result on `5f8bd3a8` from the current `main` head. No fresh full-suite, compile or headless-smoke result is recorded for `9453106`; do not quote the historical count as current.
+- GitHub reports the `main` branch is unprotected, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require `Pygame port tests / test`.
+- Verification limitation: no workflow run was returned for PR #416's head commit, and local test execution was unavailable in this source-editing environment. All regression tests added by the interaction-fix PRs still need execution on a current head.
