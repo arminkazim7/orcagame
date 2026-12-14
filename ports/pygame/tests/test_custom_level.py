@@ -4016,6 +4016,10 @@ def test_level_twenty_one_duet_roles_and_solo_release_match_campaign() -> None:
         assert custom.puzzle.states[device_id] == campaign.puzzle.states[device_id]
     assert custom.puzzle.duet_ready is True
     assert custom.puzzle.duet_ready == campaign.puzzle.duet_ready
+    assert custom.puzzle.states["sanctum-duet-cache"] == (
+        campaign.puzzle.states["sanctum-duet-cache"]
+    )
+    assert "sanctum-duet-cache" in custom.puzzle.revealed
 
     solo_campaign = Game(level_number=21)
     solo_custom = Game(
