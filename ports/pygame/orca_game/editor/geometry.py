@@ -29,7 +29,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         if index < 0 or index >= len(devices):
             return None
         item = devices[index]
-    elif key in {"movable_fields", "ecosystem_fields"}:
+    elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
         fields = document.get(key, [])
         if index < 0 or index >= len(fields):
             return None
@@ -101,7 +101,7 @@ def handle_at(points: dict[str, tuple[float, float]], pos: tuple[int, int], tole
 
 def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str, int] | None:
     x, y = point
-    for key in ("movable_fields",):
+    for key in ("movable_fields", "gravity_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
             item = items[i]
