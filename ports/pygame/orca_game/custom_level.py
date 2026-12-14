@@ -315,6 +315,70 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         if snapshot is not None:
             module_constants[name] = snapshot
 
+    # Convert authored survival/pressure constants into declarative profiles.
+    authored_breath_profile = None
+    authored_pressure_profile = None
+    if level_number == 13:
+        authored_breath_profile = {
+            "zone": [0.0, 0.0, 4800.0, 540.0],
+            "pockets": [
+                {"id": f"ice-air-pocket-{index + 1}", "x": float(rect[0]),
+                 "y": float(rect[1]), "w": float(rect[2]), "h": float(rect[3])}
+                for index, rect in enumerate(module_constants.get("BREATH_HOLES", []))
+            ],
+            "max_air": float(getattr(puzzle_type, "max_air", 100.0)),
+            "drain_per_second": float(getattr(puzzle_type, "air_drain_per_second", 4.0)),
+            "refill_per_second": float(getattr(puzzle_type, "air_refill_per_second", 40.0)),
+            "warning_at": float(getattr(puzzle_type, "air_warning_at", 30.0)),
+            "grace_seconds": float(getattr(puzzle_type, "air_grace_seconds", 5.0)),
+            "damage_interval_seconds": float(getattr(puzzle_type, "air_damage_interval_seconds", 2.5)),
+        }
+    if level_number == 16:
+        authored_pressure_profile = {
+            "fields": [{
+                "id": str(field["id"]), "x": float(field["x"]), "y": float(field["y"]),
+                "w": float(field["width"]), "h": float(field["height"]),
+                "vx": float(field["vx"]), "vy": float(field["vy"]),
+                "strength": float(field.get("strength", 1.0)),
+                "device_id": field.get("device_id"),
+                "device_value": field.get("device_value", True),
+            } for field in module_constants.get("LEVEL_SIXTEEN_PRESSURE_FIELDS", [])],
+        }
+    if level_number == 18:
+        authored_pressure_profile = {
+            "zone": [float(value) for value in module_constants["PRESSURE_ZONE_BOUNDS"]],
+            "domes": [{
+                "id": str(dome["id"]), "x": float(dome["x"]), "y": float(dome["y"]),
+                "w": float(dome["width"]), "h": float(dome["height"]),
+                "device_id": dome.get("device_id"),
+                "device_value": dome.get("device_value", True),
+            } for dome in module_constants.get("PRESSURE_DOMES", [])],
+            "fields": [{
+                "id": str(field["id"]), "x": float(field["x"]), "y": float(field["y"]),
+                "w": float(field["width"]), "h": float(field["height"]),
+                "vx": float(field["vx"]), "vy": float(field["vy"]),
+                "strength": float(field.get("strength", 1.0)),
+                "device_id": field.get("device_id"),
+                "device_value": field.get("device_value", True),
+            } for field in module_constants.get("LEVEL_EIGHTEEN_PRESSURE_FIELDS", [])],
+            "max_exposure": float(module_constants["PRESSURE_MAX_EXPOSURE"]),
+            "exposure_per_second": float(module_constants["PRESSURE_EXPOSURE_PER_SECOND"]),
+            "recovery_per_second": float(module_constants["PRESSURE_RECOVERY_PER_SECOND"]),
+            "warning_at": float(module_constants["PRESSURE_WARNING_AT"]),
+            "grace_seconds": float(module_constants["PRESSURE_GRACE_SECONDS"]),
+            "damage_interval_seconds": float(module_constants["PRESSURE_DAMAGE_INTERVAL_SECONDS"]),
+            "emitters": [{
+                **dict(module_constants["PRESSURE_EMITTER"]),
+                "device_id": "pressure-coil",
+                "direction": list(module_constants["PRESSURE_EMITTER"]["direction"]),
+            }],
+            "relays": [{
+                **dict(module_constants["PRESSURE_RELAY"]),
+                "emitter_id": "engine-pressure-coil",
+                "direction": list(module_constants["PRESSURE_RELAY"]["direction"]),
+            }],
+        }
+
     # Adapt legacy radial magnetic fields here; Level Six ecosystem fields
     # and Level Four optical networks are adapted separately below.
     from .movable_objects import MagneticFieldSpec
@@ -563,6 +627,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "current_zones": authored_current_zones,
         "echo_surfaces": authored_echo_surfaces,
         "light_network": authored_light_network,
+        "breath_profile": authored_breath_profile,
+        "pressure_profile": authored_pressure_profile,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -1100,7 +1166,10 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
             continue
         try:
             profile = _mapping(raw, key)
-            validate_zone(profile, key)
+            if key == "breath_profile" or "zone" in profile:
+                validate_zone(profile, key)
+            elif not any(profile.get(name) for name in ("fields", "emitters")):
+                raise LevelFileError(f"{key} needs a zone, pressure field or emitter")
             if key == "breath_profile":
                 validate_rectangles(profile.get("pockets", []), "breath_profile.pockets")
                 numeric = (
@@ -1119,6 +1188,39 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
             else:
                 validate_rectangles(profile.get("domes", []), "pressure_profile.domes", device_gate=True)
                 fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
+                emitters = _sequence(profile.get("emitters", []), "pressure_profile.emitters")
+                relays = _sequence(profile.get("relays", []), "pressure_profile.relays")
+                if len(emitters) > 16 or len(relays) > 32:
+                    issues.append(ValidationIssue("error", "pressure_profile supports at most 16 emitters and 32 relays", key))
+                emitter_ids: set[str] = set()
+                for index, raw_emitter in enumerate(emitters):
+                    emitter = _mapping(raw_emitter, f"pressure_profile.emitters[{index}]")
+                    emitter_id = _required_text(emitter, "id", f"pressure_profile.emitters[{index}].id")
+                    if emitter_id in emitter_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure emitter id {emitter_id!r}", emitter_id))
+                    emitter_ids.add(emitter_id)
+                    for name in ("x", "y", "range", "half_angle", "strength"):
+                        _number(emitter.get(name), f"{emitter_id}.{name}", minimum=0.0)
+                    _number(emitter.get("cooldown", 0.0), f"{emitter_id}.cooldown", minimum=0.0)
+                    direction = _sequence(emitter.get("direction"), f"{emitter_id}.direction")
+                    if len(direction) != 2 or math.hypot(*(_number(value, f"{emitter_id}.direction") for value in direction)) <= 1e-6:
+                        issues.append(ValidationIssue("error", f"{emitter_id} direction must be a non-zero [x,y] vector", emitter_id))
+                    if emitter.get("device_id") is not None and _required_text(emitter, "device_id", f"{emitter_id}.device_id") not in device_ids:
+                        issues.append(ValidationIssue("error", f"{emitter_id} references a missing device", emitter_id))
+                relay_ids: set[str] = set()
+                for index, raw_relay in enumerate(relays):
+                    relay = _mapping(raw_relay, f"pressure_profile.relays[{index}]")
+                    relay_id = _required_text(relay, "id", f"pressure_profile.relays[{index}].id")
+                    if relay_id in relay_ids:
+                        issues.append(ValidationIssue("error", f"duplicate pressure relay id {relay_id!r}", relay_id))
+                    relay_ids.add(relay_id)
+                    if relay.get("emitter_id") not in emitter_ids:
+                        issues.append(ValidationIssue("error", f"{relay_id} references a missing pressure emitter", relay_id))
+                    for name in ("x", "y", "range", "half_angle", "strength_multiplier"):
+                        _number(relay.get(name), f"{relay_id}.{name}", minimum=0.0)
+                    direction = _sequence(relay.get("direction"), f"{relay_id}.direction")
+                    if len(direction) != 2 or math.hypot(*(_number(value, f"{relay_id}.direction") for value in direction)) <= 1e-6:
+                        issues.append(ValidationIssue("error", f"{relay_id} direction must be a non-zero [x,y] vector", relay_id))
                 if len(fields) > 64:
                     issues.append(ValidationIssue("error", "pressure_profile.fields supports at most 64 fields", key))
                 field_ids: set[str] = set()
@@ -1979,6 +2081,10 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
+        if isinstance(authored_puzzle.get("breath_profile"), Mapping):
+            document["breath_profile"] = dict(authored_puzzle["breath_profile"])
+        if isinstance(authored_puzzle.get("pressure_profile"), Mapping):
+            document["pressure_profile"] = dict(authored_puzzle["pressure_profile"])
         existing_device_ids = {item["id"] for item in document["puzzle_devices"]}
         document["puzzle_devices"].extend(
             dict(device) for device in authored_puzzle.get("devices", [])

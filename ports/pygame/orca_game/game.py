@@ -38,7 +38,7 @@ from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import (
     BreathPocket, BreathSystem, BioluminescenceSystem,
-    DirectionalPressureField, PressureDome,
+    DirectionalPressureField, PressureDome, PressureEmitter, PressureRelay, PressureNetwork,
     PressureDepthSystem as GenericPressureDepthSystem, apply_pressure_fields,
 )
 from .surface import SurfaceSystem
@@ -158,33 +158,36 @@ class Game:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         pressure_profile = self.world.pressure_profile if self.is_custom else None
+        self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
         if pressure_profile is not None:
-            pressure_domes = tuple(PressureDome(
-                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
-                width=float(item["w"]), height=float(item["h"]),
-                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
-                device_value=item.get("device_value", True),
-            ) for item in pressure_profile.get("domes", ()))
-            pressure_kwargs = {
-                "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
-                "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
-                "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
-                "warning_at": float(pressure_profile.get("warning_at", 60.0)),
-                "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
-                "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
-            }
-            self.pressure_depth = GenericPressureDepthSystem(
-                zone=tuple(float(value) for value in pressure_profile["zone"]),
-                domes=pressure_domes,
-                **pressure_kwargs,
-            )
-            self.pressure_depth_partner = (
-                GenericPressureDepthSystem(
+            if "zone" in pressure_profile:
+                pressure_domes = tuple(PressureDome(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    width=float(item["w"]), height=float(item["h"]),
+                    device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                    device_value=item.get("device_value", True),
+                ) for item in pressure_profile.get("domes", ()))
+                pressure_kwargs = {
+                    "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
+                    "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
+                    "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
+                    "warning_at": float(pressure_profile.get("warning_at", 60.0)),
+                    "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
+                    "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
+                }
+                self.pressure_depth = GenericPressureDepthSystem(
                     zone=tuple(float(value) for value in pressure_profile["zone"]),
-                    domes=pressure_domes,
-                    **pressure_kwargs,
-                ) if self.partner is not None else None
-            )
+                    domes=pressure_domes, **pressure_kwargs,
+                )
+                self.pressure_depth_partner = (
+                    GenericPressureDepthSystem(
+                        zone=tuple(float(value) for value in pressure_profile["zone"]),
+                        domes=pressure_domes, **pressure_kwargs,
+                    ) if self.partner is not None else None
+                )
+            else:
+                self.pressure_depth = None
+                self.pressure_depth_partner = None
             self.custom_pressure_fields = tuple(DirectionalPressureField(
                 id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
                 width=float(item["w"]), height=float(item["h"]),
@@ -193,6 +196,27 @@ class Game:
                 device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
                 device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
             ) for item in pressure_profile.get("fields", ()))
+            emitters = pressure_profile.get("emitters", ())
+            relays = pressure_profile.get("relays", ())
+            for emitter_data in emitters:
+                emitter_id = str(emitter_data["id"])
+                emitter = PressureEmitter(
+                    id=emitter_id, x=float(emitter_data["x"]), y=float(emitter_data["y"]),
+                    direction=tuple(float(value) for value in emitter_data["direction"]),
+                    range=float(emitter_data["range"]), half_angle=float(emitter_data["half_angle"]),
+                    strength=float(emitter_data["strength"]),
+                    cooldown=float(emitter_data.get("cooldown", 0.0)),
+                )
+                linked_relays = tuple(PressureRelay(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    direction=tuple(float(value) for value in item["direction"]),
+                    range=float(item["range"]), half_angle=float(item["half_angle"]),
+                    strength_multiplier=float(item.get("strength_multiplier", 1.0)),
+                ) for item in relays if item.get("emitter_id") == emitter_id)
+                self.custom_pressure_networks.append((
+                    str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
+                    PressureNetwork(emitter, linked_relays), 0.0,
+                ))
         else:
             self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
             self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
@@ -514,10 +538,20 @@ class Game:
 
     def _apply_custom_pressure_fields(self, dt: float) -> None:
         """Apply state-gated pressure currents to all active custom-level divers."""
-        if not self.custom_pressure_fields:
+        if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-        apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        if self.custom_pressure_fields:
+            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        updated_networks = []
+        for device_id, network, cooldown in self.custom_pressure_networks:
+            cooldown = max(0.0, cooldown - max(0.0, dt))
+            if device_id is None or self.puzzle.states.get(device_id) is True:
+                if cooldown <= 0.0:
+                    network.fire(actors)
+                    cooldown = network.emitter.cooldown
+            updated_networks.append((device_id, network, cooldown))
+        self.custom_pressure_networks = updated_networks
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using puzzle-state requirements."""

@@ -153,6 +153,107 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
 
 
 
+@pytest.mark.parametrize("number", [13, 16, 18])
+def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    if number == 13:
+        profile = document["breath_profile"]
+        assert profile["zone"] == [0.0, 0.0, 4800.0, 540.0]
+        assert len(profile["pockets"]) == 5
+        assert profile["pockets"][0] == {
+            "id": "ice-air-pocket-1", "x": 385.0, "y": 70.0, "w": 190.0, "h": 180.0,
+        }
+        assert profile["max_air"] == 100.0
+        assert "pressure_profile" not in document
+    elif number == 16:
+        profile = document["pressure_profile"]
+        assert "zone" not in profile
+        assert profile["fields"] == [{
+            "id": "sponge-gallery-pressure", "x": 1900.0, "y": 280.0,
+            "w": 820.0, "h": 180.0, "vx": 92.0, "vy": -12.0,
+            "strength": 1.0, "device_id": "hidden-sponge-receiver",
+            "device_value": True,
+        }]
+        assert "breath_profile" not in document
+    else:
+        profile = document["pressure_profile"]
+        assert profile["zone"] == [0.0, 70.0, 4800.0, 410.0]
+        assert [dome["id"] for dome in profile["domes"]] == [
+            "hadal-18-entry-dome", "hadal-18-intake-dome",
+            "hadal-18-coil-dome", "hadal-18-engine-dome",
+        ]
+        assert [field["id"] for field in profile["fields"]] == [
+            "engine-lift-pressure", "engine-crossflow-pressure",
+        ]
+        assert profile["emitters"][0]["id"] == "engine-pressure-coil"
+        assert profile["emitters"][0]["device_id"] == "pressure-coil"
+        assert profile["relays"][0]["id"] == "engine-crossflow-relay"
+        assert profile["relays"][0]["emitter_id"] == "engine-pressure-coil"
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    assert imported.breath_profile == document.get("breath_profile")
+    assert imported.pressure_profile == document.get("pressure_profile")
+    game = Game(custom_level=imported)
+    if number == 13:
+        assert game.breath_system is not None
+        assert len(game.breath_system.pockets) == 5
+        game.player.x, game.player.y = 100.0, 100.0
+        air_before = game.breath_system.state_for(0).air
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air < air_before
+        game.player.x, game.player.y = 400.0, 100.0
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air == pytest.approx(100.0)
+    elif number == 16:
+        assert len(game.custom_pressure_fields) == 1
+        assert game.pressure_depth is None
+        game.puzzle.states["hidden-sponge-receiver"] = True
+        game.player.x, game.player.y = 1900.0, 280.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vx > 0.0
+    else:
+        assert game.pressure_depth is not None
+        assert len(game.custom_pressure_fields) == 2
+        assert len(game.custom_pressure_networks) == 1
+        game.puzzle.states["pressure-coil"] = True
+        game.player.x, game.player.y = 3005.0, 262.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vy < 0.0
+        assert game.player.vx > 0.0
+
+
+def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "pressure-coil", "label": "Pressure coil", "x": 240, "y": 200,
+        "initial_state": True,
+    }]
+    document["pressure_profile"] = {
+        "emitters": [{
+            "id": "test-emitter", "device_id": "pressure-coil", "x": 80.0, "y": 200.0,
+            "direction": [1.0, 0.0], "range": 500.0, "half_angle": 1.0,
+            "strength": 100.0, "cooldown": 1.0,
+        }],
+        "relays": [{
+            "id": "test-relay", "emitter_id": "test-emitter", "x": 200.0, "y": 200.0,
+            "direction": [0.0, 1.0], "range": 300.0, "half_angle": 1.0,
+            "strength_multiplier": 0.5,
+        }],
+        "fields": [{
+            "id": "test-field", "x": 60.0, "y": 180.0, "w": 300.0, "h": 100.0,
+            "vx": 50.0, "vy": 0.0, "device_id": "pressure-coil", "device_value": True,
+        }],
+    }
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 220.0, 210.0
+    game._apply_custom_pressure_fields(0.05)
+    assert game.player.vx > 0.0
+    assert game.player.vy > 0.0
+    assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
 def test_level_three_campaign_import_requires_all_four_hearts() -> None:
     document = from_campaign_level(create_campaign_level(3))
     expected = [
