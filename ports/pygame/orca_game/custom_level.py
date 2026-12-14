@@ -47,7 +47,6 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Pygame levels use swimming rather than a ballistic jump arc. Warn about
 # same-height platform gaps that require more than ~1.68 s at baseline speed.
 RECOMMENDED_PLATFORM_TRAVEL_SECONDS = 1.68
-MAX_RECOMMENDED_PLATFORM_GAP = MOVE_SPEED * RECOMMENDED_PLATFORM_TRAVEL_SECONDS
 # Checkpoint markers should sit just above a walkable/swimmable support surface.
 MAX_CHECKPOINT_SUPPORT_DISTANCE = 80.0
 
