@@ -1126,3 +1126,25 @@ def test_custom_puzzle_ecosystem_restore_rejects_bad_state_atomically():
         puzzle.restore_ecosystem_state(invalid)
 
     assert puzzle.snapshot_ecosystem_state() == before
+
+
+def test_game_exposes_custom_ecosystem_checkpoint_api():
+    from dataclasses import replace
+    from orca_game.game import Game
+    from orca_game.world import create_campaign_level
+
+    profile = _runtime_profile()
+    level = replace(create_campaign_level(1), predator_prey=profile)
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    game = Game(custom_level=level, custom_objective=objective)
+    saved = game.snapshot_custom_ecosystem_state()
+    game.puzzle.school_x = 175.0
+    game.restore_custom_ecosystem_state(saved)
+    assert game.puzzle.school_x == 100.0
