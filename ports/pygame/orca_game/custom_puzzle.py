@@ -6,6 +6,7 @@ import math
 from typing import Any, Mapping
 
 from .light_beams import trace_light_network
+from .predator_prey_runtime import PredatorPreyRuntime
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +22,8 @@ class CustomPuzzleDevice:
     hidden: bool = False
     shootable: bool = False
     transitions: tuple[dict[str, Any], ...] = ()
+    interaction_enabled: bool = True
+    reveal_requires: tuple[dict[str, Any], ...] = ()
 
 
 
@@ -58,7 +61,7 @@ def _segment_hits_rect(start, end, rect) -> bool:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=()) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -121,6 +124,7 @@ class CustomLevelPuzzle:
             for item in self.kelp_fields
         }
         self.kelp_contacts: set[str] = set()
+        self.predator_prey_runtime = PredatorPreyRuntime(predator_prey) if isinstance(predator_prey, Mapping) else None
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -142,6 +146,8 @@ class CustomLevelPuzzle:
             hidden=bool(device.get("hidden", False)),
             shootable=bool(device.get("shootable", False)),
             transitions=tuple(dict(item) for item in device.get("transitions", [])),
+            interaction_enabled=bool(device.get("interaction_enabled", True)),
+            reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -226,6 +232,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        if self.predator_prey_runtime is not None:
+            self.predator_prey_runtime.reset()
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
@@ -457,6 +465,13 @@ class CustomLevelPuzzle:
         for device in self.devices:
             if (
                 not device.hidden or device.id in self.revealed
+                or (
+                    device.reveal_requires
+                    and not all(
+                        self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                        for requirement in device.reveal_requires
+                    )
+                )
                 or (acoustic_reveal_id and device.id == acoustic_reveal_id
                     and self.acoustic_cache_reveal_remaining <= 0.0
                     and not self.states.get(acoustic_reveal_id, False))
@@ -910,6 +925,15 @@ class CustomLevelPuzzle:
             else:
                 self.companion_x, self.companion_y = proposed
 
+    def update_predator_prey(self, delta_time: float, *, occluders=()) -> tuple[dict[str, Any], ...]:
+        """Advance the optional custom-level predator/prey roster."""
+        if self.predator_prey_runtime is None:
+            return ()
+        return self.predator_prey_runtime.update(
+            delta_time, self.states, ecosystem_fields=self.ecosystem_fields,
+            occluders=occluders,
+        )
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:
@@ -1098,7 +1122,8 @@ class CustomLevelPuzzle:
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
         candidates = [
             device for device in self.devices
-            if (not device.hidden or device.id in self.revealed)
+            if device.interaction_enabled
+            and (not device.hidden or device.id in self.revealed)
             and (device.x - float(actor.x)) ** 2
             + (device.y - float(actor.y)) ** 2
             <= device.interaction_radius ** 2
@@ -1113,6 +1138,20 @@ class CustomLevelPuzzle:
             f"Interact: {self._nearest_device.label}"
             if self._nearest_device else ""
         )
+
+    def _reveal_dependency_gated_devices(self) -> tuple[str, ...]:
+        """Reveal authored hidden devices only when every reveal dependency is met."""
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed or not device.reveal_requires:
+                continue
+            if all(
+                self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                for requirement in device.reveal_requires
+            ):
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+        return tuple(newly_revealed)
 
     def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
         if self.companion_enabled and actor is not None:
@@ -1180,6 +1219,7 @@ class CustomLevelPuzzle:
         current = self.states.get(device_id, False)
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
+        self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
         if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
@@ -1217,6 +1257,7 @@ class CustomLevelPuzzle:
             True,
         )
         self.states[device_id] = next_state
+        self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
         if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:

@@ -32,6 +32,11 @@ class MovingPlatformSet:
         motion = self.motion[object_id]
         return motion["x"], motion["y"]
 
+    def transform_with_angle(self, object_id: str) -> tuple[float, float, float]:
+        """Return the centre and rotation used to preserve rider transforms."""
+        motion = self.motion[object_id]
+        return motion["x"], motion["y"], motion["angle"]
+
     def platforms(self) -> tuple[Platform, ...]:
         """Return one-way collision tops below the centre-based floe body."""
         result = []
@@ -70,14 +75,24 @@ class MovingPlatformSet:
         overlaps = max(along) >= -float(item["w"]) / 2 and min(along) <= float(item["w"]) / 2
         return overlaps and -5.0 <= support_distance <= 5.0
 
-    def carry(self, player: Player, object_id: str, previous: tuple[float, float]) -> None:
+    def carry(self, player: Player, object_id: str, previous: tuple[float, ...]) -> None:
+        """Carry a rider by translating and rotating about the floe centre."""
+        if len(previous) == 3:
+            old_x, old_y, old_angle = previous
+            new_x, new_y, new_angle = self.transform_with_angle(object_id)
+            relative_x = player.center_x - old_x
+            relative_y = player.center_y - old_y
+            rotation = new_angle - old_angle
+            cosine, sine = math.cos(rotation), math.sin(rotation)
+            carried_x = new_x + relative_x * cosine - relative_y * sine
+            carried_y = new_y + relative_x * sine + relative_y * cosine
+            player.x = carried_x - player.width / 2
+            player.y = carried_y - player.height / 2
+            return
+        if len(previous) != 2:
+            raise ValueError("previous moving-platform transform must contain x/y and optional angle")
         old_x, old_y = previous
         new_x, new_y = self.transform(object_id)
-        motion = self.motion[object_id]
-        rotation = motion["angle"] - (motion.get("previous_angle", motion["angle"]))
-        # When the caller supplies the previous transform only as a point,
-        # preserve the rider's centre across translation; angular transport is
-        # handled by carry_transform below when it has the saved angle.
         player.x += new_x - old_x
         player.y += new_y - old_y
 

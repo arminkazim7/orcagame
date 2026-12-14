@@ -88,6 +88,7 @@ class Renderer:
         self._draw_norns_shade(screen, game)
         self._draw_custom_companion(screen, game)
         self._draw_custom_school(screen, game)
+        self._draw_custom_predator_prey(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -1853,6 +1854,40 @@ class Renderer:
             pygame.draw.circle(screen, (163, 247, 235), (centre_x, centre_y), 34, width=2)
         label = self.small_font.render("GLOWFISH SCHOOL", True, (201, 252, 240))
         screen.blit(label, (centre_x - label.get_width() // 2, centre_y - 31))
+
+    def _draw_custom_predator_prey(self, screen: pygame.Surface, game: Game) -> None:
+        """Render active custom-level creature actors and lifecycle states."""
+        if not game.is_custom:
+            return
+        runtime = getattr(game.puzzle, "predator_prey_runtime", None)
+        if runtime is None:
+            return
+        for actor in runtime.roster:
+            species = runtime.species_registry.get(str(actor.get("species_id")))
+            if species is None:
+                continue
+            x, y = game.camera.world_to_screen(float(actor["x"]), float(actor["y"]))
+            centre = (round(x), round(y))
+            role = species.ecosystem_role
+            if not actor.get("active", True):
+                pygame.draw.circle(screen, (135, 151, 164), centre, 8, width=2)
+                continue
+            if role == "predator":
+                pygame.draw.polygon(screen, (245, 147, 124), [
+                    (centre[0] + 10, centre[1]),
+                    (centre[0] - 8, centre[1] - 7),
+                    (centre[0] - 8, centre[1] + 7),
+                ])
+            elif role == "prey":
+                pygame.draw.ellipse(screen, (133, 230, 215), pygame.Rect(centre[0] - 8, centre[1] - 5, 16, 10))
+                pygame.draw.polygon(screen, (133, 230, 215), [
+                    (centre[0] - 6, centre[1]), (centre[0] - 13, centre[1] - 4),
+                    (centre[0] - 13, centre[1] + 4),
+                ])
+            else:
+                pygame.draw.circle(screen, (191, 207, 220), centre, 6)
+            if actor.get("protected") or actor.get("huntable") is False:
+                pygame.draw.circle(screen, (242, 238, 177), centre, 12, 1)
 
     def _draw_custom_companion(self, screen: pygame.Surface, game: Game) -> None:
         """Render the optional companion configured by a custom-level objective."""

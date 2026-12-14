@@ -210,7 +210,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             "present_optional_keys": sorted(
                 key for key in ("puzzle_devices", "movable_objects", "movable_fields",
                                 "ecosystem_fields", "current_zones", "echo_surfaces",
-                                "hazards", "decorations", "enemies", "collectibles")
+                                "predator_prey", "hazards", "decorations", "enemies", "collectibles")
                 if key in recovery
             ),
         }
@@ -296,7 +296,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "gravity_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -772,7 +772,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                         self.selected = target
                         self.selected_items = {target} if target else set()
                         self.delete_selection()
-                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit"}:
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge"}:
                         self.placement_start = world
                         self.placement_end = world
                     elif self.tool == "select":
@@ -885,6 +885,13 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                     for index, _ in enumerate(self.doc.get(key, [])):
                         bounds = self.object_bounds(key, index)
                         if bounds and bounds.colliderect(box): found.add((key, index))
+                predator_profile = self.doc.get("predator_prey", {})
+                if isinstance(predator_profile, dict):
+                    for key, collection in (("predator_prey_roster", "roster"), ("predator_prey_refuges", "refuges")):
+                        for index, _ in enumerate(predator_profile.get(collection, [])):
+                            bounds = self.object_bounds(key, index)
+                            if bounds and bounds.colliderect(box):
+                                found.add((key, index))
                 for key in ("start", "exit", "boss"):
                     bounds = self.object_bounds(key, 0)
                     if bounds and bounds.colliderect(box): found.add((key, 0))
@@ -912,6 +919,13 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                                    if entry.get("id") == device_id), None)
                                     if device is not None:
                                         device["x"], device["y"] = items[index]["x"], items[index]["y"]
+                        elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                            profile = self.doc.get("predator_prey", {})
+                            collection = "roster" if key == "predator_prey_roster" else "refuges"
+                            items = profile.get(collection, []) if isinstance(profile, dict) else []
+                            if 0 <= index < len(items):
+                                items[index]["x"] = float(items[index].get("x", 0)) + dx
+                                items[index]["y"] = float(items[index].get("y", 0)) + dy
                         elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx
