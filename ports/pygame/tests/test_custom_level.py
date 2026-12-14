@@ -6273,6 +6273,8 @@ def test_mechanics_showcase_example_validates_and_round_trips() -> None:
     assert imported.width == document["width"]
     assert imported.height == document["height"]
     assert len(document["puzzle_devices"]) >= 8
+    assert document["objective"]["type"] == "complete_sequence"
+    assert len(document["objective"]["steps"]) == 3
     assert document["movable_objects"]
     assert document["movable_fields"]
     assert document["ecosystem_fields"]
