@@ -1149,7 +1149,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "max_y": float(basin["y"]) + float(basin["height"]) - height / 2,
                 "mooring_device": str(floe.id).removesuffix("-floe") + "-mooring",
                 "mooring_radius": 12.0, "dock_speed": 22.0,
-                "max_speed": 185.0, "damping": 3.6,
+                "max_speed": 185.0, "damping": 0.0,
                 "buoyancy_stiffness": 15.0, "max_push_acceleration": 520.0,
                 "water": {
                     "x": float(basin["x"]), "y": float(basin["y"]),
