@@ -4983,3 +4983,64 @@ def test_campaign_companion_recovery_policy_is_preserved_in_custom_imports() -> 
             issue for issue in validate_level(document)
             if issue.severity == "error"
         ]
+
+
+def test_level_eleven_living_school_campaign_custom_route_and_device_parity() -> None:
+    from orca_game.level_eleven import LevelElevenPuzzle
+
+    document = from_campaign_level(create_campaign_level(11))
+    restored = loads_level(dumps_level(document))
+    custom_game = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = LevelElevenPuzzle()
+    custom = custom_game.puzzle
+
+    def interact_both(device_id: str, x: float, y: float) -> None:
+        actor_campaign = Player(x=x - 33.0, y=y - 21.5)
+        actor_custom = Player(x=x - 33.0, y=y - 21.5)
+        campaign.interact(actor_campaign)
+        custom.nearest(actor_custom)
+        custom.interact(actor_custom)
+        assert custom.states[device_id] == campaign.states[device_id]
+
+    def advance(steps: int = 1) -> None:
+        for _ in range(steps):
+            campaign.update(0.05)
+            campaign.update_entities_current(0.05)
+            custom.update_entities_current(0.05, (custom_game.player,))
+            assert custom.school_position == pytest.approx(campaign.school_position)
+
+    advance(30)
+    interact_both("amber-spore-bell", 520.0, 340.0)
+    advance(120)
+    assert custom.school_y < 275.0
+    assert campaign.school_y < 275.0
+
+    interact_both("teal-spore-bell", 1710.0, 330.0)
+    advance(8)
+    interact_both("crosswind-fan", 2200.0, 330.0)
+    assert custom.states["crosswind-fan"] == campaign.states["crosswind-fan"] == 1
+    advance(24)
+
+    interact_both("glowfish-lure", 1180.0, 250.0)
+    advance(80)
+    assert custom.school_lure_satisfied is campaign.school_lure_satisfied
+    assert custom.school_lure_satisfied is True
+
+    interact_both("violet-spore-bell", 3020.0, 335.0)
+    advance(24)
+    interact_both("mooncap-frond", 3650.0, 340.0)
+    advance(24)
+
+    campaign.companion_x, campaign.companion_y = 2000.0, 350.0
+    custom.companion_x, custom.companion_y = 2000.0, 350.0
+    campaign.school_x, campaign.school_y = 2000.0, 350.0
+    custom.school_x, custom.school_y = 2000.0, 350.0
+    campaign.update_entities_current(0.05)
+    custom.update_entities_current(0.05, (custom_game.player,))
+    assert custom.school_position == pytest.approx(campaign.school_position)
+    assert (custom.companion_x, custom.companion_y) == pytest.approx(
+        campaign.companion_position
+    )

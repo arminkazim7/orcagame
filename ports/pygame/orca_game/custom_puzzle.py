@@ -835,6 +835,28 @@ class CustomLevelPuzzle:
         if target is None and route:
             last = route[-1]
             target = (float(last["x"]), float(last["y"]))
+        # Match the campaign school route's authored detour around the
+        # submerged garden obstruction. Derive the clearance corridor from
+        # the school member's obstacle rectangle instead of cutting through it.
+        school_member = next(
+            (member for member in self.school_members
+             if str(member.get("type", "school")) == "school"),
+            {},
+        )
+        if target is not None and target[0] > self.school_x:
+            for obstacle in school_member.get("obstacles", ()):
+                if not isinstance(obstacle, (tuple, list)) or len(obstacle) != 4:
+                    continue
+                left, top, width, height = (float(value) for value in obstacle)
+                right = left + width
+                clearance = 70.0
+                if target[0] > right and self.school_x < left - clearance:
+                    target = (left - clearance, top - 30.0)
+                    break
+                if target[0] > right and left - clearance <= self.school_x < right + clearance:
+                    target = (right + clearance, top - 30.0)
+                    break
+
         if target is not None:
             dx, dy = target[0] - self.school_x, target[1] - self.school_y
             distance = math.hypot(dx, dy)
