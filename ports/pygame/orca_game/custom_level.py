@@ -2579,6 +2579,69 @@ def validate_level(
                         ))
             except LevelFileError as exc:
                 issues.append(ValidationIssue("error", str(exc), "objective.duet"))
+        acoustic_memory = objective.get("acoustic_memory")
+        if acoustic_memory is not None:
+            try:
+                memory = _mapping(acoustic_memory, "objective.acoustic_memory")
+                bounds = _mapping(memory.get("bounds"), "objective.acoustic_memory.bounds")
+                for key in ("x", "y"):
+                    _number(bounds.get(key), f"objective.acoustic_memory.bounds.{key}")
+                for key in ("w", "h"):
+                    _number(bounds.get(key), f"objective.acoustic_memory.bounds.{key}", minimum=1.0, maximum=5000.0)
+                console = _mapping(memory.get("console"), "objective.acoustic_memory.console")
+                _number(console.get("x"), "objective.acoustic_memory.console.x")
+                _number(console.get("y"), "objective.acoustic_memory.console.y")
+                _number(console.get("radius"), "objective.acoustic_memory.console.radius", minimum=1.0, maximum=1000.0)
+                max_pulses = memory.get("max_pulses", 4)
+                min_pulses = memory.get("min_pulses", 2)
+                if type(max_pulses) is not int or not 2 <= max_pulses <= 16:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.max_pulses must be 2–16",
+                        "objective.acoustic_memory",
+                    ))
+                if type(min_pulses) is not int or not 2 <= min_pulses <= max_pulses:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.min_pulses must be 2–max_pulses",
+                        "objective.acoustic_memory",
+                    ))
+                _number(memory.get("replay_interval_seconds", 0.65),
+                        "objective.acoustic_memory.replay_interval_seconds", minimum=0.1, maximum=10.0)
+                _number(memory.get("reveal_duration_seconds", 9.0),
+                        "objective.acoustic_memory.reveal_duration_seconds", minimum=0.1, maximum=60.0)
+                _number(memory.get("min_origin_separation", 220.0),
+                        "objective.acoustic_memory.min_origin_separation", minimum=0.0, maximum=5000.0)
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                reveal_id = _required_text(
+                    memory, "reveal_device_id", "objective.acoustic_memory.reveal_device_id"
+                )
+                if reveal_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"acoustic memory references missing reveal device {reveal_id!r}", reveal_id
+                    ))
+                surface_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("echo_surfaces", []), "echo_surfaces")
+                    if isinstance(item, Mapping)
+                }
+                required_surfaces = _sequence(
+                    memory.get("required_surface_ids", []),
+                    "objective.acoustic_memory.required_surface_ids",
+                )
+                if not required_surfaces or len(required_surfaces) > 16:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.required_surface_ids must contain 1–16 ids",
+                        "objective.acoustic_memory",
+                    ))
+                for surface_id in required_surfaces:
+                    if not isinstance(surface_id, str) or surface_id not in surface_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"acoustic memory references missing echo surface {surface_id!r}",
+                            "objective.acoustic_memory",
+                        ))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.acoustic_memory"))
         boss_station = objective.get("boss_station")
         if boss_station is not None:
             try:
