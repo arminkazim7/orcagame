@@ -836,6 +836,11 @@ class CustomLevelPuzzle:
             return False
         return self.kelp_growth.get(str(field_id), 0.0) >= float(field.get("gate_threshold", 0.94))
 
+    @property
+    def school_position(self) -> tuple[float, float]:
+        """Expose the same school-position contract as campaign puzzles."""
+        return self.school_x, self.school_y
+
     def update_entities_current(self, delta_time: float, players=(), *, occluders=()) -> None:
         """Advance an authored school route and its bounded entity-group current."""
         if not self.school_config:
@@ -1339,8 +1344,9 @@ class CustomLevelPuzzle:
             )
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
-            cache_active = self.duet_ready or (
-                len(candidates) < required_players and bool(self.states.get(solo_id, False))
+            cache_active = (
+                len(candidates) < required_players
+                and bool(self.states.get(solo_id, False))
             )
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active
