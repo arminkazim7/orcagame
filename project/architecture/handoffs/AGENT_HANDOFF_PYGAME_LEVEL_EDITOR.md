@@ -222,3 +222,22 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The generator avoids quit, play-test and save/open shortcuts so the fuzz test does not start a nested game or write user level files. It resets any recovery modal on each fresh editor to keep the initial state deterministic.
 - Updated the agent brief and editor architecture/user documentation with the test scope and invocation.
 - Verification: the GitHub source-editing environment does not provide the checkout's Pygame runtime or pytest runner. The test has **not** been executed here; no pass count is claimed. CI on the PR head must establish the result. Manual desktop/browser/assistive-technology acceptance remains part of RW-10.
+
+
+## 2026-12-14 — RW-10 editor acceptance automation
+
+- Branch: `test/pygame-editor-rw10-acceptance`, based on current `main`.
+- Added `ports/pygame/tests/test_editor_acceptance.py`:
+  - Draws the real editor at 960×540, 1280×720, 1920×1080 and 2560×1440 after applying resizable display sizes and a synthetic resize event. The largest sizes stress a 2× logical framebuffer, but do not validate physical monitor DPI.
+  - Exercises both UI-scale clamps (0.75 and 1.25) and persisted settings.
+  - Forces enemy and guardian sprite preview loaders to fail and asserts every palette entry still returns a non-empty procedural icon.
+- Added `.github/workflows/editor-acceptance.yml`:
+  - Headless editor acceptance, keyboard-only walkthrough, architecture, interaction fuzz and narration-adapter tests on Ubuntu, Windows and macOS runners using SDL dummy drivers.
+  - Pygbag package build on Ubuntu and artifact upload of `build/web/`.
+- Existing coverage audited:
+  - Keyboard-only authoring, validation, save/reload and custom-runtime construction: `tests/test_editor_accessibility.py`.
+  - UI-scale persistence/upper clamp: existing `tests/test_custom_level.py`; new acceptance test adds the lower clamp.
+  - Narrator adapter routes: `tests/test_narration.py` mocks desktop screen-reader output, desktop system-speech fallback and browser Web Speech. These tests do not represent a physical screen-reader/browser session.
+- Documentation correction: the game front end does have optional narration adapters (`accessible-output3`, `pyttsx3`, browser Web Speech), but the standalone level editor currently does not announce palette focus, selection, inspector or menu navigation. Editor-specific assistive-technology acceptance remains open.
+- Verification limits: this source-editing environment does not contain the Pygame checkout or Pygame/Pygbag packages; the test suite, OS matrix and Pygbag build have not run here. No pass count is claimed. The CI jobs will provide automated OS-specific headless evidence after the PR is opened.
+- Still requires real human sessions: Windows/macOS/Linux desktop resize and physical HiDPI; keyboard-only use without synthetic events; actual supported screen-reader output; and launching/playing the built web package in a browser. A headless CI run or successful Pygbag build must not be reported as completion of those manual checks.
