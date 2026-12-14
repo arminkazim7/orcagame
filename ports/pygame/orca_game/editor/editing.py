@@ -1291,40 +1291,101 @@ class EditorEditingMixin:
                                max(1, round(radius * 2)), max(1, round(radius * 2)))
         return geometry.object_bounds(self.doc, key, index)
 
+    def _selection_item(self, key: str, index: int) -> dict | None:
+        """Resolve a selectable canvas object to its authored record."""
+        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                       "light_receivers": "receivers"}[key]
+            items = self.doc.get("light_network", {}).get(section, [])
+        elif key == "surface_openings":
+            items = self.doc.get("surface_profile", {}).get("holes", [])
+        elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+            profile = self.doc.get("predator_prey", {})
+            section = "roster" if key == "predator_prey_roster" else "refuges"
+            items = profile.get(section, []) if isinstance(profile, dict) else []
+        elif key == "boss_station":
+            item = self.doc.get("objective", {}).get("boss_station")
+            return item if index == 0 and isinstance(item, dict) else None
+        elif key in {"start", "exit"}:
+            item = self.doc.get(key)
+            return item if isinstance(item, dict) else None
+        else:
+            items = self.doc.get(key, [])
+        if not isinstance(items, list) or not 0 <= index < len(items):
+            return None
+        item = items[index]
+        return item if isinstance(item, dict) else None
+
+    def _translate_selection_bounds(self, target: tuple[str, int], rect, dx: float, dy: float) -> None:
+        key, index = target
+        item = self._selection_item(key, index)
+        if item is None:
+            return
+        centre = item.get("center")
+        if key in {"movable_fields", "ecosystem_fields", "gravity_fields"} and isinstance(centre, (list, tuple)) and len(centre) == 2:
+            item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
+        elif "x" in item and "y" in item:
+            item["x"] = float(item["x"]) + dx
+            item["y"] = float(item["y"]) + dy
+        else:
+            return
+        if key in {"light_mirrors", "light_receivers"}:
+            reference = item.get("deviceId" if key == "light_mirrors" else "id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == reference), None)
+            if device is not None:
+                device["x"] = float(device.get("x", 0)) + dx
+                device["y"] = float(device.get("y", 0)) + dy
+
     def align_selection(self, mode: str) -> None:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
-        targets = [target for target in targets if target[0] != "boss"]
+        targets = [target for target in targets if target[0] not in {"boss", "authored_puzzle_devices"}]
         bounds = [(target, self.object_bounds(*target)) for target in targets]
-        bounds = [(target, rect) for target, rect in bounds if rect]
-        if len(bounds) < 2: self.message = "Select at least two objects to align"; return
+        bounds = [(target, rect) for target, rect in bounds if rect and self._selection_item(*target)]
+        if len(bounds) < 2:
+            self.message = "Select at least two editable objects to align"
+            return
+        if mode not in {"left", "right", "top", "bottom", "center-x", "center-y"}:
+            self.message = f"Unknown alignment: {mode}"
+            return
         self.snapshot()
         lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
         tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
-        for (key, index), rect in bounds:
-            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
-            if mode == "left": item["x"] = min(lefts)
-            elif mode == "right": item["x"] = max(rights) - rect.width
-            elif mode == "top": item["y"] = min(tops)
-            elif mode == "bottom": item["y"] = max(bottoms) - rect.height
-            elif mode == "center-x": item["x"] = (min(lefts)+max(rights))/2 - rect.width/2
-            elif mode == "center-y": item["y"] = (min(tops)+max(bottoms))/2 - rect.height/2
+        for target, rect in bounds:
+            left, top = rect.left, rect.top
+            if mode == "left": left = min(lefts)
+            elif mode == "right": left = max(rights) - rect.width
+            elif mode == "top": top = min(tops)
+            elif mode == "bottom": top = max(bottoms) - rect.height
+            elif mode == "center-x": left = (min(lefts) + max(rights)) / 2 - rect.width / 2
+            elif mode == "center-y": top = (min(tops) + max(bottoms)) / 2 - rect.height / 2
+            self._translate_selection_bounds(target, rect, left - rect.left, top - rect.top)
         self.message = f"Aligned selection: {mode}"
 
     def distribute_selection(self, axis: str = "x") -> None:
+        if axis not in {"x", "y"}:
+            self.message = f"Unknown distribution axis: {axis}"
+            return
         targets = [target for target in (self.selected_items or ({self.selected} if self.selected else set()))
-                   if target[0] != "boss" and self.object_bounds(*target) is not None]
+                   if target[0] not in {"boss", "authored_puzzle_devices"}
+                   and self.object_bounds(*target) is not None and self._selection_item(*target)]
         targets.sort(key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
-        if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
+        if len(targets) < 3:
+            self.message = "Select at least three editable objects to distribute"
+            return
         rects = [self.object_bounds(*target) for target in targets]
-        if any(rect is None for rect in rects): return
+        if any(rect is None for rect in rects):
+            return
         self.snapshot()
         first = rects[0].centerx if axis == "x" else rects[0].centery
         last = rects[-1].centerx if axis == "x" else rects[-1].centery
-        step = (last-first)/(len(rects)-1)
-        for i, (key, index) in enumerate(targets[1:-1], 1):
-            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
-            extent = rects[i].width if axis == "x" else rects[i].height
-            item["x" if axis == "x" else "y"] = first + step*i - extent/2
+        step = (last - first) / (len(rects) - 1)
+        for i, target in enumerate(targets[1:-1], 1):
+            rect = rects[i]
+            desired = first + step * i
+            delta = desired - (rect.centerx if axis == "x" else rect.centery)
+            self._translate_selection_bounds(target, rect, delta if axis == "x" else 0.0,
+                                             delta if axis == "y" else 0.0)
         self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
 
     def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:

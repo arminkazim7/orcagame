@@ -5784,3 +5784,42 @@ def test_kelp_inspector_exposes_native_gate_controls_and_validates_geometry() ->
     assert field["gate"] is None
     editor._apply_inspector_value("gate.enabled", True)
     assert field["gate"] == [300.0, 180.0, 28.0, 200.0]
+
+
+
+def test_editor_align_and_distribute_nested_actor_and_light_objects() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey-1", "x": 1200.0, "y": 250.0, "species_id": "reef-fish"}],
+        "refuges": [],
+    }
+    editor.doc["light_network"] = {
+        "maxBounces": 0, "maxSegments": 16,
+        "sources": [{"id": "light-source-a", "x": 2200.0, "y": 250.0, "radius": 10.0}],
+        "mirrors": [], "receivers": [], "obstacles": [],
+    }
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {
+        ("platforms", 0), ("predator_prey_roster", 0), ("light_sources", 0),
+    }
+
+    editor.align_selection("left")
+    platform = editor.object_bounds("platforms", 0)
+    actor = editor.object_bounds("predator_prey_roster", 0)
+    source = editor.object_bounds("light_sources", 0)
+    assert platform is not None and actor is not None and source is not None
+    assert actor.left == platform.left
+    assert source.left == platform.left
+    # Actor and light-source coordinates are centres, not rectangle origins.
+    assert editor.doc["predator_prey"]["roster"][0]["x"] == pytest.approx(12.0)
+    assert editor.doc["light_network"]["sources"][0]["x"] == pytest.approx(10.0)
+
+    editor.distribute_selection("x")
+    actor = editor.object_bounds("predator_prey_roster", 0)
+    source = editor.object_bounds("light_sources", 0)
+    platform = editor.object_bounds("platforms", 0)
+    assert actor is not None and source is not None and platform is not None
+    ordered = sorted((source.centerx, actor.centerx, platform.centerx))
+    assert ordered[1] == pytest.approx((ordered[0] + ordered[2]) / 2, abs=1)
+    assert editor.doc["predator_prey"]["roster"][0]["species_id"] == "reef-fish"
