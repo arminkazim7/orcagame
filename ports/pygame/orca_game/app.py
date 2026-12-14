@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ from .save_transfer import (
     add_browser_upload_listener, download_browser_text, is_browser,
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
-from .resume_data import ResumeDataStore, restore_game, snapshot_game
+from .resume_data import (\n    CustomResumeDataStore, ResumeDataStore, restore_custom_game,\n    restore_game, snapshot_custom_game, snapshot_game,\n)
 from .import_transaction import commit_import_stores
 from .narration import Narrator
 
@@ -33,10 +34,15 @@ def create_custom_level_game(path: str | Path) -> Game:
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     if errors:
         raise LevelFileError("; ".join(errors))
-    return Game(
+    game = Game(
         custom_level=to_campaign_level(document),
         custom_objective=document.get("objective", {"type": "reach_exit"}),
     )
+    # Bind the checkpoint to the exact source bytes. Editing/replacing the level
+    # invalidates its old run state instead of applying stale coordinates.
+    game.custom_resume_id = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    game.custom_resume_path = Path(str(path) + ".resume.json")
+    return game
 
 
 def _commit_campaign_import_stores(
@@ -63,6 +69,16 @@ def _save_campaign_resume(resume_store, game: Game | None, custom_mode: bool) ->
     if custom_mode or game is None or game.level_complete or getattr(game, "is_tide_trial", False):
         return False
     return resume_store.save_if_changed(snapshot_game(game))
+
+
+
+def _save_custom_resume(resume_store, game: Game | None) -> bool:
+    if (resume_store is None or game is None or game.level_complete
+            or not getattr(game, "is_custom", False)):
+        return False
+    return resume_store.save_if_changed(
+        snapshot_custom_game(game, game.custom_resume_id)
+    )
 
 
 LEVEL_KEYS = {
