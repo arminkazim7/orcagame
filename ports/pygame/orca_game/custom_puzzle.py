@@ -474,7 +474,10 @@ class CustomLevelPuzzle:
                 self.revealed_surfaces.add(surface.id)
                 echoes.append((surface.id, surface.material, distance))
         self.last_echoes = tuple(echoes)
-        acoustic_recorded = self._record_acoustic_memory_pulse((origin_x, origin_y))
+        player_index = kwargs.get("player_index", args[0] if args else 0)
+        acoustic_recorded = self._record_acoustic_memory_pulse(
+            (origin_x, origin_y), player_index,
+        )
         station_opened = False
         station = self.boss_station
         if station and station.get("trigger", "device") == "sonar":
@@ -509,11 +512,15 @@ class CustomLevelPuzzle:
         else:
             self.last_hint = "Sonar sweep complete. No echo surfaces in range."
         return tuple(newly_revealed)
-    def _record_acoustic_memory_pulse(self, origin: tuple[float, float]) -> bool:
+    def _record_acoustic_memory_pulse(
+        self, origin: tuple[float, float], player_index: int = 0,
+    ) -> bool:
         """Capture bounded, attenuated sonar returns inside the configured memory chamber."""
         config = self.acoustic_memory_config
         if not config or self.acoustic_playback or self.acoustic_wave_remaining > 0.0:
             return False
+        if type(player_index) is not int or player_index not in (0, 1):
+            raise ValueError("player_index must identify Player 1 or Player 2.")
         bounds = config.get("bounds", {})
         if not isinstance(bounds, Mapping):
             return False
@@ -594,7 +601,7 @@ class CustomLevelPuzzle:
                 break
         self.acoustic_recordings.append({
             "origin": origin,
-            "player_index": 0,
+            "player_index": player_index,
             "range": self.sonar_range,
             "echoes": echoes,
         })
