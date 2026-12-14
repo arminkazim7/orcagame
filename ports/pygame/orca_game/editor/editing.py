@@ -680,8 +680,16 @@ class EditorEditingMixin:
         self.clipboard = []
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
         for key, index in targets:
-            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
-                self.clipboard.append((key, copy.deepcopy(self.doc.get(key, [])[index])))
+            if key == "surface_openings":
+                items = self.doc.get("surface_profile", {}).get("holes", [])
+            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                collection = "roster" if key == "predator_prey_roster" else "refuges"
+                profile = self.doc.get("predator_prey", {})
+                items = profile.get(collection, []) if isinstance(profile, dict) else []
+            else:
+                items = self.doc.get(key, [])
+            if isinstance(items, list) and 0 <= index < len(items):
+                self.clipboard.append((key, copy.deepcopy(items[index])))
         if self.clipboard:
             self.message = f"Copied {len(self.clipboard)} object(s)"
 
@@ -694,15 +702,40 @@ class EditorEditingMixin:
             item = copy.deepcopy(original)
             item["x"] = float(item.get("x", 0)) + self.grid
             item["y"] = float(item.get("y", 0)) + self.grid
-            if "id" in item:
-                prefix = {"platforms": "platform", "hazards": "hazard",
-                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
-                item["id"] = self._unique_id(prefix)
-            if key == "enemies" and self._required_doc_value("platforms"):
-                item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
-            self.doc.setdefault(key, []).append(item)
-            self.selected = (key, len(self.doc.get(key, [])) - 1)
-            self.selected_items.add(self.selected)
+            if key == "surface_openings":
+                item["id"] = self._unique_id("opening")
+                holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
+                holes.append(item)
+                target = (key, len(holes) - 1)
+            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                profile = self._ensure_predator_prey_profile()
+                collection = "roster" if key == "predator_prey_roster" else "refuges"
+                items = profile.setdefault(collection, [])
+                if key == "predator_prey_roster":
+                    role = "predator" if item.get("ecosystem_role") == "predator" else str(item.get("id", "prey")).split("-", 1)[0]
+                    if role not in {"predator", "prey"}:
+                        role = "prey"
+                    used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                    number = 1
+                    while f"{role}-{number}" in used:
+                        number += 1
+                    item["id"] = f"{role}-{number}"
+                else:
+                    item["id"] = self._unique_id("refuge")
+                items.append(item)
+                target = (key, len(items) - 1)
+            else:
+                if "id" in item:
+                    prefix = {"platforms": "platform", "hazards": "hazard",
+                              "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                    item["id"] = self._unique_id(prefix)
+                if key == "enemies" and self._required_doc_value("platforms"):
+                    item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
+                items = self.doc.setdefault(key, [])
+                items.append(item)
+                target = (key, len(items) - 1)
+            self.selected = target
+            self.selected_items.add(target)
         self.message = f"Pasted {len(self.selected_items)} object(s)"
 
     def duplicate_selection(self) -> None:
