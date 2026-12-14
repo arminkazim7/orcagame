@@ -428,12 +428,43 @@ class EditorEditingMixin:
         return None
 
     def select_all(self) -> None:
-        candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
-                      for index in range(len(self.doc.get(key, [])))]
+        # Include every collection that the editor can copy/paste as a canvas
+        # object, not just the original platforming primitives.
+        collection_keys = (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        )
+        candidates = [
+            (key, index)
+            for key in collection_keys
+            for index in range(len(self.doc.get(key, [])))
+        ]
         candidates.extend(
             ("surface_openings", index)
             for index in range(len(self.doc.get("surface_profile", {}).get("holes", [])))
         )
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            candidates.extend(
+                ("predator_prey_roster", index)
+                for index in range(len(profile.get("roster", [])))
+            )
+            candidates.extend(
+                ("predator_prey_refuges", index)
+                for index in range(len(profile.get("refuges", [])))
+            )
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (
+                ("light_sources", "sources"),
+                ("light_mirrors", "mirrors"),
+                ("light_receivers", "receivers"),
+            ):
+                candidates.extend(
+                    (key, index) for index in range(len(network.get(section, [])))
+                )
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
