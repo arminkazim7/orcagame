@@ -58,7 +58,7 @@ def _segment_hits_rect(start, end, rect) -> bool:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=()) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=()) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -114,6 +114,13 @@ class CustomLevelPuzzle:
             if isinstance(item, Mapping)
         ) if isinstance(entity_current, Mapping) else ()
         self.ecosystem_fields = tuple(ecosystem_fields)
+        self.current_zones = tuple(dict(item) for item in current_zones)
+        self.kelp_fields = tuple(dict(item) for item in kelp_fields)
+        self.kelp_growth = {
+            str(item["id"]): float(item.get("initial_growth", 0.0))
+            for item in self.kelp_fields
+        }
+        self.kelp_contacts: set[str] = set()
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -483,8 +490,75 @@ class CustomLevelPuzzle:
             return True
         return False
 
-    def update_environment(self, *args: Any, **kwargs: Any) -> None:
-        return None
+    def update_environment(self, players=(), delta_time: float = 0.0) -> None:
+        """Advance growing kelp fields and apply their current/entanglement effects."""
+        actors = players if isinstance(players, (tuple, list)) else (players,)
+        actors = tuple(actor for actor in actors if actor is not None)
+        dt = max(0.0, min(float(delta_time), 0.1))
+        if self.kelp_fields:
+            for field in self.kelp_fields:
+                field_id = str(field["id"])
+                target = 1.0 if self.states.get(
+                    str(field["device_id"])
+                ) == field.get("active_value", True) else 0.0
+                flow_x = flow_y = 0.0
+                centre_x = float(field["x"]) + float(field["w"]) / 2
+                centre_y = float(field["y"]) + float(field["h"]) / 2
+                for zone in self.current_zones:
+                    zone_active = all(
+                        self.states.get(str(requirement["id"])) == requirement.get("state", True)
+                        for requirement in zone.get("requires", ())
+                    )
+                    if not zone_active:
+                        continue
+                    if (
+                        float(zone["x"]) <= centre_x <= float(zone["x"]) + float(zone["w"])
+                        and float(zone["y"]) <= centre_y <= float(zone["y"]) + float(zone["h"])
+                    ):
+                        flow_x += float(zone["flow_x"])
+                        flow_y += float(zone["flow_y"])
+                boost = min(
+                    0.35,
+                    math.hypot(flow_x, flow_y) / 320.0 * 0.35 * float(field.get("flow_response", 0.0)),
+                )
+                rate = float(field.get("growth_rate", 0.0)) * (1.0 + boost)
+                growth = self.kelp_growth[field_id]
+                if target > growth:
+                    growth = min(target, growth + rate * dt)
+                else:
+                    growth = max(target, growth - rate * dt)
+                self.kelp_growth[field_id] = growth
+
+        contacts: set[str] = set()
+        for actor in actors:
+            if actor.current_flow_x or actor.current_flow_y:
+                actor.vx = max(-300.0, min(300.0, actor.vx + actor.current_flow_x * dt))
+                actor.vy = max(-260.0, min(260.0, actor.vy + actor.current_flow_y * dt))
+            for field in self.kelp_fields:
+                field_id = str(field["id"])
+                growth = self.kelp_growth.get(field_id, 0.0)
+                strength = float(field.get("entangle_strength", 0.0))
+                if growth <= 0.05 or strength <= 0.0:
+                    continue
+                x, y = float(field["x"]), float(field["y"])
+                width, height = float(field["w"]), float(field["h"])
+                grown_height = height * (0.28 + growth * 0.72)
+                grown_top = y + height - grown_height
+                if (
+                    actor.x < x + width and actor.x + actor.width > x
+                    and actor.y < y + height and actor.y + actor.height > grown_top
+                ):
+                    contacts.add(field_id)
+                    damping = math.exp(-strength * growth * dt)
+                    actor.vx *= damping
+                    actor.vy *= damping
+        self.kelp_contacts = contacts
+
+    def kelp_gate_blocked(self, field_id: str) -> bool:
+        field = next((item for item in self.kelp_fields if str(item["id"]) == str(field_id)), None)
+        if field is None or field.get("gate") is None:
+            return False
+        return self.kelp_growth.get(str(field_id), 0.0) >= float(field.get("gate_threshold", 0.94))
 
     def update_entities_current(self, delta_time: float, players=(), *, occluders=()) -> None:
         """Advance an authored school route and its bounded entity-group current."""
