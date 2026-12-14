@@ -132,7 +132,7 @@ Additional objective types beyond the five above: `complete_devices` (inspector 
 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
-This required-state rule can coexist with imported boss-station profiles. Campaign imports currently represent sonar-triggered weakness windows for Levels 1, 3, 9 and 21. Trigger type, device reference, completion prerequisite, window, cooldown and optional station geometry have native objective-inspector fields. This does not yet reproduce every campaign-specific boss side effect. Ordered puzzle sequences and full mechanic-family parity remain in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+This required-state rule can coexist with imported boss-station profiles. The seven guardian levels (3, 6, 9, 12, 15, 18 and 21) import their authored sonar/device trigger, completion prerequisite, weakness window, cooldown and station geometry. Level 1's legacy station profile is retained. The generic station runtime also preserves Level 15's frost-recovery requirement and Level 18's guardian-recovery gate. The original campaign snapshots remain inert provenance; the imported profile is the executable custom-level representation.
 
 ### Surface profiles
 
@@ -165,6 +165,10 @@ handles. Collection-level advanced edits remain available in the inspector.
 ### Canvas optical-component authoring
 
 The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. The editor also exposes draggable, state-indexed mirror-normal handles and a bounded optical ray-tracing preview; these are authoring aids, while the custom runtime remains responsible for evaluating the live network.
+
+### Boss-station canvas authoring
+
+Choose **Boss station** in palette group 8 (Boss/Mechanics), then click the canvas to place the station at that world position. The ring previews its activation radius. Select and drag the marker to reposition it; Delete removes the station profile. The inspector exposes trigger type (sonar or device), device reference, active state, objective-completion prerequisite, weakness-window duration, cooldown and station coordinates/radius. For device-triggered stations, add the referenced puzzle device first and choose it from the inspector. Imported guardian stations retain their source-authored coordinates, recovery requirements and timing values after JSON save/reload.
 
 ### Canvas light-source authoring
 
