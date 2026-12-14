@@ -6076,3 +6076,38 @@ def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> No
     assert mirror_bounds is not None and mirror_bounds.collidepoint(263, 120)
     assert receiver_bounds is not None and receiver_bounds.collidepoint(397, 120)
     assert object_bounds(data, "light_sources", 1) is None
+
+
+
+def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_objects"] = [
+        {"id": "crate", "x": 200.0, "y": 160.0, "w": 64.0, "h": 32.0}
+    ]
+    editor.doc["moving_platforms"] = [
+        {"id": "lift", "x": 400.0, "y": 260.0, "w": 96.0, "h": 24.0}
+    ]
+
+    for key, index in (("movable_objects", 0), ("moving_platforms", 0)):
+        editor.selected = (key, index)
+        bounds = editor.object_bounds(key, index)
+        assert bounds is not None
+        editor.resize_state = (
+            (key, index), "e", bounds.copy(),
+            (float(bounds.right), float(bounds.centery)),
+        )
+        editor.resize_snapshotted = False
+        editor._apply_resize((float(bounds.right + 32), float(bounds.centery)))
+
+        item = editor.doc[key][index]
+        assert item["w"] == pytest.approx(bounds.width + 32)
+        assert item["h"] == pytest.approx(bounds.height)
+        assert item["x"] == pytest.approx(bounds.centerx + 16)
+        assert item["y"] == pytest.approx(bounds.centery)
+        resized = editor.object_bounds(key, index)
+        assert resized is not None
+        assert resized.width == bounds.width + 32
+        assert resized.center == (round(item["x"]), round(item["y"]))
