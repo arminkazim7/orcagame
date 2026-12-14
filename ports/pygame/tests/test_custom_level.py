@@ -6051,3 +6051,28 @@ def test_editor_copy_paste_duplicates_nested_boss_station() -> None:
     assert pasted["window_seconds"] == 2.5
     assert editor.selected == ("boss_station", 0)
     assert editor.selected_items == {("boss_station", 0)}
+
+
+
+def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> None:
+    from orca_game.editor.geometry import hit_test, object_bounds
+
+    data = sample_level()
+    data["light_network"] = {
+        "sources": [{"id": "sun", "x": 100, "y": 120, "direction": [1, 0]}],
+        "mirrors": [{"deviceId": "mirror-switch", "x": 240, "y": 120, "radius": 24}],
+        "receivers": [{"id": "receiver-a", "x": 380, "y": 120, "radius": 18}],
+    }
+
+    assert hit_test(data, (100, 120)) == ("light_sources", 0)
+    assert hit_test(data, (264, 120)) == ("light_mirrors", 0)
+    assert hit_test(data, (398, 120)) == ("light_receivers", 0)
+    assert hit_test(data, (100, 145)) is None
+
+    source_bounds = object_bounds(data, "light_sources", 0)
+    mirror_bounds = object_bounds(data, "light_mirrors", 0)
+    receiver_bounds = object_bounds(data, "light_receivers", 0)
+    assert source_bounds is not None and source_bounds.collidepoint(100, 120)
+    assert mirror_bounds is not None and mirror_bounds.collidepoint(264, 120)
+    assert receiver_bounds is not None and receiver_bounds.collidepoint(398, 120)
+    assert object_bounds(data, "light_sources", 1) is None
