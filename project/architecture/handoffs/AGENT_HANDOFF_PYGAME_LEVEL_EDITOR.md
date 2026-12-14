@@ -369,3 +369,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Updated `LEVEL_EDITOR_AGENT_BRIEF.md` to distinguish the historical 1,317-test/44-failure result on `5f8bd3a8` from the current `main` head. No fresh full-suite, compile or headless-smoke result is recorded for `9453106`; do not quote the historical count as current.
 - GitHub reports the `main` branch is unprotected, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require `Pygame port tests / test`.
 - Verification limitation: no workflow run was returned for PR #416's head commit, and local test execution was unavailable in this source-editing environment. All regression tests added by the interaction-fix PRs still need execution on a current head.
+
+
+
+## 2026-12-14 — Mechanic-family showcase example
+
+- Added `ports/pygame/examples/mechanics_showcase.orcalevel.json`, a combined authoring example for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles, and a sonar-triggered boss station.
+- Added `test_mechanics_showcase_example_validates_and_round_trips` to validate the example, serialize/reload it, convert it to a campaign level and assert the mechanic families are present.
+- Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md` to document the sample and distinguish format coverage from runtime/manual acceptance.
+- Verification: the test has been added but has not been executed in this environment. CI must run the PR head before the sample is treated as verified; manual gameplay and desktop/browser acceptance remain open.
