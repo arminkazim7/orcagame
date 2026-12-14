@@ -48,6 +48,13 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         return pygame.Rect(round(float(item["x"]) - width / 2),
                            round(float(item["y"]) - height / 2),
                            max(1, round(width)), max(1, round(height)))
+    elif key == "kelp_fields":
+        fields = document.get("kelp_fields", [])
+        if index < 0 or index >= len(fields):
+            return None
+        item = fields[index]
+        return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                           max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
     elif key == "echo_surfaces":
         surfaces = document.get("echo_surfaces", [])
         if index < 0 or index >= len(surfaces):
@@ -116,7 +123,7 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             item = items[i]
             if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
                 return key, i
-    for key in ("current_zones", "echo_surfaces"):
+    for key in ("current_zones", "echo_surfaces", "kelp_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
             item = items[i]

@@ -132,7 +132,7 @@ Additional objective types beyond the five above: `complete_devices` (inspector 
 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
-This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+This required-state rule can coexist with imported boss-station profiles. Campaign imports currently represent sonar-triggered weakness windows for Levels 1, 3, 9 and 21. Trigger type, device reference, completion prerequisite, window, cooldown and optional station geometry have native objective-inspector fields. This does not yet reproduce every campaign-specific boss side effect. Ordered puzzle sequences and full mechanic-family parity remain in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
 
 ### Surface profiles
 
@@ -165,6 +165,37 @@ The Light mirror and Light receiver tools create canvas objects together with th
 ### Canvas light-source authoring
 
 The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
+
+### Currents, echo surfaces, kelp and gravity
+
+The Current zone tool creates a directional rectangle. Select a current to edit
+its flow vector, centre/overlap test, device requirements, speed multiplier and
+exclusion rectangles. Currents imported from supported campaign levels retain
+their authored activation state and player-overlap semantics.
+
+The Echo Surface tool creates a sonar-return rectangle. Its material can be
+selected from the inspector; surfaces are resizable from the canvas. Imported
+Level 7, 8, 9 and 19 surfaces are used by the same custom sonar return system.
+Level 7 also imports its optional acoustic-memory chamber. The chamber and
+console appear as a canvas overlay; its bounds, console position/radius,
+recording limits, replay timing, reveal duration, required surface IDs and
+cache device can be adjusted in the objective inspector.
+
+The Kelp field tool requires at least one puzzle device. It creates a bounded
+growth/entanglement field linked to the nearest device, and the linked device
+can be changed in the inspector. Kelp fields can be selected and resized on the
+canvas; the overlay indicates current growth and whether the linked controller
+is active. The runtime advances growth, applies current response and damps
+actors that contact grown kelp.
+
+The Gravity field tool creates an attract/repel region. Its gate and polarity
+devices are selectable from existing puzzle-device IDs. The overlay displays
+whether the field is active, attracting or repelling. The custom runtime applies
+the configured force and velocity limits to each active diver.
+
+Imported Level 14 moving floes are editable as moving-platform objects. Their
+water and current profiles are retained in the object inspector, while the
+custom runtime simulates buoyancy, valve-driven drift and mooring.
 
 ### Breath and pressure profiles
 

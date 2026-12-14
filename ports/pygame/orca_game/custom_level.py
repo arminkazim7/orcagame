@@ -542,7 +542,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
-    elif level_number == 10:
+    if level_number == 10:
         from .level_ten import LevelTenPuzzle
         authored_companion = {
             "enabled": True,
@@ -737,6 +737,9 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             device["id"] for device in devices
             if device.get("hidden") and device["id"] != "memory-cache"
         )
+        # The optional cache is not an objective requirement, but it must exist
+        # as an editable custom device so the acoustic-memory reveal can open it.
+        required_device_ids.add("memory-cache")
     elif level_number == 8:
         for index, zone in enumerate(getattr(module, "LEVEL_EIGHT_CURRENTS", ())):
             zone_id = f"{zone.device_id}-current-{index + 1}"
@@ -771,8 +774,38 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "material": str(surface.material),
             })
 
+    authored_acoustic_memory = None
+    if level_number == 7:
+        from .level_seven import LevelSevenPuzzle
+        chamber_x, chamber_y, chamber_w, chamber_h = LevelSevenPuzzle.chamber_bounds
+        console_x, console_y, console_radius = LevelSevenPuzzle.console
+        authored_acoustic_memory = {
+            "id": "echo-cavern-memory",
+            "bounds": {
+                "x": float(chamber_x), "y": float(chamber_y),
+                "w": float(chamber_w), "h": float(chamber_h),
+            },
+            "console": {
+                "x": float(console_x), "y": float(console_y),
+                "radius": float(console_radius),
+            },
+            "max_pulses": int(LevelSevenPuzzle.max_pulses),
+            "max_echoes_per_pulse": int(LevelSevenPuzzle.max_echoes_per_pulse),
+            "replay_interval_seconds": float(LevelSevenPuzzle.replay_interval),
+            "reveal_duration_seconds": float(LevelSevenPuzzle.reveal_duration),
+            "min_origin_separation": float(LevelSevenPuzzle.min_origin_separation),
+            "reveal_device_id": "memory-cache",
+            "required_surface_ids": ["memory-west-stone", "memory-east-hollow"],
+            "min_pulses": 2,
+        }
+
     authored_boss_station = None
-    if level_number == 3:
+    if level_number == 1:
+        authored_boss_station = {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+        }
+    elif level_number == 3:
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
@@ -849,6 +882,34 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
 
     authored_companion = None
     authored_school = None
+    authored_diver_plates = []
+    authored_duet = None
+    if level_number == 21:
+        authored_diver_plates = [
+            {
+                "device_id": "sanctum-dawn-role",
+                "x": 3695.0, "y": 303.0, "w": 110.0, "h": 54.0,
+                "actor_index": 0, "center_test": True,
+                "active_state": True, "inactive_state": False,
+            },
+            {
+                "device_id": "sanctum-dusk-role",
+                "x": 3945.0, "y": 303.0, "w": 110.0, "h": 54.0,
+                "actor_index": 1, "center_test": True,
+                "active_state": True, "inactive_state": False,
+            },
+        ]
+        authored_duet = {
+            "min_players": 2,
+            "dawn_device": "sanctum-dawn-role",
+            "dusk_device": "sanctum-dusk-role",
+            "solo_switch_device": "sanctum-solo-switch",
+            "cache_device": "sanctum-duet-cache",
+        }
+        required_device_ids.update({
+            "sanctum-dawn-role", "sanctum-dusk-role",
+            "sanctum-solo-switch", "sanctum-duet-cache",
+        })
     if level_number == 2:
         from .puzzle import LevelTwoPuzzle
         authored_school = {
@@ -1052,9 +1113,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "breath_profile": authored_breath_profile,
         "pressure_profile": authored_pressure_profile,
         "boss_station": authored_boss_station,
+        "acoustic_memory": authored_acoustic_memory,
         "shade": authored_shade,
         "companion": authored_companion,
         "school": authored_school,
+        "diver_plates": authored_diver_plates,
+        "duet": authored_duet,
         "gravity_fields": authored_gravity_fields,
         "moving_platforms": authored_moving_platforms,
         "kelp_fields": authored_kelp_fields,
@@ -2482,8 +2546,111 @@ def validate_level(
                                 "error", f"diver plate {state_key} must be boolean or integer",
                                 f"objective.diver_plates[{index}]"
                             ))
+                    if "actor_index" in plate and (
+                        type(plate["actor_index"]) is not int or not 0 <= plate["actor_index"] <= 1
+                    ):
+                        issues.append(ValidationIssue(
+                            "error", "diver plate actor_index must be 0 or 1",
+                            f"objective.diver_plates[{index}]"
+                        ))
+                    if "center_test" in plate and type(plate["center_test"]) is not bool:
+                        issues.append(ValidationIssue(
+                            "error", "diver plate center_test must be boolean",
+                            f"objective.diver_plates[{index}]"
+                        ))
                 except LevelFileError as exc:
                     issues.append(ValidationIssue("error", str(exc), f"objective.diver_plates[{index}]"))
+        duet = objective.get("duet")
+        if duet is not None:
+            try:
+                duet_data = _mapping(duet, "objective.duet")
+                min_players = duet_data.get("min_players", 2)
+                if type(min_players) is not int or not 2 <= min_players <= 2:
+                    issues.append(ValidationIssue(
+                        "error", "objective.duet min_players must be 2", "objective.duet"
+                    ))
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                for key in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device"):
+                    device_id = _required_text(duet_data, key, f"objective.duet.{key}")
+                    if device_id not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"objective.duet references missing puzzle device {device_id!r}",
+                            device_id,
+                        ))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.duet"))
+        acoustic_memory = objective.get("acoustic_memory")
+        if acoustic_memory is not None:
+            try:
+                memory = _mapping(acoustic_memory, "objective.acoustic_memory")
+                bounds = _mapping(memory.get("bounds"), "objective.acoustic_memory.bounds")
+                for key in ("x", "y"):
+                    _number(bounds.get(key), f"objective.acoustic_memory.bounds.{key}")
+                for key in ("w", "h"):
+                    _number(bounds.get(key), f"objective.acoustic_memory.bounds.{key}", minimum=1.0, maximum=5000.0)
+                console = _mapping(memory.get("console"), "objective.acoustic_memory.console")
+                _number(console.get("x"), "objective.acoustic_memory.console.x")
+                _number(console.get("y"), "objective.acoustic_memory.console.y")
+                _number(console.get("radius"), "objective.acoustic_memory.console.radius", minimum=1.0, maximum=1000.0)
+                max_pulses = memory.get("max_pulses", 4)
+                min_pulses = memory.get("min_pulses", 2)
+                max_echoes = memory.get("max_echoes_per_pulse", 12)
+                if type(max_echoes) is not int or not 1 <= max_echoes <= 32:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.max_echoes_per_pulse must be 1–32",
+                        "objective.acoustic_memory",
+                    ))
+                if type(max_pulses) is not int or not 2 <= max_pulses <= 16:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.max_pulses must be 2–16",
+                        "objective.acoustic_memory",
+                    ))
+                if type(min_pulses) is not int or not 2 <= min_pulses <= max_pulses:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.min_pulses must be 2–max_pulses",
+                        "objective.acoustic_memory",
+                    ))
+                _number(memory.get("replay_interval_seconds", 0.65),
+                        "objective.acoustic_memory.replay_interval_seconds", minimum=0.1, maximum=10.0)
+                _number(memory.get("reveal_duration_seconds", 9.0),
+                        "objective.acoustic_memory.reveal_duration_seconds", minimum=0.1, maximum=60.0)
+                _number(memory.get("min_origin_separation", 220.0),
+                        "objective.acoustic_memory.min_origin_separation", minimum=0.0, maximum=5000.0)
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                reveal_id = _required_text(
+                    memory, "reveal_device_id", "objective.acoustic_memory.reveal_device_id"
+                )
+                if reveal_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"acoustic memory references missing reveal device {reveal_id!r}", reveal_id
+                    ))
+                surface_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("echo_surfaces", []), "echo_surfaces")
+                    if isinstance(item, Mapping)
+                }
+                required_surfaces = _sequence(
+                    memory.get("required_surface_ids", []),
+                    "objective.acoustic_memory.required_surface_ids",
+                )
+                if not required_surfaces or len(required_surfaces) > 16:
+                    issues.append(ValidationIssue(
+                        "error", "objective.acoustic_memory.required_surface_ids must contain 1–16 ids",
+                        "objective.acoustic_memory",
+                    ))
+                for surface_id in required_surfaces:
+                    if not isinstance(surface_id, str) or surface_id not in surface_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"acoustic memory references missing echo surface {surface_id!r}",
+                            "objective.acoustic_memory",
+                        ))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.acoustic_memory"))
         boss_station = objective.get("boss_station")
         if boss_station is not None:
             try:
@@ -2795,12 +2962,20 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             }
         if authored_puzzle.get("boss_station"):
             document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
+        if authored_puzzle.get("acoustic_memory"):
+            document["objective"]["acoustic_memory"] = dict(authored_puzzle["acoustic_memory"])
         if authored_puzzle.get("shade"):
             document["objective"]["shade"] = dict(authored_puzzle["shade"])
         if authored_puzzle.get("companion"):
             document["objective"]["companion"] = dict(authored_puzzle["companion"])
         if authored_puzzle.get("school"):
             document["objective"]["school"] = dict(authored_puzzle["school"])
+        if authored_puzzle.get("diver_plates"):
+            document["objective"]["diver_plates"] = [
+                dict(item) for item in authored_puzzle["diver_plates"]
+            ]
+        if authored_puzzle.get("duet"):
+            document["objective"]["duet"] = dict(authored_puzzle["duet"])
         if authored_puzzle.get("gravity_fields"):
             document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
         if authored_puzzle.get("moving_platforms"):

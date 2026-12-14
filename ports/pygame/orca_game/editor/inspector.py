@@ -38,6 +38,8 @@ class EditorInspectorMixin:
             return ("none", *devices)
         if key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
             return ("none", *devices)
+        if key == "kelp_fields" and field == "device_id":
+            return devices
         if key == "moving_platforms" and field == "mooring_device":
             return devices
         if key == "movable_fields" and field == "object_ids":
@@ -104,6 +106,8 @@ class EditorInspectorMixin:
                 elif key == "current_zones" and field == "mode":
                     kind, options = "enum", ("center", "overlap")
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+                    kind, options = "enum", self._reference_options(key, field)
+                elif key == "kelp_fields" and field == "device_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "moving_platforms" and field == "mooring_device":
                     kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
@@ -179,10 +183,81 @@ class EditorInspectorMixin:
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
                 ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
             ])
-        if objective.get("type") == "defeat_boss":
+        if objective.get("boss_station") or objective.get("type") == "defeat_boss":
+            station = objective.get("boss_station")
+            station = station if isinstance(station, dict) else {}
+            specs.extend([
+                ("objective.boss_station.trigger", "Boss station trigger",
+                 station.get("trigger", "device"), "enum", ("device", "sonar")),
+                ("objective.boss_station.requires_complete", "Require objective completion",
+                 station.get("requires_complete", False), "bool", ()),
+                ("objective.boss_station.window_seconds", "Weakness window (seconds)",
+                 station.get("window_seconds", 3.0), "number", ()),
+                ("objective.boss_station.cooldown_seconds", "Weakness cooldown (seconds)",
+                 station.get("cooldown_seconds", 2.0), "number", ()),
+            ])
+            if station.get("trigger", "device") == "device":
+                specs.append((
+                    "objective.boss_station.device_id", "Boss station device",
+                    station.get("device_id", ""), "enum",
+                    tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                          if isinstance(device, dict) and device.get("id")),
+                ))
+                specs.append((
+                    "objective.boss_station.active_state", "Boss station active state",
+                    station.get("active_state", True), "bool", (),
+                ))
+            for field in ("x", "y", "radius"):
+                if field in station:
+                    specs.append((
+                        f"objective.boss_station.{field}",
+                        f"Boss station {field.upper()}",
+                        station[field], "number", (),
+                    ))
+            if "hint" in station:
+                specs.append((
+                    "objective.boss_station.hint", "Boss station hint",
+                    station["hint"], "text", (),
+                ))
+        acoustic_memory = objective.get("acoustic_memory")
+        if isinstance(acoustic_memory, dict):
+            bounds = acoustic_memory.get("bounds", {})
+            console = acoustic_memory.get("console", {})
+            for section, fields, label in (
+                ("bounds", ("x", "y", "w", "h"), "Acoustic chamber"),
+                ("console", ("x", "y", "radius"), "Acoustic console"),
+            ):
+                values = bounds if section == "bounds" else console
+                if isinstance(values, dict):
+                    for field in fields:
+                        specs.append((
+                            f"objective.acoustic_memory.{section}.{field}",
+                            f"{label} {field.upper()}",
+                            values.get(field, 0.0), "number", (),
+                        ))
+            for field, label, default in (
+                ("max_pulses", "Acoustic max pulses", 4),
+                ("max_echoes_per_pulse", "Acoustic max echoes per pulse", 12),
+                ("min_pulses", "Acoustic minimum pulses", 2),
+                ("replay_interval_seconds", "Acoustic replay interval", 0.65),
+                ("reveal_duration_seconds", "Acoustic reveal duration", 9.0),
+                ("min_origin_separation", "Acoustic origin separation", 220.0),
+            ):
+                specs.append((
+                    f"objective.acoustic_memory.{field}", label,
+                    acoustic_memory.get(field, default), "number", (),
+                ))
             specs.append((
-                "objective.boss_station", "Boss station (JSON)",
-                json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
+                "objective.acoustic_memory.reveal_device_id", "Acoustic reveal device",
+                acoustic_memory.get("reveal_device_id", ""), "enum",
+                tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                      if isinstance(device, dict) and device.get("id")),
+            ))
+            specs.append((
+                "objective.acoustic_memory.required_surface_ids",
+                "Acoustic required surfaces (JSON)",
+                json.dumps(acoustic_memory.get("required_surface_ids", []), separators=(",", ":")),
+                "text", (),
             ))
         if objective.get("type") == "collect_n":
             specs.extend([
@@ -271,8 +346,22 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["steps"] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field.startswith("objective.boss_station."):
+            name = field.split(".", 2)[2]
+            self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
         elif field == "objective.boss_station":
             self.doc.setdefault("objective", {})["boss_station"] = value
+        elif field.startswith("objective.acoustic_memory."):
+            parts = field.split(".")[2:]
+            memory = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
+            if len(parts) == 1:
+                memory[parts[0]] = value
+            elif len(parts) == 2:
+                section = memory.setdefault(parts[0], {})
+                if not isinstance(section, dict):
+                    section = {}
+                    memory[parts[0]] = section
+                section[parts[1]] = value
         elif field == "boss":
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
@@ -332,16 +421,64 @@ class EditorInspectorMixin:
                 self.message = "Sequence steps must be a JSON array of objects"
                 return
             value = parsed
-        if not self.selected and field == "objective.boss_station":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Boss station configuration must be valid JSON"
+        if not self.selected and field.startswith("objective.boss_station."):
+            name = field.split(".", 2)[2]
+            if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Boss station {name.replace('_', ' ')} must be numeric"
+                    return
+            elif name == "requires_complete":
+                value = bool(value)
+            elif name == "active_state":
+                if type(value) not in (bool, int):
+                    self.message = "Boss station active state must be boolean or integer"
+                    return
+            elif name in {"trigger", "device_id", "hint"}:
+                value = str(value)
+            else:
+                self.message = f"Unknown boss-station property: {name}"
                 return
-            if not isinstance(parsed, dict):
-                self.message = "Boss station configuration must be a JSON object"
+        if not self.selected and field.startswith("objective.acoustic_memory."):
+            parts = field.split(".")[2:]
+            memory = self.doc.get("objective", {}).get("acoustic_memory")
+            if not isinstance(memory, dict) or not parts:
+                self.message = "Acoustic memory is not configured in this level"
                 return
-            value = parsed
+            name = parts[0]
+            if len(parts) == 2 and name in {"bounds", "console"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Acoustic {name} values must be numeric"
+                    return
+            elif name == "required_surface_ids":
+                try:
+                    value = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = "Acoustic required surfaces must be a JSON array"
+                    return
+                if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+                    self.message = "Acoustic required surfaces must be an array of IDs"
+                    return
+            elif name == "reveal_device_id":
+                value = str(value)
+            elif name in {
+                "max_pulses", "max_echoes_per_pulse", "min_pulses",
+                "replay_interval_seconds", "reveal_duration_seconds",
+                "min_origin_separation",
+            }:
+                try:
+                    value = int(value) if name in {
+                        "max_pulses", "max_echoes_per_pulse", "min_pulses"
+                    } else float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Acoustic {name.replace('_', ' ')} must be numeric"
+                    return
+            else:
+                self.message = f"Unknown acoustic-memory property: {name}"
+                return
         # Imported authored devices are editable in place. The raw campaign
         # mechanics snapshot remains preserved independently for provenance.
         if self.selected and self.selected[0] == "surface_profile" and field == "holes":

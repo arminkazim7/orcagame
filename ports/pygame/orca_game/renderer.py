@@ -75,6 +75,7 @@ class Renderer:
         self._draw_water_volumes(screen, game)
         self._draw_surface(screen, game)
         self._draw_custom_gravity_fields(screen, game)
+        self._draw_custom_kelp_fields(screen, game)
         self._draw_platforms(screen, game)
         self._draw_custom_moving_platforms(screen, game)
         self._draw_custom_movable_objects(screen, game)
@@ -644,6 +645,68 @@ class Renderer:
         """Show the optional Level 7 chamber, material returns and replay console."""
         puzzle = game.puzzle
         if not hasattr(puzzle, "chamber_bounds"):
+            config = getattr(puzzle, "acoustic_memory_config", None)
+            if not isinstance(config, dict) or not config:
+                return
+            bounds = config.get("bounds", {})
+            console_data = config.get("console", {})
+            if not isinstance(bounds, dict) or not isinstance(console_data, dict):
+                return
+            sx, sy = game.camera.world_to_screen(float(bounds["x"]), float(bounds["y"]))
+            chamber = pygame.Rect(round(sx), round(sy), round(float(bounds["w"])), round(float(bounds["h"])))
+            if chamber.right < 0 or chamber.left > self.width:
+                return
+            veil = pygame.Surface((chamber.width, chamber.height), pygame.SRCALPHA)
+            veil.fill((86, 74, 145, 22))
+            screen.blit(veil, chamber.topleft)
+            pygame.draw.rect(screen, (177, 157, 255), chamber, width=2, border_radius=10)
+            required_ids = {str(item) for item in config.get("required_surface_ids", ())}
+            material_colours = {
+                "stone": (174, 190, 213), "hollow": (207, 165, 255),
+                "absorbing": (105, 117, 145), "crystal": (182, 222, 255),
+                "soft": (197, 165, 211),
+            }
+            for surface in puzzle.echo_surfaces:
+                if surface.id not in required_ids:
+                    continue
+                px, py = game.camera.world_to_screen(surface.x, surface.y)
+                rect = pygame.Rect(round(px), round(py), round(surface.width), round(surface.height))
+                colour = material_colours.get(surface.material, (174, 190, 213))
+                pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+                pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+                label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
+                screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
+            cx, cy = game.camera.world_to_screen(
+                float(console_data["x"]), float(console_data["y"])
+            )
+            console = (round(cx), round(cy))
+            pygame.draw.circle(screen, (19, 27, 62), console, 34)
+            pygame.draw.circle(screen, (198, 174, 255), console, 27, width=3)
+            prompt = "E: CANCEL" if puzzle.acoustic_playback or puzzle.acoustic_wave_remaining > 0 else "E: REPLAY"
+            label = self.small_font.render(
+                f"MEMORY CONSOLE  {prompt}  Q RECORD "
+                f"{len(puzzle.acoustic_recordings)}/{int(config.get('max_pulses', 4))}",
+                True, (244, 238, 255),
+            )
+            screen.blit(label, (console[0] - label.get_width() // 2, console[1] + 39))
+            for pulse in puzzle.acoustic_recordings:
+                origin = pulse.get("origin", (0.0, 0.0))
+                px, py = game.camera.world_to_screen(float(origin[0]), float(origin[1]))
+                pygame.draw.circle(screen, (215, 197, 255), (round(px), round(py)), 7, width=2)
+            pulse = puzzle.acoustic_last_replayed
+            if pulse is not None and puzzle.acoustic_wave_remaining > 0:
+                origin = pulse.get("origin", (0.0, 0.0))
+                px, py = game.camera.world_to_screen(float(origin[0]), float(origin[1]))
+                progress = 1.0 - max(0.0, puzzle.acoustic_wave_remaining) / 1.25
+                radius = max(4, round(game.puzzle.sonar_range * progress))
+                pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), radius, width=3)
+                for echo in pulse.get("echoes", ()):
+                    target = echo.get("target", origin)
+                    tx, ty = game.camera.world_to_screen(float(target[0]), float(target[1]))
+                    pygame.draw.line(
+                        screen, (207, 165, 255), (round(px), round(py)),
+                        (round(tx), round(ty)), 2,
+                    )
             return
         left, top, width, height = puzzle.chamber_bounds
         sx, sy = game.camera.world_to_screen(left, top)
@@ -1647,6 +1710,36 @@ class Renderer:
                 pygame.draw.line(screen, colour, inner, outer, 2)
             label = self.small_font.render(label_text, True, colour)
             screen.blit(label, (round(x - label.get_width() / 2), round(y - radius - 20)))
+
+    def _draw_custom_kelp_fields(self, screen: pygame.Surface, game: Game) -> None:
+        """Show custom kelp growth, contact zones and linked device gates."""
+        if not game.is_custom or not game.kelp_fields:
+            return
+        states = game.puzzle.states
+        growth_by_id = getattr(game.puzzle, "kelp_growth", {})
+        for field in game.kelp_fields:
+            x, y = game.camera.world_to_screen(float(field["x"]), float(field["y"]))
+            width, height = float(field["w"]), float(field["h"])
+            rect = pygame.Rect(round(x), round(y), max(1, round(width)), max(1, round(height)))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            field_id = str(field["id"])
+            growth = max(0.0, min(1.0, float(growth_by_id.get(field_id, 0.0))))
+            gate_id = str(field["device_id"])
+            active = states.get(gate_id) == field.get("active_value", True)
+            colour = (105, 211, 166) if active else (117, 151, 165)
+            grown_height = round(rect.height * (0.28 + growth * 0.72)) if growth > 0.05 else 0
+            pygame.draw.rect(screen, (*colour, 18), rect, width=1, border_radius=5)
+            if grown_height:
+                grown = pygame.Rect(rect.left, rect.bottom - grown_height, rect.width, grown_height)
+                overlay = pygame.Surface((max(1, grown.width), max(1, grown.height)), pygame.SRCALPHA)
+                overlay.fill((*colour, 34 + round(64 * growth)))
+                screen.blit(overlay, grown.topleft)
+                pygame.draw.rect(screen, colour, grown, width=1, border_radius=4)
+            threshold = float(field.get("gate_threshold", 0.94))
+            label_text = f"KELP {round(growth * 100)}%" + (" · GATE" if field.get("gate") is not None and growth >= threshold else "")
+            label = self.small_font.render(label_text, True, colour)
+            screen.blit(label, (rect.left + 5, max(0, rect.top - 17)))
 
     def _draw_custom_current_zones(self, screen: pygame.Surface, game: Game) -> None:
         """Render custom current corridors with visible state-gate status."""

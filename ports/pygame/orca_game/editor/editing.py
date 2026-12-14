@@ -402,7 +402,7 @@ class EditorEditingMixin:
         for key in (
             "platforms", "hazards", "enemies", "collectibles", "puzzle_devices",
             "movable_objects", "movable_fields", "ecosystem_fields", "current_zones",
-            "echo_surfaces", "decorations",
+            "echo_surfaces", "kelp_fields", "decorations",
         ):
             for index, item in enumerate(self.doc.get(key, [])):
                 if item.get("id") == object_id:
@@ -450,7 +450,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id"}
         list_reference_keys = {"object_ids"}
         dependency_keys = {"requires"}
 
@@ -835,6 +835,27 @@ class EditorEditingMixin:
                 "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
             })
             self.selected = ("gravity_fields", len(self.doc.get("gravity_fields", []))-1)
+        elif tool == "kelp_field":
+            devices = self.doc.setdefault("puzzle_devices", [])
+            if not devices:
+                self.message = "Add a puzzle device before placing a kelp field"
+                return
+            device = min(
+                devices,
+                key=lambda item: math.hypot(
+                    float(item.get("x", 0.0)) - x,
+                    float(item.get("y", 0.0)) - y,
+                ),
+            )
+            self.doc.setdefault("kelp_fields", []).append({
+                "id": self._unique_id("kelp-field"),
+                "x": x - 80.0, "y": y - 100.0, "w": 160.0, "h": 200.0,
+                "initial_growth": 0.0, "growth_rate": 0.65,
+                "entangle_strength": 0.55, "flow_response": 0.5,
+                "device_id": str(device["id"]), "active_value": True,
+                "gate": None, "gate_threshold": 0.94,
+            })
+            self.selected = ("kelp_fields", len(self.doc.get("kelp_fields", []))-1)
         elif tool == "ecosystem_field":
             self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
             self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
@@ -930,7 +951,7 @@ class EditorEditingMixin:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,

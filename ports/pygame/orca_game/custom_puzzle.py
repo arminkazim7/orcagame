@@ -152,6 +152,10 @@ class CustomLevelPuzzle:
             dict(item) for item in self.objective.get("diver_plates", ())
             if isinstance(item, Mapping)
         )
+        duet = self.objective.get("duet")
+        self.duet_config = dict(duet) if isinstance(duet, Mapping) else {}
+        self.duet_ready = False
+        self._active_player_count: int | None = None
         self.device_transition_timers: dict[tuple[str, int], float] = {}
         self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
@@ -166,6 +170,17 @@ class CustomLevelPuzzle:
         ) for item in echo_surfaces)
         self.revealed_surfaces: set[str] = set()
         self.last_echoes: tuple[tuple[str, str, float], ...] = ()
+        acoustic_memory = self.objective.get("acoustic_memory")
+        self.acoustic_memory_config = (
+            dict(acoustic_memory) if isinstance(acoustic_memory, Mapping) else {}
+        )
+        self.acoustic_recordings: list[dict[str, Any]] = []
+        self.acoustic_playback: list[dict[str, Any]] = []
+        self.acoustic_playback_elapsed = 0.0
+        self.acoustic_playback_index = 0
+        self.acoustic_wave_remaining = 0.0
+        self.acoustic_cache_reveal_remaining = 0.0
+        self.acoustic_last_replayed: dict[str, Any] | None = None
         self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
         self.light_network = dict(light_network) if isinstance(light_network, Mapping) else None
@@ -214,6 +229,15 @@ class CustomLevelPuzzle:
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
+        self.acoustic_recordings.clear()
+        self.acoustic_playback.clear()
+        self.acoustic_playback_elapsed = 0.0
+        self.acoustic_playback_index = 0
+        self.acoustic_wave_remaining = 0.0
+        self.acoustic_cache_reveal_remaining = 0.0
+        self.acoustic_last_replayed = None
+        self.duet_ready = False
+        self._active_player_count = None
         self.last_echoes = ()
         self.light_obstacles = ()
         self.beam_segments = ()
@@ -308,6 +332,7 @@ class CustomLevelPuzzle:
             self._schedule_device_transitions(device_id, next_state)
             self._record_sequence_state(device_id, next_state)
             self._refresh_completion()
+        self._update_acoustic_memory(dt)
 
     def _reset_sequence_devices(self) -> None:
         for device_id, _ in self.sequence_steps:
@@ -428,8 +453,14 @@ class CustomLevelPuzzle:
     def sonar(self, actor: Any, *args: Any, **kwargs: Any) -> tuple[str, ...]:
         origin_x, origin_y = float(actor.center_x), float(actor.center_y)
         newly_revealed = []
+        acoustic_reveal_id = str(self.acoustic_memory_config.get("reveal_device_id", ""))
         for device in self.devices:
-            if not device.hidden or device.id in self.revealed:
+            if (
+                not device.hidden or device.id in self.revealed
+                or (acoustic_reveal_id and device.id == acoustic_reveal_id
+                    and self.acoustic_cache_reveal_remaining <= 0.0
+                    and not self.states.get(acoustic_reveal_id, False))
+            ):
                 continue
             if math.hypot(origin_x - device.x, origin_y - device.y) <= self.sonar_range:
                 self.revealed.add(device.id)
@@ -443,6 +474,10 @@ class CustomLevelPuzzle:
                 self.revealed_surfaces.add(surface.id)
                 echoes.append((surface.id, surface.material, distance))
         self.last_echoes = tuple(echoes)
+        player_index = kwargs.get("player_index", args[0] if args else 0)
+        acoustic_recorded = self._record_acoustic_memory_pulse(
+            (origin_x, origin_y), player_index,
+        )
         station_opened = False
         station = self.boss_station
         if station and station.get("trigger", "device") == "sonar":
@@ -462,6 +497,12 @@ class CustomLevelPuzzle:
             self.last_hint = str(station.get(
                 "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
             ))
+        elif acoustic_recorded:
+            self.last_hint = (
+                f"Echo recorded ({len(self.acoustic_recordings)}/"
+                f"{int(self.acoustic_memory_config.get('max_pulses', 4))}). "
+                "Return to the console to replay."
+            )
         elif echoes:
             self.last_hint = "Sonar returns: " + ", ".join(
                 f"{material} ({round(distance)}px)" for _, material, distance in echoes
@@ -471,6 +512,180 @@ class CustomLevelPuzzle:
         else:
             self.last_hint = "Sonar sweep complete. No echo surfaces in range."
         return tuple(newly_revealed)
+    def _record_acoustic_memory_pulse(
+        self, origin: tuple[float, float], player_index: int = 0,
+    ) -> bool:
+        """Capture bounded, attenuated sonar returns inside the configured memory chamber."""
+        config = self.acoustic_memory_config
+        if not config or self.acoustic_playback or self.acoustic_wave_remaining > 0.0:
+            return False
+        if type(player_index) is not int or player_index not in (0, 1):
+            raise ValueError("player_index must identify Player 1 or Player 2.")
+        bounds = config.get("bounds", {})
+        if not isinstance(bounds, Mapping):
+            return False
+        left, top = float(bounds.get("x", 0.0)), float(bounds.get("y", 0.0))
+        width, height = float(bounds.get("w", 0.0)), float(bounds.get("h", 0.0))
+        if not (left <= origin[0] <= left + width and top <= origin[1] <= top + height):
+            return False
+        profiles = {
+            "stone": ("sharp", 0.9, 0.08, 1.05),
+            "hollow": ("ring", 1.0, 0.04, 1.8),
+            "absorbing": ("damped", 0.52, 0.92, 0.85),
+            "crystal": ("faceted", 0.96, 0.12, 1.55),
+            "soft": ("muffled", 0.48, 0.38, 0.9),
+        }
+        echoes: list[dict[str, Any]] = []
+        surfaces = sorted(
+            self.echo_surfaces,
+            key=lambda surface: math.hypot(
+                surface.x + surface.width / 2 - origin[0],
+                surface.y + surface.height / 2 - origin[1],
+            ),
+        )
+        max_echoes = max(1, int(config.get("max_echoes_per_pulse", 12)))
+        for surface in surfaces:
+            target = (
+                surface.x + surface.width / 2,
+                surface.y + surface.height / 2,
+            )
+            if not (
+                left <= target[0] <= left + width
+                and top <= target[1] <= top + height
+            ):
+                continue
+            distance = math.hypot(origin[0] - target[0], origin[1] - target[1])
+            if distance > self.sonar_range:
+                continue
+            absorber = next(
+                (item for item in surfaces if item.id == "sound-absorbing-wall"),
+                None,
+            )
+            if (
+                absorber is not None
+                and surface.id != absorber.id
+                and _segment_hits_rect(
+                    origin, target,
+                    (absorber.x, absorber.y, absorber.width, absorber.height),
+                )
+            ):
+                continue
+            signature, reflectivity, attenuation, duration = profiles.get(
+                surface.material, ("sharp", 0.8, 0.1, 1.0)
+            )
+            transmission = 1.0
+            for other in surfaces:
+                if other.id == surface.id:
+                    continue
+                if _segment_hits_rect(
+                    origin, target,
+                    (other.x, other.y, other.width, other.height),
+                ):
+                    other_attenuation = profiles.get(
+                        other.material, ("sharp", 0.8, 0.1, 1.0)
+                    )[2]
+                    transmission *= 1.0 - other_attenuation
+            intensity = reflectivity * transmission
+            if intensity < 0.08:
+                continue
+            echoes.append({
+                "surface_id": surface.id,
+                "material": surface.material,
+                "signature": signature,
+                "intensity": intensity,
+                "origin": origin,
+                "target": target,
+                "remaining": duration * max(0.35, intensity),
+            })
+            if len(echoes) >= max_echoes:
+                break
+        self.acoustic_recordings.append({
+            "origin": origin,
+            "player_index": player_index,
+            "range": self.sonar_range,
+            "echoes": echoes,
+        })
+        maximum = max(1, int(config.get("max_pulses", 4)))
+        self.acoustic_recordings = self.acoustic_recordings[-maximum:]
+        return True
+
+    def _evaluate_acoustic_memory_solution(self) -> bool:
+        config = self.acoustic_memory_config
+        if not config:
+            return False
+        reveal_id = str(config.get("reveal_device_id", ""))
+        if self.states.get(reveal_id, False):
+            return False
+        minimum = max(1, int(config.get("min_pulses", 2)))
+        if len(self.acoustic_recordings) < minimum:
+            return False
+        required = {
+            str(item) for item in config.get("required_surface_ids", ())
+        }
+        captured = {
+            str(echo.get("surface_id"))
+            for pulse in self.acoustic_recordings
+            for echo in pulse.get("echoes", ())
+        }
+        if not required.issubset(captured):
+            return False
+        origins = [pulse.get("origin", (0.0, 0.0)) for pulse in self.acoustic_recordings]
+        separation = float(config.get("min_origin_separation", 220.0))
+        distinct = any(
+            math.hypot(float(a[0]) - float(b[0]), float(a[1]) - float(b[1])) >= separation
+            for index, a in enumerate(origins) for b in origins[index + 1:]
+        )
+        if not distinct:
+            return False
+        self.revealed.add(reveal_id)
+        self.acoustic_cache_reveal_remaining = float(
+            config.get("reveal_duration_seconds", 9.0)
+        )
+        return True
+
+    def _update_acoustic_memory(self, delta_time: float) -> None:
+        config = self.acoustic_memory_config
+        if not config:
+            return
+        dt = max(0.0, float(delta_time))
+        reveal_id = str(config.get("reveal_device_id", ""))
+        self.acoustic_cache_reveal_remaining = max(
+            0.0, self.acoustic_cache_reveal_remaining - dt
+        )
+        if (
+            self.acoustic_cache_reveal_remaining <= 0.0
+            and not self.states.get(reveal_id, False)
+        ):
+            self.revealed.discard(reveal_id)
+        previous_wave = self.acoustic_wave_remaining
+        self.acoustic_wave_remaining = max(0.0, previous_wave - dt)
+        if self.acoustic_playback:
+            if self.acoustic_playback_index:
+                self.acoustic_playback_elapsed += dt
+                interval = float(config.get("replay_interval_seconds", 0.65))
+                if self.acoustic_playback_elapsed < interval:
+                    return
+            self.acoustic_playback_elapsed = 0.0
+            pulse = self.acoustic_playback.pop(0)
+            self.acoustic_playback_index += 1
+            self.acoustic_last_replayed = pulse
+            self.acoustic_wave_remaining = 1.25
+            return
+        if (
+            self.acoustic_playback_index > 0
+            and previous_wave > 0.0
+            and self.acoustic_wave_remaining <= 1e-9
+        ):
+            if self._evaluate_acoustic_memory_solution():
+                self.last_hint = (
+                    "The stone and hollow echoes align. A memory cache has appeared."
+                )
+            else:
+                self.last_hint = (
+                    "The recorded echoes fade. Try two separated positions and capture both return types."
+                )
+            self.acoustic_playback_index = 0
+
     def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
         elapsed = max(0.0, float(dt))
         self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
@@ -796,8 +1011,13 @@ class CustomLevelPuzzle:
             self._refresh_completion()
 
     def update_diver_occupancy(self, actors: Any = None) -> None:
-        """Drive authored plate states from either live local diver's footprint."""
-        if not self.diver_plates:
+        """Drive authored occupancy and duet rules from live local diver slots.
+
+        A plate may opt into a specific player slot and a centre-point test.
+        These options reproduce campaign role stations whose P1/P2 assignments
+        and centre tolerances are part of the authored puzzle contract.
+        """
+        if not self.diver_plates and not self.duet_config:
             return
         candidates = (
             (actors,) if actors is not None and not isinstance(actors, (tuple, list))
@@ -810,17 +1030,67 @@ class CustomLevelPuzzle:
                 continue
             x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
             width, height = float(plate.get("w", 0.0)), float(plate.get("h", 0.0))
-            occupied = any(
-                float(getattr(actor, "x", 0.0)) < x + width
-                and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
-                and float(getattr(actor, "y", 0.0)) < y + height
-                and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
-                for actor in candidates
+            actor_index = plate.get("actor_index")
+            plate_actors = (
+                (candidates[actor_index],)
+                if type(actor_index) is int and 0 <= actor_index < len(candidates)
+                else (() if type(actor_index) is int else candidates)
             )
+            if plate.get("center_test") is True:
+                occupied = any(
+                    x <= float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                    <= x + width
+                    and y <= float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                    <= y + height
+                    for actor in plate_actors
+                )
+            else:
+                occupied = any(
+                    float(getattr(actor, "x", 0.0)) < x + width
+                    and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
+                    and float(getattr(actor, "y", 0.0)) < y + height
+                    and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
+                    for actor in plate_actors
+                )
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
                 changed = True
+
+        if self.duet_config:
+            config = self.duet_config
+            self._active_player_count = len(candidates)
+            dawn_id = str(config.get("dawn_device", ""))
+            dusk_id = str(config.get("dusk_device", ""))
+            solo_id = str(config.get("solo_switch_device", ""))
+            cache_id = str(config.get("cache_device", ""))
+            required_players = int(config.get("min_players", 2))
+            was_duet_ready = self.duet_ready
+            was_cache_active = bool(self.states.get(cache_id, False))
+            self.duet_ready = (
+                len(candidates) >= required_players
+                and bool(self.states.get(dawn_id, False))
+                and bool(self.states.get(dusk_id, False))
+            )
+            # The cache opens when the two assigned diver slots resonate,
+            # or when the solo release is used with fewer than two active slots.
+            cache_active = self.duet_ready or (
+                len(candidates) < required_players and bool(self.states.get(solo_id, False))
+            )
+            if cache_id in self.states and self.states[cache_id] != cache_active:
+                self.states[cache_id] = cache_active
+                changed = True
+            if cache_active:
+                self.revealed.add(cache_id)
+            else:
+                self.revealed.discard(cache_id)
+            if self.duet_ready and not was_duet_ready:
+                self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache opens!"
+            elif cache_active and not was_cache_active:
+                self.last_hint = "Solo release opens the optional sanctum cache."
+            elif was_cache_active and not cache_active:
+                self.last_hint = "The sanctum cache's release condition is no longer active."
+
         if changed:
             self._refresh_completion()
 
@@ -861,6 +1131,39 @@ class CustomLevelPuzzle:
                     "assist": "Companion: complete the assigned task.",
                 }[self.companion_mode]
                 return self.last_hint
+        if self.acoustic_memory_config and actor is not None:
+            console = self.acoustic_memory_config.get("console", {})
+            if isinstance(console, Mapping):
+                cx, cy = float(console.get("x", 0.0)), float(console.get("y", 0.0))
+                radius = float(console.get("radius", 0.0))
+                ax = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                ay = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                if math.hypot(ax - cx, ay - cy) <= radius:
+                    if self.acoustic_playback or self.acoustic_wave_remaining > 0.0:
+                        self.acoustic_playback.clear()
+                        self.acoustic_playback_elapsed = 0.0
+                        self.acoustic_playback_index = 0
+                        self.acoustic_wave_remaining = 0.0
+                        self.acoustic_last_replayed = None
+                        self.last_hint = "Acoustic memory playback cancelled. Recordings are preserved."
+                    elif len(self.acoustic_recordings) < int(
+                        self.acoustic_memory_config.get("min_pulses", 2)
+                    ):
+                        self.last_hint = (
+                            "Record at least two sonar pulses inside the marked chamber before replaying."
+                        )
+                    else:
+                        self.acoustic_playback = [
+                            dict(pulse) for pulse in self.acoustic_recordings
+                        ]
+                        self.acoustic_playback_elapsed = 0.0
+                        self.acoustic_playback_index = 0
+                        self.acoustic_wave_remaining = 0.0
+                        self.acoustic_last_replayed = None
+                        self.last_hint = (
+                            f"Replaying {len(self.acoustic_playback)} recorded sonar pulses."
+                        )
+                    return self.last_hint
         device = getattr(self, "_nearest_device", None)
         if device is None and actor is not None:
             self.nearest(actor)
