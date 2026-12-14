@@ -329,3 +329,11 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added round-trip and failed-restore atomicity tests for the custom puzzle API. This is now a Game-level save/resume API, but the repository still has no general save-slot writer/reader wired to it; this does not claim complete save-game persistence.
 - Campaign Level 2 remains without source-authored predator/prey roster data. No campaign roster has been fabricated. Full campaign school/companion parity, complete refuge navigation acceptance and the wider RW-5 matrix remain open.
 - Verification: tests added; local execution unavailable in this source-editing environment. CI must run before merge.
+
+
+## 2026-12-14 — Predator/prey refuge runtime acceptance
+
+- Added an integration regression through `PredatorPreyRuntime.update()` rather than testing only the pure steering helper.
+- The regression verifies that a refuge-seeking prey actor steers toward an unobstructed authored refuge, and switches back to evasion when a solid occluder blocks the refuge route.
+- Updated the Pygame brief to record this additional runtime coverage. This closes the custom-runtime refuge-routing regression gap; it does not claim campaign predator/prey parity or complete RW-5/P0 acceptance.
+- Verification: the new test has not yet been executed locally. The Pygame pull-request workflow is required to provide the test result.

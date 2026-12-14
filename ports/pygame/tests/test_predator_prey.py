@@ -1148,3 +1148,26 @@ def test_game_exposes_custom_ecosystem_checkpoint_api():
     game.puzzle.school_x = 175.0
     game.restore_custom_ecosystem_state(saved)
     assert game.puzzle.school_x == 100.0
+
+
+def test_predator_prey_runtime_routes_prey_to_reachable_refuge_and_respects_occlusion():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = _runtime_profile()
+    profile["species"][1]["behavior_tags"] = ["evades", "refuge_seeking"]
+    profile["roster"][0]["x"] = 300.0
+    profile["roster"][1].update({"x": 200.0, "heading": math.pi / 2})
+    profile["refuges"] = [{"x": 440.0, "y": 70.0, "w": 40.0, "h": 60.0}]
+
+    reachable = PredatorPreyRuntime(deepcopy(profile))
+    reachable.update(0.1, {})
+    reachable_prey = next(item for item in reachable.roster if item["id"] == "minnow-1")
+    assert reachable_prey["x"] > 200.0
+
+    blocked_profile = deepcopy(profile)
+    blocked_profile["occluders"] = [{"x": 320.0, "y": 70.0, "w": 20.0, "h": 60.0}]
+    blocked = PredatorPreyRuntime(blocked_profile)
+    blocked.update(0.1, {})
+    blocked_prey = next(item for item in blocked.roster if item["id"] == "minnow-1")
+    assert blocked_prey["x"] < 200.0
