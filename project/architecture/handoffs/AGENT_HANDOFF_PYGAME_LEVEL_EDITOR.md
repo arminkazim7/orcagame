@@ -283,3 +283,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Both traces finish on the authored shade-only memory plate. The tests verify either playback actor can independently maintain plate occupancy and that the plate releases when no shade actor remains.
 - Updated the RW-5 brief to remove the now-covered Level 19 co-op Shade gap. Remaining RW-5 work is full school/companion progression parity and authored predator/prey support.
 - Verification: tests have not been executed in this editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser play acceptance remains separate.
+
+
+## 2026-12-14 — RW-5 guardian boss stations and canvas authoring
+
+- Extended campaign import to all seven guardian encounters: Coral Warden (L3), Ruin Colossus (L6), Abyss Emperor (L9), Kelp Guardian (L12), Ice Leviathan (L15), Hadal Sovereign (L18) and Frost Jötunn (L21). The legacy Level 1 station profile remains supported.
+- Imported each guardian's authored trigger, weakness window, cooldown and applicable station coordinates/radius. Level 15 also imports its frost-field safe-recovery bounds and minimum recovery time; Level 18 imports the Pressure Core Station device and requires the guardian's non-dashing recovery state before activation.
+- Extended the generic custom puzzle runtime to enforce station completion prerequisites, Level 15 safe-recovery timing and Level 18 boss-recovery gating. Cooldown values are normalized as total lockout minus the active weakness window, so the total authored lockout is not counted twice.
+- Added a dedicated Boss station palette tool in group 8. The canvas draws the activation-radius ring and supports hit-testing, selection, dragging, movement bounds, inspector editing and deletion. Inspector fields include trigger, device, active state, completion prerequisite, window, cooldown and station geometry.
+- Added seven parametrized campaign/custom guardian activation-and-expiry parity cases plus a canvas placement/selection/move/configure/delete regression.
+- Updated the agent brief and editor guide to describe the imported guardian inventory and canvas workflow.
+- Verification: the new tests have not been executed in this source-editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser visual acceptance remains outstanding.
