@@ -38,6 +38,8 @@ class EditorInspectorMixin:
             return ("none", *devices)
         if key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
             return ("none", *devices)
+        if key == "kelp_fields" and field == "device_id":
+            return devices
         if key == "moving_platforms" and field == "mooring_device":
             return devices
         if key == "movable_fields" and field == "object_ids":
@@ -104,6 +106,8 @@ class EditorInspectorMixin:
                 elif key == "current_zones" and field == "mode":
                     kind, options = "enum", ("center", "overlap")
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+                    kind, options = "enum", self._reference_options(key, field)
+                elif key == "kelp_fields" and field == "device_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "moving_platforms" and field == "mooring_device":
                     kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
