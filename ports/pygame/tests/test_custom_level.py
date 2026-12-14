@@ -5176,6 +5176,11 @@ def test_level_fourteen_each_floe_docks_and_releases_its_valve_gate(
     moving = custom.custom_moving_platforms
     assert moving is not None
 
+    mooring_id = f"{floe_id.removesuffix('-floe')}-mooring"
+    assert campaign.puzzle._unmet(valve_id) is not None
+    assert campaign.puzzle.states[mooring_id] is False
+    assert custom.puzzle.states[mooring_id] is False
+
     for motion in (campaign.puzzle.floe_motion[floe_id], moving.motion[floe_id]):
         motion.update({
             "x": target_x - 5.0, "y": 345.0, "vx": 12.0, "vy": 0.0,
