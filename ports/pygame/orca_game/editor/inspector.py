@@ -184,10 +184,41 @@ class EditorInspectorMixin:
                 ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
             ])
         if objective.get("boss_station") or objective.get("type") == "defeat_boss":
-            specs.append((
-                "objective.boss_station", "Boss station (JSON)",
-                json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
-            ))
+            station = objective.get("boss_station")
+            station = station if isinstance(station, dict) else {}
+            specs.extend([
+                ("objective.boss_station.trigger", "Boss station trigger",
+                 station.get("trigger", "device"), "enum", ("device", "sonar")),
+                ("objective.boss_station.requires_complete", "Require objective completion",
+                 station.get("requires_complete", False), "bool", ()),
+                ("objective.boss_station.window_seconds", "Weakness window (seconds)",
+                 station.get("window_seconds", 3.0), "number", ()),
+                ("objective.boss_station.cooldown_seconds", "Weakness cooldown (seconds)",
+                 station.get("cooldown_seconds", 2.0), "number", ()),
+            ])
+            if station.get("trigger", "device") == "device":
+                specs.append((
+                    "objective.boss_station.device_id", "Boss station device",
+                    station.get("device_id", ""), "enum",
+                    tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                          if isinstance(device, dict) and device.get("id")),
+                ))
+                specs.append((
+                    "objective.boss_station.active_state", "Boss station active state",
+                    station.get("active_state", True), "bool", (),
+                ))
+            for field in ("x", "y", "radius"):
+                if field in station:
+                    specs.append((
+                        f"objective.boss_station.{field}",
+                        f"Boss station {field.upper()}",
+                        station[field], "number", (),
+                    ))
+            if "hint" in station:
+                specs.append((
+                    "objective.boss_station.hint", "Boss station hint",
+                    station["hint"], "text", (),
+                ))
         acoustic_memory = objective.get("acoustic_memory")
         if isinstance(acoustic_memory, dict):
             bounds = acoustic_memory.get("bounds", {})
@@ -314,6 +345,9 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["steps"] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field.startswith("objective.boss_station."):
+            name = field.split(".", 2)[2]
+            self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
         elif field == "objective.boss_station":
             self.doc.setdefault("objective", {})["boss_station"] = value
         elif field.startswith("objective.acoustic_memory."):
@@ -386,16 +420,25 @@ class EditorInspectorMixin:
                 self.message = "Sequence steps must be a JSON array of objects"
                 return
             value = parsed
-        if not self.selected and field == "objective.boss_station":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Boss station configuration must be valid JSON"
+        if not self.selected and field.startswith("objective.boss_station."):
+            name = field.split(".", 2)[2]
+            if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Boss station {name.replace('_', ' ')} must be numeric"
+                    return
+            elif name == "requires_complete":
+                value = bool(value)
+            elif name == "active_state":
+                if type(value) not in (bool, int):
+                    self.message = "Boss station active state must be boolean or integer"
+                    return
+            elif name in {"trigger", "device_id", "hint"}:
+                value = str(value)
+            else:
+                self.message = f"Unknown boss-station property: {name}"
                 return
-            if not isinstance(parsed, dict):
-                self.message = "Boss station configuration must be a JSON object"
-                return
-            value = parsed
         if not self.selected and field.startswith("objective.acoustic_memory."):
             parts = field.split(".")[2:]
             memory = self.doc.get("objective", {}).get("acoustic_memory")
