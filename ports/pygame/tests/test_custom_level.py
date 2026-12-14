@@ -2799,6 +2799,42 @@ def test_editor_places_selects_moves_and_deletes_light_sources() -> None:
     assert editor.doc["light_network"]["sources"] == []
 
 
+
+def test_editor_copy_paste_duplicates_light_network_objects_and_linked_devices() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+
+    editor.tool = "light_source"
+    editor.place((240, 180))
+    editor.copy_selection()
+    editor.paste_selection()
+    sources = editor.doc["light_network"]["sources"]
+    assert len(sources) == 2
+    assert sources[1]["id"] != sources[0]["id"]
+    assert (sources[1]["x"], sources[1]["y"]) == (240 + editor.grid, 180 + editor.grid)
+
+    editor.tool = "light_mirror"
+    editor.place((320, 220))
+    editor.copy_selection()
+    editor.paste_selection()
+    mirrors = editor.doc["light_network"]["mirrors"]
+    assert len(mirrors) == 2
+    assert mirrors[1]["deviceId"] != mirrors[0]["deviceId"]
+    mirror_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == mirrors[1]["deviceId"])
+    assert (mirror_device["x"], mirror_device["y"]) == (320 + editor.grid, 220 + editor.grid)
+
+    editor.tool = "light_receiver"
+    editor.place((520, 260))
+    editor.copy_selection()
+    editor.paste_selection()
+    receivers = editor.doc["light_network"]["receivers"]
+    assert len(receivers) == 2
+    assert receivers[1]["id"] != receivers[0]["id"]
+    receiver_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == receivers[1]["id"])
+    assert (receiver_device["x"], receiver_device["y"]) == (520 + editor.grid, 260 + editor.grid)
+    assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+
 def test_editor_places_moves_and_deletes_light_mirrors_and_receivers() -> None:
     editor = Editor(create_window=False)
     editor.doc = normalize_document(sample_level())
