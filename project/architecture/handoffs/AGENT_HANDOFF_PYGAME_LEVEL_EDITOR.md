@@ -195,3 +195,19 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added editor regression coverage for placing a surface profile/opening and editing the waterline and opening JSON through the inspector, including rejection of malformed JSON without replacing the existing openings.
 - Updated `ports/pygame/LEVEL_EDITOR.md` and this agent brief to describe the actual palette, inspector and runtime behaviour. Updated RW-1's status: the Level 5 subset assertion is already fixed and the obsolete scripts are absent; making the Pygame check required still needs repository-administrator branch-protection access.
 - Verification: the new tests have **not** been run in this editing environment. No passing result is claimed. GitHub Actions must run against the PR head before RW-6 is marked green. Desktop and Pygbag/browser acceptance remain separate outstanding checks.
+
+
+## RW-8 — editor application modularization
+
+- Branch: `refactor/pygame-editor-rw8-modular-app`.
+- `ports/pygame/orca_game/editor/app.py` is reduced from 3,848 lines on the inspected branch baseline to fewer than 1,000 lines. It remains the public `Editor` composition root and event-loop shell.
+- Extracted controller modules:
+  - `rendering.py`: canvas/world, help, thumbnail and error rendering.
+  - `inspector.py`: property editing, inspector navigation, layer ordering and panel rendering.
+  - `dialogs.py`: text entry, campaign import and modal dialogs.
+  - `menus.py`: menu/context actions and UI-scale settings.
+  - `editing.py`: file workflows, play-test, selection operations, placement, resize and reference-safe deletion.
+  - `shared.py`: common imports/constants/palette definitions used by the shell and mixins; mixins do not import the partially initialized `app.py`.
+- Existing `Editor` method names remain available through mixin inheritance; `Editor` continues to be imported from `orca_game.editor.app`.
+- Added architecture assertions for the size budget and ownership of representative methods. Updated the architecture note and agent brief.
+- Verification: tests, compile check and desktop interaction have **not** been run in this execution environment. CI must verify the PR head; no passing result is claimed. Manual platform, resize/high-DPI, keyboard-only and Pygbag acceptance remain outstanding.
