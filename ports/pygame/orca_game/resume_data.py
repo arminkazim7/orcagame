@@ -382,6 +382,7 @@ def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
 
 def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
     if (not isinstance(data, dict) or data.get("kind") != "custom-level"
+            or type(data.get("version")) is not int
             or data.get("version") != CUSTOM_RESUME_VERSION
             or data.get("level_id") != level_id):
         return False, "Custom resume snapshot does not match this level."
