@@ -1007,6 +1007,20 @@ def _runtime_profile():
     }
 
 
+def test_predator_prey_runtime_initializes_and_validates_lifecycle_state():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = _runtime_profile()
+    runtime = PredatorPreyRuntime(profile)
+    assert [actor["lifecycle_state"] for actor in runtime.roster] == ["active", "active"]
+
+    invalid = deepcopy(profile)
+    invalid["roster"][1]["lifecycle_state"] = "teleporting"
+    with pytest.raises(ValueError, match="invalid lifecycle_state"):
+        PredatorPreyRuntime(invalid)
+
+
 def test_predator_prey_runtime_snapshot_round_trips_live_encounter_state():
     from orca_game.predator_prey_runtime import PredatorPreyRuntime
 
