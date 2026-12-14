@@ -679,17 +679,38 @@ class EditorEditingMixin:
     def copy_selection(self) -> None:
         self.clipboard = []
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        light_sections = {
+            "light_sources": "sources", "light_mirrors": "mirrors",
+            "light_receivers": "receivers",
+        }
         for key, index in targets:
-            if key == "surface_openings":
+            if key in light_sections:
+                network = self.doc.get("light_network", {})
+                items = network.get(light_sections[key], []) if isinstance(network, dict) else []
+                if not isinstance(items, list) or not 0 <= index < len(items):
+                    continue
+                payload = {"__editor_light_item__": copy.deepcopy(items[index])}
+                if key in {"light_mirrors", "light_receivers"}:
+                    reference = items[index].get("deviceId" if key == "light_mirrors" else "id")
+                    device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                   if isinstance(entry, dict) and entry.get("id") == reference), None)
+                    if device is not None:
+                        payload["__editor_device__"] = copy.deepcopy(device)
+                self.clipboard.append((key, payload))
+            elif key == "surface_openings":
                 items = self.doc.get("surface_profile", {}).get("holes", [])
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
             elif key in {"predator_prey_roster", "predator_prey_refuges"}:
                 collection = "roster" if key == "predator_prey_roster" else "refuges"
                 profile = self.doc.get("predator_prey", {})
                 items = profile.get(collection, []) if isinstance(profile, dict) else []
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
             else:
                 items = self.doc.get(key, [])
-            if isinstance(items, list) and 0 <= index < len(items):
-                self.clipboard.append((key, copy.deepcopy(items[index])))
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
         if self.clipboard:
             self.message = f"Copied {len(self.clipboard)} object(s)"
 
@@ -699,45 +720,87 @@ class EditorEditingMixin:
         self.snapshot()
         self.selected_items.clear()
         for key, original in self.clipboard:
-            item = copy.deepcopy(original)
-            item["x"] = float(item.get("x", 0)) + self.grid
-            item["y"] = float(item.get("y", 0)) + self.grid
-            if key == "surface_openings":
-                item["id"] = self._unique_id("opening")
-                holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
-                holes.append(item)
-                target = (key, len(holes) - 1)
-            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
-                profile = self._ensure_predator_prey_profile()
-                collection = "roster" if key == "predator_prey_roster" else "refuges"
-                items = profile.setdefault(collection, [])
-                if key == "predator_prey_roster":
-                    role = "predator" if item.get("ecosystem_role") == "predator" else str(item.get("id", "prey")).split("-", 1)[0]
-                    if role not in {"predator", "prey"}:
-                        role = "prey"
+            if key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+                section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                           "light_receivers": "receivers"}[key]
+                network = self.doc.setdefault("light_network", {
+                    "maxBounces": 0, "maxSegments": 64,
+                    "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+                })
+                items = network.setdefault(section, [])
+                item = copy.deepcopy(original["__editor_light_item__"])
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if key == "light_sources":
                     used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
                     number = 1
-                    while f"{role}-{number}" in used:
+                    while f"light-source-{number}" in used:
                         number += 1
-                    item["id"] = f"{role}-{number}"
+                    item["id"] = f"light-source-{number}"
                 else:
-                    used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                    devices = self.doc.setdefault("puzzle_devices", [])
+                    used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
                     number = 1
-                    while f"refuge-{number}" in used:
+                    while f"light-device-{number}" in used:
                         number += 1
-                    item["id"] = f"refuge-{number}"
+                    device_id = f"light-device-{number}"
+                    device = copy.deepcopy(original.get("__editor_device__"))
+                    if not isinstance(device, dict):
+                        device = {
+                            "label": "Light mirror" if key == "light_mirrors" else "Light receiver",
+                            "initial_state": False, "interaction_radius": 112,
+                            "required": True, "transitions": [], "requires": [],
+                        }
+                    device["id"] = device_id
+                    device["x"] = item["x"]
+                    device["y"] = item["y"]
+                    devices.append(device)
+                    if key == "light_mirrors":
+                        item["deviceId"] = device_id
+                    else:
+                        item["id"] = device_id
                 items.append(item)
                 target = (key, len(items) - 1)
             else:
-                if "id" in item:
-                    prefix = {"platforms": "platform", "hazards": "hazard",
-                              "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
-                    item["id"] = self._unique_id(prefix)
-                if key == "enemies" and self._required_doc_value("platforms"):
-                    item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
-                items = self.doc.setdefault(key, [])
-                items.append(item)
-                target = (key, len(items) - 1)
+                item = copy.deepcopy(original)
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if key == "surface_openings":
+                    item["id"] = self._unique_id("opening")
+                    holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
+                    holes.append(item)
+                    target = (key, len(holes) - 1)
+                elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                    profile = self._ensure_predator_prey_profile()
+                    collection = "roster" if key == "predator_prey_roster" else "refuges"
+                    items = profile.setdefault(collection, [])
+                    if key == "predator_prey_roster":
+                        role = str(item.get("id", "prey")).split("-", 1)[0]
+                        if role not in {"predator", "prey"}:
+                            role = "prey"
+                        used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                        number = 1
+                        while f"{role}-{number}" in used:
+                            number += 1
+                        item["id"] = f"{role}-{number}"
+                    else:
+                        used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                        number = 1
+                        while f"refuge-{number}" in used:
+                            number += 1
+                        item["id"] = f"refuge-{number}"
+                    items.append(item)
+                    target = (key, len(items) - 1)
+                else:
+                    if "id" in item:
+                        prefix = {"platforms": "platform", "hazards": "hazard",
+                                  "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                        item["id"] = self._unique_id(prefix)
+                    if key == "enemies" and self._required_doc_value("platforms"):
+                        item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
+                    items = self.doc.setdefault(key, [])
+                    items.append(item)
+                    target = (key, len(items) - 1)
             self.selected = target
             self.selected_items.add(target)
         self.message = f"Pasted {len(self.selected_items)} object(s)"
