@@ -124,6 +124,7 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools; traced rays execute in the custom runtime |
 | `surface_profile` | Waterline, ice cover and authored air openings | Surface profile/opening canvas tools, numeric waterline and JSON opening inspector fields; custom surface and breath runtime |
 | `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
+| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor and Prey refuge canvas tools |
 | `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
 
 Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.
@@ -152,6 +153,35 @@ zone from the waterline and refill pockets from the openings. An explicit
 `breath_profile` overrides that derived breath zone. Save, reopen and play-test
 the level after changing the profile; campaign-vs-custom runtime and editor
 undo/redo/save/reload regression coverage has been added, pending CI execution.
+
+### Predator/prey authoring
+
+The Predator/prey profile is optional and applies only to custom-authored levels;
+campaign import does not invent a creature roster. At level properties, edit the
+**Predator/prey profile (JSON)** field and enter an empty object to seed the
+starter `reef-hunter` and `reef-minnow` species plus an explicit hunt
+relationship. The inspector then exposes bounds, species, hunt relationships,
+roster, refuges, occluders, puzzle tags, prey recovery targets and recovery
+speed as structured JSON/numeric fields.
+
+Species and relationship records use the version-1 schema enforced by the
+custom-level validator. Species define an ecosystem role and behaviour/movement
+parameters; relationships explicitly connect a predator species to a prey
+species and choose an outcome and prey-recovery policy. The editor validates
+JSON shape and bounds while editing, and the level validation panel reports
+semantic errors such as invalid role/capability combinations, unknown species,
+missing device references or missing recovery targets.
+
+After defining a predator and prey species, choose **Predator actor** or
+**Prey actor** in palette group 8 and click the canvas to place an actor.
+Actors are selectable and movable; their inspector exposes species, active,
+protected and huntable state. **Prey refuge** creates a resizable refuge
+rectangle. Use the profile JSON fields to configure occluders, puzzle tags and
+per-actor recovery targets. The runtime advances the authored roster during
+custom gameplay and draws active/lifecycle states. A custom level must include
+at least one species and one explicit hunt relationship before it can be
+played. See `tests/test_editor_predator_prey_inspector.py` and the existing
+predator/prey runtime tests for coverage.
 
 ### Light-network inspector
 
