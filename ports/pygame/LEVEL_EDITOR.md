@@ -223,8 +223,12 @@ The Kelp field tool requires at least one puzzle device. It creates a bounded
 growth/entanglement field linked to the nearest device, and the linked device
 can be changed in the inspector. Kelp fields can be selected and resized on the
 canvas; the overlay indicates current growth and whether the linked controller
-is active. The runtime advances growth, applies current response and damps
-actors that contact grown kelp.
+is active. The inspector exposes native gate controls: enable/disable the
+blocking gate, edit its X/Y/width/height independently, and set its growth
+threshold from 0 to 1. Gate width and height must be positive. The runtime
+advances growth, applies current response and damps actors that contact grown
+kelp; a gate platform is present exactly while its field growth meets the
+configured threshold.
 
 The Gravity field tool creates an attract/repel region. Its gate and polarity
 devices are selectable from existing puzzle-device IDs. The overlay displays
