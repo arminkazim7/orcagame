@@ -463,8 +463,19 @@ async def main(level_path: str | None = None) -> None:
         if game is not None and presentation.mode == "playing":
             if custom_mode:
                 if game.level_complete:
+                    if custom_resume_store is not None:
+                        custom_resume_store.clear()
                     presentation.mode = "victory"
                     presentation.save_notice = "Custom level complete · no campaign progress was changed"
+                else:
+                    resume_save_elapsed += dt
+                    if resume_save_elapsed >= 1.0:
+                        if not _save_custom_resume(custom_resume_store, game):
+                            if custom_resume_store is not None and custom_resume_store.last_error:
+                                presentation.save_notice = (
+                                    "Custom resume warning: " + custom_resume_store.last_error
+                                )
+                        resume_save_elapsed = 0.0
             else:
                 presentation.observe(game)
                 resume_save_elapsed += dt
