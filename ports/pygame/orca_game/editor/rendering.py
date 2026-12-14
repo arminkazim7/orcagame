@@ -349,6 +349,23 @@ class EditorRenderingMixin:
                     label = item.get("deviceId", item.get("id", key))
                     self.screen.blit(self.small.render(str(label)[:18], True, colour),
                                      (centre[0] + radius + 3, centre[1] - 8))
+        station = self.doc.get("objective", {}).get("boss_station")
+        if isinstance(station, dict):
+            sx, sy = float(station.get("x", 0.0)), float(station.get("y", 0.0))
+            radius = max(8.0, float(station.get("radius", 32.0)))
+            centre = screen_rect(sx - 2, sy - 2, 4, 4).center
+            ring_radius = max(5, round(radius * self.zoom))
+            pygame.draw.circle(self.screen, (255, 190, 96), centre, ring_radius, 2)
+            pygame.draw.circle(self.screen, (255, 235, 180), centre, max(4, round(7 * self.zoom)), 2)
+            pygame.draw.line(self.screen, (255, 220, 150),
+                             (centre[0] - 8, centre[1]), (centre[0] + 8, centre[1]), 2)
+            pygame.draw.line(self.screen, (255, 220, 150),
+                             (centre[0], centre[1] - 8), (centre[0], centre[1] + 8), 2)
+            if self.selected == ("boss_station", 0) or ("boss_station", 0) in self.selected_items:
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, ring_radius + 5, 2)
+            if self.show_overlays:
+                label = self.small.render("Boss station", True, (255, 226, 170))
+                self.screen.blit(label, (centre[0] + ring_radius + 4, centre[1] - 9))
         for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
             centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
             radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
