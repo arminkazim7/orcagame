@@ -965,6 +965,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
             "field_tags": ["attractible", "repellible", "lureable", "flee_light"],
             "follow_seconds": 8.0, "call_radius": 900.0,
+            "plate": {
+                "device_id": "garden-ecosystem-plate",
+                "cache_device_id": "garden-ecosystem-cache",
+                "x": 3650.0, "y": 420.0, "radius": 58.0,
+                "hold_seconds": 0.5,
+            },
         }
     elif level_number == 11:
         from .level_eleven import (
@@ -1108,6 +1114,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         lure = authored_school.get("lure")
         if isinstance(lure, Mapping) and lure.get("device_id"):
             required_device_ids.add(str(lure["device_id"]))
+        plate = authored_school.get("plate")
+        if isinstance(plate, Mapping):
+            for key in ("device_id", "cache_device_id"):
+                if plate.get(key):
+                    required_device_ids.add(str(plate[key]))
         entity_current = authored_school.get("entity_current")
         if isinstance(entity_current, Mapping) and entity_current.get("device_id"):
             required_device_ids.add(str(entity_current["device_id"]))
@@ -1127,6 +1138,20 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         }
         for device in devices if device["id"] in required_device_ids
     ]
+    if isinstance(authored_school, Mapping) and isinstance(authored_school.get("plate"), Mapping):
+        plate = authored_school["plate"]
+        for device in field_devices:
+            if device["id"] == plate.get("device_id"):
+                # The glowfish, not the diver, must hold this plate.
+                device["interaction_enabled"] = False
+            elif device["id"] == plate.get("cache_device_id"):
+                device["hidden"] = True
+                device["requires"] = [{
+                    "id": str(plate["device_id"]), "state": True,
+                }]
+                device["reveal_requires"] = [{
+                    "id": str(plate["device_id"]), "state": True,
+                }]
     return {
         "schema_version": 1,
         "campaign_level": level_number,

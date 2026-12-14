@@ -4788,3 +4788,66 @@ def test_level_fourteen_custom_floe_push_and_rotating_rider_match_campaign() -> 
         assert imported[key] == pytest.approx(source[key], abs=1e-6)
     assert custom.player.x == pytest.approx(campaign.player.x, abs=1e-6)
     assert custom.player.y == pytest.approx(campaign.player.y, abs=1e-6)
+
+
+def test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import() -> None:
+    document = from_campaign_level(create_campaign_level(2))
+    school = document["objective"]["school"]
+    assert school["plate"] == {
+        "device_id": "garden-ecosystem-plate",
+        "cache_device_id": "garden-ecosystem-cache",
+        "x": 3650.0, "y": 420.0, "radius": 58.0,
+        "hold_seconds": 0.5,
+    }
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = Game(level_number=2)
+
+    custom_devices = {item.id: item for item in custom.puzzle.devices}
+    assert custom_devices["garden-ecosystem-plate"].interaction_enabled is False
+    assert custom_devices["garden-ecosystem-cache"].hidden is True
+    assert custom_devices["garden-ecosystem-cache"].requires == (
+        {"id": "garden-ecosystem-plate", "state": True},
+    )
+
+    # Keep both schools on the authored plate with the same whistle command.
+    for game in (campaign, custom):
+        game.player.x = 3700.0 - game.player.width / 2
+        game.player.y = 420.0 - game.player.height / 2
+        game.puzzle.school_x = 3650.0
+        game.puzzle.school_y = 420.0
+        assert game.puzzle.emit_call(game.player, "whistle") is True
+
+    for _ in range(12):
+        # The authored LevelTwoPuzzle advances its school from update(); the
+        # generic custom puzzle exposes the equivalent entity-current step.
+        campaign.puzzle.update(0.05, campaign.player)
+        custom.puzzle.update_entities_current(0.05, (custom.player,))
+
+    assert campaign.puzzle.states["garden-ecosystem-plate"] is True
+    assert custom.puzzle.states["garden-ecosystem-plate"] is True
+    assert "garden-ecosystem-cache" not in {
+        item.id for item in campaign.puzzle.devices if item.hidden
+    }
+    assert "garden-ecosystem-cache" in custom.puzzle.revealed
+
+    # The cache becomes a normal optional interaction only after school occupancy.
+    for game in (campaign, custom):
+        game.player.x = 4050.0 - game.player.width / 2
+        game.player.y = 220.0 - game.player.height / 2
+        if game is campaign:
+            hint = game.puzzle.interact(game.player)
+        else:
+            game.puzzle.nearest(game.player)
+            hint = game.puzzle.interact(game.player)
+        assert "cache" in hint.lower()
+        assert game.puzzle.states["garden-ecosystem-cache"] is True
+
+    custom.puzzle.reset_runtime()
+    assert custom.puzzle.states["garden-ecosystem-plate"] is False
+    assert custom.puzzle.states["garden-ecosystem-cache"] is False
+    assert "garden-ecosystem-cache" not in custom.puzzle.revealed
+    assert custom.puzzle.school_plate_seconds == 0.0

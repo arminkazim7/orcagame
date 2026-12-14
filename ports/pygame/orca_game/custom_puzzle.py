@@ -111,6 +111,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        self.school_elapsed_ms = 0.0
+        self.school_plate_seconds = 0.0
         entity_current = self.school_config.get("entity_current", {})
         self.school_members = tuple(
             dict(item) for item in entity_current.get("members", ())
@@ -232,6 +234,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        self.school_elapsed_ms = 0.0
+        self.school_plate_seconds = 0.0
         if self.predator_prey_runtime is not None:
             self.predator_prey_runtime.reset()
         self.movable_object_stops.clear()
@@ -867,6 +871,39 @@ class CustomLevelPuzzle:
             ).get("custom-school", (0.0, 0.0))
             self.school_x = max(min_x, min(max_x, self.school_x + influences[0] * dt))
             self.school_y = max(min_y, min(max_y, self.school_y + influences[1] * dt))
+
+        # Level 2's pressure plate is occupied by the five-member glowfish
+        # school, not by a diver. Preserve the campaign's sinusoidal member
+        # offsets and 0.5-second dwell before exposing the optional cache.
+        plate = self.school_config.get("plate")
+        if isinstance(plate, Mapping):
+            self.school_elapsed_ms += dt * 1000.0
+            offsets = self.school_config.get("member_offsets", (-18.0, -9.0, 0.0, 9.0, 18.0))
+            count = max(1, min(12, int(self.school_config.get("member_count", len(offsets) or 5))))
+            radius = max(1.0, float(plate.get("radius", 58.0)))
+            px, py = float(plate["x"]), float(plate["y"])
+            school_members = []
+            for index in range(count):
+                offset = float(offsets[index % len(offsets)]) if offsets else (index - (count - 1) / 2) * 9.0
+                member_x = max(20.0, min(float(self.school_config.get("bounds", (0, 0, 4500, 720))[2]) - 20.0,
+                                         self.school_x + offset))
+                member_y = max(20.0, min(float(self.school_config.get("bounds", (0, 0, 4500, 720))[3]) - 20.0,
+                                         self.school_y + math.sin(self.school_elapsed_ms / 280.0 + offset) * 5.0))
+                school_members.append((member_x, member_y))
+            occupied = any(math.hypot(member_x - px, member_y - py) <= radius
+                           for member_x, member_y in school_members)
+            plate_id = str(plate.get("device_id", ""))
+            hold_seconds = max(0.0, float(plate.get("hold_seconds", 0.5)))
+            if occupied and plate_id in self.states and self.states.get(plate_id) is not True:
+                self.school_plate_seconds += dt
+                if self.school_plate_seconds + 1e-9 >= hold_seconds:
+                    self.states[plate_id] = True
+                    self.school_plate_seconds = hold_seconds
+                    self.last_hint = "The glowfish school settles on the hidden plate. A garden cache is revealed!"
+                    self._reveal_dependency_gated_devices()
+                    self._refresh_completion()
+            elif not occupied and self.states.get(plate_id) is not True:
+                self.school_plate_seconds = 0.0
 
         entity_current = self.school_config.get("entity_current")
         if not isinstance(entity_current, Mapping):
