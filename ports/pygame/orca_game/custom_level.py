@@ -2996,6 +2996,14 @@ def validate_level(
         surface_data = data.get("surface_profile")
         if surface_data is not None:
             surface = _mapping(surface_data, "surface_profile")
+            # Missing schema_version is the original v1 surface profile.
+            # Preserve those documents while rejecting unknown future schemas.
+            surface_version = surface.get("schema_version", 1)
+            if type(surface_version) is not int or surface_version != 1:
+                issues.append(ValidationIssue(
+                    "error", f"unsupported surface_profile schema_version {surface_version!r}; expected 1",
+                    "surface_profile",
+                ))
             _number(surface.get("waterline_y"), "surface_profile.waterline_y", minimum=0.01)
             holes = _sequence(surface.get("holes"), "surface_profile.holes")
             if len(holes) > 16:
@@ -3186,6 +3194,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
     if level.surface_profile is not None:
         profile = level.surface_profile
         document["surface_profile"] = {
+            "schema_version": 1,
             "waterline_y": profile.waterline_y,
             "holes": [
                 {"id": hole_id, "x": x, "y": y, "w": width, "h": height}
