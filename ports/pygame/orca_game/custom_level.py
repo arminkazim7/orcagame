@@ -783,6 +783,47 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
         })
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
+
+    authored_moving_platforms = []
+    if level_number == 14:
+        from .level_fourteen import FLOES, ICE_CURRENTS, WATER_BASINS
+        for floe in FLOES:
+            basin = next(item for item in WATER_BASINS if item["object"] == floe.id)
+            current = next((item for item in ICE_CURRENTS if item[5] == basin["valve"]), None)
+            width, height = float(floe.width), float(floe.height)
+            authored_moving_platforms.append({
+                "id": str(floe.id),
+                "x": float(floe.start_x) - width / 2,
+                "y": float(floe.y) - height / 2,
+                "w": width, "h": height,
+                "target_x": float(floe.target_x) - width / 2,
+                "min_x": float(floe.start_x) - 90.0 - width / 2,
+                "max_x": float(floe.target_x) + 90.0 - width / 2,
+                "mooring_device": str(floe.id).removesuffix("-floe") + "-mooring",
+                "mooring_radius": 12.0, "dock_speed": 22.0,
+                "max_speed": 185.0, "damping": 3.6,
+                "buoyancy_stiffness": 15.0, "max_push_acceleration": 520.0,
+                "water": {
+                    "x": float(basin["x"]), "y": float(basin["y"]),
+                    "w": float(basin["width"]), "h": float(basin["height"]),
+                    "surface_y": float(basin["surface_y"]),
+                    "active_surface_y": float(basin["active_surface_y"]),
+                    "transition_speed": float(basin["transition_speed"]),
+                    "buoyancy": float(basin["buoyancy"]), "drag": float(basin["drag"]),
+                    "valve_device": str(basin["valve"]), "device_value": True,
+                },
+                "current": ({
+                    "x": float(current[0]), "y": float(current[1]),
+                    "w": float(current[2]), "h": float(current[3]),
+                    "flow_x": float(current[4]), "flow_y": 0.0,
+                    "device_id": str(current[5]), "device_value": True,
+                } if current is not None else None),
+            })
+        required_device_ids.update(
+            str(value)
+            for floe in FLOES
+            for value in (floe.id, floe.id.removesuffix("-floe") + "-mooring")
+        )
     field_devices = [
         {
             **device,
@@ -817,7 +858,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "boss_station": authored_boss_station,
         "shade": authored_shade,
         "gravity_fields": authored_gravity_fields,
-        "moving_platforms": [],
+        "moving_platforms": authored_moving_platforms,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
