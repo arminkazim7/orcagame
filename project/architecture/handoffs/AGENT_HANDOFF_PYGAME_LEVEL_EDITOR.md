@@ -167,3 +167,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Extended profile validation for fields-only profiles and bounded emitter/relay records; custom runtime now instantiates and executes these systems.
 - Added campaign-import, validation, JSON round-trip and runtime regression coverage.
 - Tests have not been run in this environment; do not treat this handoff as a passing test report.
+
+
+## 2026-12-14 — Checkpoint support validation
+
+- Added an advisory validation warning for checkpoint collectibles that have no supporting platform top within 80 px below the marker. Solid and one-way platforms both count as support; this is a warning, not a structural error, so play-testing remains possible.
+- Confirmed the existing same-height platform-gap warning is already present; added positive/negative threshold coverage alongside the new checkpoint checks.
+- Added tests for unsupported checkpoints, valid support above solid and one-way platforms, and validation-panel navigation to the checkpoint collectible. The gap warning test also verifies the issue points to the second platform for click-to-select navigation.
+- Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md`.
+- Verification: tests and compile checks have not been run in this environment. No passing result is claimed.
