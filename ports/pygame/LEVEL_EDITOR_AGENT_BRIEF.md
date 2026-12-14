@@ -562,6 +562,7 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | D-13 | At least 25 PRs merged while the suite was red (first red: #166, 11:15; 44 failures at head). | Required status check and the xfail rule in A0. |
 | D-14 | `test_game_level_number_branches_are_fully_audited` expected 10 sites in `custom_level.py`; there are 44, all inside `_campaign_puzzle_snapshot` (import time, authored level number). | T-08. |
 | D-15 | This brief overclaimed ("implementation complete", "scripted parity covers …") for families whose parity tests fail. | A0 and the C4 status override; keep claims tied to a green run. |
+| D-16 | Level 14 custom-imported floes received an extra global linear damping factor (`exp(-3.6 * dt)`) that the campaign floe simulation does not apply; only basin drag is applied to linear velocity. This caused campaign/custom motion parity drift. | PR #385 sets imported Level 14 floe linear damping to `0.0`, preserving basin drag and the existing campaign/custom parity assertions. Verification is pending a green Pygame CI run; do not mark Level 14 parity verified until then. |
 
 ## D2. Rules for every agent
 
