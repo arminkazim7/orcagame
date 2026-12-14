@@ -407,6 +407,9 @@ class EditorEditingMixin:
             for index, item in enumerate(self.doc.get(key, [])):
                 if item.get("id") == object_id:
                     return key, index
+        for index, item in enumerate(self.doc.get("surface_profile", {}).get("holes", [])):
+            if item.get("id") == object_id:
+                return "surface_openings", index
         # Decorations historically have no persisted IDs; validation uses a
         # stable one-based synthetic ID so their warnings remain actionable.
         if object_id.startswith("decoration-"):
@@ -427,6 +430,10 @@ class EditorEditingMixin:
     def select_all(self) -> None:
         candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
                       for index in range(len(self.doc.get(key, [])))]
+        candidates.extend(
+            ("surface_openings", index)
+            for index in range(len(self.doc.get("surface_profile", {}).get("holes", [])))
+        )
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
@@ -560,13 +567,18 @@ class EditorEditingMixin:
             if key in nested_keys and isinstance(profile, dict)
             and 0 <= index < len(profile.get(nested_keys[key], []))
         ]
+        removable_surface_openings = [
+            (key, index) for key, index in targets
+            if key == "surface_openings"
+            and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
+        ]
         removable_light = [(key, index) for key, index in targets
                            if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_light and not remove_boss:
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -580,6 +592,9 @@ class EditorEditingMixin:
             for _, index in sorted((item for item in removable if item[0] == key),
                                    key=lambda item: item[1], reverse=True):
                 self.doc.get(key, []).pop(index)
+        holes = self.doc.get("surface_profile", {}).get("holes", [])
+        for _, index in sorted(removable_surface_openings, key=lambda pair: pair[1], reverse=True):
+            holes.pop(index)
         for key in {key for key, _ in removable_nested}:
             collection = nested_keys[key]
             items = self.doc.get("predator_prey", {}).get(collection, [])
@@ -608,7 +623,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -627,13 +642,18 @@ class EditorEditingMixin:
             if key in nested_keys and isinstance(profile, dict)
             and 0 <= index < len(profile.get(nested_keys[key], []))
         ]
+        removable_surface_openings = [
+            (key, index) for key, index in targets
+            if key == "surface_openings"
+            and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
+        ]
         removable_light = [(key, index) for key, index in targets
                            if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_light and not remove_boss:
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
@@ -704,6 +724,11 @@ class EditorEditingMixin:
                                        if entry.get("id") == device_id), None)
                         if device is not None:
                             device["x"], device["y"] = items[index]["x"], items[index]["y"]
+            elif key == "surface_openings":
+                holes = self.doc.get("surface_profile", {}).get("holes", [])
+                if 0 <= index < len(holes):
+                    holes[index]["x"] = float(holes[index].get("x", 0)) + dx
+                    holes[index]["y"] = float(holes[index].get("y", 0)) + dy
             elif key in {"predator_prey_roster", "predator_prey_refuges"}:
                 profile = self.doc.get("predator_prey", {})
                 collection = "roster" if key == "predator_prey_roster" else "refuges"
@@ -723,6 +748,10 @@ class EditorEditingMixin:
         objects = []
         for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
             objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
+        objects.extend(
+            ("surface_openings", index, item.get("x", 0))
+            for index, item in enumerate(self.doc.get("surface_profile", {}).get("holes", []))
+        )
         objects.sort(key=lambda item: item[2])
         if not objects:
             self.selected = None
@@ -882,6 +911,20 @@ class EditorEditingMixin:
                 "w": 90.0, "h": 50.0, "material": "stone",
             })
             self.selected = ("echo_surfaces", len(self.doc.get("echo_surfaces", []))-1)
+        elif tool == "surface_profile":
+            self.doc["surface_profile"] = {"schema_version": 1, "waterline_y": y, "holes": []}
+            self.selected = ("surface_profile", 0)
+        elif tool == "surface_opening":
+            profile = self.doc.setdefault(
+                "surface_profile", {"schema_version": 1, "waterline_y": y, "holes": []}
+            )
+            profile.setdefault("schema_version", 1)
+            profile.setdefault("holes", [])
+            profile["holes"].append({
+                "id": self._unique_id("opening"), "x": x - 24.0,
+                "y": y - 8.0, "w": 48.0, "h": 16.0,
+            })
+            self.selected = ("surface_openings", len(profile["holes"]) - 1)
         elif tool == "moving_platform":
             platform_id = self._unique_id("floe")
             mooring_id = self._unique_id("floe-mooring")
@@ -1046,7 +1089,7 @@ class EditorEditingMixin:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -1064,6 +1107,8 @@ class EditorEditingMixin:
             self.resize_snapshotted = True
         if key == "predator_prey_refuges":
             item = self.doc.get("predator_prey", {}).get("refuges", [])[index]
+        elif key == "surface_openings":
+            item = self.doc.get("surface_profile", {}).get("holes", [])[index]
         else:
             item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if handle == "rotate":
@@ -1080,10 +1125,10 @@ class EditorEditingMixin:
         if "e" in handle: width += dx
         if "n" in handle: top += dy; height -= dy
         if "s" in handle: height += dy
-        if width < self.grid:
+        if ("w" in handle or "e" in handle) and width < self.grid:
             if "w" in handle: left -= self.grid-width
             width = self.grid
-        if height < self.grid:
+        if ("n" in handle or "s" in handle) and height < self.grid:
             if "n" in handle: top -= self.grid-height
             height = self.grid
         item.update({"x": left, "y": top, "w": width, "h": height})

@@ -19,6 +19,9 @@ class EditorInspectorMixin:
             return items[index] if 0 <= index < len(items) else None
         if key == "surface_profile":
             return self.doc.get("surface_profile")
+        if key == "surface_openings":
+            holes = self.doc.get("surface_profile", {}).get("holes", [])
+            return holes[index] if isinstance(holes, list) and 0 <= index < len(holes) else None
         if key in {"light_sources", "light_mirrors", "light_receivers"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
                        "light_receivers": "receivers"}[key]
@@ -100,6 +103,9 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "surface_profile" and field in {"schema_version", "holes"}:
+                    # Schema metadata is implicit; openings are edited on-canvas.
+                    continue
                 kind, options = "text", ()
                 reference_options = self._reference_options(key, field)
                 if reference_options and field in {"object_ids", "requires"}:
@@ -155,8 +161,6 @@ class EditorInspectorMixin:
                 if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
-                    value = json.dumps(value, separators=(",", ":"))
-                if key == "surface_profile" and field == "holes":
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
@@ -312,6 +316,8 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key == "surface_profile":
+                    item.setdefault("schema_version", 1)
                 if key == "ecosystem_fields" and field == "source_id" and value == "none":
                     item[field] = None
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"} and value == "none":
@@ -494,16 +500,6 @@ class EditorInspectorMixin:
                 return
         # Imported authored devices are editable in place. The raw campaign
         # mechanics snapshot remains preserved independently for provenance.
-        if self.selected and self.selected[0] == "surface_profile" and field == "holes":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Surface openings must be valid JSON"
-                return
-            if not isinstance(parsed, list) or any(not isinstance(hole, dict) for hole in parsed):
-                self.message = "Surface openings must be an array of opening objects"
-                return
-            value = parsed
         if self.selected and self.selected[0] == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
             try:
                 parsed = json.loads(str(value))
