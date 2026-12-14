@@ -554,22 +554,36 @@ class Game:
         self.custom_pressure_networks = updated_networks
 
     def _update_custom_currents(self, player: Player) -> None:
-        """Apply authored custom current zones using puzzle-state requirements."""
+        """Apply authored custom current zones using the campaign's centre/overlap semantics."""
         if not self.is_custom:
             return
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
         cx, cy = player.center_x, player.center_y
+        px, py = float(player.x), float(player.y)
+        pw, ph = float(player.width), float(player.height)
         for zone in self.current_zones:
-            if not (float(zone["x"]) <= cx <= float(zone["x"]) + float(zone["w"])
-                    and float(zone["y"]) <= cy <= float(zone["y"]) + float(zone["h"])):
+            x, y = float(zone["x"]), float(zone["y"])
+            width, height = float(zone["w"]), float(zone["h"])
+            if zone.get("mode", "center") == "overlap":
+                inside = _overlaps(px, py, pw, ph, x, y, width, height)
+            else:
+                inside = x <= cx <= x + width and y <= cy <= y + height
+            if not inside:
+                continue
+            if any(
+                _overlaps(px, py, pw, ph, float(exclusion[0]), float(exclusion[1]),
+                          float(exclusion[2]), float(exclusion[3]))
+                for exclusion in zone.get("exclusions", ())
+            ):
                 continue
             if any(self.puzzle.states.get(str(req["id"])) != req.get("state", True)
                    for req in zone.get("requires", ())):
                 continue
             player.current_flow_x = float(zone["flow_x"])
             player.current_flow_y = float(zone["flow_y"])
+            player.current_surf_multiplier = float(zone.get("surf_multiplier", 1.0))
             return
     def _step_custom_movable_objects(self, dt: float) -> None:
         """Advance custom pushable objects and refresh their authored stop indices."""
