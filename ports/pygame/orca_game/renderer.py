@@ -645,6 +645,68 @@ class Renderer:
         """Show the optional Level 7 chamber, material returns and replay console."""
         puzzle = game.puzzle
         if not hasattr(puzzle, "chamber_bounds"):
+            config = getattr(puzzle, "acoustic_memory_config", None)
+            if not isinstance(config, dict) or not config:
+                return
+            bounds = config.get("bounds", {})
+            console_data = config.get("console", {})
+            if not isinstance(bounds, dict) or not isinstance(console_data, dict):
+                return
+            sx, sy = game.camera.world_to_screen(float(bounds["x"]), float(bounds["y"]))
+            chamber = pygame.Rect(round(sx), round(sy), round(float(bounds["w"])), round(float(bounds["h"])))
+            if chamber.right < 0 or chamber.left > self.width:
+                return
+            veil = pygame.Surface((chamber.width, chamber.height), pygame.SRCALPHA)
+            veil.fill((86, 74, 145, 22))
+            screen.blit(veil, chamber.topleft)
+            pygame.draw.rect(screen, (177, 157, 255), chamber, width=2, border_radius=10)
+            required_ids = {str(item) for item in config.get("required_surface_ids", ())}
+            material_colours = {
+                "stone": (174, 190, 213), "hollow": (207, 165, 255),
+                "absorbing": (105, 117, 145), "crystal": (182, 222, 255),
+                "soft": (197, 165, 211),
+            }
+            for surface in puzzle.echo_surfaces:
+                if surface.id not in required_ids:
+                    continue
+                px, py = game.camera.world_to_screen(surface.x, surface.y)
+                rect = pygame.Rect(round(px), round(py), round(surface.width), round(surface.height))
+                colour = material_colours.get(surface.material, (174, 190, 213))
+                pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+                pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+                label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
+                screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
+            cx, cy = game.camera.world_to_screen(
+                float(console_data["x"]), float(console_data["y"])
+            )
+            console = (round(cx), round(cy))
+            pygame.draw.circle(screen, (19, 27, 62), console, 34)
+            pygame.draw.circle(screen, (198, 174, 255), console, 27, width=3)
+            prompt = "E: CANCEL" if puzzle.acoustic_playback or puzzle.acoustic_wave_remaining > 0 else "E: REPLAY"
+            label = self.small_font.render(
+                f"MEMORY CONSOLE  {prompt}  Q RECORD "
+                f"{len(puzzle.acoustic_recordings)}/{int(config.get('max_pulses', 4))}",
+                True, (244, 238, 255),
+            )
+            screen.blit(label, (console[0] - label.get_width() // 2, console[1] + 39))
+            for pulse in puzzle.acoustic_recordings:
+                origin = pulse.get("origin", (0.0, 0.0))
+                px, py = game.camera.world_to_screen(float(origin[0]), float(origin[1]))
+                pygame.draw.circle(screen, (215, 197, 255), (round(px), round(py)), 7, width=2)
+            pulse = puzzle.acoustic_last_replayed
+            if pulse is not None and puzzle.acoustic_wave_remaining > 0:
+                origin = pulse.get("origin", (0.0, 0.0))
+                px, py = game.camera.world_to_screen(float(origin[0]), float(origin[1]))
+                progress = 1.0 - max(0.0, puzzle.acoustic_wave_remaining) / 1.25
+                radius = max(4, round(game.puzzle.sonar_range * progress))
+                pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), radius, width=3)
+                for echo in pulse.get("echoes", ()):
+                    target = echo.get("target", origin)
+                    tx, ty = game.camera.world_to_screen(float(target[0]), float(target[1]))
+                    pygame.draw.line(
+                        screen, (207, 165, 255), (round(px), round(py)),
+                        (round(tx), round(ty)), 2,
+                    )
             return
         left, top, width, height = puzzle.chamber_bounds
         sx, sy = game.camera.world_to_screen(left, top)
