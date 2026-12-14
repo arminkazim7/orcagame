@@ -5464,3 +5464,115 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
 
     editor.delete_selection()
     assert "boss_station" not in editor.doc["objective"]
+
+
+@pytest.mark.parametrize(
+    "number",
+    [1, 2, 3, 5, 6, 8, 10, 11, 12, 14, 19, 20, 21],
+)
+def test_campaign_current_zone_vectors_match_custom_runtime_across_imported_levels(
+    number: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    assert document["current_zones"], number
+    restored = loads_level(dumps_level(document))
+    campaign = Game(level_number=number)
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+
+    for zone in restored["current_zones"]:
+        requirements = zone.get("requires", ())
+        for game in (campaign, custom):
+            for requirement in requirements:
+                game.puzzle.states[requirement["id"]] = requirement.get("state", True)
+            game.player.x = (
+                float(zone["x"]) + float(zone["w"]) / 2 - game.player.width / 2
+            )
+            game.player.y = (
+                float(zone["y"]) + float(zone["h"]) / 2 - game.player.height / 2
+            )
+
+        campaign.puzzle.update_currents(campaign.player)
+        custom._update_custom_currents(custom.player)
+        assert custom.player.current_flow_x == pytest.approx(
+            campaign.player.current_flow_x
+        ), (number, zone["id"])
+        assert custom.player.current_flow_y == pytest.approx(
+            campaign.player.current_flow_y
+        ), (number, zone["id"])
+        assert custom.player.current_surf_multiplier == pytest.approx(
+            campaign.player.current_surf_multiplier
+        ), (number, zone["id"])
+
+
+@pytest.mark.parametrize("number", [8, 9, 19])
+def test_campaign_echo_material_returns_match_custom_runtime_for_every_surface(
+    number: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    campaign = Game(level_number=number)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+
+    for surface in document["echo_surfaces"]:
+        for game in (campaign, custom):
+            game.player.x = (
+                float(surface["x"]) + float(surface["w"]) / 2
+                - game.player.width / 2
+            )
+            game.player.y = (
+                float(surface["y"]) + float(surface["h"]) / 2
+                - game.player.height / 2
+            )
+        campaign.puzzle.sonar(campaign.player)
+        custom.puzzle.sonar(custom.player)
+        campaign_echoes = campaign.puzzle.last_echoes
+        custom_echoes = custom.puzzle.last_echoes
+        assert [(item[0], item[1]) for item in custom_echoes] == [
+            (item[0], item[1]) for item in campaign_echoes
+        ], (number, surface["id"])
+        assert [item[2] for item in custom_echoes] == pytest.approx(
+            [item[2] for item in campaign_echoes]
+        ), (number, surface["id"])
+        assert surface["id"] in {item[0] for item in custom_echoes}
+
+
+def test_level_seven_acoustic_material_attenuation_and_absorbing_wall_occlusion_match() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    campaign = Game(level_number=7)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+
+    # Extend only the test chamber boundary so a pulse can approach the
+    # authored absorbing wall from its far side and exercise real occlusion.
+    campaign.puzzle.chamber_bounds = (1800.0, 200.0, 900.0, 230.0)
+    custom.puzzle.acoustic_memory_config["bounds"] = {
+        "x": 1800.0, "y": 200.0, "w": 900.0, "h": 230.0,
+    }
+    for game in (campaign, custom):
+        game.player.x = 1900.0 - game.player.width / 2
+        game.player.y = 320.0 - game.player.height / 2
+    campaign.puzzle.sonar(campaign.player)
+    custom.puzzle.sonar(custom.player)
+
+    campaign_echoes = campaign.puzzle.recordings[-1]["echoes"]
+    custom_echoes = custom.puzzle.acoustic_recordings[-1]["echoes"]
+    campaign_by_id = {echo["surface_id"]: echo for echo in campaign_echoes}
+    custom_by_id = {echo["surface_id"]: echo for echo in custom_echoes}
+    assert set(custom_by_id) == set(campaign_by_id)
+    assert "sound-absorbing-wall" in custom_by_id
+    assert "memory-west-stone" not in custom_by_id
+    assert "memory-east-hollow" not in custom_by_id
+    for surface_id, campaign_echo in campaign_by_id.items():
+        custom_echo = custom_by_id[surface_id]
+        assert custom_echo["material"] == campaign_echo["material"]
+        assert custom_echo["signature"] == campaign_echo["signature"]
+        assert custom_echo["intensity"] == pytest.approx(
+            campaign_echo["intensity"]
+        )
