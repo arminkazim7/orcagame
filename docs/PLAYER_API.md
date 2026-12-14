@@ -77,4 +77,6 @@ Each move has its own motion profile and visible effect layer. All poses preserv
 - `raccoon`: grey-brown raccoon with face mask, ears, ringed bushy tail, and animated paws.
 - `octopus`: purple octopus with mantle, expressive eyes, and eight animated tentacles.
 
-Character IDs are `orca`, `raccoon`, and `octopus`. Choose one in the character setup menu; the selection is included in portable saves. Character animations reuse shared buoyant swimming physics and the runtime's single animation loop.
+- `fox`: selectable; uses the sprite sheets in `src/assets/characters/fox/`.
+
+Character IDs are `orca`, `raccoon`, `octopus` and `fox` (`CHARACTER_TYPES` in `src/game-config.js`). Choose one in the character setup menu; the selection is included in portable saves. Character animations reuse shared buoyant swimming physics and the runtime's single animation loop.

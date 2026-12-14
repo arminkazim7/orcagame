@@ -59,7 +59,9 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | `setLevelMotif(levelOrEchoId, solvedDeviceIds, { completed? })` | Rebuilds a campaign or Echo motif from solved puzzle device IDs; Echo IDs use `echo-1` through `echo-7`. Restoring `completed: true` restores the resolved HUD state without replaying the cadence. Unsupported IDs clear the motif. |
 | `completeLevelMotif()` | Schedules the motif's one-shot completion cadence. If audio is locked, paused or muted, the cadence waits until music can resume. |
 | `stopMusic()` | Stops the active music scheduler and clears pending music. |
-| `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
+| `playBossMusic(bossId)` | Replaces normal music with the looping theme mapped to a boss id: the seven campaign guardians (`coral-warden` … `frost-jotunn`), the seven echo-boss ids and `primordial-convergence`. Throws `RangeError` for any other id (including bare track names such as `boss-3`). |
+| `playBonusMusic(index)` | Plays the remixed Echo track `echo-1` … `echo-7`; throws `RangeError` outside 1–7. |
+| `playConvergenceMusic()` | Plays the final-stage `convergence` track. |
 | `playSound(soundId)` | Plays a named synthesized effect; returns `false` if disabled, locked, paused, or unknown. |
 | `playCall(callId, { pan?, pitch? })` | Synthesizes an original `pulse`, `whistle` or `contact` call. Pan is clamped to −1…1; pitch is clamped to 0.75…1.35. Returns `false` if sound is disabled, locked, paused or the call ID is unknown. 
 | `playSonarPing({ pan?, intensity?, delay? })` | Plays one short, synthesized positional sonar return when Sound Radar is enabled. Pan is clamped to −1…1, intensity to 0.12…1 and delay to 0…600ms. Returns `false` if sound is disabled, locked or paused. |
@@ -79,7 +81,7 @@ Orca Voice integrates `playCall('whistle')`, `playCall('pulse')` and `playCall('
 
 ### Boss music
 
-Five distinct themes are defined: `boss-1`, `boss-2`, `boss-3`, `boss-4`, and `boss-5`. Calling `playBossMusic` stops the previous scheduler before starting the new theme. A boss theme loops until `stopMusic`, another track request, or audio pause. On boss defeat, the integration layer should stop the boss theme and play the boss-defeat/fanfare sequence, then call `playMusic()` when regular gameplay resumes.
+Tracks `boss-1` … `boss-7`, `echo-1` … `echo-7` and `convergence` are defined (see `src/audio/AGENTS.md`). Calling `playBossMusic` stops the previous scheduler before starting the new theme. A boss theme loops until `stopMusic`, another track request, or audio pause. On boss defeat, the integration layer should stop the boss theme and play the boss-defeat/fanfare sequence, then call `playMusic()` when regular gameplay resumes.
 
 ## Sound Radar and captions
 

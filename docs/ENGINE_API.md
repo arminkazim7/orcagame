@@ -23,7 +23,7 @@ engine.start();
 ## Running it
 
 ```
-npm test                         # 106 headless tests (node:test, no dependencies)
+npm test                         # whole suite; engine tests: tests/{engine,camera,collision,fixed-stepper,input,renderer}.test.js and tests/engine/DemoScene.test.js
 python3 -m http.server 8080      # then open http://localhost:8080/tests/manual/engine/
 ```
 Demo controls: arrows/WASD move · Space/Z jump · Down+Jump drop through a one-way platform · P/Esc pause · R restart · T fade to a second scene. Touch buttons appear after the first touch.
@@ -194,4 +194,4 @@ Bound keys call `preventDefault` (no page scroll), except with Ctrl/Meta/Alt, an
 
 ## Campaign integration note
 
-The integrated campaign entry point is `src/main.js` with its world lifecycle in `src/worlds/WorldSystem.js`. The standalone engine API documented above describes the reusable `src/engine/` subsystem; do not assume that every engine facility (including its camera and collision registry) is the active campaign implementation. Consult `project/architecture/INTEGRATION_STATUS.md` for current composition boundaries.
+The integrated campaign entry point is `src/main.js` with its world lifecycle in `src/worlds/WorldSystem.js`. The standalone engine API documented above describes the reusable `src/engine/` subsystem; the campaign runtime uses only `FixedStepper` from this module (`main.js`); `GameEngine`, `Camera`, `CollisionSystem`, `InputManager` and `Renderer` are not on the campaign path. Consult `project/architecture/INTEGRATION_STATUS.md` for current composition boundaries.

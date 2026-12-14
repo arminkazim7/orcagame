@@ -30,7 +30,7 @@ const saves = new SaveManager({
   setGameplayState: snapshot => worldSystem.restore(snapshot.world),
   totalLevels: 21,
   bonusStages: 7,
-  characterTypes: ['orca', 'raccoon', 'octopus']
+  characterTypes: ['orca', 'raccoon', 'octopus', 'fox']
 });
 ```
 
@@ -44,6 +44,7 @@ Manager dependencies are optional. In the integrated runtime, pass the same live
 - `migrateSave(data)` — clones input and migrates supported legacy versions 1 and 2 to version 3; unknown versions are left for validation to reject.
 - `applySave(data)` — migrates and validates before mutation; returns `{ applied, version }` or `{ applied: false, errors }`. If application throws, it attempts to restore the previous runtime snapshot.
 - `loadSave(jsonTextOrFile)` — parses JSON text or a File-like object, then migrates, validates and applies it. Returns `{ loaded, version }` or `{ loaded: false, errors }`.
+- `pickAndLoadSave({ accept? })` — browser only: opens a file picker, then calls `loadSave`; resolves `{ loaded: false, cancelled: true }` when dismissed and throws outside a browser.
 - `downloadSave(save?, filename?)` — downloads a validated JSON file; defaults to a new save and `orca-adventure-save.json`.
 
 Download requires a browser DOM, `Blob` and `URL`. Parsing, validation, migration, creation and application can be exercised in Node.
@@ -53,6 +54,7 @@ Download requires a browser DOM, `Blob` and `URL`. Parsing, validation, migratio
 The portable JSON includes:
 
 - `version` and `savedAt`
+- `settings`: `soundRadarEnabled` and `sonarCaptionsEnabled` (both default true)
 - Player name, hex colour, character type, owned campaign badge IDs and bounded `journalSpecies` catalogue IDs (older saves default to an empty list)
 - Top-level difficulty and cheat-unlock flag
 - Progression: configured level count, current/unlocked/completed levels, Easy/Hard records, permanent Gold levels, boss unlock/defeat records, Orcalord unlock, bonus-campaign unlock, completed echo stages and final-stage completion
