@@ -435,7 +435,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
             })
     authored_ecosystem_fields = []
-    if level_number == 6:
+    if level_number == 2:
+        from .ecosystem_fields import FieldSpec
+        from .movable_objects import ObjectSpec
+        from .puzzle import LEVEL_TWO_ECOSYSTEM_FIELDS, PEARL_SHELL_SPEC
+        for field in LEVEL_TWO_ECOSYSTEM_FIELDS:
+            record = dict(field)
+            if field.get("source_id"):
+                required_device_ids.add(str(field["source_id"]))
+            authored_ecosystem_fields.append(record)
+        spec = PEARL_SHELL_SPEC
+        start_x, start_y = spec.start
+        authored_objects.append({
+            "id": str(spec.id), "x": float(start_x), "y": float(start_y),
+            "w": float(spec.w), "h": float(spec.h),
+            "bounds": [float(value) for value in spec.bounds],
+            "stops": [[float(x), float(y)] for x, y in spec.stops],
+            "snap_radius": float(spec.snap_radius),
+            "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+        })
+    elif level_number == 6:
         from .ecosystem_fields import FieldSpec
         from .movable_objects import ObjectSpec
         for field in getattr(module, "CORE_FIELDS", ()):
@@ -785,7 +804,94 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
 
     authored_companion = None
-    if level_number == 12:
+    authored_school = None
+    if level_number == 2:
+        from .puzzle import LevelTwoPuzzle
+        authored_school = {
+            "id": "level-two-glowfish-school",
+            "start": [430.0, 320.0],
+            "route": [
+                {"x": 700.0, "y": 390.0, "device_id": "blue-anemone", "state": True},
+                {"x": 2100.0, "y": 255.0, "device_id": "crosscurrent-anemone", "state": True},
+                {"x": 3070.0, "y": 430.0, "device_id": "shell-plate", "state": True},
+                {"x": 3300.0, "y": 390.0, "device_id": "hollow-anemone", "state": True},
+                {"x": 4100.0, "y": 270.0, "device_id": "garden-lantern", "state": True},
+            ],
+            "bounds": [0.0, 0.0, 4500.0, 720.0],
+            "speed": 145.0, "member_count": 5,
+            "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
+            "field_tags": ["attractible", "repellible", "lureable", "flee_light"],
+            "follow_seconds": 8.0, "call_radius": 900.0,
+        }
+    elif level_number == 11:
+        from .level_eleven import (
+            GARDEN_CURRENT, GARDEN_ENTITY_GROUP, GLOWFISH_ROUTE,
+            GLOWFISH_ROUTE_DEVICES, LevelElevenPuzzle,
+        )
+        current = GARDEN_CURRENT
+        school_member = next(item for item in GARDEN_ENTITY_GROUP if item.type == "school")
+        companion_member = next(item for item in GARDEN_ENTITY_GROUP if item.type == "companion")
+        authored_school = {
+            "id": "spore-garden-living-school",
+            "start": [float(LevelElevenPuzzle.school_recovery[0]),
+                      float(LevelElevenPuzzle.school_recovery[1])],
+            "route": [
+                {"x": float(point[0]), "y": float(point[1]), "device_id": str(device_id),
+                 "state": 1 if device_id == "crosswind-fan" else True}
+                for point, device_id in zip(GLOWFISH_ROUTE, GLOWFISH_ROUTE_DEVICES)
+            ],
+            "bounds": [float(value) for value in LevelElevenPuzzle.school_bounds],
+            "speed": float(LevelElevenPuzzle.school_speed),
+            "member_count": 5,
+            "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
+            "field_tags": [],
+            "lure": {
+                "device_id": "glowfish-lure", "x": 1180.0, "y": 250.0,
+                "radius": float(LevelElevenPuzzle.lure_radius),
+                "arrival_radius": float(LevelElevenPuzzle.lure_arrival_radius),
+            },
+            "entity_current": {
+                "x": float(current.x), "y": float(current.y),
+                "w": float(current.width), "h": float(current.height),
+                "flow_x": float(current.vx), "flow_y": float(current.vy),
+                "device_id": "crosswind-fan", "device_value": 1,
+                "exclusions": [list(map(float, rect)) for rect in current.exclusion_zones],
+                "max_speed": float(current.entity_max_speed),
+                "members": [
+                    {"type": school_member.type, "mass": float(school_member.mass),
+                     "drag": float(school_member.drag),
+                     "obstacles": [list(map(float, rect)) for rect in school_member.obstacles]},
+                    {"type": companion_member.type, "mass": float(companion_member.mass),
+                     "drag": float(companion_member.drag),
+                     "obstacles": [list(map(float, rect)) for rect in companion_member.obstacles]},
+                ],
+            },
+        }
+        authored_companion = {
+            "enabled": True,
+            "name": "Spore sprite",
+            "start": {"x": float(LevelElevenPuzzle.companion_recovery[0]),
+                      "y": float(LevelElevenPuzzle.companion_recovery[1])},
+            "bounds": [float(value) for value in LevelElevenPuzzle.companion_bounds],
+            "command_radius": float(LevelElevenPuzzle.companion_command_radius),
+            "speed": float(LevelElevenPuzzle.companion_speed),
+            "follow_distance": float(LevelElevenPuzzle.companion_follow_distance),
+            "recover_distance": float(LevelElevenPuzzle.companion_recover_distance),
+            "task_range": float(LevelElevenPuzzle.companion_task_range),
+            "task": {
+                "x": 4200.0, "y": 320.0, "device_id": "central-bloom",
+                "state": True,
+                "prerequisites": [
+                    {"id": "amber-spore-bell", "state": True},
+                    {"id": "teal-spore-bell", "state": True},
+                    {"id": "violet-spore-bell", "state": True},
+                    {"id": "crosswind-fan", "state": 1},
+                    {"id": "mooncap-frond", "state": True},
+                ],
+                "hint": "The spore sprite wakes the Mooncap Bloom.",
+            },
+        }
+    elif level_number == 12:
         from .level_twelve import (
             COMPANION_TASK, LevelTwelvePuzzle,
         )
@@ -884,6 +990,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "boss_station": authored_boss_station,
         "shade": authored_shade,
         "companion": authored_companion,
+        "school": authored_school,
         "gravity_fields": authored_gravity_fields,
         "moving_platforms": authored_moving_platforms,
         "field_devices": field_devices,
@@ -2555,6 +2662,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             document["objective"]["shade"] = dict(authored_puzzle["shade"])
         if authored_puzzle.get("companion"):
             document["objective"]["companion"] = dict(authored_puzzle["companion"])
+        if authored_puzzle.get("school"):
+            document["objective"]["school"] = dict(authored_puzzle["school"])
         if authored_puzzle.get("gravity_fields"):
             document["gravity_fields"] = [dict(item) for item in authored_puzzle["gravity_fields"]]
         if authored_puzzle.get("moving_platforms"):
