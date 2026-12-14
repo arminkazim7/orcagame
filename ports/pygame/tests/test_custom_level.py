@@ -3560,6 +3560,91 @@ def test_editor_places_and_inspects_surface_profile_and_openings() -> None:
     assert editor.doc["surface_profile"]["holes"] == []
 
 
+
+def test_editor_copy_paste_duplicates_nested_surface_openings_and_predator_prey_objects() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["surface_profile"] = {
+        "schema_version": 1, "waterline_y": 240.0,
+        "holes": [{"id": "opening-1", "x": 100.0, "y": 120.0, "w": 48.0, "h": 16.0}],
+    }
+    editor.selected = ("surface_openings", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    assert len(editor.clipboard) == 1
+    editor.paste_selection()
+    holes = editor.doc["surface_profile"]["holes"]
+    assert len(holes) == 2
+    assert holes[1]["id"] != holes[0]["id"]
+    assert (holes[1]["x"], holes[1]["y"]) == (100.0 + editor.grid, 120.0 + editor.grid)
+    assert editor.selected == ("surface_openings", 1)
+
+    editor.doc["predator_prey"] = {
+        "schema_version": 1, "bounds": [0.0, 0.0, 4800.0, 840.0],
+        "species": [], "relationships": [],
+        "roster": [{"id": "prey-1", "species_id": "reef-minnow", "x": 300.0, "y": 200.0}],
+        "refuges": [{"id": "refuge-1", "x": 400.0, "y": 250.0, "w": 120.0, "h": 80.0}],
+        "occluders": [], "puzzle_tags": [], "recovery_targets": {},
+        "recovery_speed": 90.0,
+    }
+    editor.selected = ("predator_prey_roster", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    editor.paste_selection()
+    roster = editor.doc["predator_prey"]["roster"]
+    assert len(roster) == 2
+    assert roster[1]["id"] == "prey-2"
+    assert roster[1]["species_id"] == roster[0]["species_id"]
+
+    editor.selected = ("predator_prey_refuges", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    editor.paste_selection()
+    refuges = editor.doc["predator_prey"]["refuges"]
+    assert len(refuges) == 2
+    assert refuges[1]["id"] == "refuge-2"
+    assert (refuges[1]["x"], refuges[1]["y"]) == (
+        refuges[0]["x"] + editor.grid, refuges[0]["y"] + editor.grid,
+    )
+
+
+def test_editor_copy_paste_duplicates_light_network_objects_and_linked_devices() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+
+    editor.tool = "light_source"
+    editor.place((240, 180))
+    editor.copy_selection()
+    editor.paste_selection()
+    sources = editor.doc["light_network"]["sources"]
+    assert len(sources) == 2
+    assert sources[1]["id"] != sources[0]["id"]
+    assert (sources[1]["x"], sources[1]["y"]) == (240 + editor.grid, 180 + editor.grid)
+
+    editor.tool = "light_mirror"
+    editor.place((320, 220))
+    editor.copy_selection()
+    editor.paste_selection()
+    mirrors = editor.doc["light_network"]["mirrors"]
+    assert len(mirrors) == 2
+    assert mirrors[1]["deviceId"] != mirrors[0]["deviceId"]
+    mirror_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == mirrors[1]["deviceId"])
+    assert (mirror_device["x"], mirror_device["y"]) == (320 + editor.grid, 220 + editor.grid)
+
+    editor.tool = "light_receiver"
+    editor.place((520, 260))
+    editor.copy_selection()
+    editor.paste_selection()
+    receivers = editor.doc["light_network"]["receivers"]
+    assert len(receivers) == 2
+    assert receivers[1]["id"] != receivers[0]["id"]
+    receiver_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == receivers[1]["id"])
+    assert (receiver_device["x"], receiver_device["y"]) == (520 + editor.grid, 260 + editor.grid)
+    assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+
 def test_surface_profile_schema_v1_accepts_legacy_documents_and_rejects_unknown_versions() -> None:
     legacy = sample_level()
     legacy["surface_profile"] = {"waterline_y": 220.0, "holes": []}
