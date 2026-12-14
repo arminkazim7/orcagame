@@ -1159,6 +1159,21 @@ def _validate_current_zones(data: Mapping[str, Any]) -> list[ValidationIssue]:
             for key in ("w", "h"):
                 if _number(zone.get(key), f"{zone_id}.{key}", minimum=0) <= 0:
                     issues.append(ValidationIssue("error", f"{zone_id}.{key} must be positive", zone_id))
+            mode = zone.get("mode", "center")
+            if mode not in {"center", "overlap"}:
+                issues.append(ValidationIssue("error", f"{zone_id}.mode must be center or overlap", zone_id))
+            _number(zone.get("surf_multiplier", 1.0), f"{zone_id}.surf_multiplier", minimum=0.1, maximum=5.0)
+            exclusions = _sequence(zone.get("exclusions", []), f"{zone_id}.exclusions")
+            if len(exclusions) > 32:
+                issues.append(ValidationIssue("error", f"{zone_id} supports at most 32 exclusion rectangles", zone_id))
+            for exclusion_index, raw_exclusion in enumerate(exclusions):
+                exclusion = _sequence(raw_exclusion, f"{zone_id}.exclusions[{exclusion_index}]")
+                if len(exclusion) != 4:
+                    raise LevelFileError(f"{zone_id}.exclusions[{exclusion_index}] must be [x,y,width,height]")
+                _number(exclusion[0], f"{zone_id}.exclusions[{exclusion_index}].x")
+                _number(exclusion[1], f"{zone_id}.exclusions[{exclusion_index}].y")
+                _number(exclusion[2], f"{zone_id}.exclusions[{exclusion_index}].width", minimum=0.001)
+                _number(exclusion[3], f"{zone_id}.exclusions[{exclusion_index}].height", minimum=0.001)
             seen_requirements: set[str] = set()
             requirements = _sequence(zone.get("requires", []), f"{zone_id}.requires")
             if len(requirements) > 32:
@@ -1257,7 +1272,7 @@ def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
             seen.add(surface_id)
             for key in ("x", "y"): _number(surface.get(key), f"{surface_id}.{key}")
             for key in ("w", "h"): _number(surface.get(key), f"{surface_id}.{key}", minimum=0.001)
-            if surface.get("material") not in {"stone", "hollow", "absorbing"}:
+            if surface.get("material") not in {"stone", "hollow", "absorbing", "crystal", "soft"}:
                 issues.append(ValidationIssue("error", f"{surface_id} has unsupported echo material", surface_id))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
@@ -1979,23 +1994,41 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         if boss_station is not None:
             try:
                 station = _mapping(boss_station, "objective.boss_station")
-                station_device_id = _required_text(station, "device_id", "objective.boss_station.device_id")
+                trigger = station.get("trigger", "device")
+                if trigger not in {"device", "sonar"}:
+                    raise LevelFileError("objective.boss_station.trigger must be device or sonar")
                 device_ids = {
                     str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
                     if isinstance(item, Mapping)
                 }
-                if station_device_id not in device_ids:
-                    issues.append(ValidationIssue("error", f"boss station references missing puzzle device {station_device_id!r}", station_device_id))
-                if type(station.get("active_state", True)) not in (bool, int):
-                    issues.append(ValidationIssue("error", "boss station active_state must be boolean or integer", station_device_id))
+                station_device_id = station.get("device_id")
+                if trigger == "device":
+                    station_device_id = _required_text(
+                        station, "device_id", "objective.boss_station.device_id"
+                    )
+                    if station_device_id not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"boss station references missing puzzle device {station_device_id!r}",
+                            station_device_id,
+                        ))
+                    if type(station.get("active_state", True)) not in (bool, int):
+                        issues.append(ValidationIssue(
+                            "error", "boss station active_state must be boolean or integer", station_device_id
+                        ))
+                elif "requires_complete" in station and type(station["requires_complete"]) is not bool:
+                    issues.append(ValidationIssue(
+                        "error", "sonar boss station requires_complete must be boolean", "objective.boss_station"
+                    ))
+                if "x" in station or "y" in station or "radius" in station:
+                    _number(station.get("x"), "objective.boss_station.x")
+                    _number(station.get("y"), "objective.boss_station.y")
+                    _number(station.get("radius"), "objective.boss_station.radius", minimum=0.001, maximum=5000)
                 window = station.get("window_seconds", 3.0)
                 if isinstance(window, bool) or not isinstance(window, (int, float)) or not math.isfinite(float(window)) or not 0.1 <= float(window) <= 60:
                     issues.append(ValidationIssue("error", "boss station window_seconds must be between 0.1 and 60", station_device_id))
                 cooldown = station.get("cooldown_seconds", 2.0)
                 if isinstance(cooldown, bool) or not isinstance(cooldown, (int, float)) or not math.isfinite(float(cooldown)) or not 0 <= float(cooldown) <= 600:
                     issues.append(ValidationIssue("error", "boss station cooldown_seconds must be between 0 and 600", station_device_id))
-                if objective_type != "defeat_boss":
-                    issues.append(ValidationIssue("error", "boss_station can only be used with defeat_boss", station_device_id))
             except LevelFileError as exc:
                 issues.append(ValidationIssue("error", str(exc), "objective.boss_station"))
         if objective_type == "collect_all_badges" and badge_count == 0:
@@ -2260,6 +2293,10 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                 "type": "complete_devices",
                 "required_states": [dict(item) for item in required_states],
             }
+        if authored_puzzle.get("boss_station"):
+            document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
+        if authored_puzzle.get("shade"):
+            document["objective"]["shade"] = dict(authored_puzzle["shade"])
         if authored_puzzle.get("light_network"):
             document["light_network"] = dict(authored_puzzle["light_network"])
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
