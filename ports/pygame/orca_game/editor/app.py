@@ -57,7 +57,7 @@ PALETTE = [
     ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"),
     ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
     ("Current zone", "current_zone"), ("Echo surface", "echo_surface"),
-    ("Ecosystem field", "ecosystem_field"),
+    ("Ecosystem field", "ecosystem_field"), ("Gravity field", "gravity_field"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
@@ -374,7 +374,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "echo_surface", "ecosystem_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "echo_surface", "ecosystem_field", "gravity_field", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -1469,6 +1469,15 @@ class Editor:
                 "w": 90.0, "h": 50.0, "material": "stone",
             })
             self.selected = ("echo_surfaces", len(self.doc.get("echo_surfaces", []))-1)
+        elif tool == "gravity_field":
+            self.doc.setdefault("gravity_fields", []).append({
+                "id": self._unique_id("gravity"), "x": x, "y": y,
+                "radius": 180.0, "strength": 150.0, "stop_radius": 4.0,
+                "gate_device": None, "gate_state": True,
+                "polarity_device": None, "attract_state": 1, "repel_state": 2,
+                "max_vx": 500.0, "max_vy": 500.0, "max_delta_time": 0.1,
+            })
+            self.selected = ("gravity_fields", len(self.doc.get("gravity_fields", []))-1)
         elif tool == "ecosystem_field":
             self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
             self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
@@ -2099,6 +2108,8 @@ class Editor:
             return devices
         if key == "ecosystem_fields" and field == "source_id":
             return ("none", *devices)
+        if key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+            return ("none", *devices)
         if key == "movable_fields" and field == "object_ids":
             return objects
         if key in {"movable_fields", "current_zones"} and field == "requires":
@@ -2162,6 +2173,8 @@ class Editor:
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
                 elif key == "current_zones" and field == "mode":
                     kind, options = "enum", ("center", "overlap")
+                elif key == "gravity_fields" and field in {"gate_device", "polarity_device"}:
+                    kind, options = "enum", self._reference_options(key, field)
                 elif key == "ecosystem_fields" and field == "type":
                     kind, options = "enum", ("attract", "repel", "flee_light", "lure")
                 elif key == "ecosystem_fields" and field == "falloff":
@@ -2276,6 +2289,8 @@ class Editor:
             item = self._property_item()
             if isinstance(item, dict):
                 if key == "ecosystem_fields" and field == "source_id" and value == "none":
+                    item[field] = None
+                elif key == "gravity_fields" and field in {"gate_device", "polarity_device"} and value == "none":
                     item[field] = None
                 elif key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     try:
