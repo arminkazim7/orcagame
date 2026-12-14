@@ -2,7 +2,7 @@ orca-adventure/
 ├── index.html                         # Browser game entry point
 ├── README.md                          # Player guide and repository overview
 ├── AGENTS.md                          # Working rules for coding agents
-├── docs/                              # Gameplay, API and level-design documentation
+├── docs/                              # Gameplay and level-design documentation
 ├── project/
 │   ├── ACCEPTANCE_CHECKLIST.md         # Release acceptance criteria
 │   ├── PROJECT_STRUCTURE.txt           # This repository map
@@ -44,5 +44,5 @@ Directory responsibilities:
 - project/architecture/handoffs/ records task state, verification gaps and precise resumption steps.
 - project/deployment/ contains the browser game's container and hosting configuration; deploy from the repository root with `fly deploy --config project/deployment/fly.toml`.
 - ports/pygame/ is a separate Python implementation; it does not replace the JavaScript game in src/.
-- docs/ explains gameplay, APIs and authored mechanics.
+- docs/ explains gameplay and authored mechanics (module APIs live in src/*/AGENTS.md).
 - tests/ contains automated regression tests and manual browser harnesses.

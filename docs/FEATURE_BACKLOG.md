@@ -40,7 +40,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 - **Accessible.** Nothing relies on colour or sound alone. Every new audio cue needs a visual equivalent, and every new visual cue a non-colour cue (shape, motion or text).
 - **Original and offline.** All audio is synthesized at runtime, all art and text is original, nothing is fetched at runtime.
 - **Performance.** Bounded entity, voice, particle and array sizes; no per-frame allocations in hot paths where avoidable.
-- **Docs.** Update the relevant `docs/*_API.md` and the player guide in the README when behaviour is player-visible.
+- **Docs.** Update the owning module's `AGENTS.md` API reference and the player guide in the README when behaviour is player-visible.
 
 ## Active feature roadmap
 
@@ -98,7 +98,7 @@ The detailed implementation notes below document the five entries in the impleme
 
 **Tests.** Call range and cooldown; listener filtering; harmony window success and timeout; co-op independence; invalid `listensTo` / `callRadius` definitions throw with the device ID; audio call does not throw when audio is locked or disabled.
 
-**Acceptance.** Three calls work and are audible and visible; one authored room demonstrates each response; solo and co-op both solvable; docs (`AUDIO_API.md`, `PUZZLE_RUNTIME.md`) updated; browser check recorded.
+**Acceptance.** Three calls work and are audible and visible; one authored room demonstrates each response; solo and co-op both solvable; docs (`src/audio/AGENTS.md`, `PUZZLE_RUNTIME.md`) updated; browser check recorded.
 
 **Risks and questions.** Key layout on one keyboard for two players; avoid making calls a second sonar; tune cooldowns so calls cannot be spammed through a puzzle.
 

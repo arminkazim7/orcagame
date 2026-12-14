@@ -106,7 +106,7 @@ The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()` and `star
 - Save validation completes before mutation. Unknown save versions and inconsistent state are rejected.
 - Runtime pause state is transient and is not included in portable saves.
 - Active-world state is serialized through `WorldSystem.serializeState()` and restored through its validated, side-effect-free restore path.
-- Do not silently migrate an unknown future save version. Update `docs/SAVE_API.md` whenever the save schema changes.
+- Do not silently migrate an unknown future save version. Update the API reference in `src/save/AGENTS.md` whenever the save schema changes.
 
 ## Verification
 
