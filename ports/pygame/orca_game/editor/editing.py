@@ -721,7 +721,11 @@ class EditorEditingMixin:
                         number += 1
                     item["id"] = f"{role}-{number}"
                 else:
-                    item["id"] = self._unique_id("refuge")
+                    used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                    number = 1
+                    while f"refuge-{number}" in used:
+                        number += 1
+                    item["id"] = f"refuge-{number}"
                 items.append(item)
                 target = (key, len(items) - 1)
             else:
