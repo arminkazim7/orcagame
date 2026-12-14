@@ -6163,3 +6163,77 @@ def test_editor_keyboard_nudge_moves_all_centred_field_families() -> None:
         item = editor.doc[key][0]
         assert item["center"] == expected
         assert "x" not in item and "y" not in item
+
+
+
+def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "puzzle_devices": [{"id": "switch", "x": 180, "y": 120}],
+        "moving_platforms": [{"id": "lift", "x": 260, "y": 120, "w": 80, "h": 20}],
+        "movable_objects": [{"id": "crate", "x": 340, "y": 150, "w": 40, "h": 40}],
+        "movable_fields": [{"id": "magnet", "center": [420, 160], "radius": 40}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [520, 160], "radius": 40}],
+        "gravity_fields": [{"id": "gravity", "center": [620, 160], "radius": 40}],
+        "current_zones": [{"id": "current", "x": 680, "y": 120, "w": 80, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 780, "y": 120, "w": 80, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 880, "y": 120, "w": 80, "h": 100}],
+        "boss": {"id": "coral-warden"},
+        "authored_puzzle": {"devices": [{"id": "source-device", "x": 980, "y": 160}]},
+    })
+    editor.doc["surface_profile"] = {
+        "waterline_y": 100,
+        "holes": [{"id": "opening", "x": 1080, "y": 100, "w": 48, "h": 16}],
+    }
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 1160, "y": 160, "species_id": "reef-minnow"}],
+        "refuges": [{"id": "refuge", "x": 1220, "y": 120, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 1340, "y": 160}],
+        "mirrors": [{"deviceId": "mirror", "x": 1420, "y": 160, "radius": 20}],
+        "receivers": [{"id": "receiver", "x": 1500, "y": 160, "radius": 20}],
+    }
+    editor.doc["objective"]["boss_station"] = {
+        "id": "station", "x": 1580, "y": 160, "radius": 24,
+    }
+    editor.selected = None
+    editor.selected_items.clear()
+
+    visited = set()
+    first = None
+    for _ in range(100):
+        editor.cycle_selection()
+        if first is None:
+            first = editor.selected
+        elif editor.selected == first:
+            break
+        visited.add(editor.selected)
+
+    expected = {
+        ("puzzle_devices", 0), ("moving_platforms", 0), ("movable_objects", 0),
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+        ("current_zones", 0), ("echo_surfaces", 0), ("kelp_fields", 0),
+        ("surface_openings", 0), ("predator_prey_roster", 0),
+        ("predator_prey_refuges", 0), ("light_sources", 0), ("light_mirrors", 0),
+        ("light_receivers", 0), ("authored_puzzle_devices", 0),
+        ("boss", 0), ("boss_station", 0), ("start", 0), ("exit", 0),
+    }
+    assert expected <= visited
+
+
+def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [
+        {"id": "first-switch", "x": 180, "y": 120},
+        {"id": "last-switch", "x": 480, "y": 120},
+    ]
+    editor.selected = None
+    editor.selected_items.clear()
+
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 1)
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 0)
