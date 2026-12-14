@@ -4851,3 +4851,135 @@ def test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import(
     assert custom.puzzle.states["garden-ecosystem-cache"] is False
     assert "garden-ecosystem-cache" not in custom.puzzle.revealed
     assert custom.puzzle.school_plate_seconds == 0.0
+
+
+@pytest.mark.parametrize("level_number", [10, 11, 12])
+def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:
+    """Compare companion commands, gating and completion against each authored puzzle."""
+    document = from_campaign_level(create_campaign_level(level_number))
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = Game(level_number=level_number)
+    imported = restored["objective"]["companion"]
+    campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle
+
+    # The imported companion starts at the same authored recovery point.
+    start = imported["start"]
+    assert custom_puzzle.companion_position == pytest.approx(
+        (start["x"], start["y"])
+    )
+    assert campaign_puzzle.companion_position == pytest.approx(
+        (start["x"], start["y"])
+    )
+
+    # Exercise the actual follow -> wait -> assist command cycle for both games.
+    for game in (campaign, custom):
+        game.player.x = start["x"] - game.player.width / 2
+        game.player.y = start["y"] - game.player.height / 2
+        assert "hold position" in game.puzzle.interact(game.player).lower()
+        assert "assist" in game.puzzle.interact(game.player).lower()
+        assert game.puzzle.companion_mode == "assist"
+
+    task = imported["task"]
+    task_position = (float(task["x"]), float(task["y"]))
+    task_id = str(task["device_id"])
+
+    if level_number in (10, 11):
+        # Levels 10 and 11 recover to their authored start even during assist.
+        # Level 12 intentionally keeps an assisting companion at its task.
+        for game in (campaign, custom):
+            game.puzzle.companion_x, game.puzzle.companion_y = (
+                task_position[0] - 500.0, task_position[1]
+            )
+        campaign.puzzle.update_companion(0.05, campaign.player)
+        custom.puzzle.update_companion(0.05, custom.player)
+        assert campaign.puzzle.companion_mode == custom.puzzle.companion_mode == "follow"
+        assert custom.puzzle.companion_position == pytest.approx(
+            campaign.puzzle.companion_position, abs=1e-6
+        )
+    else:
+        # The Level 12 authored update excludes assist mode from recovery.
+        for game in (campaign, custom):
+            game.puzzle.companion_x, game.puzzle.companion_y = (
+                task_position[0] - 500.0, task_position[1]
+            )
+        campaign.puzzle.update_companion(0.05, campaign.player)
+        custom.puzzle.update_companion(0.05, custom.player)
+        assert campaign.puzzle.companion_mode == custom.puzzle.companion_mode == "assist"
+        assert custom.puzzle.companion_position == pytest.approx(
+            campaign.puzzle.companion_position, abs=1e-6
+        )
+
+    # Put the owner at the authored task so the recovery threshold does not
+    # interfere with the remaining progression checks.
+    for game in (campaign, custom):
+        game.player.x = task_position[0] - game.player.width / 2
+        game.player.y = task_position[1] - game.player.height / 2
+        game.puzzle.companion_owner = game.player
+        game.puzzle.companion_mode = "assist"
+        game.puzzle.companion_x, game.puzzle.companion_y = task_position
+
+    if level_number == 10:
+        campaign_puzzle.sequence_progress = 1
+        campaign_puzzle.states["kelp-fan"] = 1
+        custom_puzzle.states.update({
+            "seedling-bud": True, "kelp-fan": 1, "side-root-switch": False,
+        })
+        campaign_puzzle.update_companion(0.05, campaign.player)
+        custom_puzzle.update_companion(0.05, custom.player)
+        assert campaign_puzzle.states[task_id] is False
+        assert custom_puzzle.states[task_id] is False
+        assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "assist"
+        campaign_puzzle.sequence_progress = 2
+        campaign_puzzle.states["side-root-switch"] = True
+        custom_puzzle.states["side-root-switch"] = True
+    elif level_number == 11:
+        campaign_puzzle.sequence_progress = 2
+        campaign_puzzle.states.update({
+            "amber-spore-bell": True, "teal-spore-bell": True,
+            "crosswind-fan": 1, "mooncap-frond": True,
+        })
+        custom_puzzle.states.update({
+            "amber-spore-bell": True, "teal-spore-bell": True,
+            "crosswind-fan": 1, "mooncap-frond": True,
+            "violet-spore-bell": False,
+        })
+        campaign_puzzle.update_companion(0.05, campaign.player)
+        custom_puzzle.update_companion(0.05, custom.player)
+        assert campaign_puzzle.states[task_id] is False
+        assert custom_puzzle.states[task_id] is False
+        assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "assist"
+        campaign_puzzle.sequence_progress = 3
+        campaign_puzzle.states["violet-spore-bell"] = True
+        custom_puzzle.states["violet-spore-bell"] = True
+
+    campaign_puzzle.update_companion(0.05, campaign.player)
+    custom_puzzle.update_companion(0.05, custom.player)
+    assert campaign_puzzle.states[task_id] is True
+    assert custom_puzzle.states[task_id] is True
+    assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "follow"
+    assert custom_puzzle.companion_position == pytest.approx(
+        campaign_puzzle.companion_position, abs=1e-6
+    )
+
+
+def test_campaign_companion_recovery_policy_is_preserved_in_custom_imports() -> None:
+    expected = {
+        10: (True, True),
+        11: (True, True),
+        12: (True, False),
+    }
+    for level_number, policy in expected.items():
+        document = loads_level(dumps_level(from_campaign_level(create_campaign_level(level_number))))
+        companion = document["objective"]["companion"]
+        assert (
+            companion["recover_to_start"],
+            companion["recover_during_assist"],
+        ) == policy
+        assert not [
+            issue for issue in validate_level(document)
+            if issue.severity == "error"
+        ]
