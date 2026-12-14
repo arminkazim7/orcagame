@@ -6079,6 +6079,27 @@ def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> No
 
 
 
+
+def test_editor_light_network_bounds_match_geometry_hit_regions() -> None:
+    from orca_game.editor.app import Editor
+    from orca_game.editor.geometry import object_bounds as geometry_bounds
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 100, "y": 120}],
+        "mirrors": [{"deviceId": "mirror", "x": 240, "y": 120, "radius": 24}],
+        "receivers": [{"id": "receiver", "x": 380, "y": 120, "radius": 18}],
+    }
+
+    for key in ("light_sources", "light_mirrors", "light_receivers"):
+        bounds = editor.object_bounds(key, 0)
+        expected = geometry_bounds(editor.doc, key, 0)
+        assert bounds == expected
+        assert bounds is not None
+        assert bounds.collidepoint(bounds.right - 1, bounds.centery)
+
+
 def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
     from orca_game.editor.app import Editor
     from orca_game.editor.shared import SIDEBAR
