@@ -211,3 +211,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Existing `Editor` method names remain available through mixin inheritance; `Editor` continues to be imported from `orca_game.editor.app`.
 - Added architecture assertions for the size budget and ownership of representative methods. Updated the architecture note and agent brief.
 - Verification: tests, compile check and desktop interaction have **not** been run in this execution environment. CI must verify the PR head; no passing result is claimed. Manual platform, resize/high-DPI, keyboard-only and Pygbag acceptance remain outstanding.
+
+
+## 2026-12-14 — RW-9 permanent editor interaction fuzz test
+
+- Branch: `test/pygame-editor-rw9-seeded-fuzz`, based on current `main`.
+- Added `ports/pygame/tests/test_editor_fuzz.py`: eight fixed random seeds, 30 events per seed (240 events total).
+- The test constructs the real window-backed `Editor` using the existing `make_editor` fixture under SDL's dummy video driver. It generates mouse movement, mouse button down/up, wheel, keyboard down/up and text-input events.
+- It calls `Editor.handle(event)` and `Editor.draw()` after each generated event. It intentionally does not use `Editor.run()`, whose production exception guard turns crashes into a recoverable error screen; direct calls ensure unexpected exceptions fail pytest.
+- The generator avoids quit, play-test and save/open shortcuts so the fuzz test does not start a nested game or write user level files. It resets any recovery modal on each fresh editor to keep the initial state deterministic.
+- Updated the agent brief and editor architecture/user documentation with the test scope and invocation.
+- Verification: the GitHub source-editing environment does not provide the checkout's Pygame runtime or pytest runner. The test has **not** been executed here; no pass count is claimed. CI on the PR head must establish the result. Manual desktop/browser/assistive-technology acceptance remains part of RW-10.
