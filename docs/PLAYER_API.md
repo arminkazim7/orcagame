@@ -1,4 +1,4 @@
-# Agent 2 — Player API
+# Player API
 
 ## Module contents
 

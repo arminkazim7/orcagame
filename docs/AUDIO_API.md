@@ -1,4 +1,4 @@
-# Orca Adventure audio module (Agent 7)
+# Orca Adventure audio module
 
 All audio is original, synthesized at runtime with the Web Audio API. No copyrighted music, copied effects, external audio files, or third-party dependencies are used.
 
@@ -21,7 +21,7 @@ startButton.addEventListener('click', async () => {
   audio.playMusic();
 });
 
-// Event bus wiring (adapt event names to the finalized Agent 0 contract).
+// Event bus wiring (adapt event names to the runtime event contract).
 events.on('player.jump', () => audio.playSound('jump'));
 events.on('player.shoot', () => audio.playSound('shoot'));
 events.on('player.call', ({ call, pan, pitch }) => audio.playCall(call, { pan, pitch }));

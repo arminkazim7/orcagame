@@ -1,6 +1,6 @@
-# Agent 6 — UI API
+# UI API
 
-The UI layer is a DOM presentation adapter. It does not own physics, combat, collision, level state, progression rules, audio synthesis, or save validation. It consumes the Agent 0 runtime and forwards user intent through callbacks / manager APIs.
+The UI layer is a DOM presentation adapter. It does not own physics, combat, collision, level state, progression rules, audio synthesis, or save validation. It consumes the integrated runtime and forwards user intent through callbacks / manager APIs.
 
 ## Setup
 
@@ -19,7 +19,7 @@ Include `src/ui/ui.css` in a bundled build or let `UIManager` install its styles
 
 ## Public API
 
-- `showMainMenu()` — start, map, load, manual save, settings.
+- `showMainMenu()` — Start Adventure, Tide Trials, player count, World Map, Load Save, Save Game, Settings and Controls (the Controls page is reachable from the pause menu too).
 - `showCharacterSetup({name, colour, difficulty, characterType})` — player profile, palette and mode selection with a preview of the selected playable character.
 - `showWorldMap()` — 21 level nodes on one connected route, seven boss markers, permanent Hard Gold / Easy-only / available / locked status, and Orcalord indicator.
 - `showJournal()` — locked silhouettes and discovered field notes grouped across all seven realms, with per-realm progress bars and pod-marking crests earned on complete discovery. The Journal clarifies that realm labels are thematic groupings, not biological habitat claims.
@@ -39,8 +39,8 @@ Include `src/ui/ui.css` in a bundled build or let `UIManager` install its styles
 - `onInput(action)` receives `{type:'profile'|'startLevel'|'resume'|'recover'|'control', ...}`. Mobile controls report press and release separately.
 - `onMainMenu()` is called when returning to the main menu.
 
-The settings screen calls `AudioManager.setMusicEnabled` and `setSoundEnabled`. Save / Load uses the existing Agent 8 `downloadSave()` and `loadSave(File)` methods; load applies only after Agent 8 validation. `showVictory` uses Agent 2's real animation API, not a substitute text animation.
+The settings screen calls `AudioManager.setMusicEnabled` and `setSoundEnabled`. Save / Load uses the `SaveManager.downloadSave()` and `loadSave(File)`; load applies only after `SaveManager` validation. `showVictory` uses the player's real animation API, not a substitute text animation.
 
-## Status / limitations
+## Limitations
 
-The world map and screens are rendered and unit-tested as DOM UI. The map uses configured route coordinates; world art, playable level transitions, keyboard input routing, and the complete browser shell remain integration work for the relevant agents. The mobile control strip emits input actions but intentionally does not implement movement or shooting mechanics. Browser visual acceptance and touch-device testing remain pending.
+The mobile control strip emits input actions but does not implement movement or shooting. Browser visual acceptance and touch-device testing are tracked in `project/ACCEPTANCE_CHECKLIST.md`. Screen-level requirements and guarding tests are in `src/ui/AGENTS.md`.
