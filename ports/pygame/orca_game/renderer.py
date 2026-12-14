@@ -75,6 +75,7 @@ class Renderer:
         self._draw_water_volumes(screen, game)
         self._draw_surface(screen, game)
         self._draw_custom_gravity_fields(screen, game)
+        self._draw_custom_kelp_fields(screen, game)
         self._draw_platforms(screen, game)
         self._draw_custom_moving_platforms(screen, game)
         self._draw_custom_movable_objects(screen, game)
@@ -1647,6 +1648,36 @@ class Renderer:
                 pygame.draw.line(screen, colour, inner, outer, 2)
             label = self.small_font.render(label_text, True, colour)
             screen.blit(label, (round(x - label.get_width() / 2), round(y - radius - 20)))
+
+    def _draw_custom_kelp_fields(self, screen: pygame.Surface, game: Game) -> None:
+        """Show custom kelp growth, contact zones and linked device gates."""
+        if not game.is_custom or not game.kelp_fields:
+            return
+        states = game.puzzle.states
+        growth_by_id = getattr(game.puzzle, "kelp_growth", {})
+        for field in game.kelp_fields:
+            x, y = game.camera.world_to_screen(float(field["x"]), float(field["y"]))
+            width, height = float(field["w"]), float(field["h"])
+            rect = pygame.Rect(round(x), round(y), max(1, round(width)), max(1, round(height)))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            field_id = str(field["id"])
+            growth = max(0.0, min(1.0, float(growth_by_id.get(field_id, 0.0))))
+            gate_id = str(field["device_id"])
+            active = states.get(gate_id) == field.get("active_value", True)
+            colour = (105, 211, 166) if active else (117, 151, 165)
+            grown_height = round(rect.height * (0.28 + growth * 0.72)) if growth > 0.05 else 0
+            pygame.draw.rect(screen, (*colour, 18), rect, width=1, border_radius=5)
+            if grown_height:
+                grown = pygame.Rect(rect.left, rect.bottom - grown_height, rect.width, grown_height)
+                overlay = pygame.Surface((max(1, grown.width), max(1, grown.height)), pygame.SRCALPHA)
+                overlay.fill((*colour, 34 + round(64 * growth)))
+                screen.blit(overlay, grown.topleft)
+                pygame.draw.rect(screen, colour, grown, width=1, border_radius=4)
+            threshold = float(field.get("gate_threshold", 0.94))
+            label_text = f"KELP {round(growth * 100)}%" + (" · GATE" if field.get("gate") is not None and growth >= threshold else "")
+            label = self.small_font.render(label_text, True, colour)
+            screen.blit(label, (rect.left + 5, max(0, rect.top - 17)))
 
     def _draw_custom_current_zones(self, screen: pygame.Surface, game: Game) -> None:
         """Render custom current corridors with visible state-gate status."""
