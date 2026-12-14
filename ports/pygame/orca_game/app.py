@@ -24,7 +24,10 @@ from .save_transfer import (
     add_browser_upload_listener, download_browser_text, is_browser,
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
-from .resume_data import (\n    CustomResumeDataStore, ResumeDataStore, restore_custom_game,\n    restore_game, snapshot_custom_game, snapshot_game,\n)
+from .resume_data import (
+    CustomResumeDataStore, ResumeDataStore, restore_custom_game,
+    restore_game, snapshot_custom_game, snapshot_game,
+)
 from .import_transaction import commit_import_stores
 from .narration import Narrator
 
