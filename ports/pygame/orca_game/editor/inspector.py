@@ -190,18 +190,21 @@ class EditorInspectorMixin:
                 ])
             return specs
         objective = self.doc.get("objective", {"type": "reach_exit"})
+        # Keep the primary objective selector at the top of the level inspector.
+        # The panel has a fixed-height viewport; placing it after optional JSON
+        # profiles can clip it at common window sizes (for example 720p).
         specs.extend([
-            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
-            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
-            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
-            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
+            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
             ("name", "Name", self.doc.get("name", ""), "text", ()),
             ("author", "Author", self.doc.get("author", ""), "text", ()),
             ("description", "Description", self.doc.get("description", ""), "text", ()),
             ("width", "Width", self.doc.get("width", 4800), "number", ()),
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
-            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
+            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
+            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
+            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
+            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
