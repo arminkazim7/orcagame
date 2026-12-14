@@ -303,3 +303,10 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Reused the existing canvas workflow for actor placement/movement and refuge placement/resizing; no campaign roster was invented because the Pygame campaign has no authored predator/prey roster.
 - Added parser and editor integration tests in `tests/test_editor_predator_prey_inspector.py`, and documented the workflow in `LEVEL_EDITOR.md`.
 - Verification: tests could not be executed in this session because the repository could not be cloned into a runnable workspace. The PR is draft and requires CI confirmation before merge; no passing result is claimed.
+
+
+## 2026-12-14 — RW-5 predator/prey CI follow-up
+
+- Updated `.github/workflows/editor-acceptance.yml` to run `tests/test_editor_predator_prey_inspector.py` on Ubuntu, Windows and macOS alongside the editor acceptance suite. The initial authoring PR had added this test file but had not wired it into the acceptance workflow.
+- Updated `LEVEL_EDITOR_AGENT_BRIEF.md`: custom-authored predator/prey profile authoring is implemented; no campaign roster is claimed because the Pygame campaign does not define one. Full school/companion progression parity remains a separate RW-5 item.
+- Verification: the repository cannot currently be cloned in this execution environment (GitHub DNS resolution fails). The new workflow run on this PR head is the required automated verification; no passing result is claimed until it completes. Manual desktop/browser acceptance remains separate.
