@@ -889,6 +889,13 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "radius": float(station["radius"]),
             "hint": "PRESSURE CORE EXPOSED — Strike the Hadal Sovereign now!",
         }
+        if not any(item.get("id") == str(station["id"]) for item in devices):
+            devices.append({
+                "id": str(station["id"]), "label": "Pressure Core Station",
+                "x": float(station["x"]), "y": float(station["y"]),
+                "initial_state": False, "hidden": False, "shootable": False,
+                "external": False, "requires": [], "required": False,
+            })
     elif level_number == 21:
         from .level_twenty_one import BOSS_STATION, BOSS_WEAKNESS_WINDOW_MS, BOSS_WEAKNESS_COOLDOWN_MS
         station_x, station_y, station_radius = BOSS_STATION
