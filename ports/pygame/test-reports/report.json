@@ -1,14 +1,14 @@
 {
-  "generated": "2026-12-14T20:25:34+00:00",
+  "generated": "2026-12-14T20:35:50+00:00",
   "commit": {
-    "sha": "da0f4610f6dfd1c414430d61536fb2ead4ab3ca8",
-    "short_sha": "da0f4610f6df",
+    "sha": "f51c95787226eaeb9f1d8a80b12e775ec27f2e55",
+    "short_sha": "f51c95787226",
     "branch": "main",
-    "subject": "Merge pull request #386 from arminkazim7/fix/predator-prey-lifecycle-state"
+    "subject": "Merge pull request #393 from arminkazim7/fix/editor-predator-prey-refuge-tool"
   },
   "total": 1339,
-  "passed": 1312,
-  "failed": 27,
+  "passed": 1314,
+  "failed": 25,
   "error": 0,
   "skipped": 0,
   "cases": [
@@ -54,7 +54,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.438
+      "time": 0.177
     },
     {
       "wrapper": false,
@@ -65,7 +65,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.105
+      "time": 0.097
     },
     {
       "wrapper": false,
@@ -76,7 +76,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -87,7 +87,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.091
     },
     {
       "wrapper": false,
@@ -131,7 +131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.106
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -142,7 +142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -153,7 +153,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.154
+      "time": 0.135
     },
     {
       "wrapper": false,
@@ -164,7 +164,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -175,7 +175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.125
+      "time": 0.124
     },
     {
       "wrapper": false,
@@ -197,7 +197,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -208,7 +208,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -219,7 +219,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -241,7 +241,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.016
     },
     {
       "wrapper": false,
@@ -252,7 +252,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.016
     },
     {
       "wrapper": false,
@@ -263,7 +263,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.056
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -274,7 +274,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.05
+      "time": 0.118
     },
     {
       "wrapper": false,
@@ -285,7 +285,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -296,7 +296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.103
+      "time": 0.158
     },
     {
       "wrapper": false,
@@ -307,7 +307,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -318,7 +318,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -329,7 +329,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -340,7 +340,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -351,7 +351,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.05
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -362,7 +362,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -373,7 +373,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.013
     },
     {
       "wrapper": false,
@@ -384,7 +384,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -395,7 +395,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.045
     },
     {
       "wrapper": false,
@@ -406,7 +406,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -417,7 +417,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -428,7 +428,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -439,7 +439,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.048
     },
     {
       "wrapper": false,
@@ -450,7 +450,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -461,7 +461,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.058
+      "time": 0.104
     },
     {
       "wrapper": false,
@@ -472,7 +472,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -483,7 +483,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.016
     },
     {
       "wrapper": false,
@@ -494,7 +494,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -505,7 +505,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.016
     },
     {
       "wrapper": false,
@@ -516,7 +516,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -527,7 +527,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.022
+      "time": 0.034
     },
     {
       "wrapper": false,
@@ -538,7 +538,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -549,7 +549,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -560,7 +560,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.112
     },
     {
       "wrapper": false,
@@ -571,7 +571,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.014
     },
     {
       "wrapper": false,
@@ -593,7 +593,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -604,7 +604,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -615,7 +615,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -626,7 +626,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -637,7 +637,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.371
+      "time": 0.44
     },
     {
       "wrapper": false,
@@ -648,7 +648,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.321
+      "time": 0.38
     },
     {
       "wrapper": false,
@@ -659,7 +659,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.137
+      "time": 0.166
     },
     {
       "wrapper": false,
@@ -670,7 +670,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.123
+      "time": 0.19
     },
     {
       "wrapper": false,
@@ -681,7 +681,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.141
+      "time": 0.177
     },
     {
       "wrapper": false,
@@ -692,7 +692,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.168
+      "time": 0.194
     },
     {
       "wrapper": false,
@@ -703,7 +703,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.133
+      "time": 0.156
     },
     {
       "wrapper": false,
@@ -714,7 +714,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.18
+      "time": 0.205
     },
     {
       "wrapper": false,
@@ -725,7 +725,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.189
+      "time": 0.072
     },
     {
       "wrapper": false,
@@ -780,7 +780,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -791,7 +791,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -824,7 +824,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -857,7 +857,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -923,7 +923,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -978,7 +978,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1000,7 +1000,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1011,7 +1011,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1022,7 +1022,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1033,7 +1033,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1044,7 +1044,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1055,7 +1055,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1066,7 +1066,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1077,7 +1077,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1088,7 +1088,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1143,7 +1143,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1154,7 +1154,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1176,7 +1176,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1242,7 +1242,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1253,7 +1253,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1264,7 +1264,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1275,7 +1275,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1286,7 +1286,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1352,7 +1352,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1363,7 +1363,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1385,7 +1385,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1407,7 +1407,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1440,7 +1440,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1451,7 +1451,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1484,7 +1484,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -1495,7 +1495,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1506,7 +1506,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1550,7 +1550,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1561,7 +1561,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1638,7 +1638,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1682,7 +1682,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.125
+      "time": 0.147
     },
     {
       "wrapper": false,
@@ -1693,7 +1693,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.113
     },
     {
       "wrapper": false,
@@ -1704,7 +1704,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.186
+      "time": 0.222
     },
     {
       "wrapper": false,
@@ -1715,7 +1715,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -1726,7 +1726,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.555
+      "time": 0.536
     },
     {
       "wrapper": false,
@@ -1737,7 +1737,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -1748,7 +1748,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1781,7 +1781,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1814,7 +1814,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1847,7 +1847,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.111
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -1946,7 +1946,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1990,7 +1990,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.08
+      "time": 0.064
     },
     {
       "wrapper": false,
@@ -2078,7 +2078,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2199,7 +2199,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2210,7 +2210,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.048
     },
     {
       "wrapper": false,
@@ -2254,7 +2254,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2276,7 +2276,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2298,7 +2298,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2309,7 +2309,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.15
+      "time": 0.044
     },
     {
       "wrapper": false,
@@ -2320,7 +2320,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.062
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -2331,7 +2331,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.037
     },
     {
       "wrapper": false,
@@ -2342,7 +2342,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.065
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -2353,7 +2353,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.049
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -2364,7 +2364,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.045
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -2375,7 +2375,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.06
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -2386,7 +2386,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -2397,7 +2397,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -2408,7 +2408,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -2419,7 +2419,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.045
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -2430,7 +2430,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.057
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -2441,7 +2441,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.033
     },
     {
       "wrapper": false,
@@ -2452,7 +2452,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.049
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -2463,7 +2463,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -2474,7 +2474,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.063
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -2485,7 +2485,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -2496,7 +2496,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.033
     },
     {
       "wrapper": false,
@@ -2507,7 +2507,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.059
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -2518,7 +2518,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.033
     },
     {
       "wrapper": false,
@@ -2529,7 +2529,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.043
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -2537,9 +2537,9 @@
       "suite": "tests.test_custom_level",
       "name": "test_campaign_import_extracts_breath_and_pressure_profiles[13]",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
+      "status": "failed",
+      "message": "assert [0.0, 70.0, 4800.0, 770.0] == [0.0, 0.0, 4800.0, 540.0]\n  \n  At index 1 diff: #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  Use -v to get more diff",
+      "detail": "number = 13\n\n    @pytest.mark.parametrize(\"number\", [13, 16, 18])\n    def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> None:\n        document = from_campaign_level(create_campaign_level(number))\n        if number == 13:\n            profile = document[\"breath_profile\"]\n>           assert profile[\"zone\"] == [0.0, 0.0, 4800.0, 540.0]\nE           assert [0.0, 70.0, 4800.0, 770.0] == [0.0, 0.0, 4800.0, 540.0]\nE             \nE             At index 1 diff: #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             Use -v to get more diff\n\ntests\\test_custom_level.py:235: AssertionError",
       "time": 0.033
     },
     {
@@ -2551,7 +2551,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -2562,7 +2562,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -2581,10 +2581,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_level_three_campaign_import_requires_all_four_hearts",
       "file": "tests.test_custom_level",
-      "status": "failed",
-      "message": "AssertionError: assert {'type': 'com...econds': 0.0}} == {'type': 'com...tate': True}]}\n  \n  Omitting 2 identical items, use -vv to show\n  Left contains 1 more item:\n  #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mboss_station#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: {#x1B[33m'#x1B[39;49;00m#x1B[33mcooldown_seconds#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m0.0#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m\n                    #x1B[33m'#x1B[39;49;00m#x1B[33mrequires_complete#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94mTrue#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m\n[+4 more lines; full report in element text]",
-      "detail": "def test_level_three_campaign_import_requires_all_four_hearts() -> None:\n        document = from_campaign_level(create_campaign_level(3))\n        expected = [\n            {\"id\": \"tide-heart\", \"state\": True},\n            {\"id\": \"glow-heart\", \"state\": True},\n            {\"id\": \"deep-echo-shell\", \"state\": True},\n            {\"id\": \"root-heart\", \"state\": True},\n        ]\n    \n>       assert document[\"objective\"] == {\n            \"type\": \"complete_devices\",\n            \"required_states\": expected,\n        }\nE       AssertionError: assert {'type': 'com...econds': 0.0}} == {'type': 'com...tate': True}]}\nE         \nE         Omitting 2 identical items, use -vv to show\nE         Left contains 1 more item:\nE         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mboss_station#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: {#x1B[33m'#x1B[39;49;00m#x1B[33mcooldown_seconds#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m0.0#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m\nE                           #x1B[33m'#x1B[39;49;00m#x1B[33mrequires_complete#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94mTrue#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m\nE                           #x1B[33m'#x1B[39;49;00m#x1B[33mtrigger#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[33m'#x1B[39;49;00m#x1B[33msonar#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m\nE                           #x1B[33m'#x1B[39;49;00m#x1B[33mwindow_seconds#x1B[39;4...\nE         \nE         ...Full output truncated, use '-vv' to show\n\ntests\\test_custom_level.py:342: AssertionError",
-      "time": 0.046
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2595,7 +2595,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.03
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -2617,7 +2617,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -2661,7 +2661,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2672,7 +2672,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2683,7 +2683,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.15
+      "time": 1.597
     },
     {
       "wrapper": false,
@@ -2705,7 +2705,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2727,7 +2727,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2738,7 +2738,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.105
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -2760,7 +2760,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.104
+      "time": 0.103
     },
     {
       "wrapper": false,
@@ -2771,7 +2771,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.106
     },
     {
       "wrapper": false,
@@ -2793,7 +2793,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.148
+      "time": 0.116
     },
     {
       "wrapper": false,
@@ -2804,7 +2804,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -2815,7 +2815,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.121
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -2826,7 +2826,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -2837,7 +2837,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2848,7 +2848,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2859,7 +2859,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -2867,10 +2867,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_recovery_copy_restores_its_source_document",
       "file": "tests.test_custom_level",
-      "status": "failed",
-      "message": "AssertionError: assert {'format': 'o...l-coast', ...} == {'format': 'o...l-coast', ...}\n  \n  Omitting 17 identical items, use -vv to show\n  Left contains 3 more items:\n  #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mgravity_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mkelp_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mmoving_platforms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: []}#x1B[90m#x1B[39;49;00m\n  Use -v to get more diff",
-      "detail": "tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-19/test_editor_recovery_copy_rest0')\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002C86D19D410>\n\n    def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        source = tmp_path / \"reef.orcalevel.json\"\n        source.write_text(json.dumps(sample_level()), encoding=\"utf-8\")\n        editor.path = source\n        editor.recovery_session_id = \"session-a\"\n        editor.dirty = True\n        editor.message = \"\"\n        monkeypatch.setattr(Editor, \"_recovery_directory\", lambda self: tmp_path)\n        editor.recovery_path = editor._recovery_path_for(source)\n        editor._write_recovery_copy()\n    \n        editor.recovery_candidates = editor._find_recovery_files()\n        editor.recovery_index = 0\n        editor.path = None\n        editor.dirty = False\n        assert editor.recover_selected() is True\n        assert editor.path == source\n>       assert editor.doc == sample_level()\nE       AssertionError: assert {'format': 'o...l-coast', ...} == {'format': 'o...l-coast', ...}\nE         \nE         Omitting 17 identical items, use -vv to show\nE         Left contains 3 more items:\nE         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mgravity_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mkelp_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mmoving_platforms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: []}#x1B[90m#x1B[39;49;00m\nE         Use -v to get more diff\n\ntests\\test_custom_level.py:859: AssertionError",
-      "time": 0.043
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -2881,7 +2881,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.015
     },
     {
       "wrapper": false,
@@ -2892,7 +2892,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2903,7 +2903,7 @@
       "status": "failed",
       "message": "StopIteration",
       "detail": "def test_editor_inspector_numeric_scrub_and_keyboard_enum_popup() -> None:\n        pygame = pytest.importorskip(\"pygame\")\n        from orca_game.editor.app import Editor\n    \n        pygame.init()\n        editor = Editor()\n        editor.doc = sample_level()\n        editor.draw()\n        width_row = next(row for row in editor.inspector_rows if row[\"field\"] == \"width\")\n        old_width = editor.doc[\"width\"]\n        editor._handle_inspector_click(width_row[\"control\"].center)\n        editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {\n            \"pos\": (width_row[\"control\"].centerx+10, width_row[\"control\"].centery),\n            \"rel\": (10, 0), \"buttons\": (1, 0, 0),\n        }))\n        editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {\"button\": 1, \"pos\": width_row[\"control\"].center}))\n        assert editor.doc[\"width\"] == old_width + 20\n    \n        editor.draw()\n>       objective_row = next(row for row in editor.inspector_rows if row[\"field\"] == \"objective\")\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       StopIteration\n\ntests\\test_custom_level.py:941: StopIteration",
-      "time": 0.145
+      "time": 0.151
     },
     {
       "wrapper": false,
@@ -2914,7 +2914,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.052
+      "time": 0.047
     },
     {
       "wrapper": false,
@@ -2925,7 +2925,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.17
+      "time": 0.115
     },
     {
       "wrapper": false,
@@ -2936,7 +2936,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -2947,7 +2947,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -2958,7 +2958,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2969,7 +2969,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2980,7 +2980,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2991,7 +2991,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3002,7 +3002,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3013,7 +3013,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3024,7 +3024,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3035,7 +3035,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3134,7 +3134,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3145,7 +3145,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3156,7 +3156,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3167,7 +3167,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.073
+      "time": 0.043
     },
     {
       "wrapper": false,
@@ -3178,7 +3178,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.059
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -3189,7 +3189,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.055
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -3200,7 +3200,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -3211,7 +3211,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -3222,7 +3222,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -3233,7 +3233,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -3244,7 +3244,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -3255,7 +3255,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.03
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -3266,7 +3266,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -3277,7 +3277,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -3288,7 +3288,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.036
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -3299,7 +3299,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -3310,7 +3310,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -3321,7 +3321,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -3332,7 +3332,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.036
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -3343,7 +3343,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.03
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -3354,7 +3354,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -3365,7 +3365,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.036
     },
     {
       "wrapper": false,
@@ -3376,7 +3376,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -3387,7 +3387,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -3464,7 +3464,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.036
     },
     {
       "wrapper": false,
@@ -3475,7 +3475,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3497,7 +3497,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3508,7 +3508,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3552,7 +3552,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3563,7 +3563,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -3574,7 +3574,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3596,7 +3596,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -3618,7 +3618,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3662,7 +3662,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3673,7 +3673,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3684,7 +3684,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3695,7 +3695,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -3706,7 +3706,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -3717,7 +3717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3728,7 +3728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3739,7 +3739,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -3750,7 +3750,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.118
+      "time": 0.07
     },
     {
       "wrapper": false,
@@ -3761,7 +3761,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3783,7 +3783,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -3794,7 +3794,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -3805,7 +3805,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -3827,7 +3827,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.198
+      "time": 0.147
     },
     {
       "wrapper": false,
@@ -3838,7 +3838,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -3904,7 +3904,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3926,7 +3926,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3937,7 +3937,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3948,7 +3948,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3959,7 +3959,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3970,7 +3970,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3981,7 +3981,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3992,7 +3992,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4003,7 +4003,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4069,7 +4069,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4080,7 +4080,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4091,7 +4091,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4113,7 +4113,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4135,7 +4135,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4146,7 +4146,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4154,9 +4154,9 @@
       "suite": "tests.test_custom_level",
       "name": "test_boss_station_validation_and_editor_inspector_round_trip",
       "file": "tests.test_custom_level",
-      "status": "failed",
-      "message": "assert False\n +  where False = any(<generator object test_boss_station_validation_and_editor_inspector_round_trip.<locals>.<genexpr> at 0x000002C86C583100>)",
-      "detail": "def test_boss_station_validation_and_editor_inspector_round_trip() -> None:\n        data = sample_level()\n        data[\"boss\"] = {\"id\": \"coral-warden\"}\n        data[\"objective\"] = {\"type\": \"defeat_boss\", \"boss_station\": {\n            \"device_id\": \"station\", \"active_state\": True,\n            \"window_seconds\": 4.0, \"cooldown_seconds\": 5.0,\n        }}\n        data[\"puzzle_devices\"] = [{\n            \"id\": \"station\", \"label\": \"Boss station\", \"x\": 4200, \"y\": 350,\n            \"transitions\": [{\"from_state\": True, \"to_state\": False, \"after_seconds\": 2.0}],\n        }]\n        assert not [issue for issue in validate_level(data) if issue.severity == \"error\"]\n        data[\"objective\"][\"boss_station\"][\"device_id\"] = \"missing\"\n        assert any(\"boss station references missing puzzle device\" in issue.message\n                   for issue in validate_level(data))\n    \n        editor = Editor.__new__(Editor)\n        editor.doc = sample_level()\n        editor.doc[\"objective\"] = {\"type\": \"defeat_boss\"}\n        editor.selected = None\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n>       assert any(row[0] == \"objective.boss_station\" for row in editor._inspector_specs())\nE       assert False\nE        +  where False = any(<generator object test_boss_station_validation_and_editor_inspector_round_trip.<locals>.<genexpr> at 0x000002C86C583100>)\n\ntests\\test_custom_level.py:2677: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.001
     },
     {
@@ -4168,7 +4168,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4201,7 +4201,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4212,7 +4212,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4300,7 +4300,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4410,7 +4410,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4441,9 +4441,9 @@
       "name": "test_rw4_imported_environment_profiles_match_campaign_system[13]",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "assert (0.0, 0.0, 4800.0, 540.0) == (0.0, 70.0, 4800.0, 770.0)\n  \n  At index 1 diff: #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  Use -v to get more diff",
-      "detail": "number = 13\n\n    @pytest.mark.parametrize(\"number\", [13, 18])\n    def test_rw4_imported_environment_profiles_match_campaign_system(number: int) -> None:\n        \"\"\"Imported breath/pressure profiles preserve campaign geometry and responses.\"\"\"\n        authored = Game(level_number=number)\n        document = from_campaign_level(create_campaign_level(number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n            custom_puzzle_devices=tuple(restored[\"puzzle_devices\"]),\n        )\n    \n        if number == 13:\n            campaign_system = authored.breath_system\n            custom_system = custom.breath_system\n            assert campaign_system is not None and custom_system is not None\n>           assert custom_system.zone == campaign_system.zone\nE           assert (0.0, 0.0, 4800.0, 540.0) == (0.0, 70.0, 4800.0, 770.0)\nE             \nE             At index 1 diff: #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             Use -v to get more diff\n\ntests\\test_custom_level.py:3361: AssertionError",
-      "time": 0.039
+      "message": "AssertionError: assert [('ice-air-po...190.0, 180.0)] == [('arctic-sur...190.0, 180.0)]\n  \n  At index 0 diff: #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33mice-air-pocket-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m != #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33marctic-surface-hole-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m\n[+1 more line; full report in element text]",
+      "detail": "number = 13\n\n    @pytest.mark.parametrize(\"number\", [13, 18])\n    def test_rw4_imported_environment_profiles_match_campaign_system(number: int) -> None:\n        \"\"\"Imported breath/pressure profiles preserve campaign geometry and responses.\"\"\"\n        authored = Game(level_number=number)\n        document = from_campaign_level(create_campaign_level(number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n            custom_puzzle_devices=tuple(restored[\"puzzle_devices\"]),\n        )\n    \n        if number == 13:\n            campaign_system = authored.breath_system\n            custom_system = custom.breath_system\n            assert campaign_system is not None and custom_system is not None\n            assert custom_system.zone == campaign_system.zone\n>           assert [\n                (item.id, item.x, item.y, item.width, item.height)\n                for item in custom_system.pockets\n            ] == [\n                (item.id, item.x, item.y, item.width, item.height)\n                for item in campaign_system.pockets\n            ]\nE           AssertionError: assert [('ice-air-po...190.0, 180.0)] == [('arctic-sur...190.0, 180.0)]\nE             \nE             At index 0 diff: #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33mice-air-pocket-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m != #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33marctic-surface-hole-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m\nE             Use -v to get more diff\n\ntests\\test_custom_level.py:3362: AssertionError",
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -4454,7 +4454,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -4476,7 +4476,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4498,7 +4498,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -4509,7 +4509,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.066
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -4520,7 +4520,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.062
+      "time": 0.038
     },
     {
       "wrapper": false,
@@ -4531,7 +4531,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.063
+      "time": 0.034
     },
     {
       "wrapper": false,
@@ -4542,7 +4542,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.036
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -4553,7 +4553,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -4564,7 +4564,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -4575,7 +4575,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.056
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -4586,7 +4586,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -4597,7 +4597,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -4608,7 +4608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -4619,7 +4619,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -4630,7 +4630,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -4641,7 +4641,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -4652,7 +4652,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -4663,7 +4663,7 @@
       "status": "failed",
       "message": "assert 0.0 == 125.0 \u00b1 1.3e-04\n  \n  comparison failed\n  Obtained: 0.0\n  Expected: 125.0 \u00b1 1.3e-04",
       "detail": "def test_custom_current_zones_support_campaign_overlap_exclusions_and_gates() -> None:\n        document = sample_level()\n        document[\"puzzle_devices\"] = [\n            {\"id\": \"current-switch\", \"label\": \"Current switch\", \"x\": 400, \"y\": 250,\n             \"initial_state\": True},\n        ]\n        document[\"current_zones\"] = [\n            {\n                \"id\": \"overlap-current\", \"x\": 200, \"y\": 180, \"w\": 180, \"h\": 120,\n                \"flow_x\": 125.0, \"flow_y\": -8.0, \"mode\": \"overlap\",\n                \"surf_multiplier\": 1.3, \"requires\": [{\"id\": \"current-switch\", \"state\": True}],\n                \"exclusions\": [[260, 210, 45, 50]],\n            },\n        ]\n        game = Game(custom_level=to_campaign_level(document))\n        game.player.x, game.player.y = 220.0, 205.0\n        game._update_custom_currents(game.player)\n>       assert game.player.current_flow_x == pytest.approx(125.0)\nE       assert 0.0 == 125.0 \u00b1 1.3e-04\nE         \nE         comparison failed\nE         Obtained: 0.0\nE         Expected: 125.0 \u00b1 1.3e-04\n\ntests\\test_custom_level.py:3666: AssertionError",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4674,7 +4674,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -4685,7 +4685,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -4696,7 +4696,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -4707,7 +4707,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -4718,7 +4718,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4729,7 +4729,7 @@
       "status": "failed",
       "message": "AttributeError: 'LevelOnePuzzle' object has no attribute 'sonar'",
       "detail": "number = 1\n\n    @pytest.mark.parametrize(\"number\", [1, 3, 9, 21])\n    def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(number: int) -> None:\n        document = from_campaign_level(create_campaign_level(number))\n        station = document[\"objective\"][\"boss_station\"]\n        assert station[\"trigger\"] == \"sonar\"\n        campaign = Game(level_number=number)\n        custom = Game(\n            custom_level=to_campaign_level(loads_level(dumps_level(document))),\n            custom_objective=document[\"objective\"],\n        )\n        if station.get(\"requires_complete\"):\n            for requirement in document[\"objective\"].get(\"required_states\", []):\n                campaign.puzzle.states[requirement[\"id\"]] = requirement[\"state\"]\n                custom.puzzle.states[requirement[\"id\"]] = requirement[\"state\"]\n            if hasattr(custom.puzzle, \"_refresh_completion\"):\n                custom.puzzle._refresh_completion()\n            assert campaign.puzzle.completed is True\n            assert custom.puzzle.completed is True\n        if \"x\" in station:\n            for game in (campaign, custom):\n                game.player.x = float(station[\"x\"]) - game.player.width / 2\n                game.player.y = float(station[\"y\"]) - game.player.height / 2\n>       campaign.puzzle.sonar(campaign.player)\n        ^^^^^^^^^^^^^^^^^^^^^\nE       AttributeError: 'LevelOnePuzzle' object has no attribute 'sonar'\n\ntests\\test_custom_level.py:3757: AttributeError",
-      "time": 0.059
+      "time": 0.033
     },
     {
       "wrapper": false,
@@ -4737,10 +4737,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window[3]",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.052
+      "status": "failed",
+      "message": "KeyError: 'boss_station'",
+      "detail": "number = 3\n\n    @pytest.mark.parametrize(\"number\", [1, 3, 9, 21])\n    def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(number: int) -> None:\n        document = from_campaign_level(create_campaign_level(number))\n>       station = document[\"objective\"][\"boss_station\"]\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'boss_station'\n\ntests\\test_custom_level.py:3738: KeyError",
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4751,7 +4751,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -4762,7 +4762,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -4773,7 +4773,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -4784,7 +4784,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.073
+      "time": 0.05
     },
     {
       "wrapper": false,
@@ -4795,7 +4795,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.068
+      "time": 0.059
     },
     {
       "wrapper": false,
@@ -4806,7 +4806,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.067
+      "time": 0.051
     },
     {
       "wrapper": false,
@@ -4817,7 +4817,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -4828,7 +4828,7 @@
       "status": "failed",
       "message": "AssertionError: assert set() == {'garden-cach...e-lamp-field'}\n  \n  Extra items in the right set:\n  #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mgarden-flee-lamp-field#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mgarden-cache-school-attractor#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  Use -v to get more diff",
       "detail": "def test_level_two_ecosystem_fields_pearl_shell_and_glowfish_school_import() -> None:\n        document = from_campaign_level(create_campaign_level(2))\n>       assert {field[\"id\"] for field in document[\"ecosystem_fields\"]} == {\n            \"garden-cache-school-attractor\", \"garden-flee-lamp-field\",\n        }\nE       AssertionError: assert set() == {'garden-cach...e-lamp-field'}\nE         \nE         Extra items in the right set:\nE         #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mgarden-flee-lamp-field#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE         #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mgarden-cache-school-attractor#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE         Use -v to get more diff\n\ntests\\test_custom_level.py:3869: AssertionError",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4837,9 +4837,9 @@
       "name": "test_level_eleven_school_and_companion_share_gated_obstacle_aware_current",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "assert 240.0 > 2000.0\n +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86CD637D0>.school_x",
-      "detail": "def test_level_eleven_school_and_companion_share_gated_obstacle_aware_current() -> None:\n        document = from_campaign_level(create_campaign_level(11))\n        school = document[\"objective\"][\"school\"]\n        assert school[\"entity_current\"][\"device_id\"] == \"crosswind-fan\"\n        assert len(school[\"entity_current\"][\"members\"]) == 2\n        assert document[\"objective\"][\"companion\"][\"task\"][\"prerequisites\"]\n        assert not [\n            issue for issue in validate_level(loads_level(dumps_level(document)))\n            if issue.severity == \"error\"\n        ]\n    \n        game = Game(\n            custom_level=to_campaign_level(loads_level(dumps_level(document))),\n            custom_objective=document[\"objective\"],\n        )\n        puzzle = game.puzzle\n        puzzle.school_config[\"route\"] = []\n        puzzle.school_config[\"lure\"] = None\n        puzzle.school_x, puzzle.school_y = 2000.0, 350.0\n        puzzle.companion_x, puzzle.companion_y = 2000.0, 350.0\n        puzzle.states[\"crosswind-fan\"] = 1\n        school_before = puzzle.school_x\n        companion_before = puzzle.companion_x\n        puzzle.update_entities_current(0.05, (game.player,))\n>       assert puzzle.school_x > school_before\nE       assert 240.0 > 2000.0\nE        +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86CD637D0>.school_x\n\ntests\\test_custom_level.py:3927: AssertionError",
-      "time": 0.074
+      "message": "assert 240.0 > 2000.0\n +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E309F90>.school_x",
+      "detail": "def test_level_eleven_school_and_companion_share_gated_obstacle_aware_current() -> None:\n        document = from_campaign_level(create_campaign_level(11))\n        school = document[\"objective\"][\"school\"]\n        assert school[\"entity_current\"][\"device_id\"] == \"crosswind-fan\"\n        assert len(school[\"entity_current\"][\"members\"]) == 2\n        assert document[\"objective\"][\"companion\"][\"task\"][\"prerequisites\"]\n        assert not [\n            issue for issue in validate_level(loads_level(dumps_level(document)))\n            if issue.severity == \"error\"\n        ]\n    \n        game = Game(\n            custom_level=to_campaign_level(loads_level(dumps_level(document))),\n            custom_objective=document[\"objective\"],\n        )\n        puzzle = game.puzzle\n        puzzle.school_config[\"route\"] = []\n        puzzle.school_config[\"lure\"] = None\n        puzzle.school_x, puzzle.school_y = 2000.0, 350.0\n        puzzle.companion_x, puzzle.companion_y = 2000.0, 350.0\n        puzzle.states[\"crosswind-fan\"] = 1\n        school_before = puzzle.school_x\n        companion_before = puzzle.companion_x\n        puzzle.update_entities_current(0.05, (game.player,))\n>       assert puzzle.school_x > school_before\nE       assert 240.0 > 2000.0\nE        +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E309F90>.school_x\n\ntests\\test_custom_level.py:3927: AssertionError",
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -4850,7 +4850,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.045
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -4858,10 +4858,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_places_and_inspects_gravity_and_moving_platforms",
       "file": "tests.test_custom_level",
-      "status": "failed",
-      "message": "assert '\"null\"' == 'null'\n  \n  #x1B[0m#x1B[91m- null#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  #x1B[92m+ \"null\"#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  ? +    +#x1B[90m#x1B[39;49;00m",
-      "detail": "def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n    \n        editor.tool = \"gravity_field\"\n        editor.place((700.0, 250.0))\n        assert editor.selected == (\"gravity_fields\", 0)\n        gravity = editor.doc[\"gravity_fields\"][0]\n        editor._apply_inspector_value(\"radius\", 240.0)\n        assert gravity[\"radius\"] == 240.0\n        assert editor.object_bounds(\"gravity_fields\", 0) is not None\n    \n        editor.tool = \"moving_platform\"\n        editor.place((900.0, 300.0))\n        assert editor.selected == (\"moving_platforms\", 0)\n        moving = editor.doc[\"moving_platforms\"][0]\n        assert moving[\"mooring_device\"] in {\n            item[\"id\"] for item in editor.doc[\"puzzle_devices\"]\n        }\n        assert editor.object_bounds(\"moving_platforms\", 0) is not None\n        specs = {item[0]: item for item in editor._inspector_specs()}\n>       assert specs[\"water\"][2] == \"null\"\nE       assert '\"null\"' == 'null'\nE         \nE         #x1B[0m#x1B[91m- null#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE         #x1B[92m+ \"null\"#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE         ? +    +#x1B[90m#x1B[39;49;00m\n\ntests\\test_custom_level.py:3986: AssertionError",
-      "time": 0.007
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4872,7 +4872,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.068
+      "time": 0.058
     },
     {
       "wrapper": false,
@@ -4883,7 +4883,7 @@
       "status": "failed",
       "message": "KeyError: 'companion'",
       "detail": "def test_level_ten_companion_import_waits_for_authored_root_sequence() -> None:\n        document = from_campaign_level(create_campaign_level(10))\n>       companion = document[\"objective\"][\"companion\"]\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'companion'\n\ntests\\test_custom_level.py:4041: KeyError",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4894,7 +4894,7 @@
       "status": "failed",
       "message": "KeyError: 'gate'",
       "detail": "def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n        editor.doc.setdefault(\"puzzle_devices\", []).append({\n            \"id\": \"kelp-controller\", \"label\": \"Kelp controller\", \"x\": 900.0, \"y\": 300.0,\n            \"initial_state\": False,\n        })\n        editor.tool = \"kelp_field\"\n        editor.place((900.0, 300.0))\n        assert editor.selected == (\"kelp_fields\", 0)\n        field = editor.doc[\"kelp_fields\"][0]\n        assert field[\"device_id\"] in {\n            item[\"id\"] for item in editor.doc[\"puzzle_devices\"]\n        }\n        specs = {item[0]: item for item in editor._inspector_specs()}\n        assert specs[\"device_id\"][3] == \"enum\"\n>       assert specs[\"gate\"][2] == \"null\"\n               ^^^^^^^^^^^^^\nE       KeyError: 'gate'\n\ntests\\test_custom_level.py:4087: KeyError",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4905,7 +4905,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -4916,7 +4916,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -4927,7 +4927,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.038
     },
     {
       "wrapper": false,
@@ -4938,7 +4938,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.057
     },
     {
       "wrapper": false,
@@ -4949,7 +4949,7 @@
       "status": "failed",
       "message": "KeyError: 'companion'",
       "detail": "def test_level_ten_companion_import_is_live_and_completes_its_authored_task() -> None:\n        document = from_campaign_level(create_campaign_level(10))\n>       companion = document[\"objective\"][\"companion\"]\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'companion'\n\ntests\\test_custom_level.py:4239: KeyError",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4960,7 +4960,7 @@
       "status": "failed",
       "message": "assert True == False",
       "detail": "def test_level_twenty_one_duet_roles_and_solo_release_match_campaign() -> None:\n        document = from_campaign_level(create_campaign_level(21))\n        assert len(document[\"objective\"][\"diver_plates\"]) == 2\n        assert document[\"objective\"][\"duet\"][\"min_players\"] == 2\n        assert not [\n            issue for issue in validate_level(loads_level(dumps_level(document)))\n            if issue.severity == \"error\"\n        ]\n        campaign = Game(level_number=21, coop=True)\n        custom = Game(\n            custom_level=to_campaign_level(loads_level(dumps_level(document))),\n            custom_objective=document[\"objective\"],\n            coop=True,\n        )\n        assert campaign.partner is not None and custom.partner is not None\n        for game in (campaign, custom):\n            game.player.x = 3750.0 - game.player.width / 2\n            game.player.y = 330.0 - game.player.height / 2\n            game.partner.x = 4000.0 - game.partner.width / 2\n            game.partner.y = 330.0 - game.partner.height / 2\n    \n        campaign.puzzle.update(0.0, campaign.player, campaign.partner)\n        custom.puzzle.update_diver_occupancy((custom.player, custom.partner))\n        for device_id in (\"sanctum-dawn-role\", \"sanctum-dusk-role\"):\n            assert custom.puzzle.states[device_id] == campaign.puzzle.states[device_id]\n        assert custom.puzzle.duet_ready is True\n        assert custom.puzzle.duet_ready == campaign.puzzle.duet_ready\n>       assert custom.puzzle.states[\"sanctum-duet-cache\"] == (\n            campaign.puzzle.states[\"sanctum-duet-cache\"]\n        )\nE       assert True == False\n\ntests\\test_custom_level.py:4287: AssertionError",
-      "time": 0.072
+      "time": 0.048
     },
     {
       "wrapper": false,
@@ -4982,7 +4982,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4991,9 +4991,9 @@
       "name": "test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "assert []\n +  where [] = <orca_game.editor.app.Editor object at 0x000002C86C807050>.undo",
-      "detail": "def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -> None:\n        acoustic_document = from_campaign_level(create_campaign_level(7))\n        editor = Editor(create_window=False)\n        editor.doc = acoustic_document\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n    \n        specs = {item[0]: item for item in editor._inspector_specs()}\n        for field in (\n            \"objective.acoustic_memory.bounds.x\",\n            \"objective.acoustic_memory.console.radius\",\n            \"objective.acoustic_memory.max_pulses\",\n            \"objective.acoustic_memory.max_echoes_per_pulse\",\n            \"objective.acoustic_memory.required_surface_ids\",\n        ):\n            assert field in specs\n    \n        original_x = acoustic_document[\"objective\"][\"acoustic_memory\"][\"bounds\"][\"x\"]\n        editor._apply_inspector_value(\"objective.acoustic_memory.bounds.x\", original_x + 10.0)\n        assert acoustic_document[\"objective\"][\"acoustic_memory\"][\"bounds\"][\"x\"] == original_x + 10.0\n>       assert editor.undo\nE       assert []\nE        +  where [] = <orca_game.editor.app.Editor object at 0x000002C86C807050>.undo\n\ntests\\test_custom_level.py:4393: AssertionError",
-      "time": 0.008
+      "message": "assert []\n +  where [] = <orca_game.editor.app.Editor object at 0x00000163732167D0>.undo",
+      "detail": "def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -> None:\n        acoustic_document = from_campaign_level(create_campaign_level(7))\n        editor = Editor(create_window=False)\n        editor.doc = acoustic_document\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n    \n        specs = {item[0]: item for item in editor._inspector_specs()}\n        for field in (\n            \"objective.acoustic_memory.bounds.x\",\n            \"objective.acoustic_memory.console.radius\",\n            \"objective.acoustic_memory.max_pulses\",\n            \"objective.acoustic_memory.max_echoes_per_pulse\",\n            \"objective.acoustic_memory.required_surface_ids\",\n        ):\n            assert field in specs\n    \n        original_x = acoustic_document[\"objective\"][\"acoustic_memory\"][\"bounds\"][\"x\"]\n        editor._apply_inspector_value(\"objective.acoustic_memory.bounds.x\", original_x + 10.0)\n        assert acoustic_document[\"objective\"][\"acoustic_memory\"][\"bounds\"][\"x\"] == original_x + 10.0\n>       assert editor.undo\nE       assert []\nE        +  where [] = <orca_game.editor.app.Editor object at 0x00000163732167D0>.undo\n\ntests\\test_custom_level.py:4393: AssertionError",
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -5015,7 +5015,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -5026,7 +5026,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -5037,7 +5037,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5045,10 +5045,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_custom_predator_prey_runtime_advances_from_the_main_game_step",
       "file": "tests.test_custom_level",
-      "status": "failed",
-      "message": "assert 2 == 1\n +  where 2 = <orca_game.predator_prey_runtime.PredatorPreyRuntime object at 0x000002C86ADD1ED0>.tick_id",
-      "detail": "def test_custom_predator_prey_runtime_advances_from_the_main_game_step() -> None:\n        document = sample_level()\n        document[\"predator_prey\"] = _custom_predator_prey_profile()\n        level = to_campaign_level(loads_level(dumps_level(document)))\n        game = Game(custom_level=level, custom_objective=document[\"objective\"])\n        runtime = game.puzzle.predator_prey_runtime\n        assert runtime is not None\n        assert runtime.tick_id == 0\n    \n        game._step(1.0 / 60.0)\n    \n>       assert runtime.tick_id == 1\nE       assert 2 == 1\nE        +  where 2 = <orca_game.predator_prey_runtime.PredatorPreyRuntime object at 0x000002C86ADD1ED0>.tick_id\n\ntests\\test_custom_level.py:4602: AssertionError",
-      "time": 0.003
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5059,7 +5059,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.053
     },
     {
       "wrapper": false,
@@ -5081,7 +5081,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5092,7 +5092,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -5103,7 +5103,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -5114,7 +5114,7 @@
       "status": "failed",
       "message": "AssertionError: assert True is False\n +  where True = CustomPuzzleDevice(id='garden-ecosystem-plate', label='Glowfish garden plate', x=3650.0, y=420.0, initial_state=False,...radius=112.0, requires=(), hidden=False, shootable=False, transitions=(), interaction_enabled=True, reveal_requires=()).interaction_enabled",
       "detail": "def test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import() -> None:\n        document = from_campaign_level(create_campaign_level(2))\n        school = document[\"objective\"][\"school\"]\n        assert school[\"plate\"] == {\n            \"device_id\": \"garden-ecosystem-plate\",\n            \"cache_device_id\": \"garden-ecosystem-cache\",\n            \"x\": 3650.0, \"y\": 420.0, \"radius\": 58.0,\n            \"hold_seconds\": 0.5,\n        }\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=2)\n    \n        custom_devices = {item.id: item for item in custom.puzzle.devices}\n>       assert custom_devices[\"garden-ecosystem-plate\"].interaction_enabled is False\nE       AssertionError: assert True is False\nE        +  where True = CustomPuzzleDevice(id='garden-ecosystem-plate', label='Glowfish garden plate', x=3650.0, y=420.0, initial_state=False,...radius=112.0, requires=(), hidden=False, shootable=False, transitions=(), interaction_enabled=True, reveal_requires=()).interaction_enabled\n\ntests\\test_custom_level.py:4810: AssertionError",
-      "time": 0.052
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -5125,7 +5125,7 @@
       "status": "failed",
       "message": "KeyError: 'companion'",
       "detail": "level_number = 10\n\n    @pytest.mark.parametrize(\"level_number\", [10, 11, 12])\n    def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:\n        \"\"\"Compare companion commands, gating and completion against each authored puzzle.\"\"\"\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=level_number)\n>       imported = restored[\"objective\"][\"companion\"]\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'companion'\n\ntests\\test_custom_level.py:4866: KeyError",
-      "time": 0.039
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5134,9 +5134,9 @@
       "name": "test_campaign_companion_progression_matches_custom_after_round_trip[11]",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "AssertionError: assert 'assist' in 'companion: complete the assigned task.'\n +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x000002C867D1D650>()\n +    where <built-in method lower of str object at 0x000002C867D1D650> = 'Companion: complete the assigned task.'.lower\n[+4 more lines; full report in element text]",
-      "detail": "level_number = 11\n\n    @pytest.mark.parametrize(\"level_number\", [10, 11, 12])\n    def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:\n        \"\"\"Compare companion commands, gating and completion against each authored puzzle.\"\"\"\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=level_number)\n        imported = restored[\"objective\"][\"companion\"]\n        campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle\n    \n        # The imported companion starts at the same authored recovery point.\n        start = imported[\"start\"]\n        assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n        assert campaign_puzzle.companion_position == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n    \n        # Exercise the actual follow -> wait -> assist command cycle for both games.\n        for game in (campaign, custom):\n            game.player.x = start[\"x\"] - game.player.width / 2\n            game.player.y = start[\"y\"] - game.player.height / 2\n            assert \"hold position\" in game.puzzle.interact(game.player).lower()\n>           assert \"assist\" in game.puzzle.interact(game.player).lower()\nE           AssertionError: assert 'assist' in 'companion: complete the assigned task.'\nE            +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x000002C867D1D650>()\nE            +    where <built-in method lower of str object at 0x000002C867D1D650> = 'Companion: complete the assigned task.'.lower\nE            +      where 'Companion: complete the assigned task.' = interact(Player(x=307.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))\nE            +        where interact = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86A4E5B10>.interact\nE            +          where <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86A4E5B10> = <orca_ga",
-      "time": 0.038
+      "message": "AssertionError: assert 'assist' in 'companion: complete the assigned task.'\n +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x00000163736039F0>()\n +    where <built-in method lower of str object at 0x00000163736039F0> = 'Companion: complete the assigned task.'.lower\n[+4 more lines; full report in element text]",
+      "detail": "level_number = 11\n\n    @pytest.mark.parametrize(\"level_number\", [10, 11, 12])\n    def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:\n        \"\"\"Compare companion commands, gating and completion against each authored puzzle.\"\"\"\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=level_number)\n        imported = restored[\"objective\"][\"companion\"]\n        campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle\n    \n        # The imported companion starts at the same authored recovery point.\n        start = imported[\"start\"]\n        assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n        assert campaign_puzzle.companion_position == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n    \n        # Exercise the actual follow -> wait -> assist command cycle for both games.\n        for game in (campaign, custom):\n            game.player.x = start[\"x\"] - game.player.width / 2\n            game.player.y = start[\"y\"] - game.player.height / 2\n            assert \"hold position\" in game.puzzle.interact(game.player).lower()\n>           assert \"assist\" in game.puzzle.interact(game.player).lower()\nE           AssertionError: assert 'assist' in 'companion: complete the assigned task.'\nE            +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x00000163736039F0>()\nE            +    where <built-in method lower of str object at 0x00000163736039F0> = 'Companion: complete the assigned task.'.lower\nE            +      where 'Companion: complete the assigned task.' = interact(Player(x=307.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))\nE            +        where interact = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E31C910>.interact\nE            +          where <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E31C910> = <orca_ga",
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -5145,9 +5145,9 @@
       "name": "test_campaign_companion_progression_matches_custom_after_round_trip[12]",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "AssertionError: assert 'assist' in 'kelp sprite: open the seed-stone current.'\n +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x000002C867C55E30>()\n +    where <built-in method lower of str object at 0x000002C867C55E30> = 'Kelp sprite: open the seed-stone current.'.lower\n[+4 more lines; full report in element text]",
-      "detail": "level_number = 12\n\n    @pytest.mark.parametrize(\"level_number\", [10, 11, 12])\n    def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:\n        \"\"\"Compare companion commands, gating and completion against each authored puzzle.\"\"\"\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=level_number)\n        imported = restored[\"objective\"][\"companion\"]\n        campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle\n    \n        # The imported companion starts at the same authored recovery point.\n        start = imported[\"start\"]\n        assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n        assert campaign_puzzle.companion_position == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n    \n        # Exercise the actual follow -> wait -> assist command cycle for both games.\n        for game in (campaign, custom):\n            game.player.x = start[\"x\"] - game.player.width / 2\n            game.player.y = start[\"y\"] - game.player.height / 2\n            assert \"hold position\" in game.puzzle.interact(game.player).lower()\n>           assert \"assist\" in game.puzzle.interact(game.player).lower()\nE           AssertionError: assert 'assist' in 'kelp sprite: open the seed-stone current.'\nE            +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x000002C867C55E30>()\nE            +    where <built-in method lower of str object at 0x000002C867C55E30> = 'Kelp sprite: open the seed-stone current.'.lower\nE            +      where 'Kelp sprite: open the seed-stone current.' = interact(Player(x=287.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))\nE            +        where interact = <orca_game.level_twelve.LevelTwelvePuzzle object at 0x000002C86A462F50>.interact\nE            +          where <orca_game.level_twelve.LevelTwelvePuzzle object at 0x000002C86A462F50> ",
-      "time": 0.035
+      "message": "AssertionError: assert 'assist' in 'kelp sprite: open the seed-stone current.'\n +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x00000163735BE5B0>()\n +    where <built-in method lower of str object at 0x00000163735BE5B0> = 'Kelp sprite: open the seed-stone current.'.lower\n[+4 more lines; full report in element text]",
+      "detail": "level_number = 12\n\n    @pytest.mark.parametrize(\"level_number\", [10, 11, 12])\n    def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:\n        \"\"\"Compare companion commands, gating and completion against each authored puzzle.\"\"\"\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = Game(level_number=level_number)\n        imported = restored[\"objective\"][\"companion\"]\n        campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle\n    \n        # The imported companion starts at the same authored recovery point.\n        start = imported[\"start\"]\n        assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n        assert campaign_puzzle.companion_position == pytest.approx(\n            (start[\"x\"], start[\"y\"])\n        )\n    \n        # Exercise the actual follow -> wait -> assist command cycle for both games.\n        for game in (campaign, custom):\n            game.player.x = start[\"x\"] - game.player.width / 2\n            game.player.y = start[\"y\"] - game.player.height / 2\n            assert \"hold position\" in game.puzzle.interact(game.player).lower()\n>           assert \"assist\" in game.puzzle.interact(game.player).lower()\nE           AssertionError: assert 'assist' in 'kelp sprite: open the seed-stone current.'\nE            +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x00000163735BE5B0>()\nE            +    where <built-in method lower of str object at 0x00000163735BE5B0> = 'Kelp sprite: open the seed-stone current.'.lower\nE            +      where 'Kelp sprite: open the seed-stone current.' = interact(Player(x=287.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))\nE            +        where interact = <orca_game.level_twelve.LevelTwelvePuzzle object at 0x0000016376D59310>.interact\nE            +          where <orca_game.level_twelve.LevelTwelvePuzzle object at 0x0000016376D59310> ",
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -5158,7 +5158,7 @@
       "status": "failed",
       "message": "KeyError: 'companion'",
       "detail": "def test_campaign_companion_recovery_policy_is_preserved_in_custom_imports() -> None:\n        expected = {\n            10: (True, True),\n            11: (True, True),\n            12: (True, False),\n        }\n        for level_number, policy in expected.items():\n            document = loads_level(dumps_level(from_campaign_level(create_campaign_level(level_number))))\n>           companion = document[\"objective\"][\"companion\"]\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE           KeyError: 'companion'\n\ntests\\test_custom_level.py:4977: KeyError",
-      "time": 0.033
+      "time": 0.02
     },
     {
       "wrapper": false,
@@ -5169,7 +5169,7 @@
       "status": "failed",
       "message": "AttributeError: 'CustomLevelPuzzle' object has no attribute 'school_position'",
       "detail": "def test_level_eleven_living_school_campaign_custom_route_and_device_parity() -> None:\n        from orca_game.level_eleven import LevelElevenPuzzle\n    \n        document = from_campaign_level(create_campaign_level(11))\n        restored = loads_level(dumps_level(document))\n        custom_game = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        campaign = LevelElevenPuzzle()\n        custom = custom_game.puzzle\n    \n        def interact_both(device_id: str, x: float, y: float) -> None:\n            actor_campaign = Player(x=x - 33.0, y=y - 21.5)\n            actor_custom = Player(x=x - 33.0, y=y - 21.5)\n            campaign.interact(actor_campaign)\n            custom.nearest(actor_custom)\n            custom.interact(actor_custom)\n            assert custom.states[device_id] == campaign.states[device_id]\n    \n        def advance(steps: int = 1) -> None:\n            for _ in range(steps):\n                campaign.update(0.05)\n                campaign.update_entities_current(0.05)\n                custom.update_entities_current(0.05, (custom_game.player,))\n                assert custom.school_position == pytest.approx(campaign.school_position)\n    \n>       advance(30)\n\ntests\\test_custom_level.py:5015: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nsteps = 30\n\n    def advance(steps: int = 1) -> None:\n        for _ in range(steps):\n            campaign.update(0.05)\n            campaign.update_entities_current(0.05)\n            custom.update_entities_current(0.05, (custom_game.player,))\n>           assert custom.school_position == pytest.approx(campaign.school_position)\n                   ^^^^^^^^^^^^^^^^^^^^^^\nE           AttributeError: 'CustomLevelPuzzle' object has no attribute 'school_position'\n\ntests\\test_custom_level.py:5013: AttributeError",
-      "time": 0.04
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -5180,7 +5180,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5191,7 +5191,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5202,7 +5202,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.036
+      "time": 0.047
     },
     {
       "wrapper": false,
@@ -5213,7 +5213,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5224,7 +5224,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5235,7 +5235,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5246,7 +5246,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5257,7 +5257,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5268,7 +5268,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5279,7 +5279,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5290,7 +5290,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5301,7 +5301,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -5312,7 +5312,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5323,7 +5323,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.035
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5334,7 +5334,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5345,7 +5345,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5356,7 +5356,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5367,7 +5367,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5378,7 +5378,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5386,10 +5386,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[3-coral-warden]",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.054
+      "status": "failed",
+      "message": "KeyError: 'boss_station'",
+      "detail": "level_number = 3, guardian_id = 'coral-warden'\n\n    @pytest.mark.parametrize(\n        (\"level_number\", \"guardian_id\"),\n        [\n            (3, \"coral-warden\"),\n            (6, \"ruin-colossus\"),\n            (9, \"abyss-emperor\"),\n            (12, \"kelp-guardian\"),\n            (15, \"ice-leviathan\"),\n            (18, \"hadal-sovereign\"),\n            (21, \"frost-jotunn\"),\n        ],\n    )\n    def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(\n        level_number: int, guardian_id: str,\n    ) -> None:\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n>       station = restored[\"objective\"][\"boss_station\"]\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       KeyError: 'boss_station'\n\ntests\\test_custom_level.py:5354: KeyError",
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -5400,7 +5400,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5411,7 +5411,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -5422,7 +5422,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -5433,7 +5433,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.057
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -5442,9 +5442,9 @@
       "name": "test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[18-hadal-sovereign]",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "assert True is False\n +  where True = is_boss_vulnerable()\n +    where is_boss_vulnerable = <orca_game.level_eighteen.LevelEighteenPuzzle object at 0x000002C86C699310>.is_boss_vulnerable\n +      where <orca_game.level_eighteen.LevelEighteenPuzzle object at 0x000002C86C699310> = <orca_game.game.Game object at 0x000002C86C69A710>.puzzle",
+      "message": "assert True is False\n +  where True = is_boss_vulnerable()\n +    where is_boss_vulnerable = <orca_game.level_eighteen.LevelEighteenPuzzle object at 0x000001630E6ABF50>.is_boss_vulnerable\n +      where <orca_game.level_eighteen.LevelEighteenPuzzle object at 0x000001630E6ABF50> = <orca_game.game.Game object at 0x000001630E6AA290>.puzzle",
       "detail": "level_number = 18, guardian_id = 'hadal-sovereign'\n\n    @pytest.mark.parametrize(\n        (\"level_number\", \"guardian_id\"),\n        [\n            (3, \"coral-warden\"),\n            (6, \"ruin-colossus\"),\n            (9, \"abyss-emperor\"),\n            (12, \"kelp-guardian\"),\n            (15, \"ice-leviathan\"),\n            (18, \"hadal-sovereign\"),\n            (21, \"frost-jotunn\"),\n        ],\n    )\n    def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(\n        level_number: int, guardian_id: str,\n    ) -> None:\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        station = restored[\"objective\"][\"boss_station\"]\n        assert restored[\"boss\"][\"id\"] == guardian_id\n        assert station[\"trigger\"] in {\"sonar\", \"device\"}\n        assert 0.1 <= station[\"window_seconds\"] <= 60.0\n        assert 0.0 <= station[\"cooldown_seconds\"] <= 600.0\n        assert not [\n            issue for issue in validate_level(restored)\n            if issue.severity == \"error\"\n        ]\n    \n        campaign = Game(level_number=level_number)\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        try:\n            # Seed the same authored completion state in both runtimes before\n            # comparing the guardian's station activation.\n            for requirement in restored[\"objective\"].get(\"required_states\", ()):\n                device_id, expected = requirement[\"id\"], requirement[\"state\"]\n                campaign.puzzle.states[device_id] = expected\n                custom.puzzle.states[device_id] = expected\n            if hasattr(custom.puzzle, \"_refresh_completion\"):\n                custom.puzzle._refresh_completion()\n    \n            sx = float(station.get(\"x\", 4480.0))\n            sy = float(station.get(\"y\", 335.0))\n            actor = Player(x=sx - 33.0, y=sy - 21.5)\n    \n            if station[\"trigger\"] == \"sonar\":\n                if level_number == 15:\n                    safe_seconds = float(station[\"min_safe_seconds\"])\n                    campaign.puzzle.boss_station_safe_seconds_by_player[0] = safe_seconds\n                    for _ in range(round(safe_seconds / 0.1)):\n                        custom.puzzle.update_environment((actor,), 0.1)\n                campaign.puzzle.sonar(actor)\n  ",
-      "time": 0.045
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5453,9 +5453,9 @@
       "name": "test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[21-frost-jotunn]",
       "file": "tests.test_custom_level",
       "status": "failed",
-      "message": "assert True is False\n +  where True = is_boss_vulnerable()\n +    where is_boss_vulnerable = <orca_game.level_twenty_one.LevelTwentyOnePuzzle object at 0x000002C86C93EB90>.is_boss_vulnerable\n +      where <orca_game.level_twenty_one.LevelTwentyOnePuzzle object at 0x000002C86C93EB90> = <orca_game.game.Game object at 0x000002C86C93FFD0>.puzzle",
+      "message": "assert True is False\n +  where True = is_boss_vulnerable()\n +    where is_boss_vulnerable = <orca_game.level_twenty_one.LevelTwentyOnePuzzle object at 0x0000016376CF4FD0>.is_boss_vulnerable\n +      where <orca_game.level_twenty_one.LevelTwentyOnePuzzle object at 0x0000016376CF4FD0> = <orca_game.game.Game object at 0x0000016376D10C90>.puzzle",
       "detail": "level_number = 21, guardian_id = 'frost-jotunn'\n\n    @pytest.mark.parametrize(\n        (\"level_number\", \"guardian_id\"),\n        [\n            (3, \"coral-warden\"),\n            (6, \"ruin-colossus\"),\n            (9, \"abyss-emperor\"),\n            (12, \"kelp-guardian\"),\n            (15, \"ice-leviathan\"),\n            (18, \"hadal-sovereign\"),\n            (21, \"frost-jotunn\"),\n        ],\n    )\n    def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(\n        level_number: int, guardian_id: str,\n    ) -> None:\n        document = from_campaign_level(create_campaign_level(level_number))\n        restored = loads_level(dumps_level(document))\n        station = restored[\"objective\"][\"boss_station\"]\n        assert restored[\"boss\"][\"id\"] == guardian_id\n        assert station[\"trigger\"] in {\"sonar\", \"device\"}\n        assert 0.1 <= station[\"window_seconds\"] <= 60.0\n        assert 0.0 <= station[\"cooldown_seconds\"] <= 600.0\n        assert not [\n            issue for issue in validate_level(restored)\n            if issue.severity == \"error\"\n        ]\n    \n        campaign = Game(level_number=level_number)\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n        try:\n            # Seed the same authored completion state in both runtimes before\n            # comparing the guardian's station activation.\n            for requirement in restored[\"objective\"].get(\"required_states\", ()):\n                device_id, expected = requirement[\"id\"], requirement[\"state\"]\n                campaign.puzzle.states[device_id] = expected\n                custom.puzzle.states[device_id] = expected\n            if hasattr(custom.puzzle, \"_refresh_completion\"):\n                custom.puzzle._refresh_completion()\n    \n            sx = float(station.get(\"x\", 4480.0))\n            sy = float(station.get(\"y\", 335.0))\n            actor = Player(x=sx - 33.0, y=sy - 21.5)\n    \n            if station[\"trigger\"] == \"sonar\":\n                if level_number == 15:\n                    safe_seconds = float(station[\"min_safe_seconds\"])\n                    campaign.puzzle.boss_station_safe_seconds_by_player[0] = safe_seconds\n                    for _ in range(round(safe_seconds / 0.1)):\n                        custom.puzzle.update_environment((actor,), 0.1)\n                campaign.puzzle.sonar(actor)\n     ",
-      "time": 0.058
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -5477,7 +5477,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.054
+      "time": 0.038
     },
     {
       "wrapper": false,
@@ -5488,7 +5488,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.045
     },
     {
       "wrapper": false,
@@ -5499,7 +5499,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.036
     },
     {
       "wrapper": false,
@@ -5510,7 +5510,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.055
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -5521,7 +5521,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.064
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -5532,7 +5532,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -5543,7 +5543,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5554,7 +5554,7 @@
       "status": "failed",
       "message": "AssertionError: (11, 'mooncap-crosswind-current')\nassert 0.0 == 125 \u00b1 1.3e-04\n  \n  comparison failed\n  Obtained: 0.0\n  Expected: 125 \u00b1 1.3e-04",
       "detail": "number = 11\n\n    @pytest.mark.parametrize(\n        \"number\",\n        [1, 2, 3, 5, 6, 8, 10, 11, 12, 14, 19, 20, 21],\n    )\n    def test_campaign_current_zone_vectors_match_custom_runtime_across_imported_levels(\n        number: int,\n    ) -> None:\n        document = from_campaign_level(create_campaign_level(number))\n        assert document[\"current_zones\"], number\n        restored = loads_level(dumps_level(document))\n        campaign = Game(level_number=number)\n        custom = Game(\n            custom_level=to_campaign_level(restored),\n            custom_objective=restored[\"objective\"],\n        )\n    \n        for zone in restored[\"current_zones\"]:\n            requirements = zone.get(\"requires\", ())\n            for game in (campaign, custom):\n                for requirement in requirements:\n                    game.puzzle.states[requirement[\"id\"]] = requirement.get(\"state\", True)\n                game.player.x = (\n                    float(zone[\"x\"]) + float(zone[\"w\"]) / 2 - game.player.width / 2\n                )\n                game.player.y = (\n                    float(zone[\"y\"]) + float(zone[\"h\"]) / 2 - game.player.height / 2\n                )\n    \n            campaign.puzzle.update_currents(campaign.player)\n            custom._update_custom_currents(custom.player)\n>           assert custom.player.current_flow_x == pytest.approx(\n                campaign.player.current_flow_x\n            ), (number, zone[\"id\"])\nE           AssertionError: (11, 'mooncap-crosswind-current')\nE           assert 0.0 == 125 \u00b1 1.3e-04\nE             \nE             comparison failed\nE             Obtained: 0.0\nE             Expected: 125 \u00b1 1.3e-04\n\ntests\\test_custom_level.py:5499: AssertionError",
-      "time": 0.048
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5565,7 +5565,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5576,7 +5576,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.043
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5587,7 +5587,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5598,7 +5598,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5609,7 +5609,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5620,7 +5620,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -5631,7 +5631,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.04
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -5642,7 +5642,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -5653,7 +5653,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.045
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -5664,7 +5664,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -5675,7 +5675,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5686,7 +5686,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.014
     },
     {
       "wrapper": false,
@@ -5697,7 +5697,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5708,7 +5708,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.123
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -5719,7 +5719,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.137
+      "time": 0.09
     },
     {
       "wrapper": false,
@@ -5730,7 +5730,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -5741,7 +5741,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -5752,7 +5752,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -5763,7 +5763,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -5774,7 +5774,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.124
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -5785,7 +5785,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.124
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -5796,7 +5796,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -5829,7 +5829,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5873,7 +5873,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5895,7 +5895,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5906,7 +5906,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5917,7 +5917,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5928,7 +5928,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5939,7 +5939,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5983,7 +5983,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5994,7 +5994,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6005,7 +6005,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6038,7 +6038,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6049,7 +6049,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6060,7 +6060,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6071,7 +6071,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6082,7 +6082,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6093,7 +6093,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6104,7 +6104,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.127
+      "time": 0.097
     },
     {
       "wrapper": false,
@@ -6115,7 +6115,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.124
+      "time": 0.096
     },
     {
       "wrapper": false,
@@ -6126,7 +6126,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.152
+      "time": 0.106
     },
     {
       "wrapper": false,
@@ -6137,7 +6137,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.169
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -6148,7 +6148,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -6159,7 +6159,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -6170,7 +6170,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.112
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -6181,7 +6181,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.124
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -6192,7 +6192,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.201
+      "time": 0.133
     },
     {
       "wrapper": false,
@@ -6203,7 +6203,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.154
+      "time": 0.098
     },
     {
       "wrapper": false,
@@ -6214,7 +6214,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -6225,7 +6225,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6236,7 +6236,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6247,7 +6247,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6258,7 +6258,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6269,7 +6269,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6280,7 +6280,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6291,7 +6291,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.136
+      "time": 0.097
     },
     {
       "wrapper": false,
@@ -6302,7 +6302,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.123
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -6313,7 +6313,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.404
+      "time": 0.248
     },
     {
       "wrapper": false,
@@ -6324,7 +6324,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.418
+      "time": 0.247
     },
     {
       "wrapper": false,
@@ -6335,7 +6335,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.356
+      "time": 0.237
     },
     {
       "wrapper": false,
@@ -6346,7 +6346,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 1.506
+      "time": 1.073
     },
     {
       "wrapper": false,
@@ -6357,7 +6357,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.419
+      "time": 0.25
     },
     {
       "wrapper": false,
@@ -6368,7 +6368,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.341
+      "time": 0.268
     },
     {
       "wrapper": false,
@@ -6379,7 +6379,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.337
+      "time": 0.308
     },
     {
       "wrapper": false,
@@ -6390,7 +6390,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.323
+      "time": 0.266
     },
     {
       "wrapper": false,
@@ -6423,7 +6423,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6434,7 +6434,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6445,7 +6445,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.11
+      "time": 0.101
     },
     {
       "wrapper": false,
@@ -6456,7 +6456,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.121
+      "time": 0.109
     },
     {
       "wrapper": false,
@@ -6467,7 +6467,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.103
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -6478,7 +6478,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.105
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -6489,7 +6489,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.109
     },
     {
       "wrapper": false,
@@ -6500,7 +6500,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.106
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -6511,7 +6511,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6544,7 +6544,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6553,9 +6553,9 @@
       "name": "test_editor_rejects_malformed_school_companion_and_duet_profiles[objective.diver_plates-{}-Diver plates must be a JSON array]",
       "file": "tests.test_editor_school_companion_inspector",
       "status": "failed",
-      "message": "AssertionError: assert 'Diver Plates...ay of objects' == 'Diver plates... a JSON array'\n  \n  #x1B[0m#x1B[91m- Diver plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  ?       ^#x1B[90m#x1B[39;49;00m\n  #x1B[92m+ Diver Plates must be a JSON array of objects#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  ?       ^                          +++++++++++#x1B[90m#x1B[39;49;00m",
-      "detail": "field = 'objective.diver_plates', value = '{}', message = 'Diver plates must be a JSON array'\n\n    @pytest.mark.parametrize(\n        (\"field\", \"value\", \"message\"),\n        [\n            (\"objective.school\", \"[]\", \"School must be a JSON object\"),\n            (\"objective.companion\", \"null\", \"Companion must be a JSON object\"),\n            (\"objective.duet\", \"[]\", \"Duet must be a JSON object\"),\n            (\"objective.diver_plates\", \"{}\", \"Diver plates must be a JSON array\"),\n            (\"objective.diver_plates\", '[1, \"dusk\"]', \"Diver plates must be a JSON array of objects\"),\n        ],\n    )\n    def test_editor_rejects_malformed_school_companion_and_duet_profiles(field, value, message):\n        from orca_game.editor import Editor\n    \n        editor = Editor(create_window=False)\n        try:\n            editor._apply_inspector_value(field, value)\n>           assert editor.message == message\nE           AssertionError: assert 'Diver Plates...ay of objects' == 'Diver plates... a JSON array'\nE             \nE             #x1B[0m#x1B[91m- Diver plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             ?       ^#x1B[90m#x1B[39;49;00m\nE             #x1B[92m+ Diver Plates must be a JSON array of objects#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             ?       ^                          +++++++++++#x1B[90m#x1B[39;49;00m\n\ntests\\test_editor_school_companion_inspector.py:53: AssertionError",
-      "time": 0.004
+      "message": "AssertionError: assert 'Diver Plates... a JSON array' == 'Diver plates... a JSON array'\n  \n  #x1B[0m#x1B[91m- Diver plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  ?       ^#x1B[90m#x1B[39;49;00m\n  #x1B[92m+ Diver Plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\n  ?       ^#x1B[90m#x1B[39;49;00m",
+      "detail": "field = 'objective.diver_plates', value = '{}', message = 'Diver plates must be a JSON array'\n\n    @pytest.mark.parametrize(\n        (\"field\", \"value\", \"message\"),\n        [\n            (\"objective.school\", \"[]\", \"School must be a JSON object\"),\n            (\"objective.companion\", \"null\", \"Companion must be a JSON object\"),\n            (\"objective.duet\", \"[]\", \"Duet must be a JSON object\"),\n            (\"objective.diver_plates\", \"{}\", \"Diver plates must be a JSON array\"),\n            (\"objective.diver_plates\", '[1, \"dusk\"]', \"Diver plates must be a JSON array of objects\"),\n        ],\n    )\n    def test_editor_rejects_malformed_school_companion_and_duet_profiles(field, value, message):\n        from orca_game.editor import Editor\n    \n        editor = Editor(create_window=False)\n        try:\n            editor._apply_inspector_value(field, value)\n>           assert editor.message == message\nE           AssertionError: assert 'Diver Plates... a JSON array' == 'Diver plates... a JSON array'\nE             \nE             #x1B[0m#x1B[91m- Diver plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             ?       ^#x1B[90m#x1B[39;49;00m\nE             #x1B[92m+ Diver Plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m\nE             ?       ^#x1B[90m#x1B[39;49;00m\n\ntests\\test_editor_school_companion_inspector.py:53: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -6566,7 +6566,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6577,7 +6577,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 1.605
+      "time": 1.12
     },
     {
       "wrapper": false,
@@ -6588,7 +6588,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 3.021
+      "time": 2.119
     },
     {
       "wrapper": false,
@@ -6596,10 +6596,10 @@
       "suite": "tests.test_editor_smoke",
       "name": "test_every_palette_tool_can_be_placed_and_saved",
       "file": "tests.test_editor_smoke",
-      "status": "failed",
-      "message": "AssertionError: predator_prey_refuge did not add or update an authored item\n[+1 more line; full report in element text]",
-      "detail": "make_editor = <function make_editor.<locals>.factory at 0x000002C86A4AC860>\ntmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-19/test_every_palette_tool_can_be0')\n\n    def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> None:\n        \"\"\"Exercise every palette entry, then verify the resulting document survives save/load.\"\"\"\n        from orca_game.editor.app import PALETTE, new_document\n        from orca_game.custom_level import load_level\n    \n        editor = make_editor()\n        document = new_document()\n        # Magnetic fields require both references to exist before the tool is used.\n        document[\"puzzle_devices\"].append({\n            \"id\": \"test-device\", \"label\": \"Test device\", \"x\": 200, \"y\": 300,\n            \"initial_state\": False, \"required\": True, \"interaction_radius\": 112,\n            \"requires\": [],\n        })\n        document[\"movable_objects\"] = [{\n            \"id\": \"test-object\", \"x\": 260, \"y\": 300, \"w\": 32, \"h\": 32,\n        }]\n        editor.doc = document\n    \n        no_op_tools = {\"pan\", \"erase\", \"select\"}\n        for index, (_, tool) in enumerate(PALETTE):\n            before = dumps_level(editor.doc)\n            editor.tool = tool\n            editor.place((300 + index * 3, 320))\n            after = dumps_level(editor.doc)\n            if tool in no_op_tools:\n                assert after == before, f\"{tool} unexpectedly changed the document\"\n            else:\n>               assert after != before, f\"{tool} did not add or update an authored item\"\nE               AssertionError: predator_prey_refuge did not add or update an authored item\nE               assert '{\\n  \"format\": \"orca-level\",\\n  \"version\": 1,\\n  \"name\": \"Untitled Reef\",\\n  \"author\": \"\",\\n  \"description\": \"\",\\n  \"...: [],\\n    \"occluders\": [],\\n    \"puzzle_tags\": [],\\n    \"recovery_targets\": {},\\n    \"recovery_speed\": 90.0\\n  }\\n}\\n' != '{\\n  \"format\": \"orca-level\",\\n  \"version\": 1,\\n  \"name\": \"Untitled Reef\",\\n  \"author\": \"\",\\n  \"description\": \"\",\\n  \"...: [],\\n    \"occluders\": [],\\n    \"puzzle_tags\": [],\\n    \"recovery_targets\": {},\\n    \"recovery_speed\": 90.0\\n  }\\n}\\n'\n\ntests\\test_editor_smoke.py:91: AssertionError",
-      "time": 0.132
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.238
     },
     {
       "wrapper": false,
@@ -6610,7 +6610,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -6621,7 +6621,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 1.554
+      "time": 1.059
     },
     {
       "wrapper": false,
@@ -6632,7 +6632,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.145
+      "time": 0.098
     },
     {
       "wrapper": false,
@@ -6643,7 +6643,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -6654,7 +6654,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.106
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -6676,7 +6676,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6698,7 +6698,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6742,7 +6742,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6775,7 +6775,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6786,7 +6786,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6797,7 +6797,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6808,7 +6808,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6819,7 +6819,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6830,7 +6830,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6841,7 +6841,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6852,7 +6852,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6907,7 +6907,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7116,7 +7116,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -7138,7 +7138,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7182,7 +7182,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7215,7 +7215,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7226,7 +7226,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7248,7 +7248,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7281,7 +7281,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7314,7 +7314,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7325,7 +7325,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7336,7 +7336,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7358,7 +7358,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -7435,7 +7435,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7446,7 +7446,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7457,7 +7457,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7468,7 +7468,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7490,7 +7490,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7501,7 +7501,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7578,7 +7578,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7600,7 +7600,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7611,7 +7611,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7633,7 +7633,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.013
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -7666,7 +7666,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.101
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -7677,7 +7677,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -7688,7 +7688,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -7699,7 +7699,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -7710,7 +7710,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -7721,7 +7721,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -7732,7 +7732,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -7743,7 +7743,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -7754,7 +7754,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.026
     },
     {
       "wrapper": false,
@@ -7765,7 +7765,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -7776,7 +7776,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.035
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -7787,7 +7787,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.024
     },
     {
       "wrapper": false,
@@ -7798,7 +7798,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.023
     },
     {
       "wrapper": false,
@@ -7809,7 +7809,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.055
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -7820,7 +7820,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.033
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -7831,7 +7831,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.068
+      "time": 0.053
     },
     {
       "wrapper": false,
@@ -7842,7 +7842,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.049
+      "time": 0.042
     },
     {
       "wrapper": false,
@@ -7853,7 +7853,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.059
+      "time": 0.052
     },
     {
       "wrapper": false,
@@ -7864,7 +7864,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.038
     },
     {
       "wrapper": false,
@@ -7875,7 +7875,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -7886,7 +7886,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.046
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -7897,7 +7897,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.045
+      "time": 0.036
     },
     {
       "wrapper": false,
@@ -7908,7 +7908,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.037
     },
     {
       "wrapper": false,
@@ -7919,7 +7919,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -7930,7 +7930,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.062
+      "time": 0.05
     },
     {
       "wrapper": false,
@@ -7941,7 +7941,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.042
     },
     {
       "wrapper": false,
@@ -7952,7 +7952,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -7963,7 +7963,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.048
+      "time": 0.034
     },
     {
       "wrapper": false,
@@ -7974,7 +7974,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.057
     },
     {
       "wrapper": false,
@@ -7985,7 +7985,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -8007,7 +8007,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.022
+      "time": 0.015
     },
     {
       "wrapper": false,
@@ -8040,7 +8040,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.056
+      "time": 0.051
     },
     {
       "wrapper": false,
@@ -8051,7 +8051,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8062,7 +8062,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8073,7 +8073,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8128,7 +8128,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8150,7 +8150,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8183,7 +8183,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8216,7 +8216,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8227,7 +8227,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8249,7 +8249,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8260,7 +8260,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8271,7 +8271,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8282,7 +8282,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8293,7 +8293,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8304,7 +8304,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8337,7 +8337,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8359,7 +8359,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -8370,7 +8370,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.118
+      "time": 0.134
     },
     {
       "wrapper": false,
@@ -8392,7 +8392,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -8403,7 +8403,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8414,7 +8414,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.018
+      "time": 0.016
     },
     {
       "wrapper": false,
@@ -8436,7 +8436,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -8458,7 +8458,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -8469,7 +8469,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -8480,7 +8480,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -8491,7 +8491,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8502,7 +8502,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -8513,7 +8513,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -8524,7 +8524,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -8535,7 +8535,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8546,7 +8546,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8557,7 +8557,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -8568,7 +8568,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8579,7 +8579,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -8590,7 +8590,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -8601,7 +8601,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -8612,7 +8612,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8667,7 +8667,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8821,7 +8821,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8832,7 +8832,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8854,7 +8854,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8876,7 +8876,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -8887,7 +8887,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -8909,7 +8909,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -8931,7 +8931,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -8942,7 +8942,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -8953,7 +8953,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -8964,7 +8964,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -8975,7 +8975,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -8986,7 +8986,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -9019,7 +9019,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -9030,7 +9030,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -9041,7 +9041,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9052,7 +9052,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9063,7 +9063,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -9074,7 +9074,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9085,7 +9085,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9096,7 +9096,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9107,7 +9107,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9118,7 +9118,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -9173,7 +9173,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -9184,7 +9184,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9195,7 +9195,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -9206,7 +9206,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -9217,7 +9217,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -9228,7 +9228,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.015
     },
     {
       "wrapper": false,
@@ -9239,7 +9239,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9250,7 +9250,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.021
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -9261,7 +9261,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -9272,7 +9272,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9283,7 +9283,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9316,7 +9316,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9393,7 +9393,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9404,7 +9404,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -9415,7 +9415,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -9459,7 +9459,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -9492,7 +9492,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9547,7 +9547,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -9558,7 +9558,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -9569,7 +9569,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9591,7 +9591,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9602,7 +9602,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9613,7 +9613,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9624,7 +9624,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9657,7 +9657,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9668,7 +9668,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9679,7 +9679,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9701,7 +9701,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9712,7 +9712,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9800,7 +9800,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9811,7 +9811,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9822,7 +9822,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9833,7 +9833,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9855,7 +9855,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.013
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -9932,7 +9932,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -9943,7 +9943,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -9965,7 +9965,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -9998,7 +9998,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -10009,7 +10009,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10020,7 +10020,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10042,7 +10042,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10053,7 +10053,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.042
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -10064,7 +10064,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.037
+      "time": 0.034
     },
     {
       "wrapper": false,
@@ -10075,7 +10075,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -10119,7 +10119,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -10130,7 +10130,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10207,7 +10207,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10284,7 +10284,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10295,7 +10295,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10339,7 +10339,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10350,7 +10350,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10372,7 +10372,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.171
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -10383,7 +10383,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -10394,7 +10394,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -10449,7 +10449,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10493,7 +10493,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10504,7 +10504,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10515,7 +10515,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10537,7 +10537,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10548,7 +10548,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10592,7 +10592,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -10647,7 +10647,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10669,7 +10669,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10680,7 +10680,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10691,7 +10691,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10878,7 +10878,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -10944,7 +10944,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -10955,7 +10955,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -10977,7 +10977,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -11021,7 +11021,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -11032,7 +11032,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -11054,7 +11054,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -11076,7 +11076,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.023
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -11087,7 +11087,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -11098,7 +11098,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -11197,7 +11197,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11230,7 +11230,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -11307,7 +11307,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11351,7 +11351,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -11560,7 +11560,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11637,7 +11637,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11670,7 +11670,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11681,7 +11681,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11692,7 +11692,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11725,7 +11725,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11747,7 +11747,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -11780,7 +11780,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -11857,7 +11857,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11868,7 +11868,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -11934,7 +11934,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -11967,7 +11967,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -12055,7 +12055,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12066,7 +12066,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12077,7 +12077,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12088,7 +12088,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12121,7 +12121,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12132,7 +12132,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12154,7 +12154,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12165,7 +12165,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12176,7 +12176,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12253,7 +12253,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12264,7 +12264,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12275,7 +12275,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12286,7 +12286,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12297,7 +12297,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12319,7 +12319,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12341,7 +12341,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12363,7 +12363,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12385,7 +12385,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12396,7 +12396,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12407,7 +12407,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12418,7 +12418,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12429,7 +12429,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12451,7 +12451,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12473,7 +12473,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12484,7 +12484,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12495,7 +12495,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12506,7 +12506,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12561,7 +12561,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12572,7 +12572,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12583,7 +12583,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12594,7 +12594,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12605,7 +12605,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12616,7 +12616,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12627,7 +12627,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12649,7 +12649,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12770,7 +12770,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.11
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12781,7 +12781,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12792,7 +12792,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12803,7 +12803,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -12814,7 +12814,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -12825,7 +12825,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.105
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -12836,7 +12836,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -12847,7 +12847,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12858,7 +12858,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12869,7 +12869,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.106
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -12880,7 +12880,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12891,7 +12891,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.106
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -12902,7 +12902,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12913,7 +12913,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12924,7 +12924,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12935,7 +12935,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12946,7 +12946,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -12957,7 +12957,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.101
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -12979,7 +12979,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.448
+      "time": 0.4
     },
     {
       "wrapper": false,
@@ -13012,7 +13012,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -13023,7 +13023,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -13034,7 +13034,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13045,7 +13045,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -13056,7 +13056,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -13067,7 +13067,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -13078,7 +13078,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -13100,7 +13100,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -13111,7 +13111,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -13122,7 +13122,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -13133,7 +13133,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.427
+      "time": 0.385
     },
     {
       "wrapper": false,
@@ -13199,7 +13199,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13221,7 +13221,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13287,7 +13287,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.03
+      "time": 0.062
     },
     {
       "wrapper": false,
@@ -13331,7 +13331,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -13364,7 +13364,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -13375,7 +13375,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -13386,7 +13386,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -13397,7 +13397,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13441,7 +13441,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.045
     },
     {
       "wrapper": false,
@@ -13452,7 +13452,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.05
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -13463,7 +13463,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.055
+      "time": 0.056
     },
     {
       "wrapper": false,
@@ -13474,7 +13474,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.19
+      "time": 0.18
     },
     {
       "wrapper": false,
@@ -13485,7 +13485,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -13507,7 +13507,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.018
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -13518,7 +13518,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13529,7 +13529,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.025
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -13540,7 +13540,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -13551,7 +13551,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -13595,7 +13595,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -13628,7 +13628,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13639,7 +13639,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13683,7 +13683,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -13705,7 +13705,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13727,7 +13727,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13738,7 +13738,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13749,7 +13749,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13782,7 +13782,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13804,7 +13804,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13903,7 +13903,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13936,7 +13936,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13947,7 +13947,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.013
     },
     {
       "wrapper": false,
@@ -13969,7 +13969,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -14024,7 +14024,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14035,7 +14035,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14046,7 +14046,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -14090,7 +14090,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -14178,7 +14178,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14321,7 +14321,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -14332,7 +14332,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.025
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -14343,7 +14343,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.052
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -14497,7 +14497,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14519,7 +14519,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14585,7 +14585,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.057
     },
     {
       "wrapper": false,
@@ -14596,7 +14596,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14607,7 +14607,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.055
+      "time": 0.047
     },
     {
       "wrapper": false,
@@ -14618,7 +14618,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.04
+      "time": 1.074
     },
     {
       "wrapper": false,
@@ -14626,10 +14626,10 @@
       "suite": "tests.test_wp7_engine_hardening",
       "name": "test_game_level_number_branches_are_fully_audited",
       "file": "tests.test_wp7_engine_hardening",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.509
+      "status": "failed",
+      "message": "AssertionError: assert {'custom_leve...d.py': 1, ...} == {'game.py': 8...r.py': 2, ...}\n  \n  Omitting 5 identical items, use -vv to show\n  Differing items:\n  #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mcustom_level.py#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m43#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m != #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mcustom_level.py#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m44#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m\n  Use -v to get more diff",
+      "detail": "def test_game_level_number_branches_are_fully_audited() -> None:\n        \"\"\"Pin the complete set of number comparisons; a new branch requires an explicit audit.\"\"\"\n        game_source = (Path(__file__).resolve().parents[1] / \"orca_game\" / \"game.py\").read_text()\n        actual = {}\n        for owner, number in re.findall(\n            r\"\\b(level_number|self\\.world\\.number)\\s*==\\s*(\\d+)\", game_source\n        ):\n            key = f\"{owner}=={number}\"\n            actual[key] = actual.get(key, 0) + 1\n        expected = {\n            \"level_number==1\": 2, \"level_number==2\": 2, \"level_number==3\": 2,\n            \"level_number==4\": 2, \"level_number==5\": 2, \"level_number==6\": 2,\n            \"level_number==7\": 1, \"level_number==8\": 2, \"level_number==9\": 2,\n            \"level_number==10\": 2, \"level_number==11\": 2, \"level_number==12\": 2,\n            \"level_number==13\": 2, \"level_number==14\": 2, \"level_number==15\": 2,\n            \"level_number==16\": 2, \"level_number==17\": 2, \"level_number==18\": 4,\n            \"level_number==19\": 4, \"level_number==20\": 2, \"level_number==21\": 2,\n            \"self.world.number==1\": 1, \"self.world.number==2\": 2,\n            \"self.world.number==3\": 1, \"self.world.number==4\": 2,\n            \"self.world.number==5\": 2, \"self.world.number==6\": 2,\n            \"self.world.number==8\": 1, \"self.world.number==9\": 2,\n            \"self.world.number==10\": 3, \"self.world.number==11\": 3,\n            \"self.world.number==12\": 2, \"self.world.number==13\": 1,\n            \"self.world.number==14\": 3, \"self.world.number==15\": 1,\n            \"self.world.number==16\": 2, \"self.world.number==17\": 3,\n            \"self.world.number==18\": 3, \"self.world.number==19\": 2,\n            \"self.world.number==20\": 1, \"self.world.number==21\": 1,\n        }\n        assert actual == expected\n    \n        package_root = Path(__file__).resolve().parents[1] / \"orca_game\"\n        audited_sites = {}\n        for path in package_root.rglob(\"*.py\"):\n            source = path.read_text(encoding=\"utf-8\")\n            matches = re.findall(\n                r\"\\b(?:level_number|(?:self\\.)?world\\.number|(?:self\\.)?level\\.number)\\s*==\\s*\\d+\",\n                source,\n            )\n            if matches:\n                audited_sites[path.relative_to(package_root).as_posix()] = len(matches)\n        # Reviewed 2026-12-13. Custom levels use number 0, so every `== N` below is False for them.\n        #   ga",
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -14706,7 +14706,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.11
+      "time": 0.103
     },
     {
       "wrapper": false,

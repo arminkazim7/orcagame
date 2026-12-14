@@ -1,85 +1,33 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-14T20:25:34+00:00
-- Commit: `da0f4610f6dfd1c414430d61536fb2ead4ab3ca8` (`main`)
-- Commit subject: Merge pull request #386 from arminkazim7/fix/predator-prey-lifecycle-state
-- Total: 1339  ·  passed 1312  ·  failed 27  ·  errors 0  ·  skipped 0
+- Generated: 2026-12-14T20:35:50+00:00
+- Commit: `f51c95787226eaeb9f1d8a80b12e775ec27f2e55` (`main`)
+- Commit subject: Merge pull request #393 from arminkazim7/fix/editor-predator-prey-refuge-tool
+- Total: 1339  ·  passed 1314  ·  failed 25  ·  errors 0  ·  skipped 0
 - Result: **FAIL**
 
-## Failures (27)
+## Failures (25)
 
-### FAILED: tests.test_custom_level :: test_level_three_campaign_import_requires_all_four_hearts
-
-- Where: `tests.test_custom_level`
-- Message: AssertionError: assert {'type': 'com...econds': 0.0}} == {'type': 'com...tate': True}]}
-
-```
-def test_level_three_campaign_import_requires_all_four_hearts() -> None:
-        document = from_campaign_level(create_campaign_level(3))
-        expected = [
-            {"id": "tide-heart", "state": True},
-            {"id": "glow-heart", "state": True},
-            {"id": "deep-echo-shell", "state": True},
-            {"id": "root-heart", "state": True},
-        ]
-    
->       assert document["objective"] == {
-            "type": "complete_devices",
-            "required_states": expected,
-        }
-E       AssertionError: assert {'type': 'com...econds': 0.0}} == {'type': 'com...tate': True}]}
-E         
-E         Omitting 2 identical items, use -vv to show
-E         Left contains 1 more item:
-E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mboss_station#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: {#x1B[33m'#x1B[39;49;00m#x1B[33mcooldown_seconds#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m0.0#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m
-E                           #x1B[33m'#x1B[39;49;00m#x1B[33mrequires_complete#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94mTrue#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m
-E                           #x1B[33m'#x1B[39;49;00m#x1B[33mtrigger#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[33m'#x1B[39;49;00m#x1B[33msonar#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m,#x1B[90m#x1B[39;49;00m
-E                           #x1B[33m'#x1B[39;49;00m#x1B[33mwindow_seconds#x1B[39;4...
-E         
-E         ...Full output truncated, use '-vv' to show
-
-tests\test_custom_level.py:342: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_editor_recovery_copy_restores_its_source_document
+### FAILED: tests.test_custom_level :: test_campaign_import_extracts_breath_and_pressure_profiles[13]
 
 - Where: `tests.test_custom_level`
-- Message: AssertionError: assert {'format': 'o...l-coast', ...} == {'format': 'o...l-coast', ...}
+- Message: assert [0.0, 70.0, 4800.0, 770.0] == [0.0, 0.0, 4800.0, 540.0]
 
 ```
-tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-19/test_editor_recovery_copy_rest0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002C86D19D410>
+number = 13
 
-    def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:
-        from orca_game.editor.app import Editor
-    
-        editor = Editor(create_window=False)
-        editor.doc = sample_level()
-        source = tmp_path / "reef.orcalevel.json"
-        source.write_text(json.dumps(sample_level()), encoding="utf-8")
-        editor.path = source
-        editor.recovery_session_id = "session-a"
-        editor.dirty = True
-        editor.message = ""
-        monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
-        editor.recovery_path = editor._recovery_path_for(source)
-        editor._write_recovery_copy()
-    
-        editor.recovery_candidates = editor._find_recovery_files()
-        editor.recovery_index = 0
-        editor.path = None
-        editor.dirty = False
-        assert editor.recover_selected() is True
-        assert editor.path == source
->       assert editor.doc == sample_level()
-E       AssertionError: assert {'format': 'o...l-coast', ...} == {'format': 'o...l-coast', ...}
-E         
-E         Omitting 17 identical items, use -vv to show
-E         Left contains 3 more items:
-E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mgravity_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mkelp_fields#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [], #x1B[33m'#x1B[39;49;00m#x1B[33mmoving_platforms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: []}#x1B[90m#x1B[39;49;00m
-E         Use -v to get more diff
+    @pytest.mark.parametrize("number", [13, 16, 18])
+    def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> None:
+        document = from_campaign_level(create_campaign_level(number))
+        if number == 13:
+            profile = document["breath_profile"]
+>           assert profile["zone"] == [0.0, 0.0, 4800.0, 540.0]
+E           assert [0.0, 70.0, 4800.0, 770.0] == [0.0, 0.0, 4800.0, 540.0]
+E             
+E             At index 1 diff: #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             Use -v to get more diff
 
-tests\test_custom_level.py:859: AssertionError
+tests\test_custom_level.py:235: AssertionError
 ```
 
 ### FAILED: tests.test_custom_level :: test_editor_inspector_numeric_scrub_and_keyboard_enum_popup
@@ -114,47 +62,10 @@ E       StopIteration
 tests\test_custom_level.py:941: StopIteration
 ```
 
-### FAILED: tests.test_custom_level :: test_boss_station_validation_and_editor_inspector_round_trip
-
-- Where: `tests.test_custom_level`
-- Message: assert False
-
-```
-def test_boss_station_validation_and_editor_inspector_round_trip() -> None:
-        data = sample_level()
-        data["boss"] = {"id": "coral-warden"}
-        data["objective"] = {"type": "defeat_boss", "boss_station": {
-            "device_id": "station", "active_state": True,
-            "window_seconds": 4.0, "cooldown_seconds": 5.0,
-        }}
-        data["puzzle_devices"] = [{
-            "id": "station", "label": "Boss station", "x": 4200, "y": 350,
-            "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
-        }]
-        assert not [issue for issue in validate_level(data) if issue.severity == "error"]
-        data["objective"]["boss_station"]["device_id"] = "missing"
-        assert any("boss station references missing puzzle device" in issue.message
-                   for issue in validate_level(data))
-    
-        editor = Editor.__new__(Editor)
-        editor.doc = sample_level()
-        editor.doc["objective"] = {"type": "defeat_boss"}
-        editor.selected = None
-        editor.undo = []
-        editor.redo = []
-        editor.dirty = False
-        editor.message = ""
->       assert any(row[0] == "objective.boss_station" for row in editor._inspector_specs())
-E       assert False
-E        +  where False = any(<generator object test_boss_station_validation_and_editor_inspector_round_trip.<locals>.<genexpr> at 0x000002C86C583100>)
-
-tests\test_custom_level.py:2677: AssertionError
-```
-
 ### FAILED: tests.test_custom_level :: test_rw4_imported_environment_profiles_match_campaign_system[13]
 
 - Where: `tests.test_custom_level`
-- Message: assert (0.0, 0.0, 4800.0, 540.0) == (0.0, 70.0, 4800.0, 770.0)
+- Message: AssertionError: assert [('ice-air-po...190.0, 180.0)] == [('arctic-sur...190.0, 180.0)]
 
 ```
 number = 13
@@ -175,13 +86,20 @@ number = 13
             campaign_system = authored.breath_system
             custom_system = custom.breath_system
             assert campaign_system is not None and custom_system is not None
->           assert custom_system.zone == campaign_system.zone
-E           assert (0.0, 0.0, 4800.0, 540.0) == (0.0, 70.0, 4800.0, 770.0)
+            assert custom_system.zone == campaign_system.zone
+>           assert [
+                (item.id, item.x, item.y, item.width, item.height)
+                for item in custom_system.pockets
+            ] == [
+                (item.id, item.x, item.y, item.width, item.height)
+                for item in campaign_system.pockets
+            ]
+E           AssertionError: assert [('ice-air-po...190.0, 180.0)] == [('arctic-sur...190.0, 180.0)]
 E             
-E             At index 1 diff: #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m70.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             At index 0 diff: #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33mice-air-pocket-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m != #x1B[0m(#x1B[33m'#x1B[39;49;00m#x1B[33marctic-surface-hole-1#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m, #x1B[94m385.0#x1B[39;49;00m, #x1B[94m70.0#x1B[39;49;00m, #x1B[94m190.0#x1B[39;49;00m, #x1B[94m180.0#x1B[39;49;00m)#x1B[90m#x1B[39;49;00m
 E             Use -v to get more diff
 
-tests\test_custom_level.py:3361: AssertionError
+tests\test_custom_level.py:3362: AssertionError
 ```
 
 ### FAILED: tests.test_custom_level :: test_custom_current_zones_support_campaign_overlap_exclusions_and_gates
@@ -254,6 +172,24 @@ E       AttributeError: 'LevelOnePuzzle' object has no attribute 'sonar'
 tests\test_custom_level.py:3757: AttributeError
 ```
 
+### FAILED: tests.test_custom_level :: test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window[3]
+
+- Where: `tests.test_custom_level`
+- Message: KeyError: 'boss_station'
+
+```
+number = 3
+
+    @pytest.mark.parametrize("number", [1, 3, 9, 21])
+    def test_campaign_sonar_boss_station_imports_and_opens_custom_weakness_window(number: int) -> None:
+        document = from_campaign_level(create_campaign_level(number))
+>       station = document["objective"]["boss_station"]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'boss_station'
+
+tests\test_custom_level.py:3738: KeyError
+```
+
 ### FAILED: tests.test_custom_level :: test_level_two_ecosystem_fields_pearl_shell_and_glowfish_school_import
 
 - Where: `tests.test_custom_level`
@@ -307,52 +243,9 @@ def test_level_eleven_school_and_companion_share_gated_obstacle_aware_current() 
         puzzle.update_entities_current(0.05, (game.player,))
 >       assert puzzle.school_x > school_before
 E       assert 240.0 > 2000.0
-E        +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86CD637D0>.school_x
+E        +  where 240.0 = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E309F90>.school_x
 
 tests\test_custom_level.py:3927: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_editor_places_and_inspects_gravity_and_moving_platforms
-
-- Where: `tests.test_custom_level`
-- Message: assert '"null"' == 'null'
-
-```
-def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:
-        from orca_game.editor.app import Editor
-    
-        editor = Editor(create_window=False)
-        editor.doc = sample_level()
-        editor.undo = []
-        editor.redo = []
-        editor.dirty = False
-        editor.message = ""
-    
-        editor.tool = "gravity_field"
-        editor.place((700.0, 250.0))
-        assert editor.selected == ("gravity_fields", 0)
-        gravity = editor.doc["gravity_fields"][0]
-        editor._apply_inspector_value("radius", 240.0)
-        assert gravity["radius"] == 240.0
-        assert editor.object_bounds("gravity_fields", 0) is not None
-    
-        editor.tool = "moving_platform"
-        editor.place((900.0, 300.0))
-        assert editor.selected == ("moving_platforms", 0)
-        moving = editor.doc["moving_platforms"][0]
-        assert moving["mooring_device"] in {
-            item["id"] for item in editor.doc["puzzle_devices"]
-        }
-        assert editor.object_bounds("moving_platforms", 0) is not None
-        specs = {item[0]: item for item in editor._inspector_specs()}
->       assert specs["water"][2] == "null"
-E       assert '"null"' == 'null'
-E         
-E         #x1B[0m#x1B[91m- null#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         #x1B[92m+ "null"#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         ? +    +#x1B[90m#x1B[39;49;00m
-
-tests\test_custom_level.py:3986: AssertionError
 ```
 
 ### FAILED: tests.test_custom_level :: test_level_ten_companion_import_waits_for_authored_root_sequence
@@ -491,33 +384,9 @@ def test_editor_exposes_and_undoes_acoustic_memory_and_boss_station_settings() -
         assert acoustic_document["objective"]["acoustic_memory"]["bounds"]["x"] == original_x + 10.0
 >       assert editor.undo
 E       assert []
-E        +  where [] = <orca_game.editor.app.Editor object at 0x000002C86C807050>.undo
+E        +  where [] = <orca_game.editor.app.Editor object at 0x00000163732167D0>.undo
 
 tests\test_custom_level.py:4393: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_custom_predator_prey_runtime_advances_from_the_main_game_step
-
-- Where: `tests.test_custom_level`
-- Message: assert 2 == 1
-
-```
-def test_custom_predator_prey_runtime_advances_from_the_main_game_step() -> None:
-        document = sample_level()
-        document["predator_prey"] = _custom_predator_prey_profile()
-        level = to_campaign_level(loads_level(dumps_level(document)))
-        game = Game(custom_level=level, custom_objective=document["objective"])
-        runtime = game.puzzle.predator_prey_runtime
-        assert runtime is not None
-        assert runtime.tick_id == 0
-    
-        game._step(1.0 / 60.0)
-    
->       assert runtime.tick_id == 1
-E       assert 2 == 1
-E        +  where 2 = <orca_game.predator_prey_runtime.PredatorPreyRuntime object at 0x000002C86ADD1ED0>.tick_id
-
-tests\test_custom_level.py:4602: AssertionError
 ```
 
 ### FAILED: tests.test_custom_level :: test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import
@@ -612,11 +481,11 @@ level_number = 11
             assert "hold position" in game.puzzle.interact(game.player).lower()
 >           assert "assist" in game.puzzle.interact(game.player).lower()
 E           AssertionError: assert 'assist' in 'companion: complete the assigned task.'
-E            +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x000002C867D1D650>()
-E            +    where <built-in method lower of str object at 0x000002C867D1D650> = 'Companion: complete the assigned task.'.lower
+E            +  where 'companion: complete the assigned task.' = <built-in method lower of str object at 0x00000163736039F0>()
+E            +    where <built-in method lower of str object at 0x00000163736039F0> = 'Companion: complete the assigned task.'.lower
 E            +      where 'Companion: complete the assigned task.' = interact(Player(x=307.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))
-E            +        where interact = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86A4E5B10>.interact
-E            +          where <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000002C86A4E5B10> = <orca_ga
+E            +        where interact = <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E31C910>.interact
+E            +          where <orca_game.custom_puzzle.CustomLevelPuzzle object at 0x000001630E31C910> = <orca_ga
 ```
 
 ### FAILED: tests.test_custom_level :: test_campaign_companion_progression_matches_custom_after_round_trip[12]
@@ -656,11 +525,11 @@ level_number = 12
             assert "hold position" in game.puzzle.interact(game.player).lower()
 >           assert "assist" in game.puzzle.interact(game.player).lower()
 E           AssertionError: assert 'assist' in 'kelp sprite: open the seed-stone current.'
-E            +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x000002C867C55E30>()
-E            +    where <built-in method lower of str object at 0x000002C867C55E30> = 'Kelp sprite: open the seed-stone current.'.lower
+E            +  where 'kelp sprite: open the seed-stone current.' = <built-in method lower of str object at 0x00000163735BE5B0>()
+E            +    where <built-in method lower of str object at 0x00000163735BE5B0> = 'Kelp sprite: open the seed-stone current.'.lower
 E            +      where 'Kelp sprite: open the seed-stone current.' = interact(Player(x=287.0, y=223.5, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, ...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False))
-E            +        where interact = <orca_game.level_twelve.LevelTwelvePuzzle object at 0x000002C86A462F50>.interact
-E            +          where <orca_game.level_twelve.LevelTwelvePuzzle object at 0x000002C86A462F50> 
+E            +        where interact = <orca_game.level_twelve.LevelTwelvePuzzle object at 0x0000016376D59310>.interact
+E            +          where <orca_game.level_twelve.LevelTwelvePuzzle object at 0x0000016376D59310> 
 ```
 
 ### FAILED: tests.test_custom_level :: test_campaign_companion_recovery_policy_is_preserved_in_custom_imports
@@ -734,6 +603,38 @@ steps = 30
 E           AttributeError: 'CustomLevelPuzzle' object has no attribute 'school_position'
 
 tests\test_custom_level.py:5013: AttributeError
+```
+
+### FAILED: tests.test_custom_level :: test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[3-coral-warden]
+
+- Where: `tests.test_custom_level`
+- Message: KeyError: 'boss_station'
+
+```
+level_number = 3, guardian_id = 'coral-warden'
+
+    @pytest.mark.parametrize(
+        ("level_number", "guardian_id"),
+        [
+            (3, "coral-warden"),
+            (6, "ruin-colossus"),
+            (9, "abyss-emperor"),
+            (12, "kelp-guardian"),
+            (15, "ice-leviathan"),
+            (18, "hadal-sovereign"),
+            (21, "frost-jotunn"),
+        ],
+    )
+    def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
+        level_number: int, guardian_id: str,
+    ) -> None:
+        document = from_campaign_level(create_campaign_level(level_number))
+        restored = loads_level(dumps_level(document))
+>       station = restored["objective"]["boss_station"]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'boss_station'
+
+tests\test_custom_level.py:5354: KeyError
 ```
 
 ### FAILED: tests.test_custom_level :: test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[18-hadal-sovereign]
@@ -918,7 +819,7 @@ tests\test_custom_level.py:5499: AssertionError
 ### FAILED: tests.test_editor_school_companion_inspector :: test_editor_rejects_malformed_school_companion_and_duet_profiles[objective.diver_plates-{}-Diver plates must be a JSON array]
 
 - Where: `tests.test_editor_school_companion_inspector`
-- Message: AssertionError: assert 'Diver Plates...ay of objects' == 'Diver plates... a JSON array'
+- Message: AssertionError: assert 'Diver Plates... a JSON array' == 'Diver plates... a JSON array'
 
 ```
 field = 'objective.diver_plates', value = '{}', message = 'Diver plates must be a JSON array'
@@ -940,64 +841,71 @@ field = 'objective.diver_plates', value = '{}', message = 'Diver plates must be 
         try:
             editor._apply_inspector_value(field, value)
 >           assert editor.message == message
-E           AssertionError: assert 'Diver Plates...ay of objects' == 'Diver plates... a JSON array'
+E           AssertionError: assert 'Diver Plates... a JSON array' == 'Diver plates... a JSON array'
 E             
 E             #x1B[0m#x1B[91m- Diver plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
 E             ?       ^#x1B[90m#x1B[39;49;00m
-E             #x1B[92m+ Diver Plates must be a JSON array of objects#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E             ?       ^                          +++++++++++#x1B[90m#x1B[39;49;00m
+E             #x1B[92m+ Diver Plates must be a JSON array#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             ?       ^#x1B[90m#x1B[39;49;00m
 
 tests\test_editor_school_companion_inspector.py:53: AssertionError
 ```
 
-### FAILED: tests.test_editor_smoke :: test_every_palette_tool_can_be_placed_and_saved
+### FAILED: tests.test_wp7_engine_hardening :: test_game_level_number_branches_are_fully_audited
 
-- Where: `tests.test_editor_smoke`
-- Message: AssertionError: predator_prey_refuge did not add or update an authored item
+- Where: `tests.test_wp7_engine_hardening`
+- Message: AssertionError: assert {'custom_leve...d.py': 1, ...} == {'game.py': 8...r.py': 2, ...}
 
 ```
-make_editor = <function make_editor.<locals>.factory at 0x000002C86A4AC860>
-tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-19/test_every_palette_tool_can_be0')
-
-    def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> None:
-        """Exercise every palette entry, then verify the resulting document survives save/load."""
-        from orca_game.editor.app import PALETTE, new_document
-        from orca_game.custom_level import load_level
+def test_game_level_number_branches_are_fully_audited() -> None:
+        """Pin the complete set of number comparisons; a new branch requires an explicit audit."""
+        game_source = (Path(__file__).resolve().parents[1] / "orca_game" / "game.py").read_text()
+        actual = {}
+        for owner, number in re.findall(
+            r"\b(level_number|self\.world\.number)\s*==\s*(\d+)", game_source
+        ):
+            key = f"{owner}=={number}"
+            actual[key] = actual.get(key, 0) + 1
+        expected = {
+            "level_number==1": 2, "level_number==2": 2, "level_number==3": 2,
+            "level_number==4": 2, "level_number==5": 2, "level_number==6": 2,
+            "level_number==7": 1, "level_number==8": 2, "level_number==9": 2,
+            "level_number==10": 2, "level_number==11": 2, "level_number==12": 2,
+            "level_number==13": 2, "level_number==14": 2, "level_number==15": 2,
+            "level_number==16": 2, "level_number==17": 2, "level_number==18": 4,
+            "level_number==19": 4, "level_number==20": 2, "level_number==21": 2,
+            "self.world.number==1": 1, "self.world.number==2": 2,
+            "self.world.number==3": 1, "self.world.number==4": 2,
+            "self.world.number==5": 2, "self.world.number==6": 2,
+            "self.world.number==8": 1, "self.world.number==9": 2,
+            "self.world.number==10": 3, "self.world.number==11": 3,
+            "self.world.number==12": 2, "self.world.number==13": 1,
+            "self.world.number==14": 3, "self.world.number==15": 1,
+            "self.world.number==16": 2, "self.world.number==17": 3,
+            "self.world.number==18": 3, "self.world.number==19": 2,
+            "self.world.number==20": 1, "self.world.number==21": 1,
+        }
+        assert actual == expected
     
-        editor = make_editor()
-        document = new_document()
-        # Magnetic fields require both references to exist before the tool is used.
-        document["puzzle_devices"].append({
-            "id": "test-device", "label": "Test device", "x": 200, "y": 300,
-            "initial_state": False, "required": True, "interaction_radius": 112,
-            "requires": [],
-        })
-        document["movable_objects"] = [{
-            "id": "test-object", "x": 260, "y": 300, "w": 32, "h": 32,
-        }]
-        editor.doc = document
-    
-        no_op_tools = {"pan", "erase", "select"}
-        for index, (_, tool) in enumerate(PALETTE):
-            before = dumps_level(editor.doc)
-            editor.tool = tool
-            editor.place((300 + index * 3, 320))
-            after = dumps_level(editor.doc)
-            if tool in no_op_tools:
-                assert after == before, f"{tool} unexpectedly changed the document"
-            else:
->               assert after != before, f"{tool} did not add or update an authored item"
-E               AssertionError: predator_prey_refuge did not add or update an authored item
-E               assert '{\n  "format": "orca-level",\n  "version": 1,\n  "name": "Untitled Reef",\n  "author": "",\n  "description": "",\n  "...: [],\n    "occluders": [],\n    "puzzle_tags": [],\n    "recovery_targets": {},\n    "recovery_speed": 90.0\n  }\n}\n' != '{\n  "format": "orca-level",\n  "version": 1,\n  "name": "Untitled Reef",\n  "author": "",\n  "description": "",\n  "...: [],\n    "occluders": [],\n    "puzzle_tags": [],\n    "recovery_targets": {},\n    "recovery_speed": 90.0\n  }\n}\n'
-
-tests\test_editor_smoke.py:91: AssertionError
+        package_root = Path(__file__).resolve().parents[1] / "orca_game"
+        audited_sites = {}
+        for path in package_root.rglob("*.py"):
+            source = path.read_text(encoding="utf-8")
+            matches = re.findall(
+                r"\b(?:level_number|(?:self\.)?world\.number|(?:self\.)?level\.number)\s*==\s*\d+",
+                source,
+            )
+            if matches:
+                audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
+        # Reviewed 2026-12-13. Custom levels use number 0, so every `== N` below is False for them.
+        #   ga
 ```
 
 ## Slowest tests
 
-- 3.02s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 2.15s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 2.04s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
-- 1.60s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
-- 1.55s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 2.12s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.60s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 1.12s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
+- 1.07s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 1.07s  tests.test_editor_fuzz :: test_seeded_mouse_keyboard_and_wheel_sequences_do_not_crash_editor[313]
 
