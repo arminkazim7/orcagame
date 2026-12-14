@@ -1,0 +1,65 @@
+name: Pygame editor acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ports/pygame/**"
+      - ".github/workflows/editor-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editor-platform-smoke:
+    name: Editor smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pygame port and test dependencies
+        run: python -m pip install -e "ports/pygame[test]"
+      - name: Run editor acceptance regressions
+        working-directory: ports/pygame
+        run: >-
+          python -m pytest -q -rA
+          tests/test_editor_acceptance.py
+          tests/test_editor_accessibility.py
+          tests/test_editor_architecture.py
+          tests/test_editor_fuzz.py
+          tests/test_narration.py
+
+  pygbag-build:
+    name: Pygbag package build
+    runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pygame port and Pygbag
+        run: python -m pip install -e "ports/pygame[web]"
+      - name: Build browser package
+        run: python -m pygbag --build ports/pygame
+      - name: Verify generated web entry point
+        run: test -s ports/pygame/build/web/index.html
+      - name: Upload Pygbag build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orcagame-pygbag-build
+          path: ports/pygame/build/web/
+          if-no-files-found: warn
