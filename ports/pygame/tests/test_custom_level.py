@@ -868,9 +868,21 @@ def test_editor_recovery_preserves_optional_mechanics_key_presence(tmp_path, mon
 
     editor = Editor(create_window=False)
     editor.doc = sample_level()
-    editor.doc["gravity_fields"] = [{"id": "gravity-a", "x": 10, "y": 20, "radius": 30}]
-    editor.doc["moving_platforms"] = [{"id": "platform-a", "x": 40, "y": 50}]
-    editor.doc["kelp_fields"] = [{"id": "kelp-a", "x": 60, "y": 70, "gate": None}]
+    editor.doc["puzzle_devices"] = [
+        {"id": "mooring-a", "label": "Mooring", "x": 40, "y": 50, "initial_state": False},
+        {"id": "kelp-controller", "label": "Kelp controller", "x": 60, "y": 70, "initial_state": False},
+    ]
+    editor.doc["gravity_fields"] = [
+        {"id": "gravity-a", "x": 10, "y": 20, "radius": 30, "strength": 1.0}
+    ]
+    editor.doc["moving_platforms"] = [{
+        "id": "platform-a", "x": 40, "y": 50, "w": 80, "h": 20,
+        "min_x": 40, "max_x": 120, "target_x": 120, "mooring_device": "mooring-a",
+    }]
+    editor.doc["kelp_fields"] = [{
+        "id": "kelp-a", "x": 60, "y": 70, "w": 80, "h": 120,
+        "device_id": "kelp-controller", "gate": None,
+    }]
     editor.path = None
     editor.recovery_session_id = "mechanics-session"
     monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
