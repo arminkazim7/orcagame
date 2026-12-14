@@ -892,13 +892,18 @@ class EditorEditingMixin:
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
                     items[index]["y"] = float(items[index].get("y", 0)) + dy
-            elif key == "ecosystem_fields":
-                items = self.doc.get("ecosystem_fields", [])
+            elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
+                items = self.doc.get(key, [])
                 if 0 <= index < len(items):
                     item = items[index]
-                    centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+                    centre = item.get("center")
                     if isinstance(centre, (list, tuple)) and len(centre) == 2:
                         item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
+                    else:
+                        # Preserve legacy x/y-authored fields while moving
+                        # centre-authored records through their actual anchor.
+                        item["x"] = float(item.get("x", 0)) + dx
+                        item["y"] = float(item.get("y", 0)) + dy
             elif key == "boss_station":
                 station = self.doc.get("objective", {}).get("boss_station")
                 if index == 0 and isinstance(station, dict):
