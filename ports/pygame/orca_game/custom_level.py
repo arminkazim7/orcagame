@@ -827,11 +827,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
         }
-    elif level_number == 3:
-        authored_boss_station = {
-            "trigger": "sonar", "requires_complete": True,
-            "window_seconds": 2.2, "cooldown_seconds": 0.0,
-        }
     elif level_number == 6:
         from .level_six import LevelSixPuzzle
         authored_boss_station = {
