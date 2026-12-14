@@ -793,8 +793,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             width, height = float(floe.width), float(floe.height)
             authored_moving_platforms.append({
                 "id": str(floe.id),
-                "x": float(floe.start_x) - width / 2,
-                "y": float(floe.y) - height / 2,
+                "x": float(floe.start_x),
+                "y": float(floe.y),
                 "w": width, "h": height,
                 "target_x": float(floe.target_x) - width / 2,
                 "min_x": float(floe.start_x) - 90.0 - width / 2,
