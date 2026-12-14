@@ -137,17 +137,21 @@ This required-state rule can coexist with imported boss-station profiles. Campai
 ### Surface profiles
 
 Choose **Surface profile** in the mechanics palette and click the canvas to set the
-waterline. Choose **Surface opening** and click to add an air opening in the ice
-cover. Select the profile to edit its numeric `waterline_y` and the `holes`
-array in the inspector; the array is JSON containing each opening's `id`,
-`x`, `y`, `w` and `h`.
+waterline. The profile inspector exposes `waterline_y` and the authored surface
+tuning values. Choose **Surface opening** and click to add an opening in the ice
+cover. Each opening is an independent canvas object: select it to edit numeric
+`x`, `y`, `w` and `h`; drag or nudge it to move it, use resize handles to
+change its bounds, or delete it. The saved file retains the compatible nested
+`surface_profile.holes` representation.
 
-A custom level with a surface profile uses the same surface-crossing system as
-the Arctic campaign and derives its default breath zone from the waterline and
-its refill pockets from the openings. An explicit `breath_profile` overrides
-that derived breath zone. Save, reopen and play-test the level after changing
-the profile; automated parity coverage exercises both a successful opening
-breach and solid-ice blocking.
+The surface section uses `schema_version: 1`. Existing files that omit the
+version are treated as legacy v1 and remain loadable; editor-created or edited
+profiles are written as v1. A custom level with a surface profile uses the same
+surface-crossing system as the Arctic campaign and derives its default breath
+zone from the waterline and refill pockets from the openings. An explicit
+`breath_profile` overrides that derived breath zone. Save, reopen and play-test
+the level after changing the profile; campaign-vs-custom runtime and editor
+undo/redo/save/reload regression coverage has been added, pending CI execution.
 
 ### Light-network inspector
 
