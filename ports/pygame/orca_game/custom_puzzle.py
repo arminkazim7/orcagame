@@ -85,6 +85,8 @@ class CustomLevelPuzzle:
         self.boss_station = dict(self.objective.get("boss_station") or {})
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
+        self.boss_station_ready = False
+        self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
@@ -445,6 +447,11 @@ class CustomLevelPuzzle:
     def _open_boss_station(self) -> bool:
         if not self.boss_station or self.boss_station_cooldown_remaining > 0.0:
             return False
+        if self.boss_station.get("requires_complete") and not self.completed:
+            return False
+        if self.boss_station.get("requires_boss_recovery") and not self.boss_station_ready:
+            self.last_hint = "Wait for the guardian's recovery before activating its station."
+            return False
         self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
         self.boss_station_cooldown_remaining = (
             self.boss_vulnerability_remaining
@@ -510,8 +517,17 @@ class CustomLevelPuzzle:
                     sx is not None and sy is not None
                     and math.hypot(origin_x - float(sx), origin_y - float(sy)) <= radius
                 )
-            if (not complete_gate or complete) and in_station_range:
+            min_safe = max(0.0, float(station.get("min_safe_seconds", 0.0)))
+            safe_recovered = True
+            if min_safe > 0.0:
+                safe_elapsed = self.boss_station_safe_seconds_by_player[
+                    max(0, min(1, int(player_index)))
+                ]
+                safe_recovered = safe_elapsed >= min_safe
+            if (not complete_gate or complete) and in_station_range and safe_recovered:
                 station_opened = self._open_boss_station()
+            elif complete_gate and complete and in_station_range and not safe_recovered:
+                self.last_hint = "Recover outside the frost field before exposing the guardian's heart."
         if station_opened:
             self.last_hint = str(station.get(
                 "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
@@ -709,6 +725,17 @@ class CustomLevelPuzzle:
         elapsed = max(0.0, float(dt))
         self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
         self.boss_station_cooldown_remaining = max(0.0, self.boss_station_cooldown_remaining - elapsed)
+        if self.boss_station.get("requires_boss_recovery"):
+            minimum = max(0.0, float(self.boss_station.get("min_boss_recovery_seconds", 0.5)))
+            self.boss_station_ready = bool(
+                boss is not None
+                and not getattr(boss, "defeated", False)
+                and getattr(boss, "dash_state", None) is None
+                and float(getattr(boss, "attack_timer", 0.0)) >= minimum
+                and self.boss_station_cooldown_remaining <= 0.0
+            )
+        else:
+            self.boss_station_ready = False
 
     def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
         return not self.boss_station or self.boss_vulnerability_remaining > 0.0
@@ -729,6 +756,21 @@ class CustomLevelPuzzle:
         actors = players if isinstance(players, (tuple, list)) else (players,)
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
+        station_bounds = self.boss_station.get("safe_recovery_bounds")
+        if isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
+            bx, by, bw, bh = (float(value) for value in station_bounds)
+            for player_index in range(2):
+                actor = actors[player_index] if player_index < len(actors) else None
+                if actor is None:
+                    continue
+                inside = (
+                    actor.x < bx + bw and actor.x + actor.width > bx
+                    and actor.y < by + bh and actor.y + actor.height > by
+                )
+                if inside:
+                    self.boss_station_safe_seconds_by_player[player_index] = 0.0
+                else:
+                    self.boss_station_safe_seconds_by_player[player_index] += dt
         if self.kelp_fields:
             for field in self.kelp_fields:
                 field_id = str(field["id"])

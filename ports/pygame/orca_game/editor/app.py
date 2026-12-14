@@ -296,7 +296,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver", "boss_station"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -926,6 +926,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                             if 0 <= index < len(items):
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
+                        elif key == "boss_station" and index == 0:
+                            self._move_boss_station_by(dx, dy)
                         elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx

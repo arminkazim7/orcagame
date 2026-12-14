@@ -246,7 +246,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 
 - Branch: `feature/pygame-editor-rw5-completion`, based on current `main` after PR #168.
 - Corrected the Level 10 importer: the companion export was behind a duplicate `elif level_number == 10` in the current-zone chain and could never execute. The imported Kelp sprite companion now has a reachable configuration and authored task.
-- Added the Level 1 sonar-triggered Coral Warden weakness window to the imported boss-station profile. Objective inspector controls now show imported boss-station settings even when the objective type is `complete_devices`.
+- Added the legacy Level 1 sonar-triggered Coral Warden weakness window to the imported boss-station profile. Objective inspector controls show station settings even when the objective type is `complete_devices`. The current RW-5 follow-up extends import/runtime coverage to all seven guardians and adds a dedicated canvas authoring marker; see the 2026-12-14 boss-station follow-up below.
 - Exported Level 21's Player 1 dawn and Player 2 dusk role stations as actor-slot-specific diver plates, including centre-point occupancy, and exported the solo-release/cache device contract. The generic custom puzzle now evaluates two-diver duet occupancy and solo fallback using the same activation rule as `LevelTwentyOnePuzzle`.
 - Added Level 7's optional acoustic-memory chamber and console profile to campaign import. The custom puzzle now records bounded sonar pulses, respects chamber bounds, echo materials, the absorbing wall and attenuation, replays at the authored interval, checks the required stone/hollow surfaces and distinct-origin spacing, then reveals the optional cache. The cache is imported as a non-required puzzle device so it can be interacted with after reveal. A custom-level overlay displays the chamber, required surfaces, console, pulse positions and replay wave. The objective inspector exposes chamber/console geometry, pulse/replay/reveal parameters, the reveal device and required surface IDs; updates use the editor undo path.
 - Added a Kelp Field palette tool. It links new fields to a puzzle device, supports canvas selection, resizing and inspector reference changes, draws a live growth/controller overlay, and treats the linked `device_id` as a reference when deleting devices. The existing generic custom kelp growth/entanglement simulation was already wired into `Game` and was retained.
@@ -264,7 +264,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a scripted Level 14 campaign/custom comparison: all three imported floes are advanced through twelve valve-active simulation steps, then position, velocity, rotation, angular velocity and basin surface levels are compared.
 - Added a Level 19 campaign/custom Norn's Shade comparison: both systems record the same bounded route and allowed memory-sigil interaction, then replay it and compare recorded frames, emitted interactions and final playback actor state.
 - Acoustic-memory validation now bounds echoes per pulse to 1–32, and the objective inspector exposes that setting as an integer control.
-- The tests above are committed but have not been executed in this environment. The full five-point RW-5 definition of done remains open for additional floe push/riding/recovery scenarios, Shade plate/co-op scenarios, full school/companion progression parity and authored predator/prey support.
+- The Level 14 floe push/riding/mooring/recovery cases and Level 19 shade plate/co-op trace-playback variants are now covered by scripted campaign/custom regressions in the subsequent RW-5 follow-ups. The remaining parity gaps are full school/companion progression and authored predator/prey support. The tests have not been executed in this environment.
 
 
 ## RW-6 — Surface profile canvas and schema follow-up (2026-12-14)
@@ -283,3 +283,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Both traces finish on the authored shade-only memory plate. The tests verify either playback actor can independently maintain plate occupancy and that the plate releases when no shade actor remains.
 - Updated the RW-5 brief to remove the now-covered Level 19 co-op Shade gap. Remaining RW-5 work is full school/companion progression parity and authored predator/prey support.
 - Verification: tests have not been executed in this editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser play acceptance remains separate.
+
+
+## 2026-12-14 — RW-5 guardian boss stations and canvas authoring
+
+- Extended campaign import to all seven guardian encounters: Coral Warden (L3), Ruin Colossus (L6), Abyss Emperor (L9), Kelp Guardian (L12), Ice Leviathan (L15), Hadal Sovereign (L18) and Frost Jötunn (L21). The legacy Level 1 station profile remains supported.
+- Imported each guardian's authored trigger, weakness window, cooldown and applicable station coordinates/radius. Level 15 also imports its frost-field safe-recovery bounds and minimum recovery time; Level 18 imports the Pressure Core Station device and requires the guardian's non-dashing recovery state before activation.
+- Extended the generic custom puzzle runtime to enforce station completion prerequisites, Level 15 safe-recovery timing and Level 18 boss-recovery gating. Cooldown values are normalized as total lockout minus the active weakness window, so the total authored lockout is not counted twice.
+- Added a dedicated Boss station palette tool in group 8. The canvas draws the activation-radius ring and supports hit-testing, selection, dragging, movement bounds, inspector editing and deletion. Inspector fields include trigger, device, active state, completion prerequisite, window, cooldown and station geometry.
+- Added seven parametrized campaign/custom guardian activation-and-expiry parity cases plus a canvas placement/selection/move/configure/delete regression.
+- Updated the agent brief and editor guide to describe the imported guardian inventory and canvas workflow.
+- Verification: the new tests have not been executed in this source-editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser visual acceptance remains outstanding.

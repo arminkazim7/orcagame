@@ -17,6 +17,8 @@ class EditorInspectorMixin:
             collection = "roster" if key == "predator_prey_roster" else "refuges"
             items = profile.get(collection, []) if isinstance(profile, dict) else []
             return items[index] if 0 <= index < len(items) else None
+        if key == "boss_station":
+            return self.doc.get("objective", {}).get("boss_station")
         if key == "surface_profile":
             return self.doc.get("surface_profile")
         if key == "surface_openings":
@@ -103,6 +105,9 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "boss_station" and field == "safe_recovery_bounds":
+                    # The frost field is an imported runtime constraint, not the station marker.
+                    continue
                 if key == "surface_profile" and field in {"schema_version", "holes"}:
                     # Schema metadata is implicit; openings are edited on-canvas.
                     continue
@@ -117,6 +122,13 @@ class EditorInspectorMixin:
                     kind, options = "enum", tuple(
                         str(species.get("species_id")) for species in profile.get("species", [])
                         if isinstance(species, dict) and species.get("species_id")
+                    )
+                elif key == "boss_station" and field == "trigger":
+                    kind, options = "enum", ("sonar", "device")
+                elif key == "boss_station" and field == "device_id":
+                    kind, options = "enum", tuple(
+                        str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                        if isinstance(device, dict) and device.get("id")
                     )
                 elif key == "echo_surfaces" and field == "material":
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")

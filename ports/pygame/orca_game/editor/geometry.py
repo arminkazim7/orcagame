@@ -24,6 +24,14 @@ def world_position(
 
 
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key == "boss_station":
+        station = document.get("objective", {}).get("boss_station")
+        if index != 0 or not isinstance(station, dict):
+            return None
+        radius = max(8.0, float(station.get("radius", 32.0)))
+        x, y = float(station.get("x", 0.0)), float(station.get("y", 0.0))
+        return pygame.Rect(round(x - radius), round(y - radius),
+                           max(1, round(radius * 2)), max(1, round(radius * 2)))
     if key == "surface_openings":
         holes = document.get("surface_profile", {}).get("holes", [])
         if not isinstance(holes, list) or index < 0 or index >= len(holes):
@@ -144,6 +152,12 @@ def handle_at(points: dict[str, tuple[float, float]], pos: tuple[int, int], tole
 
 def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str, int] | None:
     x, y = point
+    station = document.get("objective", {}).get("boss_station")
+    if isinstance(station, dict):
+        radius = max(8.0, float(station.get("radius", 32.0)))
+        if math.hypot(x - float(station.get("x", 0.0)),
+                      y - float(station.get("y", 0.0))) <= radius:
+            return "boss_station", 0
     for key in ("movable_fields", "gravity_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
