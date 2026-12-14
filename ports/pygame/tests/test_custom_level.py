@@ -6065,14 +6065,14 @@ def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> No
     }
 
     assert hit_test(data, (100, 120)) == ("light_sources", 0)
-    assert hit_test(data, (264, 120)) == ("light_mirrors", 0)
-    assert hit_test(data, (398, 120)) == ("light_receivers", 0)
+    assert hit_test(data, (263, 120)) == ("light_mirrors", 0)
+    assert hit_test(data, (397, 120)) == ("light_receivers", 0)
     assert hit_test(data, (100, 145)) is None
 
     source_bounds = object_bounds(data, "light_sources", 0)
     mirror_bounds = object_bounds(data, "light_mirrors", 0)
     receiver_bounds = object_bounds(data, "light_receivers", 0)
     assert source_bounds is not None and source_bounds.collidepoint(100, 120)
-    assert mirror_bounds is not None and mirror_bounds.collidepoint(264, 120)
-    assert receiver_bounds is not None and receiver_bounds.collidepoint(398, 120)
+    assert mirror_bounds is not None and mirror_bounds.collidepoint(263, 120)
+    assert receiver_bounds is not None and receiver_bounds.collidepoint(397, 120)
     assert object_bounds(data, "light_sources", 1) is None
