@@ -5044,3 +5044,210 @@ def test_level_eleven_living_school_campaign_custom_route_and_device_parity() ->
     assert (custom.companion_x, custom.companion_y) == pytest.approx(
         campaign.companion_position
     )
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+@pytest.mark.parametrize(("push_from", "direction"), [("left", 1.0), ("right", -1.0)])
+def test_level_fourteen_all_floes_match_campaign_for_two_sided_diver_pushes(
+    floe_id: str, start_x: float, push_from: str, direction: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x, "y": 345.0, "vx": 0.0, "vy": 0.0,
+            "angle": 0.0, "angular_velocity": 0.0,
+        })
+        player = game.player
+        floe_width = 58.0
+        offset = floe_width / 2 + player.width / 2 - 5.0
+        player.x = start_x - offset - player.width / 2 if push_from == "left" else start_x + offset - player.width / 2
+        player.y = 345.0 - player.height / 2
+        player.vx = 160.0 * direction
+        player.vy = 0.0
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    moving.update(dt, (custom.player,), custom.puzzle.states)
+
+    source = campaign.puzzle.floe_motion[floe_id]
+    imported = moving.motion[floe_id]
+    for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+        assert imported[key] == pytest.approx(source[key], abs=1e-6)
+    assert source["vx"] * direction > 0.0
+    assert source["angular_velocity"] * direction > 0.0
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+def test_level_fourteen_each_floe_carries_rider_then_allows_detachment(
+    floe_id: str, start_x: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x, "y": 345.0, "vx": 24.0, "vy": 0.0,
+            "angle": 0.08, "angular_velocity": 0.7,
+        })
+        game.player.x = start_x - game.player.width / 2
+        game.player.y = 345.0 + 24.0 - game.player.height
+        game.player.vx = game.player.vy = 0.0
+        game.player.grounded = True
+
+    assert campaign.puzzle.player_is_riding_floe(campaign.player, floe_id)
+    assert moving.is_riding(custom.player, floe_id)
+    previous = campaign.puzzle.floe_transform(floe_id)
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    campaign.puzzle.carry_player_with_floe(campaign.player, floe_id, previous)
+    custom._step_custom_moving_platforms(dt)
+
+    source = campaign.puzzle.floe_motion[floe_id]
+    imported = moving.motion[floe_id]
+    for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+        assert imported[key] == pytest.approx(source[key], abs=1e-6)
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        (campaign.player.x, campaign.player.y), abs=1e-6
+    )
+
+    # Once the diver leaves the support surface, later floe motion must not
+    # keep carrying the diver as if grounded.
+    for game in (campaign, custom):
+        game.player.grounded = False
+    detached_positions = (
+        (campaign.player.x, campaign.player.y),
+        (custom.player.x, custom.player.y),
+    )
+    previous = campaign.puzzle.floe_transform(floe_id)
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    if campaign.puzzle.player_is_riding_floe(campaign.player, floe_id):
+        campaign.puzzle.carry_player_with_floe(campaign.player, floe_id, previous)
+    custom._step_custom_moving_platforms(dt)
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(detached_positions[0])
+    assert (custom.player.x, custom.player.y) == pytest.approx(detached_positions[1])
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        (campaign.player.x, campaign.player.y), abs=1e-6
+    )
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "target_x", "valve_id"),
+    [
+        ("west-floe", 1220.0, "west-current-valve"),
+        ("middle-floe", 2520.0, "middle-current-valve"),
+        ("east-floe", 3820.0, "east-current-valve"),
+    ],
+)
+def test_level_fourteen_each_floe_docks_and_releases_its_valve_gate(
+    floe_id: str, target_x: float, valve_id: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for motion in (campaign.puzzle.floe_motion[floe_id], moving.motion[floe_id]):
+        motion.update({
+            "x": target_x - 5.0, "y": 345.0, "vx": 12.0, "vy": 0.0,
+            "angle": 0.08, "angular_velocity": 0.4,
+        })
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, ())
+    moving.update(dt, (), custom.puzzle.states)
+
+    assert campaign.puzzle.states[floe_id] == custom.puzzle.states[floe_id] == 1
+    assert campaign.puzzle.states[f"{floe_id.removesuffix('-floe')}-mooring"] is True
+    assert custom.puzzle.states[f"{floe_id.removesuffix('-floe')}-mooring"] is True
+    assert campaign.puzzle.floe_transform(floe_id) == pytest.approx(
+        (target_x, 345.0, 0.0), abs=1e-6
+    )
+    assert moving.transform_with_angle(floe_id) == pytest.approx(
+        (target_x, 345.0, 0.0), abs=1e-6
+    )
+    assert campaign.puzzle._unmet(valve_id) is None
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+def test_level_fourteen_fall_recovery_does_not_leave_diver_attached_to_moving_floe(
+    floe_id: str, start_x: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x + 60.0, "y": 345.0, "vx": 36.0, "vy": 0.0,
+            "angle": 0.04, "angular_velocity": 0.25,
+        })
+        game.lives = 2
+        game.fall_recovery_seconds = 0.0
+        game.player.x = start_x - game.player.width / 2
+        game.player.y = 10000.0
+        game.player.grounded = True
+        game._check_void_fall()
+
+    assert campaign.lives == custom.lives == 1
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(
+        (custom.player.x, custom.player.y), abs=1e-6
+    )
+    recovered_campaign_position = (campaign.player.x, campaign.player.y)
+    recovered_custom_position = (custom.player.x, custom.player.y)
+    assert not campaign.puzzle.player_is_riding_floe(campaign.player, floe_id)
+    assert not moving.is_riding(custom.player, floe_id)
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    custom._step_custom_moving_platforms(dt)
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(
+        recovered_campaign_position, abs=1e-6
+    )
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        recovered_custom_position, abs=1e-6
+    )
+    assert custom.custom_moving_platforms.motion[floe_id]["x"] == pytest.approx(
+        campaign.puzzle.floe_motion[floe_id]["x"], abs=1e-6
+    )
+    assert custom.custom_moving_platforms.motion[floe_id]["x"] > start_x + 60.0
