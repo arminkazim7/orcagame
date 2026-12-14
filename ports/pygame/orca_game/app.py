@@ -147,6 +147,20 @@ async def main(level_path: str | None = None) -> None:
     audio_game: Game | None = None
     save_store = SaveDataStore()
     resume_store = ResumeDataStore()
+    custom_resume_store = (
+        CustomResumeDataStore(game.custom_resume_path, game.custom_resume_id)
+        if custom_mode and game is not None else None
+    )
+    if custom_resume_store is not None:
+        custom_snapshot = custom_resume_store.load()
+        if custom_snapshot is not None:
+            try:
+                restore_custom_game(game, custom_snapshot, game.custom_resume_id)
+                presentation.save_notice = "Custom level progress restored."
+            except (ValueError, TypeError, KeyError) as error:
+                presentation.save_notice = "Custom resume unavailable: " + str(error)
+        elif custom_resume_store.last_error:
+            presentation.save_notice = "Custom resume unavailable: " + custom_resume_store.last_error
     resume_snapshot = None if custom_mode else resume_store.load()
     if resume_store.last_error:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
@@ -364,6 +378,17 @@ async def main(level_path: str | None = None) -> None:
                 presentation.pending_custom_level_path = None
                 try:
                     game = create_custom_level_game(requested_path)
+                    custom_resume_store = CustomResumeDataStore(
+                        game.custom_resume_path, game.custom_resume_id
+                    )
+                    custom_snapshot = custom_resume_store.load()
+                    if custom_snapshot is not None:
+                        restore_custom_game(game, custom_snapshot, game.custom_resume_id)
+                        presentation.save_notice = "Custom level progress restored."
+                    elif custom_resume_store.last_error:
+                        presentation.save_notice = (
+                            "Custom resume unavailable: " + custom_resume_store.last_error
+                        )
                     game.profile_name = presentation.profile_name
                     game.profile_title = presentation.profile_title
                     game.profile_palette = presentation.profile_palette
@@ -386,6 +411,7 @@ async def main(level_path: str | None = None) -> None:
 
             if custom_mode and presentation.mode == "custom_levels":
                 custom_mode = False
+                custom_resume_store = None
                 presentation.custom_run_active = False
                 if game is not None:
                     game.stop()
@@ -474,7 +500,10 @@ async def main(level_path: str | None = None) -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if not custom_mode:
+    if custom_mode:
+        if game is not None and not game.level_complete:
+            _save_custom_resume(custom_resume_store, game)
+    else:
         _save_campaign_resume(resume_store, game, custom_mode)
         _save_campaign_progress(save_store, presentation, custom_mode)
     narrator.close()
