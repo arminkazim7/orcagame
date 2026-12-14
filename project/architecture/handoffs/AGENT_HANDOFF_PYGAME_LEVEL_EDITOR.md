@@ -264,7 +264,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a scripted Level 14 campaign/custom comparison: all three imported floes are advanced through twelve valve-active simulation steps, then position, velocity, rotation, angular velocity and basin surface levels are compared.
 - Added a Level 19 campaign/custom Norn's Shade comparison: both systems record the same bounded route and allowed memory-sigil interaction, then replay it and compare recorded frames, emitted interactions and final playback actor state.
 - Acoustic-memory validation now bounds echoes per pulse to 1–32, and the objective inspector exposes that setting as an integer control.
-- The tests above are committed but have not been executed in this environment. The full five-point RW-5 definition of done remains open for additional floe push/riding/recovery scenarios, Shade plate/co-op scenarios, full school/companion progression parity and authored predator/prey support.
+- The Level 14 floe push/riding/mooring/recovery cases and Level 19 shade plate/co-op trace-playback variants are now covered by scripted campaign/custom regressions in the subsequent RW-5 follow-ups. The remaining parity gaps are full school/companion progression and authored predator/prey support. The tests have not been executed in this environment.
 
 
 ## RW-6 — Surface profile canvas and schema follow-up (2026-12-14)
