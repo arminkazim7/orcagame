@@ -268,6 +268,17 @@ devices are selectable from existing puzzle-device IDs. The overlay displays
 whether the field is active, attracting or repelling. The custom runtime applies
 the configured force and velocity limits to each active diver.
 
+Campaign import also gives Levels 20–21 their source-authored root objects.
+Level 20 has separate western and eastern weights: the World Tree anchor
+attracts only the western weight after the root current opens, while the second
+rune's repel anchor drives only the eastern weight after the hidden rune is
+restored. Each weight is bounded and linked to its own cradle. Level 21's
+Ragnarok gravity anchor attracts the final root anchor only after the World Root
+valve opens; the sanctum wheel and aurora seal remain gated by the linked cradle.
+These are real movable objects using the shared collision-aware magnetic
+simulation, not timed position interpolation. Checkpoint snapshots retain their
+physical positions and restore them into the movable-object simulation.
+
 Imported Level 14 moving floes are editable as moving-platform objects. Their
 water and current profiles are retained in the object inspector, while the
 custom runtime simulates buoyancy, valve-driven drift and mooring.
@@ -327,16 +338,16 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 ## Verification status
 
-This document is an implementation and control reference, not a platform acceptance report. The latest uploaded automated report is a full-suite pass on `f4f13dd` (2026-12-15): 1,358 tests passed, with no failures or errors. No GitHub Actions run/status was returned for that commit. Passing headless tests does not establish native desktop or browser acceptance.
+This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-15 at 12:41 UTC on `f84a05f`: 1,374/1,375 passed, with one failure in single-click `shade_plate` placement. PR #204 fixed that issue and merged as `41769d0`, but no fresh full-suite report or GitHub Actions/check result is recorded for the merge. The Level 20–21 root-object changes on the current follow-up branch have not been tested. Passing headless tests do not establish native desktop or browser acceptance.
 
 - **Windows desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
 - **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
-- **Linux desktop/headless — Verified on:** The uploaded full suite passed on `f4f13dd`; this was automated/headless verification, not a recorded interactive desktop session.
+- **Linux desktop/headless — Verified on:** The latest uploaded suite had 1,374 passing tests and one failure on `f84a05f`; the reported failure was fixed in PR #204, but the merge has no refreshed test report. No interactive desktop session is recorded.
 - **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the latest report. Native monitor DPI scaling is not certified.
 - **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the latest report.
 - **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the latest report. It is not a human-operated desktop session.
 - **Pygbag/web — Verified on:** A packaging workflow is configured, but no workflow run or browser play-test is recorded for this commit.
-- **Screen reader — Verified on:** Game-front-end narrator adapters have automated fake-backend tests; no physical screen-reader session is recorded. The standalone editor does not yet announce focus/navigation changes.
+- **Screen reader — Verified on:** Standalone editor focus announcements use the shared narrator adapter and have synthetic regression coverage. No physical screen-reader/Braille session or browser speech acceptance is recorded.
 - **Sprite fallback — Verified on:** Forced enemy/guardian preview-failure coverage for the palette passed in the latest report.
 
 For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat the automated report as a native desktop, browser or source-parity sign-off.
