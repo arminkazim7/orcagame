@@ -1,4 +1,8 @@
-# Orca Adventure integrated bonus-content package
+# AGENTS.md — `orca_game.bonus` (Echo 1–7 and The Convergence)
+
+Port of the JS echo-guardian rules (`src/enemies/AGENTS.md`, "Echo guardians") and bonus levels (`src/worlds/AGENTS.md`). The JS rules win on any disagreement; keep the seven rule names and the Convergence cycle in step with `src/enemies/bonusBosses.js`. Port-wide rules: `ports/pygame/AGENTS.md`.
+
+# Package overview
 
 This internal `orca_game.bonus` subpackage contains the Python translation of the seven Echo bonus levels and the final Convergence arena.
 

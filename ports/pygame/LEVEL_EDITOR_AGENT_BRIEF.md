@@ -5,7 +5,7 @@
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
-  - `orca_game/editor/ARCHITECTURE.md` — short code-layout note that lives next to the code.
+  - `orca_game/editor/AGENTS.md` — editor requirements and code layout (replaces the former ARCHITECTURE.md).
   - `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` — chronological per-agent change log (repo convention; append to it, do not merge it here).
 
 **How to use this file:** Part A = where things stand and what to do next. Part B = the original requirements baseline (numbering B1–B14 = the old §1–§14). Part C = campaign-parity requirement, source inventory, family coverage and the implemented slices. Part D = resolved defects, rules and reproduction commands.

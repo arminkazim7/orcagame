@@ -2,7 +2,7 @@
 
 The Python/Pygame port provides a versioned JSON level format, a desktop editor and a custom-level runtime. The feature is exclusive to the Pygame port.
 
-This is the **user and control reference**. Requirements, current implementation status and remaining work are in [`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md); a short code-layout note is in [`orca_game/editor/ARCHITECTURE.md`](orca_game/editor/ARCHITECTURE.md).
+This is the **user and control reference**. Requirements, current implementation status and remaining work are in [`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md); the editor requirements and code layout are in [`orca_game/editor/AGENTS.md`](orca_game/editor/AGENTS.md).
 
 ## Contents
 

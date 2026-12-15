@@ -98,3 +98,8 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/assets/enemies/generate-sheets.mjs
 - [x] src/assets/bosses/generate-sheets.mjs
 - [x] src/assets/bosses/coral-warden/generate-sheet.mjs
+
+## Python port -> ports/pygame/AGENTS.md
+- [x] ports/pygame (module map, parity gaps, verification record)
+- [x] ports/pygame/orca_game/editor (port-only level editor) -> ports/pygame/orca_game/editor/AGENTS.md
+- [x] ports/pygame/orca_game/bonus -> ports/pygame/orca_game/bonus/AGENTS.md
