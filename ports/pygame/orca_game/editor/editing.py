@@ -964,6 +964,11 @@ class EditorEditingMixin:
                 for index in range(len(network.get(section, []))):
                     include(key, index)
 
+        for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                    *geometry.PROFILE_ZONE_KEYS.keys()):
+            for index in range(len(geometry.profile_collection(self.doc, key))):
+                include(key, index)
+
         authored = self.doc.get("authored_puzzle", {})
         if isinstance(authored, dict):
             for index in range(len(authored.get("devices", []))):
@@ -1511,7 +1516,14 @@ class EditorEditingMixin:
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings", "movable_objects", "moving_platforms"}):
+        if bounds is None or not (
+            key == "exit" or key in {
+                "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
+                "predator_prey_refuges", "surface_openings", "movable_objects",
+                "moving_platforms", "acoustic_chamber", "shade_plates", "breath_zone",
+                "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
+            }
+        ):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -1536,9 +1548,8 @@ class EditorEditingMixin:
             zone = item.get("zone") if isinstance(item, dict) else None
             if not isinstance(zone, list) or len(zone) != 4:
                 return
-            # The normal resize math below writes x/y/w/h, then this zone is
-            # copied back into the schema's [x,y,w,h] tuple representation.
-            zone[:] = [float(original.x), float(original.y), float(original.width), float(original.height)]
+            item = {"x": float(zone[0]), "y": float(zone[1]),
+                    "w": float(zone[2]), "h": float(zone[3])}
         elif key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS:
             item = geometry.profile_item(self.doc, key, index)
             if item is None:
@@ -1565,7 +1576,12 @@ class EditorEditingMixin:
         if ("n" in handle or "s" in handle) and height < self.grid:
             if "n" in handle: top -= self.grid-height
             height = self.grid
-        if key in {"movable_objects", "moving_platforms"}:
+        if key in geometry.PROFILE_ZONE_KEYS:
+            profile = self.doc.get(geometry.PROFILE_ZONE_KEYS[key], {})
+            zone = profile.get("zone") if isinstance(profile, dict) else None
+            if isinstance(zone, list):
+                zone[:] = [left, top, width, height]
+        elif key in {"movable_objects", "moving_platforms"}:
             # These records store their centre, while resize math operates on
             # the rectangle's top-left corner.
             item.update({"x": left + width / 2, "y": top + height / 2,
@@ -1624,6 +1640,9 @@ class EditorEditingMixin:
 
     def _translate_selection_bounds(self, target: tuple[str, int], rect, dx: float, dy: float) -> None:
         key, index = target
+        if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
+            self._translate_profile_canvas_object(key, index, dx, dy)
+            return
         item = self._selection_item(key, index)
         if item is None:
             return
