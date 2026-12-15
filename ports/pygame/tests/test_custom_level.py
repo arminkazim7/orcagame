@@ -392,6 +392,46 @@ def test_campaign_mechanics_snapshot_checksum_detects_tampering() -> None:
 
 
 
+@pytest.mark.parametrize(
+    ("dash_state", "attack_timer", "defeated", "expected_ready"),
+    [
+        ("dash", 1.0, False, False),
+        (None, 0.2, False, False),
+        (None, 1.0, True, False),
+        (None, 1.0, False, True),
+    ],
+)
+def test_boss_station_recovery_gate_requires_a_live_non_attacking_guardian(
+    dash_state: str | None,
+    attack_timer: float,
+    defeated: bool,
+    expected_ready: bool,
+) -> None:
+    puzzle = CustomLevelPuzzle({
+        "type": "defeat_boss",
+        "boss_station": {
+            "trigger": "device",
+            "device_id": "pressure-core",
+            "active_state": True,
+            "window_seconds": 2.4,
+            "cooldown_seconds": 3.6,
+            "requires_boss_recovery": True,
+            "min_boss_recovery_seconds": 0.5,
+        },
+    })
+    boss_state = type("BossState", (), {
+        "dash_state": dash_state,
+        "attack_timer": attack_timer,
+        "defeated": defeated,
+    })()
+
+    puzzle.update_boss_station(0.0, boss_state)
+
+    assert puzzle.boss_station_ready is expected_ready
+    assert puzzle._open_boss_station() is expected_ready
+    assert (puzzle.is_boss_vulnerable()) is expected_ready
+
+
 def test_custom_puzzle_objectives_cover_badges_enemies_and_boss() -> None:
     data = sample_level()
     data["collectibles"].append({"id": "badge-1", "kind": "badge", "x": 540, "y": 350})
