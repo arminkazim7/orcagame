@@ -59,13 +59,3 @@ class EditorLifecycleMixin:
             self.narrator.close()
         pygame.quit()
 
-
-
-def main(path: str | None = None) -> None:
-    if path is None and len(sys.argv) > 1:
-        path = sys.argv[1]
-    Editor(path).run()
-
-
-if __name__ == "__main__":
-    main()
