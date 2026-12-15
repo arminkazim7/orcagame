@@ -119,12 +119,21 @@ class EditorRenderingMixin:
         pygame.display.flip()
 
     def _draw_profile_authoring(self, screen_rect) -> None:
+        def number(value, default: float = 0.0) -> float:
+            if isinstance(value, bool):
+                return default
+            try:
+                result = float(value)
+            except (TypeError, ValueError, OverflowError):
+                return default
+            return result if math.isfinite(result) else default
+
         def selected(key: str, index: int = 0) -> bool:
             return self.selected == (key, index) or (key, index) in self.selected_items
 
         def draw_rect(key: str, index: int, item: dict, colour: tuple[int, int, int], label: str) -> None:
-            rect = screen_rect(float(item.get("x", 0)), float(item.get("y", 0)),
-                               float(item.get("w", 1)), float(item.get("h", 1)))
+            rect = screen_rect(number(item.get("x", 0)), number(item.get("y", 0)),
+                               number(item.get("w", 1)), number(item.get("h", 1)))
             pygame.draw.rect(self.screen, colour, rect, 2, border_radius=4)
             if selected(key, index):
                 pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2, border_radius=5)
@@ -139,8 +148,8 @@ class EditorRenderingMixin:
             draw_rect("acoustic_chamber", 0, bounds, (150, 210, 255), "Acoustic chamber")
         console = memory.get("console") if isinstance(memory, dict) else None
         if isinstance(console, dict):
-            centre = screen_rect(float(console.get("x", 0)) - 1, float(console.get("y", 0)) - 1, 2, 2).center
-            radius = max(5, round(float(console.get("radius", 32)) * self.zoom))
+            centre = screen_rect(number(console.get("x", 0)) - 1, number(console.get("y", 0)) - 1, 2, 2).center
+            radius = max(5, round(number(console.get("radius", 32)) * self.zoom))
             pygame.draw.circle(self.screen, (255, 220, 125), centre, radius, 2)
             pygame.draw.circle(self.screen, (255, 245, 205), centre, max(3, round(5 * self.zoom)), 2)
             if selected("acoustic_console"):
@@ -167,7 +176,7 @@ class EditorRenderingMixin:
             for key, item, colour, label in anchors:
                 if not isinstance(item, dict) or "x" not in item or "y" not in item:
                     continue
-                point = screen_rect(float(item["x"]) - 1, float(item["y"]) - 1, 2, 2).center
+                point = screen_rect(number(item["x"]) - 1, number(item["y"]) - 1, 2, 2).center
                 points[key] = point
                 radius = max(8, round(10 * self.zoom))
                 if key == "companion_start":
@@ -198,7 +207,7 @@ class EditorRenderingMixin:
         if isinstance(breath, dict):
             zone = breath.get("zone")
             if isinstance(zone, list) and len(zone) == 4:
-                rect = screen_rect(*[float(value) for value in zone])
+                rect = screen_rect(*[number(value) for value in zone])
                 pygame.draw.rect(self.screen, (80, 205, 235), rect, 2, border_radius=4)
                 if selected("breath_zone"):
                     pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2)
@@ -213,7 +222,7 @@ class EditorRenderingMixin:
         if isinstance(pressure, dict):
             zone = pressure.get("zone")
             if isinstance(zone, list) and len(zone) == 4:
-                rect = screen_rect(*[float(value) for value in zone])
+                rect = screen_rect(*[number(value) for value in zone])
                 pygame.draw.rect(self.screen, (183, 142, 245), rect, 2, border_radius=4)
                 if selected("pressure_zone"):
                     pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2)
@@ -230,10 +239,10 @@ class EditorRenderingMixin:
                 draw_rect("pressure_fields", index, field, (100, 160, 250),
                           f"Pressure field · {field.get('id', '')}")
                 centre = screen_rect(
-                    float(field.get("x", 0)) + float(field.get("w", 1)) / 2 - 1,
-                    float(field.get("y", 0)) + float(field.get("h", 1)) / 2 - 1, 2, 2,
+                    number(field.get("x", 0)) + number(field.get("w", 1)) / 2 - 1,
+                    number(field.get("y", 0)) + number(field.get("h", 1)) / 2 - 1, 2, 2,
                 ).center
-                vx, vy = float(field.get("vx", 0)), float(field.get("vy", 0))
+                vx, vy = number(field.get("vx", 0)), number(field.get("vy", 0))
                 magnitude = math.hypot(vx, vy)
                 if magnitude > 1e-8:
                     length = max(10, round(28 * self.zoom))
@@ -248,15 +257,15 @@ class EditorRenderingMixin:
                 for index, item in enumerate(pressure.get(section, [])):
                     if not isinstance(item, dict):
                         continue
-                    centre = screen_rect(float(item.get("x", 0)) - 1,
-                                         float(item.get("y", 0)) - 1, 2, 2).center
+                    centre = screen_rect(number(item.get("x", 0)) - 1,
+                                         number(item.get("y", 0)) - 1, 2, 2).center
                     radius = max(7, round(9 * self.zoom))
                     pygame.draw.circle(self.screen, colour, centre, radius, 2)
                     if selected(key, index):
                         pygame.draw.circle(self.screen, (255, 255, 255), centre, radius + 5, 2)
                     direction = item.get("direction", [1, 0])
                     if isinstance(direction, (list, tuple)) and len(direction) == 2:
-                        dx, dy = float(direction[0]), float(direction[1])
+                        dx, dy = number(direction[0]), number(direction[1])
                         magnitude = math.hypot(dx, dy)
                         if magnitude > 1e-8:
                             end = (round(centre[0] + dx / magnitude * radius * 2),
