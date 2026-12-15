@@ -413,3 +413,92 @@ def test_all_echo_guardian_rules_accept_fresh_encounter_snapshots():
         source.boss_started = True
         snapshot = snapshot_game(source)
         assert validate_resume(snapshot) == (True, ""), f"Echo stage {stage}"
+
+
+def _custom_resume_game(coop=True):
+    from dataclasses import replace
+    from orca_game.game import Game
+    from orca_game.world import create_campaign_level
+
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    return Game(
+        custom_level=replace(create_campaign_level(1)),
+        custom_objective=objective,
+        coop=coop,
+    )
+
+
+def test_custom_ecosystem_resume_round_trips_and_isolated_store(tmp_path):
+    from orca_game.resume_data import (
+        CustomResumeDataStore, restore_custom_game, snapshot_custom_game,
+    )
+
+    level_id = "a" * 64
+    source = _custom_resume_game()
+    source.player.x = 275.0
+    source.partner.x = 360.0
+    source.puzzle.school_x = 190.0
+    source.puzzle.school_follow_remaining = 0.75
+    source.puzzle.school_owner = source.player
+    source.puzzle.companion_x = 245.0
+    source.puzzle.companion_mode = "wait"
+    source.puzzle.companion_wait_position = (250.0, 215.0)
+    source.puzzle.companion_owner = source.partner
+
+    snapshot = snapshot_custom_game(source, level_id)
+    store = CustomResumeDataStore(tmp_path / "level.resume.json", level_id)
+    assert store.save_if_changed(snapshot)
+    loaded = CustomResumeDataStore(tmp_path / "level.resume.json", level_id).load()
+    assert loaded == snapshot
+
+    restored = _custom_resume_game()
+    restore_custom_game(restored, loaded, level_id)
+    assert restored.player.x == 275.0
+    assert restored.partner.x == 360.0
+    assert restored.puzzle.school_x == 190.0
+    assert restored.puzzle.school_owner is restored.player
+    assert restored.puzzle.companion_x == 245.0
+    assert restored.puzzle.companion_mode == "wait"
+    assert restored.puzzle.companion_owner is restored.partner
+
+
+def test_custom_resume_rejects_changed_level_and_invalid_ecosystem_atomically():
+    import copy
+    import pytest
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+
+    level_id = "b" * 64
+    source = _custom_resume_game()
+    snapshot = snapshot_custom_game(source, level_id)
+    restored = _custom_resume_game()
+    with pytest.raises(ValueError, match="does not match"):
+        restore_custom_game(restored, snapshot, "c" * 64)
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["ecosystem_state"]["school"]["x"] = 900.0
+    before_player_x = restored.player.x
+    before_school_x = restored.puzzle.school_x
+    with pytest.raises(ValueError, match="school position is outside bounds"):
+        restore_custom_game(restored, invalid, level_id)
+    assert restored.player.x == before_player_x
+    assert restored.puzzle.school_x == before_school_x
+
+
+def test_custom_resume_store_clears_only_its_document_checkpoint(tmp_path):
+    from orca_game.resume_data import CustomResumeDataStore, snapshot_custom_game
+
+    level_id = "d" * 64
+    path = tmp_path / "level.resume.json"
+    store = CustomResumeDataStore(path, level_id)
+    assert store.save_if_changed(snapshot_custom_game(_custom_resume_game(), level_id))
+    assert path.exists()
+    store.clear()
+    assert not path.exists()
+    assert CustomResumeDataStore(path, level_id).load() is None

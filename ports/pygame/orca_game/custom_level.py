@@ -562,13 +562,14 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, field.active_value, mode="overlap",
             )
+    authored_companion = None
     if level_number == 10:
         from .level_ten import LevelTenPuzzle
         authored_companion = {
             "enabled": True,
             "name": "Kelp sprite",
             "recover_to_start": True,
-            "recover_during_assist": True,
+            "recover_during_assist": False,
             "start": {
                 "x": float(LevelTenPuzzle.companion_recovery[0]),
                 "y": float(LevelTenPuzzle.companion_recovery[1]),
@@ -591,21 +592,60 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             },
         }
     elif level_number == 11:
-        from .level_eleven import GARDEN_CURRENT
+        from .level_eleven import GARDEN_CURRENT, LevelElevenPuzzle
         field = GARDEN_CURRENT
         add_current(
             "mooncap-crosswind-current", field.x, field.y, field.width, field.height,
             field.vx, field.vy, "crosswind-fan", 1, mode="overlap",
             exclusions=tuple(field.exclusion_zones),
         )
+        authored_companion = {
+            "enabled": True, "name": "Spore sprite",
+            "recover_to_start": True, "recover_during_assist": False,
+            "start": {"x": float(LevelElevenPuzzle.companion_recovery[0]),
+                      "y": float(LevelElevenPuzzle.companion_recovery[1])},
+            "bounds": [float(value) for value in LevelElevenPuzzle.companion_bounds],
+            "command_radius": float(LevelElevenPuzzle.companion_command_radius),
+            "speed": float(LevelElevenPuzzle.companion_speed),
+            "follow_distance": float(LevelElevenPuzzle.companion_follow_distance),
+            "recover_distance": float(LevelElevenPuzzle.companion_recover_distance),
+            "task_range": float(LevelElevenPuzzle.companion_task_range),
+            "task": {
+                "x": 4200.0, "y": 320.0, "device_id": "central-bloom", "state": True,
+                "prerequisites": [
+                    {"id": "amber-spore-bell", "state": True},
+                    {"id": "teal-spore-bell", "state": True},
+                    {"id": "crosswind-fan", "state": 1},
+                    {"id": "violet-spore-bell", "state": True},
+                    {"id": "mooncap-frond", "state": True},
+                ],
+                "hint": "The spore sprite wakes the Mooncap Bloom.",
+            },
+        }
     elif level_number == 12:
-        from .level_twelve import CATHEDRAL_CURRENTS
+        from .level_twelve import CATHEDRAL_CURRENTS, LevelTwelvePuzzle, COMPANION_TASK
         for index, field in enumerate(CATHEDRAL_CURRENTS):
             add_current(
                 f"cathedral-current-{index + 1}", field.x, field.y,
                 field.width, field.height, field.vx, field.vy,
                 field.device_id, True, mode="overlap",
             )
+        authored_companion = {
+            "enabled": True, "name": "Kelp sprite",
+            "recover_to_start": True, "recover_during_assist": False,
+            "start": {"x": float(LevelTwelvePuzzle.companion_recovery[0]),
+                      "y": float(LevelTwelvePuzzle.companion_recovery[1])},
+            "bounds": [float(value) for value in LevelTwelvePuzzle.companion_bounds],
+            "command_radius": float(LevelTwelvePuzzle.companion_command_radius),
+            "speed": float(LevelTwelvePuzzle.companion_speed),
+            "follow_distance": float(LevelTwelvePuzzle.companion_follow_distance),
+            "recover_distance": float(LevelTwelvePuzzle.companion_recover_distance),
+            "task_range": float(LevelTwelvePuzzle.companion_task_range),
+            "task": {
+                "x": float(COMPANION_TASK[0]), "y": float(COMPANION_TASK[1]),
+                "device_id": "root-current-switch", "state": True,
+            },
+        }
     elif level_number == 14:
         from .level_fourteen import ICE_CURRENTS
         for index, (x, y, width, height, vx, device_id) in enumerate(ICE_CURRENTS):
@@ -822,15 +862,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         }
 
     authored_boss_station = None
-    if level_number == 1:
+    if level_number in (1, 3):
         authored_boss_station = {
             "trigger": "sonar", "requires_complete": True,
             "window_seconds": 2.2, "cooldown_seconds": 0.0,
-        }
-    elif level_number == 3:
-        authored_boss_station = {
-            "trigger": "sonar", "requires_complete": True,
-            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+            "hint": "CORAL WARDEN CORE EXPOSED — FIRE!",
         }
     elif level_number == 6:
         from .level_six import LevelSixPuzzle
@@ -981,7 +1017,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         })
         required_device_ids.update({"root-valve", "ragnarok-gravity-anchor"})
 
-    authored_companion = None
     authored_school = None
     authored_diver_plates = []
     authored_duet = None
@@ -1052,7 +1087,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                  "state": 1 if device_id == "crosswind-fan" else True}
                 for point, device_id in zip(GLOWFISH_ROUTE, GLOWFISH_ROUTE_DEVICES)
             ],
-            "bounds": [float(value) for value in LevelElevenPuzzle.school_bounds],
+            "bounds": [float(LevelElevenPuzzle.school_bounds[0]), float(LevelElevenPuzzle.school_bounds[2]), float(LevelElevenPuzzle.school_bounds[1]), float(LevelElevenPuzzle.school_bounds[3])],
             "speed": float(LevelElevenPuzzle.school_speed),
             "member_count": 5,
             "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
@@ -1149,7 +1184,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "max_y": float(basin["y"]) + float(basin["height"]) - height / 2,
                 "mooring_device": str(floe.id).removesuffix("-floe") + "-mooring",
                 "mooring_radius": 12.0, "dock_speed": 22.0,
-                "max_speed": 185.0, "damping": 3.6,
+                "max_speed": 185.0, "damping": 0.0,
                 "buoyancy_stiffness": 15.0, "max_push_acceleration": 520.0,
                 "water": {
                     "x": float(basin["x"]), "y": float(basin["y"]),
@@ -1197,6 +1232,18 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             for requirement in task.get("prerequisites", ()):
                 if isinstance(requirement, Mapping) and requirement.get("id"):
                     required_device_ids.add(str(requirement["id"]))
+    if isinstance(authored_school, Mapping) and isinstance(authored_school.get("plate"), Mapping):
+        plate = authored_school["plate"]
+        for device in devices:
+            if device["id"] == plate.get("device_id"):
+                # The school occupies this plate; diver interaction would bypass
+                # the authored five-member dwell requirement.
+                device["interaction_enabled"] = False
+            elif device["id"] == plate.get("cache_device_id"):
+                device["hidden"] = True
+                device["requires"] = [{"id": str(plate["device_id"]), "state": True}]
+                device["reveal_requires"] = [{"id": str(plate["device_id"]), "state": True}]
+
     field_devices = [
         {
             **device,
@@ -1714,13 +1761,20 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
                     "attract": "attractible", "repel": "repellible",
                     "flee_light": "flee_light", "lure": "lureable",
                 }[field.type]
+                # School/companion ecosystem fields target living actors rather
+                # than movable_objects. Their compatibility is checked by the
+                # school/companion profile validators and runtime adapters.
+                has_living_targets = isinstance(data.get("objective"), Mapping) and (
+                    isinstance(data["objective"].get("school"), Mapping)
+                    or isinstance(data["objective"].get("companion"), Mapping)
+                )
                 compatible_targets = [
                     item for item in _sequence(data.get("movable_objects", []), "movable_objects")
                     if isinstance(item, Mapping)
                     and required_tag in item.get("field_response_tags", [])
                     and bool(set(item.get("field_response_tags", [])) & set(field.targets))
                 ]
-                if not compatible_targets:
+                if not compatible_targets and not has_living_targets:
                     issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
             except (TypeError, ValueError, KeyError) as exc:
                 issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
@@ -3257,6 +3311,30 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
     )
 
 
+_FIELD_REQUIRED_TAG = {"attract": "attractible", "repel": "repellible", "flee_light": "flee_light", "lure": "lureable"}
+
+
+def _fields_with_a_target(fields: Any, movable_objects: Any) -> list[Any]:
+    """Activate only ecosystem fields that have a compatible movable target.
+
+    Fields that act on actors the importer cannot yet bring over (for example the Level 2 glowfish school) would be
+    inert and are rejected by the validator, which made the whole level unplayable. They stay preserved verbatim in
+    ``authored_puzzle["ecosystem_fields"]`` and become active once the matching actor import exists.
+    """
+    objects = [item for item in (movable_objects or []) if isinstance(item, Mapping)]
+    active: list[Any] = []
+    for field in fields or []:
+        required = _FIELD_REQUIRED_TAG.get(field.get("type")) if isinstance(field, Mapping) else None
+        if required is None:  # unknown shape: keep it so the validator reports it
+            active.append(field)
+            continue
+        targets = set(field.get("targets", []))
+        if any(required in item.get("field_response_tags", []) and targets & set(item.get("field_response_tags", []))
+               for item in objects):
+            active.append(field)
+    return active
+
+
 def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
     """Export base fields and preserve authored mechanics as inert source snapshots.
 
@@ -3371,7 +3449,12 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
-            document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
+            imported_ecosystem_fields = authored_puzzle.get("ecosystem_fields", [])
+            document["ecosystem_fields"] = (
+                list(imported_ecosystem_fields)
+                if authored_puzzle.get("campaign_level") == 2
+                else _fields_with_a_target(imported_ecosystem_fields, document["movable_objects"])
+            )
             document["current_zones"] = list(authored_puzzle.get("current_zones", []))
             document["echo_surfaces"] = list(authored_puzzle.get("echo_surfaces", []))
             document["sonar_range"] = float(authored_puzzle.get("sonar_range") or 800.0)

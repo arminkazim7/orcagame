@@ -836,6 +836,11 @@ class CustomLevelPuzzle:
             return False
         return self.kelp_growth.get(str(field_id), 0.0) >= float(field.get("gate_threshold", 0.94))
 
+    @property
+    def school_position(self) -> tuple[float, float]:
+        """Expose the same school-position contract as campaign puzzles."""
+        return self.school_x, self.school_y
+
     def update_entities_current(self, delta_time: float, players=(), *, occluders=()) -> None:
         """Advance an authored school route and its bounded entity-group current."""
         if not self.school_config:
@@ -1035,6 +1040,138 @@ class CustomLevelPuzzle:
             occluders=occluders,
         )
 
+    def snapshot_ecosystem_state(self, players=()) -> dict[str, Any]:
+        """Capture custom school, companion and predator/prey progression for save/resume."""
+        player_list = tuple(players)
+        def owner_index(owner):
+            if owner is None:
+                return None
+            for index, player in enumerate(player_list):
+                if player is owner:
+                    return index
+            raise ValueError("cannot checkpoint an ecosystem owner outside the active player roster")
+        return {
+            "schema_version": 1,
+            "device_states": dict(self.states),
+            "school": {
+                "x": self.school_x, "y": self.school_y,
+                "follow_remaining": self.school_follow_remaining,
+                "owner_index": owner_index(self.school_owner),
+                "lure_satisfied": self.school_lure_satisfied,
+                "elapsed_ms": self.school_elapsed_ms,
+                "plate_seconds": self.school_plate_seconds,
+            },
+            "companion": {
+                "x": self.companion_x, "y": self.companion_y,
+                "mode": self.companion_mode,
+                "wait_position": list(self.companion_wait_position),
+                "owner_index": owner_index(self.companion_owner),
+            },
+            "predator_prey": self.snapshot_predator_prey_state(),
+        }
+
+    def restore_ecosystem_state(self, snapshot: Mapping[str, Any], players=()) -> None:
+        """Validate a custom ecosystem checkpoint completely before applying it."""
+        if (not isinstance(snapshot, Mapping)
+                or type(snapshot.get("schema_version")) is not int
+                or snapshot.get("schema_version") != 1):
+            raise ValueError("custom ecosystem snapshot requires schema_version 1")
+        player_list = tuple(players)
+        states = snapshot.get("device_states")
+        if not isinstance(states, Mapping) or set(states) != set(self.states):
+            raise ValueError("custom ecosystem snapshot device states do not match this level")
+        if any(
+            type(value) not in (bool, int, float, str)
+            or (type(value) in (int, float) and not math.isfinite(value))
+            for value in states.values()
+        ):
+            raise ValueError("custom ecosystem snapshot contains an invalid device state")
+
+        def number(value, label, maximum=1e9):
+            if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
+                raise ValueError(f"custom ecosystem snapshot has invalid {label}")
+            return float(value)
+
+        def owner(value, label):
+            if value is None:
+                return None
+            if type(value) is not int or not 0 <= value < len(player_list):
+                raise ValueError(f"custom ecosystem snapshot has invalid {label} owner")
+            return player_list[value]
+
+        school = snapshot.get("school")
+        if not isinstance(school, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid school state")
+        sx, sy = number(school.get("x"), "school x"), number(school.get("y"), "school y")
+        school_bounds = self.school_config.get("bounds", (0.0, 0.0, 4800.0, 840.0))
+        if (not isinstance(school_bounds, (list, tuple)) or len(school_bounds) != 4
+                or not school_bounds[0] <= sx <= school_bounds[2]
+                or not school_bounds[1] <= sy <= school_bounds[3]):
+            raise ValueError("custom ecosystem snapshot school position is outside bounds")
+        school_follow = number(school.get("follow_remaining"), "school follow timer", 3600)
+        school_elapsed = number(school.get("elapsed_ms"), "school elapsed time")
+        school_plate = number(school.get("plate_seconds"), "school plate timer", 3600)
+        if type(school.get("lure_satisfied")) is not bool:
+            raise ValueError("custom ecosystem snapshot has invalid school lure state")
+        school_owner = owner(school.get("owner_index"), "school")
+
+        companion = snapshot.get("companion")
+        if not isinstance(companion, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid companion state")
+        cx, cy = number(companion.get("x"), "companion x"), number(companion.get("y"), "companion y")
+        companion_bounds = self.companion_config.get("bounds", (240.0, 4580.0, 180.0, 470.0))
+        if (not isinstance(companion_bounds, (list, tuple)) or len(companion_bounds) != 4
+                or not companion_bounds[0] <= cx <= companion_bounds[1]
+                or not companion_bounds[2] <= cy <= companion_bounds[3]):
+            raise ValueError("custom ecosystem snapshot companion position is outside bounds")
+        mode = companion.get("mode")
+        if mode not in ("follow", "wait", "assist"):
+            raise ValueError("custom ecosystem snapshot has invalid companion mode")
+        wait = companion.get("wait_position")
+        if not isinstance(wait, (list, tuple)) or len(wait) != 2:
+            raise ValueError("custom ecosystem snapshot has invalid companion wait position")
+        wx, wy = number(wait[0], "companion wait x"), number(wait[1], "companion wait y")
+        if not (companion_bounds[0] <= wx <= companion_bounds[1]
+                and companion_bounds[2] <= wy <= companion_bounds[3]):
+            raise ValueError("custom ecosystem snapshot wait position is outside bounds")
+        companion_owner = owner(companion.get("owner_index"), "companion")
+
+        predator_state = snapshot.get("predator_prey")
+        candidate_runtime = None
+        if self.predator_prey_runtime is None:
+            if predator_state is not None:
+                raise ValueError("snapshot contains predator/prey state for a level without that profile")
+        else:
+            if not isinstance(predator_state, Mapping):
+                raise ValueError("snapshot is missing its authored predator/prey state")
+            candidate_runtime = PredatorPreyRuntime(self.predator_prey_runtime.definition)
+            candidate_runtime.restore_state(predator_state)
+
+        # All input has been checked; apply the checkpoint as one commit.
+        self.states = dict(states)
+        self.school_x, self.school_y = sx, sy
+        self.school_follow_remaining, self.school_owner = school_follow, school_owner
+        self.school_lure_satisfied = school["lure_satisfied"]
+        self.school_elapsed_ms, self.school_plate_seconds = school_elapsed, school_plate
+        self.companion_x, self.companion_y = cx, cy
+        self.companion_mode = mode
+        self.companion_wait_position = (wx, wy)
+        self.companion_owner = companion_owner
+        if candidate_runtime is not None:
+            self.predator_prey_runtime = candidate_runtime
+
+    def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
+        """Expose a bounded checkpoint for an optional custom encounter."""
+        if self.predator_prey_runtime is None:
+            return None
+        return self.predator_prey_runtime.snapshot_state()
+
+    def restore_predator_prey_state(self, snapshot: Mapping[str, Any]) -> None:
+        """Restore an optional encounter checkpoint without changing puzzle state."""
+        if self.predator_prey_runtime is None:
+            raise ValueError("this custom level has no predator/prey profile")
+        self.predator_prey_runtime.restore_state(snapshot)
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:
@@ -1208,7 +1345,8 @@ class CustomLevelPuzzle:
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
             cache_active = self.duet_ready or (
-                len(candidates) < required_players and bool(self.states.get(solo_id, False))
+                len(candidates) < required_players
+                and bool(self.states.get(solo_id, False))
             )
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active

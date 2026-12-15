@@ -210,6 +210,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             "present_optional_keys": sorted(
                 key for key in ("puzzle_devices", "movable_objects", "movable_fields",
                                 "ecosystem_fields", "current_zones", "echo_surfaces",
+                                "gravity_fields", "moving_platforms", "kelp_fields",
                                 "predator_prey", "hazards", "decorations", "enemies", "collectibles")
                 if key in recovery
             ),
@@ -245,7 +246,9 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             if isinstance(present, list):
                 for key in ("puzzle_devices", "movable_objects", "movable_fields",
                             "ecosystem_fields", "current_zones", "echo_surfaces",
-                            "hazards", "decorations", "enemies", "collectibles"):
+                            "gravity_fields", "moving_platforms", "kelp_fields",
+                            "predator_prey", "hazards", "decorations", "enemies",
+                            "collectibles"):
                     if key not in present:
                         recovered.pop(key, None)
         source = metadata.get("source", "") if isinstance(metadata, dict) else ""
@@ -269,6 +272,10 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
 
     def snapshot(self) -> None:
         self.history.push(self.doc)
+        # Keep the public undo/redo list aliases coherent when callers replace
+        # them while resetting an editor session (tests and recovery flows do).
+        self.undo = getattr(self.history, "undo", getattr(self, "undo", []))
+        self.redo = getattr(self.history, "redo", getattr(self, "redo", []))
         self.dirty = True
 
     def palette_icon(self, tool: str) -> pygame.Surface:
@@ -881,10 +888,26 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                 top, bottom = sorted((self.box_start[1], self.box_end[1]))
                 box = pygame.Rect(left, top, right-left or 1, bottom-top or 1)
                 found = set()
-                for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+                # Keep rectangle selection in sync with Select All: every
+                # copyable canvas collection, including nested mechanics, must
+                # participate in the same multi-object editing operations.
+                collection_keys = (
+                    "platforms", "hazards", "enemies", "collectibles", "decorations",
+                    "puzzle_devices", "movable_objects", "movable_fields",
+                    "ecosystem_fields", "gravity_fields", "current_zones",
+                    "echo_surfaces", "kelp_fields", "moving_platforms",
+                )
+                for key in collection_keys:
                     for index, _ in enumerate(self.doc.get(key, [])):
                         bounds = self.object_bounds(key, index)
-                        if bounds and bounds.colliderect(box): found.add((key, index))
+                        if bounds and bounds.colliderect(box):
+                            found.add((key, index))
+                surface_profile = self.doc.get("surface_profile", {})
+                if isinstance(surface_profile, dict):
+                    for index, _ in enumerate(surface_profile.get("holes", [])):
+                        bounds = self.object_bounds("surface_openings", index)
+                        if bounds and bounds.colliderect(box):
+                            found.add(("surface_openings", index))
                 predator_profile = self.doc.get("predator_prey", {})
                 if isinstance(predator_profile, dict):
                     for key, collection in (("predator_prey_roster", "roster"), ("predator_prey_refuges", "refuges")):
@@ -892,9 +915,21 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                             bounds = self.object_bounds(key, index)
                             if bounds and bounds.colliderect(box):
                                 found.add((key, index))
-                for key in ("start", "exit", "boss"):
+                network = self.doc.get("light_network", {})
+                if isinstance(network, dict):
+                    for key, section in (
+                        ("light_sources", "sources"),
+                        ("light_mirrors", "mirrors"),
+                        ("light_receivers", "receivers"),
+                    ):
+                        for index, _ in enumerate(network.get(section, [])):
+                            bounds = self.object_bounds(key, index)
+                            if bounds and bounds.colliderect(box):
+                                found.add((key, index))
+                for key in ("start", "exit", "boss", "boss_station"):
                     bounds = self.object_bounds(key, 0)
-                    if bounds and bounds.colliderect(box): found.add((key, 0))
+                    if bounds and bounds.colliderect(box):
+                        found.add((key, 0))
                 self.selected_items = found
                 self.selected = next(iter(found)) if found else None
                 self.box_start = self.box_end = None
@@ -928,6 +963,12 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
                         elif key == "boss_station" and index == 0:
                             self._move_boss_station_by(dx, dy)
+                        elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
+                            items = self.doc.get(key, [])
+                            if 0 <= index < len(items):
+                                item = items[index]
+                                centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+                                item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
                         elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx
