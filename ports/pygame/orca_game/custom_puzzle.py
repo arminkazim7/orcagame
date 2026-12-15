@@ -61,7 +61,7 @@ def _segment_hits_rect(start, end, rect) -> bool:
 
 
 class CustomLevelPuzzle:
-    """Implements the puzzle surface consumed by Game without campaign mechanics."""
+    """Implements data-driven objectives and explicitly adapted campaign mechanics."""
 
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
@@ -1729,7 +1729,7 @@ class CustomLevelPuzzle:
         self.last_interaction_id = device_id
         return self.last_hint
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
-        """Preserve bespoke ordered interactions from campaign Levels 20 and 21."""
+        """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
         if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault"}:
             return False
@@ -1771,7 +1771,7 @@ class CustomLevelPuzzle:
                 self.last_hint = "The hidden archive receiver awakens. The vault is restored."
             elif device_id == "vault-frost-relay":
                 self.states[device_id] = True
-                self.last_hint = "VAULT FROST RELAY ENGAGED — thermal control online."
+                self.last_hint = "Vault frost relay engaged."
             else:
                 return False
         elif kind == "world_tree_roots":
