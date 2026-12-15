@@ -1096,7 +1096,29 @@ class CustomLevelPuzzle:
                 school.scatter_school({"x": predator["x"], "y": predator["y"]}, obstacles=occluders)
                 self.school_runtimes[group_id] = school
         for group_id, school in tuple(getattr(self, "school_runtimes", {}).items()):
-            school.update(dt, obstacles=occluders)
+            group_actors = [
+                item for item in self.predator_prey_runtime.roster
+                if (item.get("group_id") or self.predator_prey_runtime.species_registry[item["species_id"]].group_id) == group_id
+            ]
+            threat_species = {
+                link.predator_species for link in self.predator_prey_runtime.relationships
+                if link.outcome == "scatter" and any(
+                    actor["species_id"] == link.prey_species for actor in group_actors
+                )
+            }
+            threat_present = any(
+                predator.get("active") is True
+                and predator["species_id"] in threat_species
+                and any(
+                    actor.get("active") is True
+                    and math.hypot(predator["x"] - actor["x"], predator["y"] - actor["y"])
+                    <= self.predator_prey_runtime.species_registry[actor["species_id"]].perception_radius
+                    for actor in group_actors
+                )
+                for predator in self.predator_prey_runtime.roster
+                if self.predator_prey_runtime.species_registry[predator["species_id"]].ecosystem_role == "predator"
+            )
+            school.update(dt, obstacles=occluders, threat_present=threat_present)
             members = {item["id"]: item for item in school.members}
             for actor in self.predator_prey_runtime.roster:
                 member = members.get(actor["id"])
