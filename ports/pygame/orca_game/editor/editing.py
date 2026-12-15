@@ -1204,7 +1204,7 @@ class EditorEditingMixin:
             )
             self.doc.setdefault("kelp_fields", []).append({
                 "id": self._unique_id("kelp-field"),
-                "x": x - 90.0, "y": y - 50.0, "w": 180.0, "h": 100.0,
+                "x": x - 80.0, "y": y - 100.0, "w": 160.0, "h": 200.0,
                 "initial_growth": 0.0, "growth_rate": 0.65,
                 "entangle_strength": 0.55, "flow_response": 0.5,
                 "device_id": str(device["id"]), "active_value": True,
@@ -1474,7 +1474,14 @@ class EditorEditingMixin:
             elif mode == "bottom": top = max(bottoms) - rect.height
             elif mode == "center-x": left = (min(lefts) + max(rights)) / 2 - rect.width / 2
             elif mode == "center-y": top = (min(tops) + max(bottoms)) / 2 - rect.height / 2
-            self._translate_selection_bounds(target, rect, left - rect.left, top - rect.top)
+            dx, dy = left - rect.left, top - rect.top
+            if target[0] == "light_sources":
+                source = self._selection_item(*target)
+                if source is not None:
+                    radius = max(1.0, float(source.get("radius", 7.0)))
+                    dx = left + radius - float(source.get("x", 0.0))
+                    dy = top + radius - float(source.get("y", 0.0))
+            self._translate_selection_bounds(target, rect, dx, dy)
         self.message = f"Aligned selection: {mode}"
 
     def distribute_selection(self, axis: str = "x") -> None:
