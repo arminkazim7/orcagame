@@ -64,6 +64,16 @@ class CustomLevelPuzzle:
 
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
+        runtime = self.objective.get("campaign_runtime")
+        self.campaign_runtime = dict(runtime) if isinstance(runtime, Mapping) else {}
+        self.campaign_positions = {}
+        if self.campaign_runtime.get("kind") == "world_tree_roots":
+            self.campaign_positions = {
+                "west": float(self.campaign_runtime["west_weight_start"][0]),
+                "east": float(self.campaign_runtime["east_weight_start"][0]),
+            }
+        elif self.campaign_runtime.get("kind") == "ragnarok_sanctum":
+            self.campaign_positions = {"anchor": float(self.campaign_runtime["anchor_start"][0])}
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
         self.target_kind = str(self.objective.get("target", "powerup"))
@@ -211,6 +221,13 @@ class CustomLevelPuzzle:
         state and are recomputed from live actors on the next game step.
         """
         self.states = dict(self.initial_states)
+        if self.campaign_runtime.get("kind") == "world_tree_roots":
+            self.campaign_positions = {
+                "west": float(self.campaign_runtime["west_weight_start"][0]),
+                "east": float(self.campaign_runtime["east_weight_start"][0]),
+            }
+        elif self.campaign_runtime.get("kind") == "ragnarok_sanctum":
+            self.campaign_positions = {"anchor": float(self.campaign_runtime["anchor_start"][0])}
         for plate in (*self.diver_plates, *self.shade_plates):
             device_id = str(plate.get("device_id", ""))
             if device_id in self.states:
@@ -761,6 +778,7 @@ class CustomLevelPuzzle:
         actors = players if isinstance(players, (tuple, list)) else (players,)
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
+        self._update_campaign_environment(actors, dt)
         station_bounds = self.boss_station.get("safe_recovery_bounds")
         if isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
             bx, by, bw, bh = (float(value) for value in station_bounds)
@@ -1519,9 +1537,17 @@ class CustomLevelPuzzle:
 
     def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
+        kind = self.campaign_runtime.get("kind")
+        dynamic = (
+            {"west-root-weight", "east-root-weight", "west-root-plate", "east-root-plate", "world-root-prism"}
+            if kind == "world_tree_roots" else
+            {"root-anchor", "root-cradle", "sanctum-prism", "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-duet-cache"}
+            if kind == "ragnarok_sanctum" else set()
+        )
         candidates = [
             device for device in self.devices
-            if device.interaction_enabled
+            if device.id not in dynamic
+            and device.interaction_enabled
             and (not device.hidden or device.id in self.revealed)
             and (device.x - float(actor.x)) ** 2
             + (device.y - float(actor.y)) ** 2
@@ -1615,6 +1641,9 @@ class CustomLevelPuzzle:
         if unmet:
             return "This device is still locked by another puzzle mechanism."
         device_id = device.id
+        if self._interact_campaign_mechanic(device_id, device.label):
+            self.last_interaction_id = device_id
+            return self.last_hint
         current = self.states.get(device_id, False)
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
@@ -1628,6 +1657,148 @@ class CustomLevelPuzzle:
             self.last_hint = f"{device.label} activated"
         self.last_interaction_id = device_id
         return self.last_hint
+    def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
+        """Preserve bespoke ordered interactions from campaign Levels 20 and 21."""
+        kind = self.campaign_runtime.get("kind")
+        if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
+            return False
+
+        def ready(*requirements):
+            return all(self.states.get(key) == value for key, value in requirements)
+
+        if kind == "world_tree_roots":
+            if device_id == "root-current-valve":
+                self.states[device_id] = not bool(self.states[device_id])
+                self.last_hint = "World Tree current opened." if self.states[device_id] else "World Tree current closed."
+            elif device_id in {"yggdrasil-gravity-anchor", "yggdrasil-repel-anchor"}:
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 3
+                self.last_hint = f"{label}: {('neutral', 'attract', 'repel')[self.states[device_id]]}."
+            elif device_id == "hidden-root-rune-a":
+                if not ready(("root-current-valve", True)):
+                    self.last_hint = "Open the World Tree current before searching for its root runes."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "First hidden root rune restored."
+            elif device_id == "hidden-root-rune-b":
+                if not ready(("hidden-root-rune-a", True)):
+                    self.last_hint = "Activate the first hidden root rune before the second."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "Second hidden root rune restored. Eastern root path unlocked."
+            elif device_id == "world-tree-mirror":
+                if not ready(("west-root-plate", True), ("east-root-plate", True)):
+                    self.last_hint = "Seat both root weights in their cradles before focusing the World Tree mirror."
+                    return True
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+                self.last_hint = f"World Tree mirror rotated to orientation {self.states[device_id]}."
+            else:
+                return False
+        else:
+            if device_id == "fjord-rune-a":
+                self.states[device_id] = True
+                self.last_hint = "First fjord rune restored."
+            elif device_id == "fjord-rune-b":
+                if not ready(("fjord-rune-a", True)):
+                    self.last_hint = "Activate the first fjord rune before the second."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "Second fjord rune restored. Sonar can reveal the sky rune."
+            elif device_id == "fjord-rune-c":
+                if not ready(("fjord-rune-b", True)):
+                    self.last_hint = "Activate the second fjord rune before the hidden sky rune."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "The three fjord runes are restored."
+            elif device_id == "ragnarok-gravity-anchor":
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 3
+                self.last_hint = f"Sanctum gravity anchor: {('dormant', 'attract', 'repel')[self.states[device_id]]}."
+            elif device_id == "root-valve":
+                if not ready(("fjord-rune-c", True)):
+                    self.last_hint = "Restore all three fjord runes before opening the World Root current."
+                    return True
+                self.states[device_id] = not bool(self.states[device_id])
+                self.last_hint = "World Root current opened." if self.states[device_id] else "World Root current closed."
+            elif device_id == "sanctum-wheel":
+                if not ready(("root-cradle", True)):
+                    self.last_hint = "Seat the World Root in its cradle before aligning the Ragnarok wheel."
+                    return True
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+                self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[device_id]}."
+            elif device_id == "hidden-aurora-receiver":
+                if not ready(("root-cradle", True), ("sanctum-prism", True)):
+                    self.last_hint = "Seat the World Root and illuminate the sanctum prism first."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "Hidden aurora seal awakened."
+            elif device_id == "sanctum-solo-switch":
+                self.states[device_id] = True
+                self.last_hint = "Solo release stored."
+            else:
+                return False
+        self._refresh_campaign_mechanics()
+        self._reveal_dependency_gated_devices()
+        self._refresh_completion()
+        return True
+
+    def _refresh_campaign_mechanics(self) -> None:
+        kind = self.campaign_runtime.get("kind")
+        if kind == "world_tree_roots":
+            west_target = float(self.campaign_runtime["west_weight_target"][0])
+            east_target = float(self.campaign_runtime["east_weight_target"][0])
+            west = self.campaign_positions["west"] >= west_target - 28.0
+            east = self.campaign_positions["east"] >= east_target - 28.0
+            self.states["west-root-weight"] = int(west)
+            self.states["east-root-weight"] = int(east)
+            self.states["west-root-plate"] = west
+            self.states["east-root-plate"] = east
+            self.states["world-root-prism"] = bool(
+                self.states.get("world-tree-mirror") == 2 and west and east
+            )
+            if self.states.get("world-tree-mirror") == 2:
+                self.beam_segments = (*self.beam_segments,
+                    {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern"},
+                    {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror"})
+        elif kind == "ragnarok_sanctum":
+            seated = self.campaign_positions["anchor"] >= float(self.campaign_runtime["anchor_target_x"]) - 1.0
+            self.states["root-anchor"] = int(seated)
+            self.states["root-cradle"] = seated
+            aligned = self.states.get("sanctum-wheel") == 2 and seated
+            self.states["sanctum-prism"] = bool(aligned)
+            if aligned:
+                self.beam_segments = (*self.beam_segments,
+                    {"from": (2500.0, 205.0), "to": (4250.0, 330.0), "width": 5, "harmful": False, "source": "Sanctum aurora lantern", "colour": "#a7eaff"},
+                    {"from": (4250.0, 330.0), "to": (4650.0, 330.0), "width": 5, "harmful": False, "source": "Ragnarok wheel", "colour": "#d9c7ff"})
+
+    def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
+        kind = self.campaign_runtime.get("kind")
+        if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
+            return
+        if kind == "world_tree_roots" and self.states.get("root-current-valve"):
+            speed = float(self.campaign_runtime["weight_speed"])
+            if self.states.get("yggdrasil-gravity-anchor") == 1:
+                target = float(self.campaign_runtime["west_weight_target"][0])
+                self.campaign_positions["west"] = min(target, self.campaign_positions["west"] + speed * dt)
+            if self.states.get("hidden-root-rune-b") and self.states.get("yggdrasil-repel-anchor") == 2:
+                target = float(self.campaign_runtime["east_weight_target"][0])
+                self.campaign_positions["east"] = min(target, self.campaign_positions["east"] + speed * dt)
+        elif kind == "ragnarok_sanctum" and self.states.get("root-valve") and self.states.get("ragnarok-gravity-anchor") == 1:
+            target = float(self.campaign_runtime["anchor_target_x"])
+            self.campaign_positions["anchor"] = min(
+                target, self.campaign_positions["anchor"] + float(self.campaign_runtime["anchor_speed"]) * dt
+            )
+        field = self.campaign_runtime.get("player_gravity_field")
+        if isinstance(field, (tuple, list)) and len(field) == 4:
+            x, y, radius, strength = (float(value) for value in field)
+            anchor_id = "yggdrasil-gravity-anchor" if kind == "world_tree_roots" else "ragnarok-gravity-anchor"
+            polarity = int(self.states.get(anchor_id, 0))
+            for actor in actors:
+                distance = math.hypot(actor.center_x - x, actor.center_y - y)
+                if 1.0 < distance < radius:
+                    force = strength * (1.0 - distance / radius) * (1 if polarity == 1 else -1 if polarity == 2 else 0)
+                    actor.vx += ((x - actor.center_x) / distance) * force * dt
+                    actor.vy += ((y - actor.center_y) / distance) * force * dt
+        self._refresh_campaign_mechanics()
+
     def interact_from_shade(
         self, device_id: str, actor: Mapping[str, Any] | None,
     ) -> bool:
