@@ -555,6 +555,9 @@ class CustomLevelPuzzle:
             elif complete_gate and complete and in_station_range and not safe_recovered:
                 self.last_hint = "Recover outside the frost field before exposing the guardian's heart."
         if station_opened:
+            if min_safe > 0.0:
+                safe_index = max(0, min(1, int(player_index)))
+                self.boss_station_safe_seconds_by_player[safe_index] = 0.0
             self.last_hint = str(station.get(
                 "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
             ))
@@ -1858,6 +1861,13 @@ class CustomLevelPuzzle:
             if item.get("source") not in campaign_sources
         )
         if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            self.campaign_sequence_index = 0
+            while (
+                self.campaign_sequence_index < len(sequence)
+                and self.states.get(sequence[self.campaign_sequence_index]) is True
+            ):
+                self.campaign_sequence_index += 1
             orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
             aligned = self.states.get("prism-wheel") == orientation
             self.states["aurora-prism"] = bool(aligned)
