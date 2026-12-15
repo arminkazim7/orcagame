@@ -1529,6 +1529,28 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "root_objects": _json_snapshot_value(authored_root_objects),
         }
     if level_number == 17:
+        from .level_seventeen import LevelSeventeenPuzzle
+        authored_campaign_runtime = {
+            "kind": "smoker_fields",
+            "phase_period_seconds": float(LevelSeventeenPuzzle.phase_period_seconds),
+            "phase_active_seconds": float(LevelSeventeenPuzzle.phase_active_seconds),
+            "pressure_warning_seconds": 0.35,
+            "pressure_cooldown_seconds": 1.8,
+            "pulse_seconds": 0.26,
+            "pressure_origin": [2180.0, 345.0],
+            "pressure_range": 720.0,
+            "pressure_half_angle": 0.42,
+            "pressure_impulse": 320.0,
+            "current_regions": [
+                {"id": "west-baffle-current", "x": 1320.0, "y": 280.0, "w": 560.0, "h": 180.0, "vx": 95.0, "vy": -8.0, "device_id": "west-basalt-baffle", "device_value": 2},
+                {"id": "smoker-pulse-current", "x": 2440.0, "y": 280.0, "w": 440.0, "h": 180.0, "vx": 105.0, "vy": 0.0, "phase_gated": True},
+                {"id": "east-baffle-current", "x": 3340.0, "y": 280.0, "w": 560.0, "h": 180.0, "vx": 90.0, "vy": 8.0, "device_id": "east-basalt-baffle", "device_value": 3},
+            ],
+            "thermal_fields": [
+                {"id": "smoker-hot-plume", "x": 2380.0, "y": 270.0, "w": 520.0, "h": 185.0, "phase_gated": True, "warning_seconds": 7.0, "recovery_seconds": 4.5},
+                {"id": "smoker-cooling-current", "x": 2940.0, "y": 270.0, "w": 430.0, "h": 185.0, "device_id": "smoker-burst-valve", "device_value": True, "warning_seconds": 11.0, "recovery_seconds": 5.0},
+            ],
+        }
         # The smoker cradle is an occupancy/result prop and the thermal relay
         # is driven by the live hot/cooling field simulation. Neither is a
         # direct-use control in the authored campaign puzzle.
