@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Python/Pygame Design Contract
 
-Status: Python headless field evaluator, Level 2 school integration, authored campaign fields, generic movable-object field integration, flee-light gameplay, and pure predator/prey species/relationship validation plus deterministic target selection are implemented. Predator pursuit/evasion, refuge navigation, capture/lifecycle and persistence remain outstanding.
+Status: Python headless field evaluator, Level 2 school integration, authored campaign fields, generic movable-object field integration, flee-light gameplay, and custom-profile predator/prey runtime integration are implemented. Custom profiles advance deterministic hunt ownership, field-influenced pursuit/evasion, direct-reachable refuge selection, capture/lifecycle recovery, grouped school scatter/reform and validated checkpoint persistence. General multi-waypoint refuge pathfinding and full JavaScript/Pygame runtime fixture parity remain outside this slice.
 
 ## Purpose and relationship to the shared contract
 

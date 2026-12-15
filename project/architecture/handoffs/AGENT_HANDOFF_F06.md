@@ -13,3 +13,14 @@
 - Requirement status (implemented and tested / implemented untested / partial / not implemented): First F-06 slice implemented, regression test added but untested. Full F-06 remains partial; additional attractor/repeller and predator/prey behaviours are not implemented.
 - Known issues and limitations: School navigation follows its existing authored waypoint route; obstacle-aware navigation and richer species behaviours remain outside this slice. Browser playtesting must confirm route readability, recovery and solo/co-op behaviour.
 - Integration notes and initialization order: No initialization-order or save-schema changes. The creature plate uses existing puzzle snapshot handling. Gate and cache are optional and do not enter the required-device list.
+
+
+## 2026-12-15 — Pygame authored custom ecosystem runtime integration
+
+- Wired custom predator-prey profiles through the normal Game simulation caller into a capture-to-school bridge in CustomLevelPuzzle. Only a captured prey actor with an explicit matching group ID can dispatch a scatter event; protected actors and unrelated groups do not trigger it.
+- Created a bounded SchoolMemberRuntime for the authored group using the profile's refuge centres as deterministic scatter destinations. Member positions are committed back to the same live predator/prey roster, and a compatible active predator renews the scatter hold while it remains within the prey's perception range. The school reforms toward its saved anchor after the threat clears.
+- Added the school runtime to the existing custom ecosystem checkpoint. It stores individual member positions/velocities, destination assignments, scatter/reform timers, processed event IDs and the reform anchor. Restore constructs candidate predator/school runtimes, validates them, then commits the combined state.
+- Added test_custom_scatter_capture_moves_school_and_round_trips_live_member_state; extended SchoolMemberRuntime snapshots to preserve the reform anchor.
+- No campaign predator/prey roster was invented. The behavior remains optional, and no mandatory objective is gated by predators, school scatter or co-op.
+- Verification: the new tests and compile check have not been run in this editing session. The uploaded 1,358-test report predates this branch and is not evidence for these changes. CI, desktop play and Pygbag/browser acceptance remain required.
+- Limitation: refuge selection uses directly reachable authored refuge approaches; it is not general multi-waypoint pathfinding around arbitrary level geometry.

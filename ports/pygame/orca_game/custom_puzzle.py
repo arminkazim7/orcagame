@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 from .light_beams import trace_light_network
 from .predator_prey_runtime import PredatorPreyRuntime
+from .school_runtime import SchoolMemberRuntime
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +130,7 @@ class CustomLevelPuzzle:
         }
         self.kelp_contacts: set[str] = set()
         self.predator_prey_runtime = PredatorPreyRuntime(predator_prey) if isinstance(predator_prey, Mapping) else None
+        self.school_runtimes = {}
         shade_config = self.objective.get("shade") or {}
         if not isinstance(shade_config, Mapping):
             shade_config = {}
@@ -240,6 +242,7 @@ class CustomLevelPuzzle:
         self.school_plate_seconds = 0.0
         if self.predator_prey_runtime is not None:
             self.predator_prey_runtime.reset()
+        self.school_runtimes = {}
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
@@ -1037,10 +1040,94 @@ class CustomLevelPuzzle:
         """Advance the optional custom-level predator/prey roster."""
         if self.predator_prey_runtime is None:
             return ()
-        return self.predator_prey_runtime.update(
-            delta_time, self.states, ecosystem_fields=self.ecosystem_fields,
+        dt = min(0.25, max(0.0, float(delta_time)))
+        outcomes = self.predator_prey_runtime.update(
+            dt, self.states, ecosystem_fields=self.ecosystem_fields,
             occluders=occluders,
         )
+        if dt <= 0.0:
+            return outcomes
+        # A scatter capture affects only the explicitly grouped prey school.
+        for outcome in outcomes:
+            if outcome.get("outcome") != "scatter":
+                continue
+            prey_id = outcome.get("prey_transition", {}).get("id")
+            prey = next((item for item in self.predator_prey_runtime.roster
+                         if item["id"] == prey_id), None)
+            if prey is None or prey.get("protected") is True:
+                continue
+            species = self.predator_prey_runtime.species_registry[prey["species_id"]]
+            group_id = prey.get("group_id") or species.group_id
+            members = [item for item in self.predator_prey_runtime.roster
+                       if (item.get("group_id") or self.predator_prey_runtime.species_registry[item["species_id"]].group_id) == group_id
+                       ]
+            if not group_id or not members or not self.predator_prey_runtime.refuges:
+                continue
+            refuges = self.predator_prey_runtime.refuges
+            safe_points = [
+                {"id": f"refuge-{index + 1}", "x": rect[0] + rect[2] / 2,
+                 "y": rect[1] + rect[3] / 2}
+                for index, rect in enumerate(refuges)
+            ]
+            while len(safe_points) < len(members):
+                point = refuges[len(safe_points) % len(refuges)]
+                safe_points.append({
+                    "id": f"refuge-{len(safe_points) + 1}",
+                    "x": point[0] + point[2] / 2, "y": point[1] + point[3] / 2,
+                })
+            school = SchoolMemberRuntime(
+                school_id=group_id,
+                members=[{"id": item["id"], "x": item["x"], "y": item["y"],
+                          "vx": item.get("vx", 0.0), "vy": item.get("vy", 0.0)}
+                         for item in members],
+                safe_points=safe_points,
+                bounds=self.predator_prey_runtime.bounds,
+                anchor={"x": sum(item["x"] for item in members) / len(members),
+                        "y": sum(item["y"] for item in members) / len(members)},
+            )
+            predator = min(
+                (item for item in self.predator_prey_runtime.roster
+                 if self.predator_prey_runtime.species_registry[item["species_id"]].ecosystem_role == "predator"
+                 and item.get("active") is True),
+                key=lambda item: ((item["x"] - prey["x"]) ** 2 + (item["y"] - prey["y"]) ** 2, item["id"]),
+                default=None,
+            )
+            if predator is not None:
+                school.scatter_school({"x": predator["x"], "y": predator["y"]}, obstacles=occluders)
+                self.school_runtimes[group_id] = school
+        for group_id, school in tuple(getattr(self, "school_runtimes", {}).items()):
+            group_actors = [
+                item for item in self.predator_prey_runtime.roster
+                if (item.get("group_id") or self.predator_prey_runtime.species_registry[item["species_id"]].group_id) == group_id
+            ]
+            threat_species = {
+                link.predator_species for link in self.predator_prey_runtime.relationships
+                if link.outcome == "scatter" and any(
+                    actor["species_id"] == link.prey_species for actor in group_actors
+                )
+            }
+            threat_present = any(
+                predator.get("active") is True
+                and predator["species_id"] in threat_species
+                and any(
+                    actor.get("active") is True
+                    and math.hypot(predator["x"] - actor["x"], predator["y"] - actor["y"])
+                    <= self.predator_prey_runtime.species_registry[actor["species_id"]].perception_radius
+                    for actor in group_actors
+                )
+                for predator in self.predator_prey_runtime.roster
+                if self.predator_prey_runtime.species_registry[predator["species_id"]].ecosystem_role == "predator"
+            )
+            school.update(dt, obstacles=occluders, threat_present=threat_present)
+            members = {item["id"]: item for item in school.members}
+            for actor in self.predator_prey_runtime.roster:
+                member = members.get(actor["id"])
+                if member is not None and actor.get("active") is True:
+                    actor.update({key: member[key] for key in ("x", "y", "vx", "vy")})
+                    if school.state == "schooling" and actor.get("lifecycle_state") == "scattered":
+                        actor["lifecycle_state"] = "active"
+                        actor["huntable"] = True
+        return outcomes
 
     def snapshot_ecosystem_state(self, players=()) -> dict[str, Any]:
         """Capture custom school, companion and predator/prey progression for save/resume."""
@@ -1070,6 +1157,10 @@ class CustomLevelPuzzle:
                 "owner_index": owner_index(self.companion_owner),
             },
             "predator_prey": self.snapshot_predator_prey_state(),
+            "school_runtimes": {
+                school_id: school.snapshot()
+                for school_id, school in sorted(self.school_runtimes.items())
+            },
         }
 
     def restore_ecosystem_state(self, snapshot: Mapping[str, Any], players=()) -> None:
@@ -1140,6 +1231,7 @@ class CustomLevelPuzzle:
 
         predator_state = snapshot.get("predator_prey")
         candidate_runtime = None
+        candidate_school_runtimes = {}
         if self.predator_prey_runtime is None:
             if predator_state is not None:
                 raise ValueError("snapshot contains predator/prey state for a level without that profile")
@@ -1148,6 +1240,47 @@ class CustomLevelPuzzle:
                 raise ValueError("snapshot is missing its authored predator/prey state")
             candidate_runtime = PredatorPreyRuntime(self.predator_prey_runtime.definition)
             candidate_runtime.restore_state(predator_state)
+        saved_schools = snapshot.get("school_runtimes", {})
+        if not isinstance(saved_schools, Mapping) or len(saved_schools) > 32:
+            raise ValueError("custom ecosystem snapshot has invalid school runtimes")
+        if candidate_runtime is not None:
+            for group_id, school_snapshot in saved_schools.items():
+                if not isinstance(group_id, str) or not isinstance(school_snapshot, Mapping):
+                    raise ValueError("custom ecosystem snapshot has an invalid school runtime")
+                members = [
+                    item for item in candidate_runtime.roster
+                    if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
+                ]
+                if not members or not candidate_runtime.refuges:
+                    raise ValueError("saved school runtime has no matching authored actors or refuges")
+                points = [
+                    {"id": f"refuge-{index + 1}", "x": rect[0] + rect[2] / 2,
+                     "y": rect[1] + rect[3] / 2}
+                    for index, rect in enumerate(candidate_runtime.refuges)
+                ]
+                while len(points) < len(members):
+                    rect = candidate_runtime.refuges[len(points) % len(candidate_runtime.refuges)]
+                    points.append({
+                        "id": f"refuge-{len(points) + 1}",
+                        "x": rect[0] + rect[2] / 2, "y": rect[1] + rect[3] / 2,
+                    })
+                authored_members = [
+                    item for item in candidate_runtime.definition["roster"]
+                    if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
+                ]
+                school = SchoolMemberRuntime(
+                    school_id=group_id,
+                    members=[{"id": item["id"], "x": item["x"], "y": item["y"],
+                              "vx": item.get("vx", 0.0), "vy": item.get("vy", 0.0)}
+                             for item in members],
+                    safe_points=points, bounds=candidate_runtime.bounds,
+                    anchor={"x": sum(item["x"] for item in authored_members) / len(authored_members),
+                            "y": sum(item["y"] for item in authored_members) / len(authored_members)},
+                )
+                school.restore(school_snapshot)
+                candidate_school_runtimes[group_id] = school
+        elif saved_schools:
+            raise ValueError("school runtime state requires a predator/prey profile")
 
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
@@ -1161,6 +1294,7 @@ class CustomLevelPuzzle:
         self.companion_owner = companion_owner
         if candidate_runtime is not None:
             self.predator_prey_runtime = candidate_runtime
+        self.school_runtimes = candidate_school_runtimes
 
     def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
         """Expose a bounded checkpoint for an optional custom encounter."""

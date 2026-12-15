@@ -5,7 +5,7 @@ The Python implementation in this directory is a separate port. The JavaScript g
 See the [main README](../../README.md) for the player guide, campaign and level descriptions, enemies, controls, co-op instructions and gameplay walkthroughs. This file is limited to setup and run instructions. Implementation status, parity gaps, open acceptance work and the contribution rules are in [AGENTS.md](AGENTS.md).
 
 ## Status
-The port is **not yet a feature-complete replacement** for the JavaScript game. The latest uploaded full-suite report (2026-12-15, commit `f4f13dd`) records 1,358 passed / 1,358 tests, with no failures or errors. This verifies automated tests only; desktop, Pygbag/browser and full source-parity acceptance remain open. See [AGENTS.md](AGENTS.md) for the module-by-module parity map, verified gaps and the open playtest/acceptance list.
+The port is **not yet a feature-complete replacement** for the JavaScript game. The latest uploaded full-suite report (2026-12-15, commit `f4f13dd`) records 1,358 passed / 1,358 tests, with no failures or errors. This verifies automated tests only; desktop, Pygbag/browser and full source-parity acceptance remain open. See [AGENTS.md](AGENTS.md) for the module-by-module parity map, verified gaps and the open playtest/acceptance list. The F-06 authored custom ecosystem runtime now connects predator capture outcomes to grouped school scatter/reform and includes deterministic school-member checkpoint state; this branch's new regressions still require execution, and direct-refuge routing is not general multi-waypoint pathfinding.
 
 ## Requirements and setup
 

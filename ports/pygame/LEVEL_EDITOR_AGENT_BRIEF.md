@@ -27,6 +27,8 @@ The report also includes **all 21** `test_import_all_levels_playable` campaign-i
 
 The native-profile-authoring changes in the current feature branch add focused regression coverage in `test_editor_native_profile_authoring.py`. That new file has not yet been executed; the 1,358-test result above remains the older uploaded baseline and must not be presented as validation of this branch.
 
+The F-06 ecosystem integration branch adds custom-profile capture-to-school scatter/reform dispatch and deterministic school-member checkpoint restore coverage. Those focused tests have been added but have not yet been executed; the 1,358-test baseline above predates this branch.
+
 **What this result establishes:** the uploaded automated pytest suite passed on the stated tested commit. It does not establish a GitHub Actions/CI pass: no workflow run or commit status was returned for `f4f13dd`. It also does not establish native desktop/HiDPI, Pygbag/browser, physical assistive-technology, manual campaign/guardian playthrough or full source-parity acceptance. Keep these verification gates separate.
 
 **Runtime fixes represented by this baseline (PR #192):**
@@ -61,8 +63,6 @@ The native-profile-authoring changes in the current feature branch add focused r
 Only unfinished code or authoring capabilities belong here. Automated tests that already pass, manual playtests, platform acceptance, CI administration and documentation upkeep are tracked separately and are not implementation gaps.
 
 **Campaign-to-custom mechanic parity.** The custom-level importer/runtime still uses a generic device/dependency model for some source-authored puzzle behavior. Implement the remaining authored ordered completion sequences and bespoke side effects that cannot be represented by that model, including the remaining Level 20–21 root-weight/cradle/anchor mechanics and campaign-specific optical effects beyond the generic light network. Preserve each level's source-authored prerequisites, state transitions and recovery behavior rather than flattening them into decorative devices.
-
-**F-06 ecosystem runtime integration.** Complete the missing live actor/ownership integration for authored ecosystem fields and predator/prey profiles: reachable-refuge navigation, capture and lifecycle application, school scatter/reform behavior, and deterministic save/resume of the resulting actor state. Keep every mandatory objective independently solvable in solo play.
 
 **Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
 

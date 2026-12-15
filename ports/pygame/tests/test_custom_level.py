@@ -6314,3 +6314,32 @@ def test_mechanics_showcase_example_validates_and_round_trips() -> None:
     assert document["breath_profile"]["pockets"]
     assert document["pressure_profile"]["emitters"]
     assert document["objective"]["boss_station"]["trigger"] == "sonar"
+
+
+def test_custom_scatter_capture_moves_school_and_round_trips_live_member_state() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    profile = _custom_predator_prey_profile()
+    profile["relationships"][0]["outcome"] = "scatter"
+    profile["roster"][1]["group_id"] = "silver-minnow-school"
+    objective = {"type": "reach_exit"}
+    puzzle = CustomLevelPuzzle(objective, predator_prey=profile)
+
+    for _ in range(12):
+        puzzle.update_predator_prey(0.1)
+
+    prey = next(item for item in puzzle.predator_prey_runtime.roster if item["id"] == "minnow-1")
+    assert prey["lifecycle_state"] == "scattered"
+    school = puzzle.school_runtimes["silver-minnow-school"]
+    assert school.state == "scattered"
+    assert set(school.destinations) == {"minnow-1", "protected-school"}
+
+    checkpoint = puzzle.snapshot_ecosystem_state()
+    restored = CustomLevelPuzzle(objective, predator_prey=profile)
+    restored.restore_ecosystem_state(checkpoint)
+    assert restored.snapshot_ecosystem_state() == checkpoint
+
+    for _ in range(5):
+        puzzle.update_predator_prey(0.1)
+        restored.update_predator_prey(0.1)
+    assert restored.snapshot_ecosystem_state() == puzzle.snapshot_ecosystem_state()
