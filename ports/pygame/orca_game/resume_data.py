@@ -376,6 +376,10 @@ def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
         "checkpoint": list(game.checkpoint) if game.checkpoint else None,
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
+        "water_volumes": [{
+            "id": str(volume["id"]),
+            "surface_y": float(volume.get("surface_y", float(volume["y"]) + float(volume["h"]))),
+        } for volume in game.custom_water_volumes],
         "ecosystem_state": game.snapshot_custom_ecosystem_state(),
     })
 
@@ -390,6 +394,19 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
         data.get("ecosystem_state"), dict
     ):
         return False, "Invalid custom puzzle or ecosystem state."
+    if "water_volumes" in data:
+        volumes = data["water_volumes"]
+        if not isinstance(volumes, list) or len(volumes) > 64:
+            return False, "Invalid custom water-volume state."
+        volume_ids = set()
+        for volume in volumes:
+            if (not isinstance(volume, dict) or set(volume) != {"id", "surface_y"}
+                    or not isinstance(volume["id"], str) or not volume["id"]
+                    or len(volume["id"]) > 128 or volume["id"] in volume_ids
+                    or type(volume["surface_y"]) not in (int, float)
+                    or not math.isfinite(volume["surface_y"])):
+                return False, "Invalid custom water-volume state."
+            volume_ids.add(volume["id"])
     # Reuse the full player, motion, counter and projectile validation contract
     # without admitting a custom run into the campaign resume schema.
     campaign_shape = {
@@ -426,7 +443,21 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         difficulty=game.difficulty, coop=game.partner is not None,
     )
     probe.restore_custom_ecosystem_state(data["ecosystem_state"])
-    for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
+    saved_water_volumes = data.get("water_volumes")
+    if saved_water_volumes is not None:
+        current_volumes = {str(item["id"]): item for item in game.custom_water_volumes}
+        if len(saved_water_volumes) != len(current_volumes) or {
+            item["id"] for item in saved_water_volumes
+        } != set(current_volumes):
+            raise ValueError("Custom water-volume state does not match this level.")
+        for item in saved_water_volumes:
+            current = current_volumes[item["id"]]
+            lower = float(current["y"])
+            upper = lower + float(current["h"])
+            surface = float(item["surface_y"])
+            if not lower <= surface <= upper:
+                raise ValueError("Custom waterline is outside its authored basin.")
+    for player, saved in ((game.player, data["player"]), (game.partner, data["partner])):
         if player is None or saved is None:
             continue
         for key, value in saved.items():
@@ -444,6 +475,10 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
     game.restore_custom_ecosystem_state(data["ecosystem_state"])
+    if saved_water_volumes is not None:
+        current_volumes = {str(item["id"]): item for item in game.custom_water_volumes}
+        for item in saved_water_volumes:
+            current_volumes[item["id"]]["surface_y"] = float(item["surface_y"])
     reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
     if callable(reset_occupancy):
         reset_occupancy()
