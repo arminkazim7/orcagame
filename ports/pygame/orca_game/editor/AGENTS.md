@@ -17,6 +17,7 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 8. **Validation** (`custom_level.validate_level`, shown live in the validation panel, entries jump to their object): errors, plus warnings such as outside-world, near start/exit, density, same-height platform gaps (`platform_gap_seconds`, default 1.68 s of swimming at baseline speed) and checkpoints more than 80 px from support; dependency-cycle and reference checks.
 9. **Runtime.** `to_campaign_level(doc)` + `custom_puzzle.py` run a custom level through `Game(custom_level=…, custom_objective=…)` with exactly one enemy per placed spawn (no random extras) and a data-driven objective. Light networks, breath/pressure, currents, echo surfaces, gravity, kelp, moving platforms, ecosystem fields and predator/prey reuse the shared runtime systems instead of duplicating them.
 10. **Docs truthfulness.** Update `LEVEL_EDITOR_AGENT_BRIEF.md` Part A/C4 in the same change as behaviour, and state what was run and what was not.
+11. **Accessible focus output.** Route standalone editor focus transitions through `orca_game.narration.Narrator`, the same desktop screen-reader/Braille and browser speech adapter used by the game. Announce palette/search, canvas selection, inspector rows and choices, menus/context menus, draw-order navigation and dialogs. Keep speech opt-in, persist the setting, and provide Ctrl+Alt+N to toggle it.
 
 ## Code layout
 - `model.py` — versioned document factory, stable object ids, selection state.
