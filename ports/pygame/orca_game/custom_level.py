@@ -397,6 +397,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     object_specs = getattr(movable_set, "specs", {})
     authored_fields = []
     authored_objects = []
+    authored_root_objects: dict[str, dict[str, Any]] = {}
     required_device_ids: set[str] = set()
     activation_requirements = {
         # The archive relic field is gated by the west-current sluice in its
@@ -438,6 +439,113 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "snap_radius": float(spec.snap_radius),
                 "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
             })
+    # Levels 20–21 use the shared collision-aware magnetic-object runtime.
+    # The source puzzle's move devices are data records here; the actual objects
+    # and their one-to-one cradle links are exported into the same schema used by
+    # custom-authored movable objects.
+    if level_number in {20, 21}:
+        if level_number == 20:
+            from .level_twenty import WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS
+            root_specs = (
+                {
+                    "position_key": "west", "id": "west-root-weight",
+                    "plate_id": "west-root-plate",
+                    "start": WEST_WEIGHT_STOPS[0], "stops": WEST_WEIGHT_STOPS,
+                    "bounds": (790.0, 1200.0, 300.0, 420.0),
+                    "size": (52.0, 42.0),
+                    "plate_bounds": (1148.0, 320.0, 104.0, 50.0),
+                    "requires": (),
+                    "field": {
+                        "id": "yggdrasil-west-root-well",
+                        "controller_id": "yggdrasil-gravity-anchor",
+                        "x": 1200.0, "y": 345.0, "radius": 520.0,
+                        "strength": 220.0, "stop_radius": 28.0,
+                        "requires": [{"id": "root-current-valve", "state": True}],
+                    },
+                },
+                {
+                    "position_key": "east", "id": "east-root-weight",
+                    "plate_id": "east-root-plate",
+                    "start": EAST_WEIGHT_STOPS[0], "stops": EAST_WEIGHT_STOPS,
+                    "bounds": (3240.0, 3600.0, 300.0, 420.0),
+                    "size": (52.0, 42.0),
+                    "plate_bounds": (3548.0, 320.0, 104.0, 50.0),
+                    "requires": [{"id": "hidden-root-rune-b", "state": True}],
+                    "field": {
+                        "id": "yggdrasil-east-root-well",
+                        "controller_id": "yggdrasil-repel-anchor",
+                        "x": 3150.0, "y": 345.0, "radius": 520.0,
+                        "strength": 220.0, "stop_radius": 28.0,
+                        "requires": [{"id": "hidden-root-rune-b", "state": True}],
+                    },
+                },
+            )
+        else:
+            from .level_twenty_one import ROOT_ANCHOR_START, ROOT_ANCHOR_TARGET_X, ROOT_GRAVITY_FIELD
+            gx, gy, radius, strength = ROOT_GRAVITY_FIELD
+            root_specs = ({
+                "position_key": "anchor", "id": "root-anchor",
+                "plate_id": "root-cradle",
+                "start": ROOT_ANCHOR_START,
+                "stops": (ROOT_ANCHOR_START, (ROOT_ANCHOR_TARGET_X, ROOT_ANCHOR_START[1])),
+                "bounds": (2940.0, ROOT_ANCHOR_TARGET_X, 295.0, 425.0),
+                "size": (56.0, 46.0),
+                "plate_bounds": (3346.0, 319.0, 108.0, 52.0),
+                "requires": [{"id": "root-valve", "state": True}],
+                "field": {
+                    "id": "ragnarok-root-well",
+                    "controller_id": "ragnarok-gravity-anchor",
+                    "x": float(gx), "y": float(gy), "radius": float(radius),
+                    "strength": float(strength), "stop_radius": 28.0,
+                    "requires": [{"id": "root-valve", "state": True}],
+                },
+            },)
+        for root in root_specs:
+            object_id = str(root["id"])
+            plate_id = str(root["plate_id"])
+            start_x, start_y = root["start"]
+            stops = [[float(x), float(y)] for x, y in root["stops"]]
+            width, height = root["size"]
+            bounds = [float(value) for value in root["bounds"]]
+            authored_objects.append({
+                "id": object_id, "x": float(start_x), "y": float(start_y),
+                "w": float(width), "h": float(height), "bounds": bounds,
+                "stops": stops, "snap_radius": 34.0,
+                "field_response_tags": [],
+                "requires": _json_snapshot_value(root["requires"]) or [],
+            })
+            field = root["field"]
+            authored_fields.append({
+                "id": str(field["id"]),
+                "controller_id": str(field["controller_id"]),
+                "x": float(field["x"]), "y": float(field["y"]),
+                "radius": float(field["radius"]), "strength": float(field["strength"]),
+                "object_ids": [object_id],
+                "stop_radius": float(field["stop_radius"]),
+                "requires": _json_snapshot_value(field["requires"]) or [],
+            })
+            required_device_ids.update({
+                object_id, plate_id, str(field["controller_id"]),
+            })
+            required_device_ids.update(
+                str(item["id"]) for item in root["requires"]
+            )
+            required_device_ids.update(
+                str(item["id"]) for item in field["requires"]
+            )
+            authored_root_objects[str(root["position_key"])] = {
+                "id": object_id, "plate_id": plate_id,
+                "start": [float(start_x), float(start_y)],
+                "stops": stops, "target_stop": 1, "snap_radius": 34.0,
+                "bounds": bounds, "object_size": [float(width), float(height)],
+                "plate_bounds": [float(value) for value in root["plate_bounds"]],
+            }
+            # Weights and cradles are mechanically driven. Direct interaction
+            # would bypass the magnet, physical bounds and one-to-one plate link.
+            for device in devices:
+                if device["id"] in {object_id, plate_id}:
+                    device["interaction_enabled"] = False
+
     authored_ecosystem_fields = []
     authored_kelp_fields = []
     if level_number == 2:
@@ -1344,6 +1452,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 {"id": "west-root-plate", "state": True},
                 {"id": "east-root-plate", "state": True},
             ],
+            "root_objects": _json_snapshot_value(authored_root_objects),
         }
     elif level_number == 21:
         from .level_twenty_one import (
@@ -1354,6 +1463,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "anchor_start": list(ROOT_ANCHOR_START),
             "anchor_target_x": float(ROOT_ANCHOR_TARGET_X),
             "anchor_speed": float(ROOT_ANCHOR_SPEED),
+            "root_objects": _json_snapshot_value(authored_root_objects),
         }
     return {
         "schema_version": 1,
