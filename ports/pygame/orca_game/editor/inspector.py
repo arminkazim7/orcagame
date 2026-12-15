@@ -207,7 +207,7 @@ class EditorInspectorMixin:
                         str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                         if isinstance(device, dict) and device.get("id")
                     )
-                    kind, options = "enum", ("none", *device_ids)
+                    kind, options = "enum", device_ids
                 elif key == "pressure_relays" and field == "emitter_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
