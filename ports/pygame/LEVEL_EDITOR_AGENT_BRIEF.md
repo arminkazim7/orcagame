@@ -1,7 +1,7 @@
 # Pygame Level Editor — Agent Brief (single source of truth for agents)
 
 - Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
-- A0 records the latest uploaded full-suite baseline for runtime commit `f4f13dd` (2026-12-15, after PR #192); it also retains the 2026-12-14 failure investigation as a clearly labelled historical archive. PR #193 subsequently merged documentation-only updates; update A0 again when a newer runtime test report is uploaded.
+- A0 records the latest uploaded full-suite baseline for runtime commit `f4f13dd` (2026-12-15, after PR #192). Update A0 when a newer runtime test report is uploaded.
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
@@ -17,7 +17,7 @@
 <!-- state-review-2026-12-15 -->
 ## A0. Latest uploaded automated test baseline (2026-12-15; tested commit `f4f13dd`)
 
-The latest uploaded full-suite report was generated on **2026-12-15 at 10:08:25 UTC** against `main` commit `f4f13ddaf65ca483105ccd5de8d3b249f9010db4`, the merge commit for PR #192. It records **1,358 tests, 1,358 passed, 0 failed, 0 errors and 0 skipped**. This supersedes the earlier 814-test report and the historical failing snapshot archived below.
+The latest uploaded full-suite report was generated on **2026-12-15 at 10:08:25 UTC** against `main` commit `f4f13ddaf65ca483105ccd5de8d3b249f9010db4`, the merge commit for PR #192. It records **1,358 tests, 1,358 passed, 0 failed, 0 errors and 0 skipped**. This supersedes the earlier 814-test report and the 2026-12-14 failure baseline.
 
 The two failures in the immediately preceding report are now green:
 - `tests.test_custom_level::test_rw4_imported_environment_profiles_match_campaign_system[13]`
@@ -39,46 +39,7 @@ The report also includes **all 21** `test_import_all_levels_playable` campaign-i
 
 ---
 
-<!-- historical-state-review-2026-12-14 -->
 
-### Historical failure investigation (2026-12-14; snapshot `5f8bd3a8`)
-
-This is an archived failure investigation for the 2026-12-14 snapshot only. The 1,317-test/44-failure result and interim 38-failure count below are historical and must not be used to describe current `main`. The latest uploaded result is recorded in the A0 baseline above.
-
-A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,317 tests, 44 failing**. The committed `test-reports/junit.xml` ("1,162 tests, 0 failures") is stale and must not be quoted (D-12). Applying `patch_editor_state.py` (R-09, T-08, T-09) brings this to **38 failing** and re-enables Level 2.
-
-**When it broke.** Running the suite at spaced merge commits shows the suite was green at `c6b5021f` (10:00, 1,166 tests) and has been red ever since, while PRs kept merging:
-
-| Merge | Time | Failing |
-|---|---|---|
-| `c6b5021f` (before #166) | 10:00 | 0 |
-| #166, #167 | 11:15, 11:24 | 1 (`rw4_imported_environment_profiles…[13]`) |
-| #168 (RW-5 parity) | 12:09 | 12 (Level 2 import became invalid, Level 3 hearts, …) |
-| #172 | 12:47 | 12 |
-| #175 | 14:01 | 20 |
-| #181 | 15:11 | 24 |
-| #184, #185 | 15:58, 16:05 | 38 |
-| #187, #378 | 16:28, 17:27 | 42 |
-| head | 20:53 | 44 |
-
-**Failures recorded on that historical snapshot after R-09/T-08 (38 tests).** These are causes observed at that time, not current open failures:
-
-| Group | Tests | Observed cause |
-|---|---|---|
-| Companion / duet import | 10 | `KeyError: 'companion'`: `objective.companion` is not produced by the import for L10–L12; L21 duet roles and the recovery policy are not preserved. |
-| Level 14 floes | 10 | Custom floe push/ride motion differs from the campaign by a constant ratio of about 1.1275 (for example 9.97 vs 11.24 for a left push, 18.93 vs 21.34 for rider carry). |
-| Level 2 glowfish school | 2 | The school is not imported; its fields are therefore held back (R-09). |
-| Current-zone gating / overlap | 2 | L11 `mooncap-crosswind-current` produces flow 0 instead of 125; overlap exclusions and gates differ. |
-| Boss station / acoustic memory | 5 | L18 and L21 guardian vulnerability, L1 sonar profile, and the boss-station / acoustic-memory inspector round trips. |
-| Predator-prey custom runtime | 3 | `lifecycle_state` missing from the runtime state; `predator_prey_refuge` palette tool does not add an item. |
-| Editor UI tests | 4 | gravity/moving-platform placement, kelp growth/gate fields, numeric scrub + enum popup, recovery copy; plus one label-text mismatch in the school/companion inspector test. |
-| Other import/profile parity | 2 | Level 3 "all four hearts" import and the Level 13 environment profile. |
-
-**Lessons retained from the historical failure period:**
-1. Do not merge a PR with known failing tests. Require a green full-suite result for the exact proposed code state; a report for an earlier commit is not sufficient. Configure `.github/workflows/pygame-port.yml` as a required check where repository permissions allow.
-2. A test for an intentionally unfinished feature must be explicitly marked `@pytest.mark.xfail(strict=True, reason="RW-n …")`; remove the xfail when implementation lands.
-3. Do not describe a feature as parity-covered or implementation-complete, or quote a test count, without evidence from the exact code revision. Keep automated tests, desktop/browser acceptance and full source-parity review distinct.
-4. Preserve `tests/test_import_all_levels_playable.py`: all 21 campaign levels must import, validate with zero errors and run in the custom runtime. Do not weaken it.
 
 ## A1. Snapshot
 
@@ -95,29 +56,21 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 | Acceptance | The current report passes the six editor acceptance tests covering four simulated window sizes, UI-scale bounds/persistence and sprite-preview fallback. These are automated SDL-dummy tests; no native desktop/HiDPI session, Pygbag build/browser play-test or physical assistive-technology session is recorded. |
 | Examples | Six bundled examples are present. The `mechanics_showcase` validation/round-trip/custom-conversion regression passed in the current full-suite report. Manual gameplay acceptance remains open. |
 
-## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
+## A2. Remaining implementation gaps
 
-**RW-1 Green suite and CI — suite green; repository CI enforcement still open.** The uploaded report for `f4f13dd` records 1,358/1,358 passing, including the Level 5 preservation regression, all 21 campaign imports, editor tests and custom-runtime parity cases. No GitHub Actions run or commit status was returned for this commit, so do not describe the result as a GitHub Actions/CI pass. The earlier branch-protection check reported `main` unprotected with no required status checks; this setting was not rechecked for this report. A repository administrator should confirm Actions enablement and require the Pygame test status before relying on CI as a merge gate.
+Only unfinished code or authoring capabilities belong here. Automated tests that already pass, manual playtests, platform acceptance, CI administration and documentation upkeep are tracked separately and are not implementation gaps.
 
-**RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated and editable (inspector + canvas authoring). The bounded `trace_light_network` evaluator is now connected to custom puzzle state, live movable-object blockers and receiver states; existing beam rendering and harmful-beam collision consume the resulting segments. Regression tests cover receiver activation and a movable shield blocking/releasing a ray. The editor now previews the bounded traced rays and exposes draggable, state-indexed mirror-normal handles. Authored optical networks are extracted for Levels 13 and 19, including the Level 13 shore splitter and all four receivers.
+**Campaign-to-custom mechanic parity.** The custom-level importer/runtime still uses a generic device/dependency model for some source-authored puzzle behavior. Implement the remaining authored ordered completion sequences and bespoke side effects that cannot be represented by that model, including the remaining Level 20–21 root-weight/cradle/anchor mechanics and campaign-specific optical effects beyond the generic light network. Preserve each level's source-authored prerequisites, state transitions and recovery behavior rather than flattening them into decorative devices.
 
-**RW-4 Breath/pressure import — automated regressions green; platform acceptance open.** Campaign import emits the Level 13 breath zone and five air pockets, Level 16's gated directional pressure field, and Level 18's crush-depth zone, four gated safety domes, two pressure fields and emitter-to-relay network. Custom runtime builds the shared `BreathSystem`, `PressureDepthSystem`, `DirectionalPressureField` and `PressureNetwork`. For Level 13, the exported `breath_profile.zone` remains unchanged as source snapshot data, while an imported custom runtime derives its active breath-zone boundary from `surface_profile.waterline_y`; this matches the campaign runtime. Profiles remain intentionally absent for Levels 14, 15 and 17. Import, validation, round-trip and runtime parity tests passed in the 2026-12-15 full-suite report; hands-on desktop/browser tuning and acceptance remain open.
+**F-06 ecosystem runtime integration.** Complete the missing live actor/ownership integration for authored ecosystem fields and predator/prey profiles: reachable-refuge navigation, capture and lifecycle application, school scatter/reform behavior, and deterministic save/resume of the resulting actor state. Keep every mandatory objective independently solvable in solo play.
 
-**RW-5 Campaign mechanic parity — automated regressions green; hands-on acceptance and source audit remain open.** PRs #168 and #173 cover campaign currents (L1–3, 5, 6, 8, 10–12, 14, 19–21), echo surfaces (L7–9, 19), guardian boss stations (L3, 6, 9, 12, 15, 18, 21; legacy L1 profile retained), Level 19 Norn's Shade, Level 14 moving floes, gravity fields (player fields L19–21), Level 2/11 school configuration, Level 10–12 companion data, Level 21 role occupancy/solo release, Level 7 acoustic-memory recording/replay, and Level 10 Kelp Fields. The custom-level adapter now also imports Level 2's five-member glowfish school pressure-plate dwell: school occupancy latches the plate after 0.5 seconds and reveals the optional cache, while diver interaction cannot activate the creature-only plate. Level 10 kelp gate geometry and growth threshold are now exposed as native inspector controls (enabled, X/Y/width/height, threshold), with range validation; campaign/custom kelp growth, current boost, gate release and entanglement have a parity regression. Regression coverage compares the authored and imported custom plate/cache progression after a JSON round trip. The Level 14 push/riding/mooring/recovery scenarios and Level 19 co-op Shade plate/trace/playback variants now have scripted regressions. School/companion progression parity is now covered by campaign/custom round-trip regressions: Level 2 and Level 11 living-school routes/plates, Level 10–12 follow/wait/assist tasks and recovery policies, and Level 21 co-op role occupancy/solo release. In the generic imported-custom adapter, duet readiness reveals the optional sanctum cache while its activated output remains solo-only; the native Level Twenty-One puzzle keeps its own authored co-op behavior. The Level 13 breath-zone runtime/snapshot distinction is documented under RW-4. Custom-authored predator/prey profiles are now editable through the level inspector and existing canvas tools, with deterministic runtime and lifecycle support; runtime-level regressions now verify prey selects a reachable refuge and evades instead when solid geometry occludes that refuge. The Pygame campaign has no source-authored predator/prey roster; the F-06 helpers are optional custom-authored data, not campaign content. Level 21's `ROOT_GRAVITY_FIELD` constant is not applied in the authored campaign update path and is not treated as an active mechanic. The uploaded 2026-12-15 full-suite report on `f4f13dd` passes all 1,358 tests, including the listed RW-5 regressions. No Actions run/status was returned; campaign playthroughs and desktop/browser visual acceptance remain outstanding.
+**Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
 
-**RW-6 Surface profiles — schema and editor implementation; automated suite green.** The typed `surface_profile` section carries `schema_version: 1`; missing versions remain readable as legacy v1 and unknown explicit versions are rejected. Campaign import emits v1. Surface openings are independently selectable canvas objects with hit-testing, movement/nudge, resize handles, numeric inspector editing and deletion; the saved representation remains the backward-compatible nested `surface_profile.holes` array. The `SurfaceProfile` conversion and custom-game `SurfaceSystem` execution remain in place. When both profiles are present, the active runtime breath-zone rectangle follows `surface_profile.waterline_y`, while the explicit `breath_profile` continues to supply its remaining tuning values and pocket records; the exported `breath_profile.zone` snapshot remains unchanged. Tests cover legacy-v1 acceptance, unknown-version rejection, editor undo/redo/save/reload and campaign-vs-imported-custom surface behaviour. The current 1,358-test report passes the schema, importer, custom-runtime and editor regressions. Native desktop and browser acceptance remain pending.
+**Native editor authoring controls.** Add dedicated inspector/canvas authoring for Level 7 Acoustic Memory chamber, console and profile values; Norn's Shade configuration; and breath/pressure profile fields. Add visual authoring/placement for companion actors rather than requiring designers to define their positions only through raw objective data.
 
-**RW-7 Validation warnings — implementation and automated verification complete.** Same-height platform-gap warnings and checkpoint-support warnings are actionable and navigate to their affected objects. `validate_level(..., platform_gap_seconds=...)` now lets callers tune the traversal heuristic for their movement profile (0.1–60 seconds); the default remains 1.68 seconds at the baseline move speed. Regression tests cover stricter/relaxed thresholds and invalid configuration handling.
+**Standalone editor accessibility.** Connect editor focus, palette selection, object selection and menu/inspector navigation to the existing narration/Braille announcement layer. The game front end already has narration adapters; the standalone editor currently does not announce these focus changes.
 
-**RW-8 Shrink `editor/app.py` — partially complete; the line target remains open.** Canvas rendering, inspector/property panel and layer panel, dialogs, menus/context actions, and editing/file workflows live in focused controller mixins. Shared imports/constants live in `editor/shared.py`, avoiding circular imports. The current `editor/app.py` is 1,062 lines, 62 above the documented under-1,000 target; the architecture tests enforce a broader under-1,500-line budget. The architecture and smoke regressions passed in the 2026-12-15 full-suite report, but the stricter 1,000-line target still needs work.
-
-**RW-9 Permanent fuzz test — implementation and automated verification complete.** `tests/test_editor_fuzz.py` runs eight fixed seeds with 30 generated events each. It drives the real display-backed `Editor` via `handle()` and calls `draw()` after every event. The event mix includes mouse motion/buttons, wheel, key down/up and text input. The test does not call `Editor.run()`, so the production exception guard cannot hide a crash. All eight fixed-seed cases passed in the 2026-12-15 full-suite report. Manual desktop/browser acceptance remains separate.
-
-**RW-10 Acceptance matrix — automated matrix green; manual acceptance remains open.** Added `tests/test_editor_acceptance.py` for resizable layout at 960×540, 1280×720, 1920×1080 and 2560×1440; UI-scale lower/upper bounds and persistence; and procedural icon fallbacks when enemy/guardian sprite previews fail. Added `.github/workflows/editor-acceptance.yml`: editor, keyboard-only, fuzz, architecture and narration-adapter tests run with SDL dummy drivers on Ubuntu, Windows and macOS; a separate Ubuntu job builds the Pygbag package. The OS matrix is not a manual native-window or physical HiDPI session, and a successful build is not a browser play-test. The existing game-front-end narrator uses optional `accessible-output3`/`pyttsx3` on desktop and browser Web Speech; its adapter tests use fakes. The standalone editor is not wired to narrator focus announcements. The six acceptance-matrix tests passed in the uploaded full-suite report; manual native platform sessions, true monitor DPI, Pygbag browser execution and physical assistive-technology verification remain outstanding.
-
-**RW-11 Mechanic example coverage — merged and automated example regression green.** `examples/mechanics_showcase.orcalevel.json` is a combined authoring reference covering ordered device sequences, movable objects + magnetic fields, ecosystem/current fields, echo surfaces, gravity, moving platforms, kelp gates, predator/prey, light routing, breath and pressure profiles, and a sonar-triggered boss station. `test_mechanics_showcase_example_validates_and_round_trips` validates the example, serializes/reloads it and converts it to a campaign level; it passed in the 2026-12-15 full-suite report. Manual play-test evidence remains outstanding.
-
-**RW-12 Documentation truthfulness.** Keep Part A and C4 in step with the code in the same PR that changes behaviour. `LEVEL_EDITOR.md` and the handoff must say what was run and what was not. The historical 1,317/44 baseline remains explicitly scoped to `5f8bd3a8`; current `main` is `f4f13dd`, with 1,358/1,358 tests passing in the uploaded report. Keep manual and browser acceptance separate from automated test status.
+**RW-8 — finish editor shell decomposition.** Reduce `orca_game/editor/app.py` from its current 1,062 lines to the documented limit below 1,000 by moving remaining shell responsibilities into focused editor modules/mixins. Preserve the existing editor behavior and architecture tests.
 
 ---
 
