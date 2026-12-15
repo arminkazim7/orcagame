@@ -1,5 +1,7 @@
 """Native canvas and inspector coverage for authored campaign profiles."""
 
+import pygame
+
 from orca_game.custom_level import validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
@@ -100,6 +102,9 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         editor._apply_inspector_value("direction", "not-json")
         assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
         assert "JSON [x,y]" in editor.message
+        editor._apply_inspector_value("direction", "[0, 0]")
+        assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
+        assert "non-zero" in editor.message
 
         editor.selected = None
         editor.selected_items.clear()
@@ -202,3 +207,81 @@ def test_native_profile_collection_ids_are_unique() -> None:
     assert next_object_id(document, "pressure-field") == "pressure-field-2"
     assert next_object_id(document, "pressure-emitter") == "pressure-emitter-2"
     assert next_object_id(document, "pressure-relay") == "pressure-relay-2"
+
+
+def test_companion_task_requires_a_real_puzzle_device() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["puzzle_devices"] = []
+        editor.tool = "companion_task"
+        editor.place((480, 320))
+        assert editor.doc["objective"].get("companion") is None
+        assert "Add a puzzle device" in editor.message
+
+        editor.doc["puzzle_devices"] = [_device("task-switch")]
+        editor.place((480, 320))
+        companion = editor.doc["objective"]["companion"]
+        assert companion["task"]["device_id"] == "task-switch"
+        editor.selected = ("companion_task", 0)
+        task_fields = {row[0]: row for row in editor._inspector_specs()}
+        assert task_fields["device_id"][3] == "enum"
+        assert task_fields["device_id"][4] == ("task-switch",)
+    finally:
+        editor.running = False
+
+
+def test_pressure_canvas_tool_initializes_full_level_zone() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.tool = "pressure_emitter"
+        editor.place((640, 360))
+        profile = editor.doc["pressure_profile"]
+        assert profile["zone"] == [
+            0.0, 0.0, float(editor.doc["width"]), float(editor.doc["height"]),
+        ]
+        assert len(profile["emitters"]) == 1
+    finally:
+        editor.running = False
+
+
+def test_profile_overlay_ignores_invalid_numeric_values() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((800, 600), pygame.SRCALPHA)
+        editor.show_overlays = False
+        editor.zoom = 1.0
+        objective = editor.doc.setdefault("objective", {})
+        objective["acoustic_memory"] = {
+            "bounds": {"x": "bad", "y": None, "w": float("nan"), "h": float("inf")},
+            "console": {"x": "bad", "y": float("inf"), "radius": float("nan")},
+        }
+        objective["shade"] = {
+            "plates": [{"x": "bad", "y": None, "w": float("nan"), "h": float("inf")}],
+        }
+        objective["companion"] = {
+            "start": {"x": None, "y": "bad"},
+            "task": {"x": float("nan"), "y": float("inf"), "device_id": "switch"},
+        }
+        editor.doc["breath_profile"] = {
+            "zone": [0, 0, float("inf"), None],
+            "pockets": [{"x": "bad", "y": None, "w": float("nan"), "h": float("inf")}],
+        }
+        editor.doc["pressure_profile"] = {
+            "zone": [0, 0, float("nan"), float("inf")],
+            "domes": [{"x": "bad", "y": None, "w": float("nan"), "h": float("inf")}],
+            "fields": [{
+                "x": "bad", "y": None, "w": float("inf"), "h": float("nan"),
+                "vx": "bad", "vy": None,
+            }],
+            "emitters": [{
+                "x": "bad", "y": None, "direction": ["bad", None],
+            }],
+            "relays": [],
+        }
+
+        def screen_rect(x, y, width, height):
+            return pygame.Rect(round(x), round(y), max(1, round(width)), max(1, round(height)))
+
+        editor._draw_profile_authoring(screen_rect)
+    finally:
+        editor.running = False

@@ -1127,6 +1127,10 @@ class EditorEditingMixin:
 
     def _ensure_pressure_profile(self) -> dict:
         profile = self.doc.setdefault("pressure_profile", {})
+        profile.setdefault("zone", [
+            0.0, 0.0, float(self.doc.get("width", 4800)),
+            float(self.doc.get("height", 840)),
+        ])
         profile.setdefault("domes", [])
         profile.setdefault("fields", [])
         profile.setdefault("emitters", [])
@@ -1436,12 +1440,19 @@ class EditorEditingMixin:
             companion["start"] = {"x": float(x), "y": float(y)}
             self.selected = ("companion_start", 0)
         elif tool == "companion_task":
+            devices = [
+                device for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and device.get("id")
+            ]
+            if not devices:
+                self.message = "Add a puzzle device before placing a companion task target"
+                return
             companion = self._ensure_companion_profile(x, y)
             task = companion.setdefault("task", {})
             task["x"], task["y"] = float(x), float(y)
-            devices = self.doc.get("puzzle_devices", [])
-            if not task.get("device_id") and devices:
-                task["device_id"] = str(devices[0].get("id", ""))
+            device_ids = {str(device["id"]) for device in devices}
+            if str(task.get("device_id", "")) not in device_ids:
+                task["device_id"] = str(devices[0]["id"])
             task.setdefault("state", True)
             self.selected = ("companion_task", 0)
         elif tool == "pressure_emitter":

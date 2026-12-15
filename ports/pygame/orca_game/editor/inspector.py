@@ -169,7 +169,7 @@ class EditorInspectorMixin:
                         str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                         if isinstance(device, dict) and device.get("id")
                     )
-                    kind, options = "enum", ("none", *device_ids)
+                    kind, options = "enum", device_ids
                 elif key == "pressure_relays" and field == "emitter_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
@@ -501,7 +501,7 @@ class EditorInspectorMixin:
                         return
                     zone[index] = float(value)
                     return
-                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters", "companion_task"} and field == "device_id" and value == "none":
+                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value == "none":
                     item[field] = None
                     return
                 if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
@@ -516,7 +516,11 @@ class EditorInspectorMixin:
                     ):
                         self.message = "Pressure direction must be a finite numeric [x,y] vector"
                         return
-                    item[field] = [float(parsed[0]), float(parsed[1])]
+                    vector = [float(parsed[0]), float(parsed[1])]
+                    if math.hypot(*vector) <= 1e-6:
+                        self.message = "Pressure direction must be non-zero"
+                        return
+                    item[field] = vector
                     return
                 if key == "companion_task" and field == "prerequisites":
                     try:
