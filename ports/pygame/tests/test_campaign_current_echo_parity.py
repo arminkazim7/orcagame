@@ -138,7 +138,7 @@ def test_every_imported_current_gate_and_boundary_matches_campaign(
                 ("inside", x + width / 2, y + height / 2),
                 # The player's body overlaps the zone by one pixel, while its
                 # centre remains one pixel outside the left boundary.
-                ("body-overlap-edge", x - 1.0, y + height / 2),
+                ("body-overlap-edge", x - campaign.player.width / 2 + 1.0, y + height / 2),
                 # A strict AABB overlap must not count when the body only
                 # touches the zone boundary.
                 ("body-touch-edge", x - campaign.player.width / 2, y + height / 2),
