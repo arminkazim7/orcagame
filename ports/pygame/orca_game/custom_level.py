@@ -707,10 +707,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     elif level_number == 11:
         from .level_eleven import GARDEN_CURRENT, LevelElevenPuzzle
         field = GARDEN_CURRENT
+        # The source player-current check uses AABB overlap without the
+        # school/companion exclusion rectangles. Those exclusions only affect
+        # the entity-group current simulation and must not suppress diver flow.
         add_current(
             "mooncap-crosswind-current", field.x, field.y, field.width, field.height,
             field.vx, field.vy, "crosswind-fan", 1, mode="overlap",
-            exclusions=tuple(field.exclusion_zones),
         )
         authored_companion = {
             "enabled": True, "name": "Spore sprite",
@@ -922,7 +924,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "id": zone_id, "x": float(zone.x), "y": float(zone.y),
                 "w": float(zone.width), "h": float(zone.height),
                 "flow_x": float(zone.vx), "flow_y": float(zone.vy),
-                "mode": "overlap", "surf_multiplier": 1.0, "exclusions": [],
+                # LevelEightPuzzle tests the diver centre, not body overlap.
+                "mode": "center", "surf_multiplier": 1.0, "exclusions": [],
                 "requires": [{"id": str(zone.device_id), "state": zone.active_value}],
             })
             required_device_ids.add(str(zone.device_id))
