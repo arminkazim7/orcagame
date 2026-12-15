@@ -26,7 +26,9 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 - `validation_panel.py`, `widgets.py` — deterministic, display-independent validation and layout helpers.
 - `shared.py` — the dependency/constant boundary imported by the shell and mixins; it never initialises a display.
 - `rendering.py` (canvas, world, help, thumbnails, error screen), `inspector.py` (property editing, layers, `predator_prey_inspector.py` for the ecosystem block), `dialogs.py` (text entry, campaign import, modals), `menus.py` (menu/context actions, UI-scale settings), `editing.py` (file workflows, placement, reference-safe deletion, play-test), `icons.py`.
-- `app.py` — the compact `Editor` composition root and event-loop shell; mixins import from `shared.py`, never from `app.py`. `Editor(path, create_window=False)` builds the model without a display. Keep `app.py` under 1,000 lines.
+- `app.py` — the compact `Editor` composition root, headless/window initialization, document/model properties and public module entry point. `Editor(path, create_window=False)` builds the model without a display. Keep it under 1,000 lines.
+- `accessibility.py` — narration settings and focus announcements; `events.py` — keyboard/pointer dispatch; `recovery.py` — autosave and recovery; `palette.py` — palette cache/filter/cycling; `lifecycle.py` — runtime loop and recoverable error handling.
+- Controller mixins import their dependencies from `shared.py`, never from `app.py`; keep public `Editor` methods available through mixin composition.
 - Entry points: `python main.py --editor [file]`, `python -m orca_game.editor`; in the game, Custom Levels (key `U`) and `python main.py --level file`.
 
 ## Tests
