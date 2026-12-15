@@ -5535,11 +5535,17 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         assert campaign.puzzle.is_boss_vulnerable() is True
         assert custom.puzzle.is_boss_vulnerable() is True
 
-        if station["trigger"] == "device":
-            campaign.puzzle.update_boss_station(station["window_seconds"], boss_state)
-        else:
-            campaign.puzzle.update(station["window_seconds"])
-        custom.puzzle.update_boss_station(station["window_seconds"])
+        # Campaign puzzle updates are fixed-step bounded; advance the full
+        # weakness window in supported increments instead of dropping excess dt.
+        remaining = float(station["window_seconds"])
+        while remaining > 1e-9:
+            step = min(0.05, remaining)
+            if station["trigger"] == "device":
+                campaign.puzzle.update_boss_station(step, boss_state)
+            else:
+                campaign.puzzle.update(step)
+            custom.puzzle.update_boss_station(step)
+            remaining -= step
         assert campaign.puzzle.is_boss_vulnerable() is False
         assert custom.puzzle.is_boss_vulnerable() is False
 
