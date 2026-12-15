@@ -259,11 +259,9 @@ class LevelTwentyOnePuzzle:
         # The solo release is a fallback, not an alternate way to trigger
         # the two-player cache. A co-op pair may be duet-ready without the
         # solo-only cache becoming active.
-        output_active = self.duet_ready or (
-            solo_mode and bool(self.states["sanctum-solo-switch"])
-        )
+        output_active = solo_mode and bool(self.states["sanctum-solo-switch"])
         self.states["sanctum-duet-cache"] = output_active
-        if output_active:
+        if output_active or self.duet_ready:
             self.revealed.add("sanctum-duet-cache")
         else:
             self.revealed.discard("sanctum-duet-cache")
