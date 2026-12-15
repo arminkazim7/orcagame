@@ -357,11 +357,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
 
     def handle(self, event: pygame.event.Event) -> None:
         errors = self._document_errors()
-        if errors:
-            if event.type == pygame.QUIT:
-                self.running = False
-            elif event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL and event.key == pygame.K_o:
-                self.open_dialog()
+        if errors and event.type == pygame.QUIT:
+            self.running = False
             return
         if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
             if self.space_pan_held:
