@@ -173,6 +173,7 @@ class SchoolMemberRuntime:
     def snapshot(self):
         return {
             "school_id": self.school_id,
+            "anchor": deepcopy(self.anchor),
             "members": deepcopy(self.members),
             "state": self.state,
             "scatter_remaining": self.scatter_remaining,
@@ -186,6 +187,10 @@ class SchoolMemberRuntime:
         """Validate all persisted fields before applying any state."""
         if not isinstance(snapshot, Mapping) or snapshot.get("school_id") != self.school_id:
             raise ValueError("invalid school runtime snapshot")
+        anchor = self._point(snapshot.get("anchor"))
+        if not (self.bounds[0] <= anchor["x"] <= self.bounds[2]
+                and self.bounds[1] <= anchor["y"] <= self.bounds[3]):
+            raise ValueError("saved school anchor is outside bounds")
         members = self._members(snapshot.get("members"))
         if [item["id"] for item in members] != [item["id"] for item in self.members]:
             raise ValueError("saved school roster does not match authored roster")
@@ -221,6 +226,7 @@ class SchoolMemberRuntime:
             if not (self.bounds[0] <= member["x"] <= self.bounds[2]
                     and self.bounds[1] <= member["y"] <= self.bounds[3]):
                 raise ValueError("saved school member is outside bounds")
+        self.anchor = anchor
         self.members = members
         self.state, self.scatter_remaining, self.reform_remaining = state, scatter, reform
         self.destinations, self.elapsed = checked, elapsed
