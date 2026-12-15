@@ -57,6 +57,8 @@ def test_standalone_editor_announces_palette_menu_inspector_and_selection(make_e
         _key(editor, pygame.K_RETURN)
         assert any("Palette search" in message for message in narrator.messages)
         assert any("Palette." in message for message in narrator.messages)
+        from orca_game.enemy_sprites import ENEMY_TYPES
+        assert editor.tool in ENEMY_TYPES
 
         _key(editor, pygame.K_TAB, pygame.KMOD_CTRL)
         assert any("Inspector." in message for message in narrator.messages)
