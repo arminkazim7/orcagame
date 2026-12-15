@@ -396,6 +396,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "h": float(puzzle_type.water_volume[3]),
                 "surface_y": float(puzzle_type.water_surface_y),
                 "target_y": float(puzzle_type.water_target_y),
+                "closed_target_y": float(puzzle_type.water_surface_y),
                 "device_id": "pressure-coil",
                 "transition_speed": float(puzzle_type.water_transition_speed),
                 "buoyancy": float(puzzle_type.water_buoyancy),
