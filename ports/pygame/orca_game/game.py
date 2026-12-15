@@ -32,7 +32,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
-from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, nearest_stop
 from .moving_platforms import MovingPlatformSet
 from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
@@ -551,6 +551,10 @@ class Game:
                 snap_radius=float(item.get("snap_radius", 34.0)),
                 field_response_tags=frozenset(str(tag) for tag in item.get("field_response_tags", ())),
                 initial_position=(float(item["x"]), float(item["y"])),
+                requires=tuple(
+                    (str(requirement["id"]), requirement.get("state", True))
+                    for requirement in item.get("requires", ())
+                ),
             ))
         fields = tuple(MagneticFieldSpec(
             id=str(item["id"]), controller_id=str(item["controller_id"]),
@@ -727,8 +731,13 @@ class Game:
             (platform.x, platform.y, platform.width, platform.height, platform.one_way)
             for platform in self.active_platforms
         )
+        locked = frozenset(
+            object_id for object_id, spec in self.movable_objects.specs.items()
+            if any(self.puzzle.states.get(device_id) != expected
+                   for device_id, expected in spec.requires)
+        )
         self.movable_object_stops = self.movable_objects.step(
-            dt, actors, self.puzzle.states, solids=solids,
+            dt, actors, self.puzzle.states, solids=solids, locked=locked,
             field_active=lambda field: all(
                 self.puzzle.states.get(device_id) == expected
                 for device_id, expected in field.requires
@@ -737,7 +746,9 @@ class Game:
             source_states=self.puzzle.states,
         )
         if isinstance(self.puzzle, CustomLevelPuzzle):
-            self.puzzle.set_movable_object_stops(self.movable_object_stops)
+            self.puzzle.set_movable_object_stops(
+                self.movable_object_stops, positions=self.movable_objects.positions,
+            )
 
     def toggle_shade_recording(self, player_index: int = 0) -> bool:
         """Start or stop the selected player's independent Level 19 shade trace."""
@@ -821,6 +832,15 @@ class Game:
         if not self.is_custom or not hasattr(self.puzzle, "snapshot_ecosystem_state"):
             raise ValueError("ecosystem checkpoints are available only for custom levels")
         players = tuple(player for player in (self.player, self.partner) if player is not None)
+        if self.movable_objects is not None and isinstance(self.puzzle, CustomLevelPuzzle):
+            stops = {
+                object_id: nearest_stop(spec, self.movable_objects.positions[object_id])
+                for object_id, spec in self.movable_objects.specs.items()
+            }
+            self.movable_object_stops = stops
+            self.puzzle.set_movable_object_stops(
+                stops, positions=self.movable_objects.positions,
+            )
         return self.puzzle.snapshot_ecosystem_state(players)
 
     def restore_custom_ecosystem_state(self, snapshot):
@@ -829,6 +849,23 @@ class Game:
             raise ValueError("ecosystem checkpoints are available only for custom levels")
         players = tuple(player for player in (self.player, self.partner) if player is not None)
         self.puzzle.restore_ecosystem_state(snapshot, players)
+        if self.movable_objects is not None:
+            saved_positions = getattr(self.puzzle, "campaign_object_positions", {})
+            for object_id, position in saved_positions.items():
+                if object_id in self.movable_objects.positions:
+                    self.movable_objects.positions[object_id] = {
+                        "x": float(position[0]), "y": float(position[1]),
+                    }
+            # Magnet and ecosystem forces are transient; only authored object
+            # positions and puzzle states survive a checkpoint restore.
+            self.movable_objects.ecosystem_velocities.clear()
+            self.movable_object_stops = {
+                object_id: nearest_stop(spec, self.movable_objects.positions[object_id])
+                for object_id, spec in self.movable_objects.specs.items()
+            }
+            self.puzzle.set_movable_object_stops(
+                self.movable_object_stops, positions=self.movable_objects.positions,
+            )
 
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
