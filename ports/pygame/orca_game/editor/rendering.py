@@ -118,6 +118,154 @@ class EditorRenderingMixin:
                 self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.display.flip()
 
+    def _draw_profile_authoring(self, screen_rect) -> None:
+        def selected(key: str, index: int = 0) -> bool:
+            return self.selected == (key, index) or (key, index) in self.selected_items
+
+        def draw_rect(key: str, index: int, item: dict, colour: tuple[int, int, int], label: str) -> None:
+            rect = screen_rect(float(item.get("x", 0)), float(item.get("y", 0)),
+                               float(item.get("w", 1)), float(item.get("h", 1)))
+            pygame.draw.rect(self.screen, colour, rect, 2, border_radius=4)
+            if selected(key, index):
+                pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2, border_radius=5)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(label[:22], True, colour),
+                                 (rect.left + 3, max(42, rect.top - 17)))
+
+        objective = self.doc.get("objective", {})
+        memory = objective.get("acoustic_memory", {}) if isinstance(objective, dict) else {}
+        bounds = memory.get("bounds") if isinstance(memory, dict) else None
+        if isinstance(bounds, dict):
+            draw_rect("acoustic_chamber", 0, bounds, (150, 210, 255), "Acoustic chamber")
+        console = memory.get("console") if isinstance(memory, dict) else None
+        if isinstance(console, dict):
+            centre = screen_rect(float(console.get("x", 0)) - 1, float(console.get("y", 0)) - 1, 2, 2).center
+            radius = max(5, round(float(console.get("radius", 32)) * self.zoom))
+            pygame.draw.circle(self.screen, (255, 220, 125), centre, radius, 2)
+            pygame.draw.circle(self.screen, (255, 245, 205), centre, max(3, round(5 * self.zoom)), 2)
+            if selected("acoustic_console"):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, radius + 5, 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render("Acoustic console", True, (255, 230, 160)),
+                                 (centre[0] + radius + 3, centre[1] - 8))
+
+        shade = objective.get("shade", {}) if isinstance(objective, dict) else {}
+        for index, plate in enumerate(shade.get("plates", []) if isinstance(shade, dict) else []):
+            if isinstance(plate, dict):
+                draw_rect("shade_plates", index, plate, (198, 155, 255),
+                          f"Shade plate · {plate.get('device_id', '')}")
+
+        companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
+        if isinstance(companion, dict):
+            start = companion.get("start")
+            task = companion.get("task")
+            anchors = (
+                ("companion_start", start, (126, 238, 195), "Companion start"),
+                ("companion_task", task, (255, 191, 116), "Companion task"),
+            )
+            points = {}
+            for key, item, colour, label in anchors:
+                if not isinstance(item, dict) or "x" not in item or "y" not in item:
+                    continue
+                point = screen_rect(float(item["x"]) - 1, float(item["y"]) - 1, 2, 2).center
+                points[key] = point
+                radius = max(8, round(10 * self.zoom))
+                if key == "companion_start":
+                    pygame.draw.ellipse(self.screen, colour,
+                                        pygame.Rect(point[0] - radius, point[1] - radius // 2,
+                                                    radius * 2, radius))
+                    pygame.draw.polygon(self.screen, colour, [
+                        (point[0] + radius, point[1]),
+                        (point[0] + radius + 7, point[1] - 5),
+                        (point[0] + radius + 7, point[1] + 5),
+                    ])
+                else:
+                    pygame.draw.polygon(self.screen, colour, [
+                        (point[0], point[1] - radius), (point[0] + radius, point[1]),
+                        (point[0], point[1] + radius), (point[0] - radius, point[1]),
+                    ], 2)
+                if selected(key):
+                    pygame.draw.circle(self.screen, (255, 255, 255), point, radius + 6, 2)
+                if self.show_overlays:
+                    suffix = str(item.get("device_id", "")) if key == "companion_task" else ""
+                    self.screen.blit(self.small.render(f"{label} {suffix}"[:26], True, colour),
+                                     (point[0] + radius + 4, point[1] - 8))
+            if "companion_start" in points and "companion_task" in points:
+                pygame.draw.line(self.screen, (150, 190, 185),
+                                 points["companion_start"], points["companion_task"], 1)
+
+        breath = self.doc.get("breath_profile", {})
+        if isinstance(breath, dict):
+            zone = breath.get("zone")
+            if isinstance(zone, list) and len(zone) == 4:
+                rect = screen_rect(*[float(value) for value in zone])
+                pygame.draw.rect(self.screen, (80, 205, 235), rect, 2, border_radius=4)
+                if selected("breath_zone"):
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("Breath zone", True, (120, 225, 245)),
+                                     (rect.left + 3, max(42, rect.top - 17)))
+            for index, pocket in enumerate(breath.get("pockets", [])):
+                if isinstance(pocket, dict):
+                    draw_rect("breath_pockets", index, pocket, (106, 235, 220), "Air refill pocket")
+
+        pressure = self.doc.get("pressure_profile", {})
+        if isinstance(pressure, dict):
+            zone = pressure.get("zone")
+            if isinstance(zone, list) and len(zone) == 4:
+                rect = screen_rect(*[float(value) for value in zone])
+                pygame.draw.rect(self.screen, (183, 142, 245), rect, 2, border_radius=4)
+                if selected("pressure_zone"):
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("Pressure zone", True, (205, 175, 255)),
+                                     (rect.left + 3, max(42, rect.top - 17)))
+            for index, dome in enumerate(pressure.get("domes", [])):
+                if isinstance(dome, dict):
+                    draw_rect("pressure_domes", index, dome, (124, 190, 255),
+                              f"Safety dome · {dome.get('device_id') or 'ungated'}")
+            for index, field in enumerate(pressure.get("fields", [])):
+                if not isinstance(field, dict):
+                    continue
+                draw_rect("pressure_fields", index, field, (100, 160, 250),
+                          f"Pressure field · {field.get('id', '')}")
+                centre = screen_rect(
+                    float(field.get("x", 0)) + float(field.get("w", 1)) / 2 - 1,
+                    float(field.get("y", 0)) + float(field.get("h", 1)) / 2 - 1, 2, 2,
+                ).center
+                vx, vy = float(field.get("vx", 0)), float(field.get("vy", 0))
+                magnitude = math.hypot(vx, vy)
+                if magnitude > 1e-8:
+                    length = max(10, round(28 * self.zoom))
+                    end = (round(centre[0] + vx / magnitude * length),
+                           round(centre[1] + vy / magnitude * length))
+                    pygame.draw.line(self.screen, (165, 205, 255), centre, end, 2)
+                    pygame.draw.circle(self.screen, (165, 205, 255), end, 3)
+            for key, section, colour, label in (
+                ("pressure_emitters", "emitters", (255, 195, 110), "Pressure emitter"),
+                ("pressure_relays", "relays", (255, 140, 180), "Pressure relay"),
+            ):
+                for index, item in enumerate(pressure.get(section, [])):
+                    if not isinstance(item, dict):
+                        continue
+                    centre = screen_rect(float(item.get("x", 0)) - 1,
+                                         float(item.get("y", 0)) - 1, 2, 2).center
+                    radius = max(7, round(9 * self.zoom))
+                    pygame.draw.circle(self.screen, colour, centre, radius, 2)
+                    if selected(key, index):
+                        pygame.draw.circle(self.screen, (255, 255, 255), centre, radius + 5, 2)
+                    direction = item.get("direction", [1, 0])
+                    if isinstance(direction, (list, tuple)) and len(direction) == 2:
+                        dx, dy = float(direction[0]), float(direction[1])
+                        magnitude = math.hypot(dx, dy)
+                        if magnitude > 1e-8:
+                            end = (round(centre[0] + dx / magnitude * radius * 2),
+                                   round(centre[1] + dy / magnitude * radius * 2))
+                            pygame.draw.line(self.screen, colour, centre, end, 2)
+                    if self.show_overlays:
+                        self.screen.blit(self.small.render(label, True, colour),
+                                         (centre[0] + radius + 3, centre[1] - 8))
+
     def _draw_world(self, canvas: pygame.Rect) -> None:
         top = pygame.Color(self._required_doc_value("background")["top"])
         bottom = pygame.Color(self._required_doc_value("background")["bottom"])
@@ -257,6 +405,7 @@ class EditorRenderingMixin:
                 if self.show_overlays:
                     label = self.small.render(str(actor.get("id", "creature"))[:18], True, (229, 244, 241))
                     self.screen.blit(label, (point[0] + radius + 3, point[1] - 8))
+        self._draw_profile_authoring(screen_rect)
         network = self.doc.get("light_network", {})
         # Show the same bounded ray solution used by the custom runtime.
         mirror_states = {
