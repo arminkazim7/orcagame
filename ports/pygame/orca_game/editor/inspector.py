@@ -128,6 +128,44 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if not isinstance(item, dict): return specs
+            if key == "companion_start":
+                companion = self.doc.get("objective", {}).get("companion", {})
+                if not isinstance(companion, dict):
+                    return specs
+                for field, label in (
+                    ("enabled", "Companion enabled"),
+                    ("recover_to_start", "Companion recover to start"),
+                    ("recover_during_assist", "Companion recover during assist"),
+                ):
+                    specs.append((f"objective.companion.{field}", label,
+                                  companion.get(field, True), "bool", ()))
+                for field, label, default in (
+                    ("command_radius", "Companion command radius", 118.0),
+                    ("speed", "Companion speed", 195.0),
+                    ("follow_distance", "Companion follow distance", 98.0),
+                    ("recover_distance", "Companion recover distance", 1500.0),
+                    ("task_range", "Companion task range", 48.0),
+                ):
+                    specs.append((f"objective.companion.{field}", label,
+                                  companion.get(field, default), "number", ()))
+                start = companion.get("start", {})
+                if isinstance(start, dict):
+                    for part in ("x", "y"):
+                        specs.append((f"objective.companion.start.{part}",
+                                      f"Companion start {part.upper()}",
+                                      start.get(part, 0.0), "number", ()))
+                bounds = companion.get("bounds")
+                if not isinstance(bounds, list) or len(bounds) != 4:
+                    bounds = [
+                        0.0, float(self.doc.get("width", 4800)),
+                        0.0, float(self.doc.get("height", 840)),
+                    ]
+                for index, label in enumerate(("min X", "max X", "min Y", "max Y")):
+                    specs.append((f"objective.companion.bounds.{index}",
+                                  f"Companion bounds {label}", bounds[index], "number", ()))
+                specs.append(("objective.companion.name", "Companion name",
+                              companion.get("name", "Companion"), "text", ()))
+                return specs
             if key in geometry.PROFILE_ZONE_KEYS:
                 zone = item.get("zone", [])
                 if isinstance(zone, list) and len(zone) == 4:
@@ -169,7 +207,7 @@ class EditorInspectorMixin:
                         str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                         if isinstance(device, dict) and device.get("id")
                     )
-                    kind, options = "enum", device_ids
+                    kind, options = "enum", ("none", *device_ids)
                 elif key == "pressure_relays" and field == "emitter_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
@@ -493,6 +531,40 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key == "companion_start" and field.startswith("objective.companion."):
+                    parts = field.split(".")[2:]
+                    companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
+                    numeric_fields = {
+                        "command_radius", "speed", "follow_distance", "recover_distance", "task_range",
+                    }
+                    if len(parts) == 1 and parts[0] in numeric_fields:
+                        try:
+                            companion[parts[0]] = float(value)
+                        except (TypeError, ValueError):
+                            self.message = f"Companion {parts[0].replace('_', ' ')} must be numeric"
+                        return
+                    if len(parts) == 1:
+                        companion[parts[0]] = value
+                        return
+                    if len(parts) == 2 and parts[0] == "start" and parts[1] in {"x", "y"}:
+                        try:
+                            companion.setdefault("start", {})[parts[1]] = float(value)
+                        except (TypeError, ValueError):
+                            self.message = f"Companion start {parts[1].upper()} must be numeric"
+                        return
+                    if len(parts) == 2 and parts[0] == "bounds" and parts[1] in {"0", "1", "2", "3"}:
+                        bounds = companion.setdefault("bounds", [
+                            0.0, float(self.doc.get("width", 4800)),
+                            0.0, float(self.doc.get("height", 840)),
+                        ])
+                        try:
+                            bounds[int(parts[1])] = float(value)
+                        except (TypeError, ValueError):
+                            self.message = "Companion bounds must be numeric"
+                        return
+                if key == "companion_task" and field == "device_id":
+                    item[field] = None if value == "none" else str(value)
+                    return
                 if key in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
                     zone = item.get("zone")
                     component = field.split(".", 1)[1]
