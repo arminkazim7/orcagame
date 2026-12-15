@@ -1385,9 +1385,10 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
             "Supported radial magnetic fields, optical networks, campaign current and echo "
-            "surfaces, school/companion routes, gravity fields, Level Fourteen floes and "
-            "breath/pressure profiles are exported as editable custom-level data; only "
-            "bespoke mechanics without a data adapter remain inert."
+            "surfaces, school/companion routes, gravity fields, Level Fourteen floes, "
+            "Level Fifteen aurora routing, Level Twenty/One root mechanics and "
+            "breath/pressure profiles are exported as custom-level runtime data; only "
+            "bespoke mechanics without a runtime adapter remain inert."
         ),
     }
 
