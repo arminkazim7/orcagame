@@ -909,6 +909,13 @@ class EditorEditingMixin:
                 if index == 0 and isinstance(station, dict):
                     station["x"] = float(station.get("x", 0)) + dx
                     station["y"] = float(station.get("y", 0)) + dy
+            elif key in {
+                "acoustic_chamber", "acoustic_console", "shade_plates",
+                "companion_start", "companion_task", "breath_zone",
+                "breath_pockets", "pressure_zone", "pressure_domes",
+                "pressure_fields", "pressure_emitters", "pressure_relays",
+            }:
+                self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 item = self.doc.get(key, [])[index]
                 item["x"] = float(item.get("x", 0)) + dx
@@ -1036,6 +1043,131 @@ class EditorEditingMixin:
                 "prey_recovery": "respawn_at_origin",
             })
         return profile
+
+    def _ensure_acoustic_memory_profile(self) -> dict:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        memory = objective.setdefault("acoustic_memory", {})
+        devices = self.doc.get("puzzle_devices", [])
+        surfaces = self.doc.get("echo_surfaces", [])
+        memory.setdefault("id", "custom-acoustic-memory")
+        memory.setdefault("bounds", {"x": 0.0, "y": 0.0, "w": 360.0, "h": 240.0})
+        memory.setdefault("console", {"x": 180.0, "y": 120.0, "radius": 48.0})
+        memory.setdefault("max_pulses", 4)
+        memory.setdefault("max_echoes_per_pulse", 12)
+        memory.setdefault("replay_interval_seconds", 0.65)
+        memory.setdefault("reveal_duration_seconds", 9.0)
+        memory.setdefault("min_origin_separation", 220.0)
+        memory.setdefault("min_pulses", 2)
+        memory.setdefault("reveal_device_id", str(devices[0].get("id", "")) if devices else "")
+        memory.setdefault("required_surface_ids", [
+            str(item.get("id")) for item in surfaces[:2] if isinstance(item, dict) and item.get("id")
+        ])
+        return memory
+
+    def _ensure_shade_profile(self) -> dict:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        shade = objective.setdefault("shade", {})
+        shade.setdefault("interactions", [])
+        shade.setdefault("plates", [])
+        return shade
+
+    def _ensure_companion_profile(self, x: float = 160.0, y: float = 160.0) -> dict:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        companion = objective.setdefault("companion", {})
+        companion.setdefault("enabled", True)
+        companion.setdefault("name", "Companion")
+        companion.setdefault("recover_to_start", True)
+        companion.setdefault("recover_during_assist", True)
+        companion.setdefault("start", {"x": float(x), "y": float(y)})
+        companion.setdefault("bounds", [
+            0.0, float(self.doc.get("width", 4800)),
+            0.0, float(self.doc.get("height", 840)),
+        ])
+        companion.setdefault("command_radius", 118.0)
+        companion.setdefault("speed", 195.0)
+        companion.setdefault("follow_distance", 98.0)
+        companion.setdefault("recover_distance", 1500.0)
+        companion.setdefault("task_range", 48.0)
+        companion.setdefault("task", {})
+        return companion
+
+    def _ensure_breath_profile(self) -> dict:
+        profile = self.doc.setdefault("breath_profile", {})
+        profile.setdefault("zone", [
+            0.0, 0.0, float(self.doc.get("width", 4800)),
+            float(self.doc.get("height", 840)),
+        ])
+        profile.setdefault("pockets", [])
+        profile.setdefault("max_air", 100.0)
+        profile.setdefault("drain_per_second", 4.0)
+        profile.setdefault("refill_per_second", 40.0)
+        profile.setdefault("warning_at", 30.0)
+        profile.setdefault("grace_seconds", 5.0)
+        profile.setdefault("damage_interval_seconds", 2.5)
+        return profile
+
+    def _ensure_pressure_profile(self) -> dict:
+        profile = self.doc.setdefault("pressure_profile", {})
+        profile.setdefault("domes", [])
+        profile.setdefault("fields", [])
+        profile.setdefault("emitters", [])
+        profile.setdefault("relays", [])
+        profile.setdefault("max_exposure", 100.0)
+        profile.setdefault("exposure_per_second", 16.0)
+        profile.setdefault("recovery_per_second", 32.0)
+        profile.setdefault("warning_at", 60.0)
+        profile.setdefault("grace_seconds", 3.0)
+        profile.setdefault("damage_interval_seconds", 2.0)
+        return profile
+
+    def _profile_collection(self, key: str) -> list[dict]:
+        path = geometry.PROFILE_ARRAY_PATHS.get(key)
+        if path is None:
+            return []
+        parent = self.doc
+        for part in path[:-1]:
+            if not isinstance(parent, dict):
+                return []
+            parent = parent.setdefault(part, {}) if part not in parent else parent[part]
+        if not isinstance(parent, dict):
+            return []
+        return parent.setdefault(path[-1], [])
+
+    def _translate_profile_canvas_object(self, key: str, index: int, dx: float, dy: float) -> bool:
+        if key in geometry.PROFILE_ZONE_KEYS:
+            profile = self.doc.get(geometry.PROFILE_ZONE_KEYS[key], {})
+            zone = profile.get("zone") if isinstance(profile, dict) else None
+            if not isinstance(zone, list) or len(zone) != 4:
+                return False
+            zone[0], zone[1] = float(zone[0]) + dx, float(zone[1]) + dy
+            return True
+        item = geometry.profile_item(self.doc, key, index)
+        if item is None or "x" not in item or "y" not in item:
+            return False
+        item["x"] = float(item["x"]) + dx
+        item["y"] = float(item["y"]) + dy
+        return True
+
+    def _remove_profile_canvas_object(self, key: str, index: int) -> bool:
+        if key in geometry.PROFILE_ARRAY_PATHS:
+            items = self._profile_collection(key)
+            if 0 <= index < len(items):
+                items.pop(index)
+                return True
+        if index != 0:
+            return False
+        if key in geometry.PROFILE_SINGLE_PATHS:
+            path = geometry.PROFILE_SINGLE_PATHS[key]
+            parent = self.doc
+            for part in path[:-1]:
+                if not isinstance(parent, dict) or not isinstance(parent.get(part), dict):
+                    return False
+                parent = parent[part]
+            return parent.pop(path[-1], None) is not None
+        if key in geometry.PROFILE_ZONE_KEYS:
+            profile = self.doc.get(geometry.PROFILE_ZONE_KEYS[key], {})
+            return isinstance(profile, dict) and profile.pop("zone", None) is not None
+        return False
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
@@ -1242,6 +1374,48 @@ class EditorEditingMixin:
                 "group_id": species.get("group_id"),
             })
             self.selected = ("predator_prey_roster", len(profile["roster"]) - 1)
+        elif tool == "acoustic_console":
+            memory = self._ensure_acoustic_memory_profile()
+            memory.setdefault("console", {})["x"] = float(x)
+            memory["console"]["y"] = float(y)
+            memory["console"].setdefault("radius", 48.0)
+            self.selected = ("acoustic_console", 0)
+        elif tool == "companion_start":
+            companion = self._ensure_companion_profile(x, y)
+            companion["start"] = {"x": float(x), "y": float(y)}
+            self.selected = ("companion_start", 0)
+        elif tool == "companion_task":
+            companion = self._ensure_companion_profile(x, y)
+            task = companion.setdefault("task", {})
+            task["x"], task["y"] = float(x), float(y)
+            devices = self.doc.get("puzzle_devices", [])
+            if not task.get("device_id") and devices:
+                task["device_id"] = str(devices[0].get("id", ""))
+            task.setdefault("state", True)
+            self.selected = ("companion_task", 0)
+        elif tool == "pressure_emitter":
+            profile = self._ensure_pressure_profile()
+            emitters = profile.setdefault("emitters", [])
+            emitters.append({
+                "id": self._unique_id("pressure-emitter"), "x": float(x), "y": float(y),
+                "direction": [1.0, 0.0], "range": 420.0, "half_angle": 0.65,
+                "strength": 80.0, "cooldown": 0.5, "device_id": None,
+            })
+            self.selected = ("pressure_emitters", len(emitters) - 1)
+        elif tool == "pressure_relay":
+            profile = self._ensure_pressure_profile()
+            emitters = profile.setdefault("emitters", [])
+            if not emitters:
+                self.message = "Add a pressure emitter before placing a relay"
+                return
+            relays = profile.setdefault("relays", [])
+            relays.append({
+                "id": self._unique_id("pressure-relay"),
+                "emitter_id": str(emitters[0].get("id", "")),
+                "x": float(x), "y": float(y), "direction": [1.0, 0.0],
+                "range": 300.0, "half_angle": 0.7, "strength_multiplier": 1.0,
+            })
+            self.selected = ("pressure_relays", len(relays) - 1)
         elif tool == "ecosystem_field":
             self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
             self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
@@ -1357,6 +1531,18 @@ class EditorEditingMixin:
             item = self.doc.get("predator_prey", {}).get("refuges", [])[index]
         elif key == "surface_openings":
             item = self.doc.get("surface_profile", {}).get("holes", [])[index]
+        elif key in geometry.PROFILE_ZONE_KEYS:
+            item = geometry.profile_item(self.doc, key, index)
+            zone = item.get("zone") if isinstance(item, dict) else None
+            if not isinstance(zone, list) or len(zone) != 4:
+                return
+            # The normal resize math below writes x/y/w/h, then this zone is
+            # copied back into the schema's [x,y,w,h] tuple representation.
+            zone[:] = [float(original.x), float(original.y), float(original.width), float(original.height)]
+        elif key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS:
+            item = geometry.profile_item(self.doc, key, index)
+            if item is None:
+                return
         else:
             item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
         if handle == "rotate":
@@ -1411,6 +1597,8 @@ class EditorEditingMixin:
 
     def _selection_item(self, key: str, index: int) -> dict | None:
         """Resolve a selectable canvas object to its authored record."""
+        if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
+            return geometry.profile_item(self.doc, key, index)
         if key in {"light_sources", "light_mirrors", "light_receivers"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
                        "light_receivers": "receivers"}[key]
@@ -1543,6 +1731,55 @@ class EditorEditingMixin:
                 "w": width, "h": height,
             })
             self.selected = ("predator_prey_refuges", len(refuges) - 1)
+        elif self.tool == "acoustic_chamber":
+            memory = self._ensure_acoustic_memory_profile()
+            memory["bounds"] = {"x": left, "y": top, "w": width, "h": height}
+            self.selected = ("acoustic_chamber", 0)
+        elif self.tool == "shade_plate":
+            shade = self._ensure_shade_profile()
+            plates = shade.setdefault("plates", [])
+            devices = self.doc.get("puzzle_devices", [])
+            plates.append({
+                "device_id": str(devices[0].get("id", "")) if devices else "",
+                "x": left, "y": top, "w": width, "h": height,
+                "active_state": True, "inactive_state": False,
+            })
+            self.selected = ("shade_plates", len(plates) - 1)
+        elif self.tool == "breath_zone":
+            profile = self._ensure_breath_profile()
+            profile["zone"] = [left, top, width, height]
+            self.selected = ("breath_zone", 0)
+        elif self.tool == "air_pocket":
+            profile = self._ensure_breath_profile()
+            pockets = profile.setdefault("pockets", [])
+            pockets.append({
+                "id": self._unique_id("air-pocket"),
+                "x": left, "y": top, "w": width, "h": height,
+            })
+            self.selected = ("breath_pockets", len(pockets) - 1)
+        elif self.tool == "pressure_zone":
+            profile = self._ensure_pressure_profile()
+            profile["zone"] = [left, top, width, height]
+            self.selected = ("pressure_zone", 0)
+        elif self.tool == "pressure_dome":
+            profile = self._ensure_pressure_profile()
+            domes = profile.setdefault("domes", [])
+            domes.append({
+                "id": self._unique_id("pressure-dome"),
+                "x": left, "y": top, "w": width, "h": height,
+                "device_id": None, "device_value": True,
+            })
+            self.selected = ("pressure_domes", len(domes) - 1)
+        elif self.tool == "pressure_field":
+            profile = self._ensure_pressure_profile()
+            fields = profile.setdefault("fields", [])
+            fields.append({
+                "id": self._unique_id("pressure-field"),
+                "x": left, "y": top, "w": width, "h": height,
+                "vx": 80.0, "vy": 0.0, "strength": 1.0,
+                "device_id": None, "device_value": True,
+            })
+            self.selected = ("pressure_fields", len(fields) - 1)
         self.selected_items = {self.selected} if self.selected else set()
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
