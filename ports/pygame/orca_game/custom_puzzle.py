@@ -1827,17 +1827,6 @@ class CustomLevelPuzzle:
             self.campaign_positions["anchor"] = min(
                 target, self.campaign_positions["anchor"] + float(self.campaign_runtime["anchor_speed"]) * dt
             )
-        field = self.campaign_runtime.get("player_gravity_field")
-        if isinstance(field, (tuple, list)) and len(field) == 4:
-            x, y, radius, strength = (float(value) for value in field)
-            anchor_id = "yggdrasil-gravity-anchor" if kind == "world_tree_roots" else "ragnarok-gravity-anchor"
-            polarity = int(self.states.get(anchor_id, 0))
-            for actor in actors:
-                distance = math.hypot(actor.center_x - x, actor.center_y - y)
-                if 1.0 < distance < radius:
-                    force = strength * (1.0 - distance / radius) * (1 if polarity == 1 else -1 if polarity == 2 else 0)
-                    actor.vx += ((x - actor.center_x) / distance) * force * dt
-                    actor.vy += ((y - actor.center_y) / distance) * force * dt
         self._refresh_campaign_mechanics()
 
     def interact_from_shade(
