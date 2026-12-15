@@ -6387,6 +6387,8 @@ def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -
     puzzle._interact_campaign_mechanic("world-tree-mirror", "World Tree mirror")
     puzzle._interact_campaign_mechanic("world-tree-mirror", "World Tree mirror")
     assert puzzle.states["world-root-prism"] is True
+    assert puzzle.west_weight_position == (1200.0, 345.0)
+    assert puzzle.east_weight_position == (3600.0, 345.0)
     assert len([item for item in puzzle.beam_segments if item["source"] in {
         "World Tree lantern", "World Tree mirror"
     }]) == 2
@@ -6414,6 +6416,7 @@ def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -
     puzzle._interact_campaign_mechanic("ragnarok-gravity-anchor", "Gravity anchor")
     puzzle._update_campaign_environment((), 2.0)
     assert puzzle.states["root-cradle"] is True
+    assert puzzle.root_anchor_position == (3400.0, 345.0)
     puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
     puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
     assert puzzle.states["sanctum-prism"] is True
