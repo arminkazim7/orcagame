@@ -26,6 +26,7 @@ class CustomPuzzleDevice:
     interaction_enabled: bool = True
     reveal_requires: tuple[dict[str, Any], ...] = ()
     sonar_reveal: bool = True
+    state_cycle: int = 0
 
 
 
@@ -192,6 +193,7 @@ class CustomLevelPuzzle:
             interaction_enabled=bool(device.get("interaction_enabled", True)),
             reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
             sonar_reveal=bool(device.get("sonar_reveal", True)),
+            state_cycle=max(0, int(device.get("state_cycle", 0))),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -1918,7 +1920,11 @@ class CustomLevelPuzzle:
         if unmet:
             return "This device is still locked by another puzzle mechanism."
         current = self.states.get(device_id, False)
-        next_state = not current if isinstance(current, bool) else int(current) + 1
+        next_state = (
+            not current if isinstance(current, bool)
+            else (int(current) + 1) % device.state_cycle
+            if device.state_cycle > 1 else int(current) + 1
+        )
         self.states[device_id] = next_state
         self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
