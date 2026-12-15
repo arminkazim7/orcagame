@@ -9,6 +9,8 @@ class EditorInspectorMixin:
     def _property_item(self):
         if not self.selected: return None
         key, index = self.selected
+        if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
+            return geometry.profile_item(self.doc, key, index)
         if key == "authored_puzzle_devices":
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             return devices[index] if index < len(devices) else None
@@ -56,6 +58,12 @@ class EditorInspectorMixin:
             return objects
         if key in {"movable_fields", "current_zones"} and field == "requires":
             return devices
+        if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
+            return ("none", *devices)
+        if key == "pressure_relays" and field == "emitter_id":
+            profile = self.doc.get("pressure_profile", {})
+            return tuple(str(item.get("id")) for item in profile.get("emitters", [])
+                         if isinstance(item, dict) and item.get("id"))
         if key == "puzzle_devices" and field == "requires":
             return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
         return ()
@@ -130,6 +138,10 @@ class EditorInspectorMixin:
                         str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                         if isinstance(device, dict) and device.get("id")
                     )
+                elif key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
+                    kind, options = "enum", ("none", *self._reference_options(key, field))
+                elif key == "pressure_relays" and field == "emitter_id":
+                    kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
                 elif key == "current_zones" and field == "mode":
@@ -173,6 +185,12 @@ class EditorInspectorMixin:
                     )
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "pressure_fields" and field in {"device_id"} and value is None:
+                    value = "none"
+                if key in {"pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value is None:
+                    value = "none"
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
