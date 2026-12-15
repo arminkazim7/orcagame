@@ -342,6 +342,11 @@ def test_level_three_campaign_import_requires_all_four_hearts() -> None:
     assert document["objective"] == {
         "type": "complete_devices",
         "required_states": expected,
+        "boss_station": {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+            "hint": "CORAL WARDEN CORE EXPOSED — FIRE!",
+        },
     }
 
     game = Game(
