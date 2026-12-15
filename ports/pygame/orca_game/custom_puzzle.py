@@ -239,6 +239,7 @@ class CustomLevelPuzzle:
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
         self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.frost_control_active = False
         self.frost_exposure_seconds = 0.0
         self.frost_recovery_remaining = 0.0
@@ -800,11 +801,11 @@ class CustomLevelPuzzle:
             return True
         return False
 
-    def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...]:
+    def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
         """Advance Level 15 per-diver frost exposure and safe-recovery state."""
         profile = self.frost_profile
         if not profile:
-            return False
+            return None
         bounds = profile.get("bounds", ())
         if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
             return False
@@ -874,7 +875,7 @@ class CustomLevelPuzzle:
             return self.frost_damage_due
         return tuple(damaged)
 
-    def update_environment(self, players=(), delta_time: float = 0.0) -> bool | tuple[Any, ...]:
+    def update_environment(self, players=(), delta_time: float = 0.0) -> bool | tuple[Any, ...] | None:
         """Advance growing kelp fields and campaign-specific environmental effects."""
         actors = players if isinstance(players, (tuple, list)) else (players,)
         actors = tuple(actor for actor in actors if actor is not None)
