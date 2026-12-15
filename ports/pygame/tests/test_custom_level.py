@@ -6461,3 +6461,31 @@ def test_campaign_level_twenty_one_export_gates_sonar_reveal_of_hidden_sky_rune(
     )
     assert sky_rune["hidden"] is True
     assert sky_rune["reveal_requires"] == [{"id": "fjord-rune-b", "state": True}]
+
+
+def test_custom_level_twenty_one_sonar_gate_and_revealed_state_survive_resume() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    actor = type("SonarActor", (), {"center_x": 2500.0, "center_y": 335.0})()
+
+    # The campaign only reveals the sky rune after the second rune is restored.
+    assert "fjord-rune-c" not in puzzle.sonar(actor)
+    assert "fjord-rune-c" not in puzzle.revealed
+
+    puzzle.states["fjord-rune-b"] = True
+    assert "fjord-rune-c" in puzzle.sonar(actor)
+    snapshot = puzzle.snapshot_ecosystem_state()
+
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert "fjord-rune-c" in restored.revealed
