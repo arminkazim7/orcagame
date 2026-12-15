@@ -972,7 +972,7 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        objects.sort(key=lambda item: item[2])
+        objects.sort(key=lambda item: (item[2] if item[0] not in {"start", "exit"} else float("-inf")))
         if not objects:
             self.selected = None
             self.selected_items.clear()
