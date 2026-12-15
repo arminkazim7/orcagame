@@ -55,7 +55,7 @@ The F-06 ecosystem integration branch adds custom-profile capture-to-school scat
 | Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus, editing, accessibility, event routing, recovery, palette management and runtime lifecycle. `editor/app.py` is the 231-line `Editor` composition root; the under-1,000-line requirement is met and enforced by `test_editor_architecture.py`. |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | `tests/test_editor_fuzz.py` passed all 8 deterministic seeds × 30 generated events in the current full-suite report. Each sequence drives the window-backed `Editor` through `handle()` and `draw()` under SDL's dummy driver. |
-| Acceptance | The current report passes the six editor acceptance tests covering four simulated window sizes, UI-scale bounds/persistence and sprite-preview fallback. These are automated SDL-dummy tests; no native desktop/HiDPI session, Pygbag build/browser play-test or physical assistive-technology session is recorded. |
+| Acceptance | The current report passes the six editor acceptance tests covering four simulated window sizes, UI-scale bounds/persistence and sprite-preview fallback. Standalone editor focus narration is implemented through the shared `Narrator` adapter (PR #198), but its focused regression test has not yet been executed. These are automated SDL-dummy tests; no native desktop/HiDPI session, Pygbag build/browser play-test or physical screen-reader/Braille acceptance is recorded. |
 | Examples | Six bundled examples are present. The `mechanics_showcase` validation/round-trip/custom-conversion regression passed in the current full-suite report. Manual gameplay acceptance remains open. |
 
 ## A2. Remaining implementation gaps
@@ -65,8 +65,6 @@ Only unfinished code or authoring capabilities belong here. Automated tests that
 **Campaign-to-custom mechanic parity.** The custom-level importer/runtime still uses a generic device/dependency model for some source-authored puzzle behavior. Implement the remaining authored ordered completion sequences and bespoke side effects that cannot be represented by that model, including the remaining Level 20–21 root-weight/cradle/anchor mechanics and campaign-specific optical effects beyond the generic light network. Preserve each level's source-authored prerequisites, state transitions and recovery behavior rather than flattening them into decorative devices.
 
 **Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
-
-**Standalone editor accessibility.** Implemented on the current feature branch: editor focus transitions now use the shared `Narrator` adapter, covering palette search/tool selection, canvas object selection, inspector rows/choices, menus, context menus, draw-order navigation and dialogs. Spoken output is opt-in, persisted in `.editor-settings.json`, and toggled with Ctrl+Alt+N. Focused regression coverage was added; it has not yet been executed. Native screen-reader/Braille and browser speech acceptance remain pending.
 
 ---
 
