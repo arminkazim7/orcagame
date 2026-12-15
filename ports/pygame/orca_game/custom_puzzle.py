@@ -242,6 +242,7 @@ class CustomLevelPuzzle:
         self.school_plate_seconds = 0.0
         if self.predator_prey_runtime is not None:
             self.predator_prey_runtime.reset()
+        self.school_runtimes = {}
         self.movable_object_stops.clear()
         self.revealed.clear()
         self.revealed_surfaces.clear()
@@ -1131,6 +1132,10 @@ class CustomLevelPuzzle:
                 "owner_index": owner_index(self.companion_owner),
             },
             "predator_prey": self.snapshot_predator_prey_state(),
+            "school_runtimes": {
+                school_id: school.snapshot()
+                for school_id, school in sorted(self.school_runtimes.items())
+            },
         }
 
     def restore_ecosystem_state(self, snapshot: Mapping[str, Any], players=()) -> None:
@@ -1201,6 +1206,7 @@ class CustomLevelPuzzle:
 
         predator_state = snapshot.get("predator_prey")
         candidate_runtime = None
+        candidate_school_runtimes = {}
         if self.predator_prey_runtime is None:
             if predator_state is not None:
                 raise ValueError("snapshot contains predator/prey state for a level without that profile")
@@ -1209,6 +1215,44 @@ class CustomLevelPuzzle:
                 raise ValueError("snapshot is missing its authored predator/prey state")
             candidate_runtime = PredatorPreyRuntime(self.predator_prey_runtime.definition)
             candidate_runtime.restore_state(predator_state)
+        saved_schools = snapshot.get("school_runtimes", {})
+        if not isinstance(saved_schools, Mapping) or len(saved_schools) > 32:
+            raise ValueError("custom ecosystem snapshot has invalid school runtimes")
+        if candidate_runtime is not None:
+            for group_id, school_snapshot in saved_schools.items():
+                if not isinstance(group_id, str) or not isinstance(school_snapshot, Mapping):
+                    raise ValueError("custom ecosystem snapshot has an invalid school runtime")
+                members = [
+                    item for item in candidate_runtime.roster
+                    if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
+                    and item.get("active") is True
+                ]
+                if not members or not candidate_runtime.refuges:
+                    raise ValueError("saved school runtime has no matching authored actors or refuges")
+                points = [
+                    {"id": f"refuge-{index + 1}", "x": rect[0] + rect[2] / 2,
+                     "y": rect[1] + rect[3] / 2}
+                    for index, rect in enumerate(candidate_runtime.refuges)
+                ]
+                while len(points) < len(members):
+                    rect = candidate_runtime.refuges[len(points) % len(candidate_runtime.refuges)]
+                    points.append({
+                        "id": f"refuge-{len(points) + 1}",
+                        "x": rect[0] + rect[2] / 2, "y": rect[1] + rect[3] / 2,
+                    })
+                school = SchoolMemberRuntime(
+                    school_id=group_id,
+                    members=[{"id": item["id"], "x": item["x"], "y": item["y"],
+                              "vx": item.get("vx", 0.0), "vy": item.get("vy", 0.0)}
+                             for item in members],
+                    safe_points=points, bounds=candidate_runtime.bounds,
+                    anchor={"x": sum(item["x"] for item in members) / len(members),
+                            "y": sum(item["y"] for item in members) / len(members)},
+                )
+                school.restore(school_snapshot)
+                candidate_school_runtimes[group_id] = school
+        elif saved_schools:
+            raise ValueError("school runtime state requires a predator/prey profile")
 
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
@@ -1222,6 +1266,7 @@ class CustomLevelPuzzle:
         self.companion_owner = companion_owner
         if candidate_runtime is not None:
             self.predator_prey_runtime = candidate_runtime
+        self.school_runtimes = candidate_school_runtimes
 
     def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
         """Expose a bounded checkpoint for an optional custom encounter."""
