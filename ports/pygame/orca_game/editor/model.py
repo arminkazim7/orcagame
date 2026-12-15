@@ -35,11 +35,21 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
                     "puzzle_devices", "movable_objects", "movable_fields", "gravity_fields", "moving_platforms", "kelp_fields")
         for item in document.get(key, [])
     }
-    used.update(
-        str(item.get("id"))
-        for item in document.get("surface_profile", {}).get("holes", [])
-        if isinstance(item, dict) and item.get("id")
+    collections = (
+        document.get("surface_profile", {}).get("holes", []),
+        document.get("objective", {}).get("shade", {}).get("plates", []),
+        document.get("breath_profile", {}).get("pockets", []),
+        document.get("pressure_profile", {}).get("domes", []),
+        document.get("pressure_profile", {}).get("fields", []),
+        document.get("pressure_profile", {}).get("emitters", []),
+        document.get("pressure_profile", {}).get("relays", []),
     )
+    for items in collections:
+        if isinstance(items, list):
+            used.update(
+                str(item.get("id"))
+                for item in items if isinstance(item, dict) and item.get("id")
+            )
     index = 1
     while f"{prefix}-{index}" in used:
         index += 1

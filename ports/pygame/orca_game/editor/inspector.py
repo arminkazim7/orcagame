@@ -9,6 +9,8 @@ class EditorInspectorMixin:
     def _property_item(self):
         if not self.selected: return None
         key, index = self.selected
+        if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
+            return geometry.profile_item(self.doc, key, index)
         if key == "authored_puzzle_devices":
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             return devices[index] if index < len(devices) else None
@@ -56,12 +58,35 @@ class EditorInspectorMixin:
             return objects
         if key in {"movable_fields", "current_zones"} and field == "requires":
             return devices
+        if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
+            return devices
+        if key == "pressure_relays" and field == "emitter_id":
+            profile = self.doc.get("pressure_profile", {})
+            return tuple(str(item.get("id")) for item in profile.get("emitters", [])
+                         if isinstance(item, dict) and item.get("id"))
         if key == "puzzle_devices" and field == "requires":
             return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
         return ()
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
         if not self.selected:
+            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids"}:
+                if field == "objective.shade.interactions":
+                    section = self.doc.setdefault("objective", {}).setdefault("shade", {})
+                    collection = "interactions"
+                else:
+                    section = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
+                    collection = "required_surface_ids"
+                current = section.get(collection, [])
+                updated = [value for value in current if isinstance(value, str)] if isinstance(current, list) else []
+                if option in updated:
+                    updated.remove(option)
+                else:
+                    updated.append(option)
+                self.snapshot()
+                section[collection] = updated
+                self.dirty = True
+                self.message = f"Updated {collection.replace('_', ' ')}"
             return
         key, _ = self.selected
         item = self._property_item()
@@ -103,6 +128,13 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if not isinstance(item, dict): return specs
+            if key in geometry.PROFILE_ZONE_KEYS:
+                zone = item.get("zone", [])
+                if isinstance(zone, list) and len(zone) == 4:
+                    for part, label, value in zip(("x", "y", "w", "h"),
+                                                  ("Zone X", "Zone Y", "Zone width", "Zone height"), zone):
+                        specs.append((f"zone.{part}", label, value, "number", ()))
+                return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
                 if key == "boss_station" and field == "safe_recovery_bounds":
@@ -130,6 +162,16 @@ class EditorInspectorMixin:
                         str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                         if isinstance(device, dict) and device.get("id")
                     )
+                elif key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
+                    kind, options = "enum", ("none", *self._reference_options(key, field))
+                elif key == "companion_task" and field == "device_id":
+                    device_ids = tuple(
+                        str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                        if isinstance(device, dict) and device.get("id")
+                    )
+                    kind, options = "enum", ("none", *device_ids)
+                elif key == "pressure_relays" and field == "emitter_id":
+                    kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
                 elif key == "current_zones" and field == "mode":
@@ -173,6 +215,14 @@ class EditorInspectorMixin:
                     )
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "companion_task" and field == "prerequisites":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "pressure_fields" and field in {"device_id"} and value is None:
+                    value = "none"
+                if key in {"pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value is None:
+                    value = "none"
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
@@ -205,10 +255,64 @@ class EditorInspectorMixin:
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
             ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
-            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
+            ("objective.companion", "Companion advanced JSON", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
             ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
             ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
+        companion = objective.get("companion")
+        if isinstance(companion, dict):
+            for field, label in (
+                ("enabled", "Companion enabled"),
+                ("recover_to_start", "Companion recover to start"),
+                ("recover_during_assist", "Companion recover during assist"),
+            ):
+                specs.append((f"objective.companion.{field}", label, companion.get(field, True), "bool", ()))
+            for field, label, default in (
+                ("command_radius", "Companion command radius", 118.0),
+                ("speed", "Companion speed", 195.0),
+                ("follow_distance", "Companion follow distance", 98.0),
+                ("recover_distance", "Companion recover distance", 1500.0),
+                ("task_range", "Companion task range", 48.0),
+            ):
+                specs.append((f"objective.companion.{field}", label, companion.get(field, default), "number", ()))
+            start = companion.get("start", {})
+            if isinstance(start, dict):
+                for part in ("x", "y"):
+                    specs.append((f"objective.companion.start.{part}", f"Companion start {part.upper()}",
+                                  start.get(part, 0.0), "number", ()))
+            bounds = companion.get("bounds", [])
+            if isinstance(bounds, list) and len(bounds) == 4:
+                for index, label in enumerate(("min X", "max X", "min Y", "max Y")):
+                    specs.append((f"objective.companion.bounds.{index}",
+                                  f"Companion bounds {label}", bounds[index], "number", ()))
+            task = companion.get("task", {})
+            if isinstance(task, dict) and task:
+                for part in ("x", "y"):
+                    specs.append((f"objective.companion.task.{part}",
+                                  f"Companion task {part.upper()}", task.get(part, 0.0), "number", ()))
+                device_ids = tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                                   if isinstance(device, dict) and device.get("id"))
+                specs.append(("objective.companion.task.device_id", "Companion task device",
+                              task.get("device_id", "none"), "enum", ("none", *device_ids)))
+                state = task.get("state", True)
+                specs.append(("objective.companion.task.state", "Companion task state",
+                              state, "bool" if isinstance(state, bool) else "number", ()))
+                specs.append(("objective.companion.task.hint", "Companion task hint",
+                              task.get("hint", ""), "text", ()))
+                specs.append(("objective.companion.task.prerequisites", "Companion prerequisites (JSON)",
+                              json.dumps(task.get("prerequisites", []), separators=(",", ":")), "text", ()))
+            specs.append(("objective.companion.name", "Companion name", companion.get("name", "Companion"), "text", ()))
+        shade = objective.get("shade")
+        if isinstance(shade, dict):
+            shade_devices = tuple(
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and device.get("id")
+            )
+            specs.append((
+                "objective.shade.interactions", "Norn's Shade interactions",
+                json.dumps(shade.get("interactions", []), separators=(",", ":")),
+                "refs", shade_devices,
+            ))
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
             specs.extend([
@@ -220,14 +324,46 @@ class EditorInspectorMixin:
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
                 ))
-        for profile_key, label in (
-            ("breath_profile", "Breath Profile (JSON)"),
-            ("pressure_profile", "Pressure Profile (JSON)"),
+        for profile_key, label, numeric_fields in (
+            ("breath_profile", "Breath Profile (JSON)", (
+                ("max_air", "Breath max air", 100.0),
+                ("drain_per_second", "Breath drain per second", 4.0),
+                ("refill_per_second", "Breath refill per second", 40.0),
+                ("warning_at", "Breath warning threshold", 30.0),
+                ("grace_seconds", "Breath grace seconds", 5.0),
+                ("damage_interval_seconds", "Breath damage interval", 2.5),
+            )),
+            ("pressure_profile", "Pressure Profile (JSON)", (
+                ("max_exposure", "Pressure max exposure", 100.0),
+                ("exposure_per_second", "Pressure exposure per second", 16.0),
+                ("recovery_per_second", "Pressure recovery per second", 32.0),
+                ("warning_at", "Pressure warning threshold", 60.0),
+                ("grace_seconds", "Pressure grace seconds", 3.0),
+                ("damage_interval_seconds", "Pressure damage interval", 2.0),
+            )),
         ):
+            profile = self.doc.get(profile_key)
             specs.append((
                 profile_key, label,
-                json.dumps(self.doc.get(profile_key) or {}, separators=(",", ":")), "text", (),
+                json.dumps(profile or {}, separators=(",", ":")), "text", (),
             ))
+            if isinstance(profile, dict):
+                zone = profile.get("zone")
+                if isinstance(zone, list) and len(zone) == 4:
+                    for part, label_part, value in zip(
+                        ("x", "y", "w", "h"),
+                        ("X", "Y", "width", "height"), zone,
+                    ):
+                        specs.append((
+                            f"{profile_key}.zone.{part}", f"{profile_key.replace('_profile', '').title()} zone {label_part}",
+                            value, "number", (),
+                        ))
+                for field, field_label, default in numeric_fields:
+                    specs.append((
+                        f"{profile_key}.{field}", field_label,
+                        profile.get(field, default), "number", (),
+                    ))
+
         if objective.get("type") in {"sequence_devices", "complete_sequence"}:
             specs.extend([
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
@@ -307,11 +443,15 @@ class EditorInspectorMixin:
                 tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                       if isinstance(device, dict) and device.get("id")),
             ))
+            surface_options = tuple(
+                str(surface.get("id")) for surface in self.doc.get("echo_surfaces", [])
+                if isinstance(surface, dict) and surface.get("id")
+            )
             specs.append((
                 "objective.acoustic_memory.required_surface_ids",
-                "Acoustic required surfaces (JSON)",
+                "Acoustic required surfaces",
                 json.dumps(acoustic_memory.get("required_surface_ids", []), separators=(",", ":")),
-                "text", (),
+                "refs", surface_options,
             ))
         if objective.get("type") == "collect_n":
             specs.extend([
@@ -353,6 +493,42 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
+                    zone = item.get("zone")
+                    component = field.split(".", 1)[1]
+                    index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                    if index is None or not isinstance(zone, list) or len(zone) != 4:
+                        return
+                    zone[index] = float(value)
+                    return
+                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters", "companion_task"} and field == "device_id" and value == "none":
+                    item[field] = None
+                    return
+                if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Pressure direction must be a JSON [x,y] vector"
+                        return
+                    if not isinstance(parsed, list) or len(parsed) != 2 or any(
+                        isinstance(number, bool) or not isinstance(number, (int, float))
+                        or not math.isfinite(float(number)) for number in parsed
+                    ):
+                        self.message = "Pressure direction must be a finite numeric [x,y] vector"
+                        return
+                    item[field] = [float(parsed[0]), float(parsed[1])]
+                    return
+                if key == "companion_task" and field == "prerequisites":
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Companion prerequisites must be valid JSON"
+                        return
+                    if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                        self.message = "Companion prerequisites must be an array of objects"
+                        return
+                    item[field] = parsed
+                    return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
                 if key == "kelp_fields" and field.startswith("gate."):
@@ -451,6 +627,36 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
         elif field == "objective.boss_station":
             self.doc.setdefault("objective", {})["boss_station"] = value
+        elif field.startswith("objective.companion."):
+            parts = field.split(".")[2:]
+            companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
+            if parts[0] == "bounds" and len(parts) == 2:
+                bounds = companion.setdefault("bounds", [
+                    0.0, float(self.doc.get("width", 4800)),
+                    0.0, float(self.doc.get("height", 840)),
+                ])
+                index = int(parts[1])
+                if isinstance(bounds, list) and 0 <= index < 4:
+                    bounds[index] = value
+            elif parts[0] in {"start", "task"} and len(parts) == 2:
+                companion.setdefault(parts[0], {})[parts[1]] = (
+                    None if parts[1] == "device_id" and value == "none" else value
+                )
+            elif len(parts) == 1:
+                companion[parts[0]] = value
+        elif field == "objective.shade.interactions":
+            self.doc.setdefault("objective", {}).setdefault("shade", {})["interactions"] = value
+        elif field.startswith("breath_profile.") or field.startswith("pressure_profile."):
+            profile_key, rest = field.split(".", 1)
+            profile = self.doc.setdefault(profile_key, {})
+            if rest.startswith("zone."):
+                zone = profile.get("zone")
+                component = rest.split(".", 1)[1]
+                index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                if index is not None and isinstance(zone, list) and len(zone) == 4:
+                    zone[index] = value
+            else:
+                profile[rest] = value
         elif field.startswith("objective.acoustic_memory."):
             parts = field.split(".")[2:]
             memory = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
@@ -511,6 +717,51 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if not self.selected and field == "objective.shade.interactions":
+            try:
+                parsed = value if isinstance(value, list) else json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Norn's Shade interactions must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
+                self.message = "Norn's Shade interactions must be an array of non-empty IDs"
+                return
+            value = parsed
+        if not self.selected and field.startswith("objective.companion."):
+            name = field.split(".")[2:]
+            numeric_names = {
+                "command_radius", "speed", "follow_distance", "recover_distance", "task_range",
+            }
+            if len(name) == 1 and name[0] in numeric_names:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Companion {name[0].replace('_', ' ')} must be numeric"
+                    return
+            elif len(name) == 2 and name[0] in {"start", "task"} and name[1] in {"x", "y"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Companion {name[0]} {name[1].upper()} must be numeric"
+                    return
+            elif len(name) == 2 and name[0] == "bounds" and name[1] in {"0", "1", "2", "3"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = "Companion bounds must be numeric"
+                    return
+            elif name == ["task", "prerequisites"]:
+                try:
+                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = "Companion prerequisites must be valid JSON"
+                    return
+                if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                    self.message = "Companion prerequisites must be an array of objects"
+                    return
+                value = parsed
+            elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
+                value = None if value == "none" else str(value)
         if not self.selected and field in {
             "objective.school", "objective.companion", "objective.duet",
             "objective.diver_plates",
@@ -574,6 +825,19 @@ class EditorInspectorMixin:
             else:
                 self.message = f"Unknown boss-station property: {name}"
                 return
+        if not self.selected and (field.startswith("breath_profile.") or field.startswith("pressure_profile.")):
+            profile_key, rest = field.split(".", 1)
+            numeric_fields = {
+                "max_air", "drain_per_second", "refill_per_second", "warning_at",
+                "grace_seconds", "damage_interval_seconds", "max_exposure",
+                "exposure_per_second", "recovery_per_second",
+            }
+            if rest in numeric_fields or rest.startswith("zone."):
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"{profile_key.replace('_', ' ').title()} values must be numeric"
+                    return
         if not self.selected and field.startswith("objective.acoustic_memory."):
             parts = field.split(".")[2:]
             memory = self.doc.get("objective", {}).get("acoustic_memory")
@@ -631,6 +895,37 @@ class EditorInspectorMixin:
                 self.message = "Field response tags must be an array of non-empty strings"
                 return
             value = parsed
+        if self.selected and self.selected[0] in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                self.message = "Profile zone values must be numeric"
+                return
+        if self.selected:
+            key, _ = self.selected
+            item = self._property_item()
+            if isinstance(item, dict):
+                if field == "direction" and key in {"pressure_emitters", "pressure_relays"}:
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Pressure direction must be a JSON [x,y] vector"
+                        return
+                    if not isinstance(parsed, list) or len(parsed) != 2 or any(
+                        type(number) not in (int, float) or not math.isfinite(float(number)) for number in parsed
+                    ):
+                        self.message = "Pressure direction must be a finite [x,y] vector"
+                        return
+                    value = parsed
+                elif field == "device_id" and key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and value == "none":
+                    value = None
+                elif isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = f"{field.replace('_', ' ').title()} must be numeric"
+                        return
+                    value = int(numeric) if isinstance(item.get(field), int) else numeric
         if self.selected and self.selected[0] == "kelp_fields" and field == "gate":
             try:
                 parsed = value if value is None or isinstance(value, list) else json.loads(str(value))
@@ -1003,14 +1298,22 @@ class EditorInspectorMixin:
                 visible = max(1, (rect.height-8)//23)
                 scroll = self.inspector_popup.get("scroll", 0)
                 selected_refs: set[str] = set()
-                if self.inspector_popup["kind"] == "refs" and self.selected:
-                    current_item = self._property_item()
-                    current_values = current_item.get(self.inspector_popup["field"], []) if isinstance(current_item, dict) else []
-                    if self.inspector_popup["field"] == "object_ids":
+                if self.inspector_popup["kind"] == "refs":
+                    field = self.inspector_popup["field"]
+                    if not self.selected and field == "objective.shade.interactions":
+                        current_values = self.doc.get("objective", {}).get("shade", {}).get("interactions", [])
                         selected_refs = {str(value) for value in current_values if isinstance(value, str)}
-                    else:
-                        selected_refs = {str(value.get("id")) for value in current_values
-                                         if isinstance(value, dict) and value.get("id")}
+                    elif not self.selected and field == "objective.acoustic_memory.required_surface_ids":
+                        current_values = self.doc.get("objective", {}).get("acoustic_memory", {}).get("required_surface_ids", [])
+                        selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                    elif self.selected:
+                        current_item = self._property_item()
+                        current_values = current_item.get(field, []) if isinstance(current_item, dict) else []
+                        if field in {"object_ids", "interactions", "required_surface_ids"}:
+                            selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                        else:
+                            selected_refs = {str(value.get("id")) for value in current_values
+                                             if isinstance(value, dict) and value.get("id")}
                 for i, option in enumerate(options[scroll:scroll+visible]):
                     row_y = rect.y+4+i*23
                     if scroll+i == self.inspector_popup["index"]:

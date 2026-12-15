@@ -2930,6 +2930,73 @@ def validate_level(
                                 issues.append(ValidationIssue("error", f"companion plate {state_key} must be boolean or integer", f"objective.companion.plates[{index}]"))
             except LevelFileError as exc:
                 issues.append(ValidationIssue("error", str(exc), "objective.companion"))
+        shade = objective.get("shade")
+        if shade is not None:
+            try:
+                shade_data = _mapping(shade, "objective.shade")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                interactions = _sequence(
+                    shade_data.get("interactions", []), "objective.shade.interactions"
+                )
+                seen_interactions: set[str] = set()
+                for interaction in interactions:
+                    if not isinstance(interaction, str) or not interaction.strip():
+                        issues.append(ValidationIssue(
+                            "error", "Norn's Shade interactions must be non-empty device IDs",
+                            "objective.shade.interactions",
+                        ))
+                        continue
+                    if interaction in seen_interactions:
+                        issues.append(ValidationIssue(
+                            "error", f"duplicate Norn's Shade interaction {interaction!r}",
+                            "objective.shade.interactions",
+                        ))
+                    seen_interactions.add(interaction)
+                    if interaction not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"Norn's Shade references missing interaction device {interaction!r}",
+                            interaction,
+                        ))
+                plates = _sequence(shade_data.get("plates", []), "objective.shade.plates")
+                if len(plates) > 32:
+                    issues.append(ValidationIssue(
+                        "error", "Norn's Shade supports at most 32 plates", "objective.shade.plates"
+                    ))
+                for index, raw_plate in enumerate(plates):
+                    plate_path = f"objective.shade.plates[{index}]"
+                    plate = _mapping(raw_plate, plate_path)
+                    plate_device = _required_text(plate, "device_id", f"{plate_path}.device_id")
+                    if plate_device not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"Norn's Shade plate references missing puzzle device {plate_device!r}",
+                            plate_device,
+                        ))
+                    for axis in ("x", "y", "w", "h"):
+                        value = plate.get(axis)
+                        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                                or not math.isfinite(float(value))):
+                            issues.append(ValidationIssue(
+                                "error", f"Norn's Shade plate {axis} must be a finite number", plate_path
+                            ))
+                    if all(isinstance(plate.get(axis), (int, float))
+                           and not isinstance(plate.get(axis), bool)
+                           and math.isfinite(float(plate[axis])) for axis in ("w", "h")) and (
+                               plate["w"] <= 0 or plate["h"] <= 0
+                           ):
+                        issues.append(ValidationIssue(
+                            "error", "Norn's Shade plate width and height must be positive", plate_path
+                        ))
+                    for state_key in ("active_state", "inactive_state"):
+                        if state_key in plate and type(plate[state_key]) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"Norn's Shade plate {state_key} must be boolean or integer",
+                                plate_path,
+                            ))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.shade"))
         diver_plates = objective.get("diver_plates", [])
         if not isinstance(diver_plates, list) or len(diver_plates) > 32:
             issues.append(ValidationIssue(

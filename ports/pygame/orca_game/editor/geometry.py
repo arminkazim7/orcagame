@@ -23,6 +23,71 @@ def world_position(
     return snap_value(x, grid, snap and not bypass_snap), snap_value(y, grid, snap and not bypass_snap)
 
 
+PROFILE_SINGLE_PATHS = {
+    "acoustic_chamber": ("objective", "acoustic_memory", "bounds"),
+    "acoustic_console": ("objective", "acoustic_memory", "console"),
+    "companion_start": ("objective", "companion", "start"),
+    "companion_task": ("objective", "companion", "task"),
+}
+PROFILE_ARRAY_PATHS = {
+    "shade_plates": ("objective", "shade", "plates"),
+    "breath_pockets": ("breath_profile", "pockets"),
+    "pressure_domes": ("pressure_profile", "domes"),
+    "pressure_fields": ("pressure_profile", "fields"),
+    "pressure_emitters": ("pressure_profile", "emitters"),
+    "pressure_relays": ("pressure_profile", "relays"),
+}
+PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
+
+
+def profile_item(document: dict[str, Any], key: str, index: int) -> dict[str, Any] | None:
+    """Resolve native profile canvas objects without copying their authored records."""
+    if index != 0 and key in {*PROFILE_SINGLE_PATHS, *PROFILE_ZONE_KEYS}:
+        return None
+    if key in PROFILE_SINGLE_PATHS:
+        value: Any = document
+        for part in PROFILE_SINGLE_PATHS[key]:
+            if not isinstance(value, dict):
+                return None
+            value = value.get(part)
+        return value if isinstance(value, dict) else None
+    if key in PROFILE_ARRAY_PATHS:
+        parent_path = PROFILE_ARRAY_PATHS[key][:-1]
+        section = PROFILE_ARRAY_PATHS[key][-1]
+        value = document
+        for part in parent_path:
+            if not isinstance(value, dict):
+                return None
+            value = value.get(part)
+        items = value.get(section, []) if isinstance(value, dict) else []
+        if not isinstance(items, list) or not 0 <= index < len(items):
+            return None
+        item = items[index]
+        return item if isinstance(item, dict) else None
+    if key in PROFILE_ZONE_KEYS:
+        profile = document.get(PROFILE_ZONE_KEYS[key])
+        return profile if isinstance(profile, dict) and isinstance(profile.get("zone"), list) else None
+    return None
+
+
+def profile_collection(document: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """Return one profile collection for box-selection and keyboard cycling."""
+    if key in PROFILE_ARRAY_PATHS:
+        parent_path = PROFILE_ARRAY_PATHS[key][:-1]
+        section = PROFILE_ARRAY_PATHS[key][-1]
+        value: Any = document
+        for part in parent_path:
+            if not isinstance(value, dict):
+                return []
+            value = value.get(part)
+        items = value.get(section, []) if isinstance(value, dict) else []
+        return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    if key in {*PROFILE_SINGLE_PATHS, *PROFILE_ZONE_KEYS}:
+        item = profile_item(document, key, 0)
+        return [item] if item is not None else []
+    return []
+
+
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
     if key in {"light_sources", "light_mirrors", "light_receivers"}:
         network = document.get("light_network", {})
@@ -53,6 +118,26 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
             round(float(item["x"])), round(float(item["y"])),
             max(1, round(float(item["w"]))), max(1, round(float(item["h"]))),
         )
+    if key in PROFILE_ZONE_KEYS:
+        profile = document.get(PROFILE_ZONE_KEYS[key], {})
+        zone = profile.get("zone") if isinstance(profile, dict) else None
+        if not isinstance(zone, list) or len(zone) != 4:
+            return None
+        return pygame.Rect(round(float(zone[0])), round(float(zone[1])),
+                           max(1, round(float(zone[2]))), max(1, round(float(zone[3]))))
+    if key in PROFILE_SINGLE_PATHS or key in PROFILE_ARRAY_PATHS:
+        item = profile_item(document, key, index)
+        if item is None:
+            return None
+        if key in {"acoustic_console", "companion_start", "companion_task", "pressure_emitters", "pressure_relays"}:
+            radius = float(item.get("radius", 12.0)) if key == "acoustic_console" else 14.0
+            x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
+            return pygame.Rect(round(x - radius), round(y - radius),
+                               max(1, round(radius * 2)), max(1, round(radius * 2)))
+        if all(name in item for name in ("x", "y", "w", "h")):
+            return pygame.Rect(round(float(item["x"])), round(float(item["y"])),
+                               max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
+        return None
     if key == "authored_puzzle_devices":
         devices = document.get("authored_puzzle", {}).get("devices", [])
         if index < 0 or index >= len(devices):
@@ -170,6 +255,21 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
         if math.hypot(x - float(station.get("x", 0.0)),
                       y - float(station.get("y", 0.0))) <= radius:
             return "boss_station", 0
+    # Small profile anchors take precedence over their enclosing profile zones.
+    for key in ("acoustic_console", "companion_start", "companion_task",
+                "pressure_emitters", "pressure_relays", "shade_plates",
+                "breath_pockets", "pressure_domes", "pressure_fields",
+                "acoustic_chamber"):
+        items = profile_collection(document, key)
+        for index in range(len(items) - 1, -1, -1):
+            bounds = object_bounds(document, key, index)
+            if bounds is not None and bounds.collidepoint(x, y):
+                return key, index
+    for key in ("breath_zone", "pressure_zone"):
+        if profile_collection(document, key):
+            bounds = object_bounds(document, key, 0)
+            if bounds is not None and bounds.collidepoint(x, y):
+                return key, 0
     network = document.get("light_network", {})
     if isinstance(network, dict):
         for key, section in (("light_receivers", "receivers"),
