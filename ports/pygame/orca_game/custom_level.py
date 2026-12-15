@@ -262,6 +262,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     states = getattr(puzzle, "states", {})
     if not isinstance(states, Mapping):
         states = {}
+    authored_sonar_range = getattr(puzzle, "sonar_range", None)
+    if level_number == 20:
+        # Level Twenty's sonar reveal checks use a 900px campaign radius.
+        authored_sonar_range = 900.0
+
     devices = []
     for device in getattr(puzzle, "devices", ()):
         device_id = getattr(device, "id", None)
@@ -1323,7 +1328,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "runtime_executable": False,
         "puzzle_class": class_name,
         "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
-        "sonar_range": _json_snapshot_value(getattr(puzzle, "sonar_range", None)),
+        "sonar_range": _json_snapshot_value(authored_sonar_range),
         "devices": devices,
         "initial_states": _json_snapshot_value(dict(states)),
         "required_states": required_states,
