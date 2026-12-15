@@ -17,6 +17,8 @@ class EditorInspectorMixin:
             collection = "roster" if key == "predator_prey_roster" else "refuges"
             items = profile.get(collection, []) if isinstance(profile, dict) else []
             return items[index] if 0 <= index < len(items) else None
+        if key == "boss_station":
+            return self.doc.get("objective", {}).get("boss_station")
         if key == "surface_profile":
             return self.doc.get("surface_profile")
         if key == "surface_openings":
@@ -103,6 +105,9 @@ class EditorInspectorMixin:
             if not isinstance(item, dict): return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "boss_station" and field == "safe_recovery_bounds":
+                    # The frost field is an imported runtime constraint, not the station marker.
+                    continue
                 if key == "surface_profile" and field in {"schema_version", "holes"}:
                     # Schema metadata is implicit; openings are edited on-canvas.
                     continue
@@ -117,6 +122,13 @@ class EditorInspectorMixin:
                     kind, options = "enum", tuple(
                         str(species.get("species_id")) for species in profile.get("species", [])
                         if isinstance(species, dict) and species.get("species_id")
+                    )
+                elif key == "boss_station" and field == "trigger":
+                    kind, options = "enum", ("sonar", "device")
+                elif key == "boss_station" and field == "device_id":
+                    kind, options = "enum", tuple(
+                        str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                        if isinstance(device, dict) and device.get("id")
                     )
                 elif key == "echo_surfaces" and field == "material":
                     kind, options = "enum", ("stone", "hollow", "absorbing", "crystal", "soft")
@@ -155,26 +167,47 @@ class EditorInspectorMixin:
                 if key == "moving_platforms" and field in {"water", "current"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "kelp_fields" and field == "gate":
-                    value = json.dumps(value, separators=(",", ":"))
-                if key == "moving_platforms" and field in {"water", "current"}:
-                    value = json.dumps(value, separators=(",", ":"))
-                if key == "current_zones" and field == "requires":
-                    value = json.dumps(value, separators=(",", ":"))
+                    value = (
+                        json.dumps(value, separators=(",", ":"))
+                        if value is not None else "null"
+                    )
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "kelp_fields":
+                gate = item.get("gate")
+                gate_values = (
+                    tuple(float(part) for part in gate)
+                    if isinstance(gate, (tuple, list)) and len(gate) == 4
+                    else (float(item.get("x", 0.0)), float(item.get("y", 0.0)), 28.0, float(item.get("h", item.get("height", 120.0))))
+                )
+                specs.extend([
+                    ("gate.enabled", "Gate enabled", gate is not None, "bool", ()),
+                    ("gate.x", "Gate X", gate_values[0], "number", ()),
+                    ("gate.y", "Gate Y", gate_values[1], "number", ()),
+                    ("gate.w", "Gate width", gate_values[2], "number", ()),
+                    ("gate.h", "Gate height", gate_values[3], "number", ()),
+                    ("gate_threshold", "Gate growth threshold", float(item.get("gate_threshold", 0.94)), "number", ()),
+                ])
             return specs
         objective = self.doc.get("objective", {"type": "reach_exit"})
+        # Keep the primary objective selector at the top of the level inspector.
+        # The panel has a fixed-height viewport; placing it after optional JSON
+        # profiles can clip it at common window sizes (for example 720p).
         specs.extend([
+            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
             ("name", "Name", self.doc.get("name", ""), "text", ()),
             ("author", "Author", self.doc.get("author", ""), "text", ()),
             ("description", "Description", self.doc.get("description", ""), "text", ()),
             ("width", "Width", self.doc.get("width", 4800), "number", ()),
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
-            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
+            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
+            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
+            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
+            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
@@ -203,6 +236,10 @@ class EditorInspectorMixin:
         if objective.get("boss_station") or objective.get("type") == "defeat_boss":
             station = objective.get("boss_station")
             station = station if isinstance(station, dict) else {}
+            specs.append((
+                "objective.boss_station", "Boss station (JSON)",
+                json.dumps(station, separators=(",", ":")), "text", (),
+            ))
             specs.extend([
                 ("objective.boss_station.trigger", "Boss station trigger",
                  station.get("trigger", "device"), "enum", ("device", "sonar")),
@@ -318,6 +355,44 @@ class EditorInspectorMixin:
             if isinstance(item, dict):
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
+                if key == "kelp_fields" and field.startswith("gate."):
+                    gate = item.get("gate")
+                    if isinstance(gate, (tuple, list)) and len(gate) == 4:
+                        values = [float(part) for part in gate]
+                    else:
+                        values = [
+                            float(item.get("x", 0.0)), float(item.get("y", 0.0)),
+                            28.0, float(item.get("h", item.get("height", 120.0))),
+                        ]
+                    component = field.split(".", 1)[1]
+                    if component == "enabled":
+                        item["gate"] = values if bool(value) else None
+                    else:
+                        index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                        if index is None:
+                            return
+                        try:
+                            numeric = float(value)
+                        except (TypeError, ValueError):
+                            self.message = "Kelp gate geometry must be numeric"
+                            return
+                        if not math.isfinite(numeric) or (index >= 2 and numeric <= 0):
+                            self.message = "Kelp gate width and height must be positive"
+                            return
+                        values[index] = numeric
+                        item["gate"] = values
+                    return
+                if key == "kelp_fields" and field == "gate_threshold":
+                    try:
+                        threshold = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Kelp gate threshold must be between 0 and 1"
+                        return
+                    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+                        self.message = "Kelp gate threshold must be between 0 and 1"
+                        return
+                    item[field] = threshold
+                    return
                 if key == "ecosystem_fields" and field == "source_id" and value == "none":
                     item[field] = None
                 elif key == "gravity_fields" and field in {"gate_device", "polarity_device"} and value == "none":
@@ -351,6 +426,12 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
+        elif field in {
+            "objective.school", "objective.companion", "objective.duet",
+            "objective.diver_plates",
+        }:
+            name = field.split(".", 1)[1]
+            self.doc.setdefault("objective", {})[name] = value
         elif field.startswith("light_network."):
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
@@ -430,6 +511,24 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if not self.selected and field in {
+            "objective.school", "objective.companion", "objective.duet",
+            "objective.diver_plates",
+        }:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be valid JSON"
+                return
+            expected = list if field == "objective.diver_plates" else dict
+            if not isinstance(parsed, expected):
+                shape = "a JSON array" if expected is list else "a JSON object"
+                self.message = f"Diver plates must be {shape}" if field == "objective.diver_plates" else f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
+                return
+            if expected is list and any(not isinstance(item, dict) for item in parsed):
+                self.message = "Diver plates must be a JSON array of objects"
+                return
+            value = parsed
         if not self.selected and field == "objective.steps":
             try:
                 parsed = json.loads(str(value))
@@ -440,6 +539,22 @@ class EditorInspectorMixin:
                 self.message = "Sequence steps must be a JSON array of objects"
                 return
             value = parsed
+        if not self.selected and field == "objective.boss_station":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Boss station must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Boss station must be a JSON object"
+                return
+            objective = dict(self.doc.get("objective", {}))
+            objective["boss_station"] = parsed or None
+            self.snapshot()
+            self.doc["objective"] = objective
+            self.dirty = True
+            self.message = "Updated boss station"
+            return
         if not self.selected and field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
             if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:

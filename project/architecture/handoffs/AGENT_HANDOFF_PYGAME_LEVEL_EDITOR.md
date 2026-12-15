@@ -246,7 +246,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 
 - Branch: `feature/pygame-editor-rw5-completion`, based on current `main` after PR #168.
 - Corrected the Level 10 importer: the companion export was behind a duplicate `elif level_number == 10` in the current-zone chain and could never execute. The imported Kelp sprite companion now has a reachable configuration and authored task.
-- Added the Level 1 sonar-triggered Coral Warden weakness window to the imported boss-station profile. Objective inspector controls now show imported boss-station settings even when the objective type is `complete_devices`.
+- Added the legacy Level 1 sonar-triggered Coral Warden weakness window to the imported boss-station profile. Objective inspector controls show station settings even when the objective type is `complete_devices`. The current RW-5 follow-up extends import/runtime coverage to all seven guardians and adds a dedicated canvas authoring marker; see the 2026-12-14 boss-station follow-up below.
 - Exported Level 21's Player 1 dawn and Player 2 dusk role stations as actor-slot-specific diver plates, including centre-point occupancy, and exported the solo-release/cache device contract. The generic custom puzzle now evaluates two-diver duet occupancy and solo fallback using the same activation rule as `LevelTwentyOnePuzzle`.
 - Added Level 7's optional acoustic-memory chamber and console profile to campaign import. The custom puzzle now records bounded sonar pulses, respects chamber bounds, echo materials, the absorbing wall and attenuation, replays at the authored interval, checks the required stone/hollow surfaces and distinct-origin spacing, then reveals the optional cache. The cache is imported as a non-required puzzle device so it can be interacted with after reveal. A custom-level overlay displays the chamber, required surfaces, console, pulse positions and replay wave. The objective inspector exposes chamber/console geometry, pulse/replay/reveal parameters, the reveal device and required surface IDs; updates use the editor undo path.
 - Added a Kelp Field palette tool. It links new fields to a puzzle device, supports canvas selection, resizing and inspector reference changes, draws a live growth/controller overlay, and treats the linked `device_id` as a reference when deleting devices. The existing generic custom kelp growth/entanglement simulation was already wired into `Game` and was retained.
@@ -264,7 +264,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a scripted Level 14 campaign/custom comparison: all three imported floes are advanced through twelve valve-active simulation steps, then position, velocity, rotation, angular velocity and basin surface levels are compared.
 - Added a Level 19 campaign/custom Norn's Shade comparison: both systems record the same bounded route and allowed memory-sigil interaction, then replay it and compare recorded frames, emitted interactions and final playback actor state.
 - Acoustic-memory validation now bounds echoes per pulse to 1–32, and the objective inspector exposes that setting as an integer control.
-- The tests above are committed but have not been executed in this environment. The full five-point RW-5 definition of done remains open for additional floe push/riding/recovery scenarios, Shade plate/co-op scenarios, full school/companion progression parity and authored predator/prey support.
+- The Level 14 floe push/riding/mooring/recovery cases and Level 19 shade plate/co-op trace-playback variants are now covered by scripted campaign/custom regressions in the subsequent RW-5 follow-ups. The remaining parity gaps are full school/companion progression and authored predator/prey support. The tests have not been executed in this environment.
 
 
 ## RW-6 — Surface profile canvas and schema follow-up (2026-12-14)
@@ -274,3 +274,125 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The profile inspector retains waterline and tuning fields; the JSON-only openings field is hidden. Campaign import emits schema v1.
 - Regression coverage covers schema compatibility, placement/hit testing, numeric fields, resize/move, delete, undo/redo, save/reload and campaign-vs-custom runtime parity for Level 13.
 - Verification has not yet been run against this updated head. CI and desktop/Pygbag acceptance are still required.
+
+
+## 2026-12-14 — RW-5 Norn's Shade co-op plate/playback coverage
+
+- Added campaign and JSON-round-tripped custom-runtime regressions for Level 19 with two independent diver-owned shade traces.
+- Parameterized the sigil interaction over Player 1 and Player 2, verifying the interaction is present only in the owning player's recording and is revalidated during playback.
+- Both traces finish on the authored shade-only memory plate. The tests verify either playback actor can independently maintain plate occupancy and that the plate releases when no shade actor remains.
+- Updated the RW-5 brief to remove the now-covered Level 19 co-op Shade gap. Remaining RW-5 work is full school/companion progression parity and authored predator/prey support.
+- Verification: tests have not been executed in this editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser play acceptance remains separate.
+
+
+## 2026-12-14 — RW-5 guardian boss stations and canvas authoring
+
+- Extended campaign import to all seven guardian encounters: Coral Warden (L3), Ruin Colossus (L6), Abyss Emperor (L9), Kelp Guardian (L12), Ice Leviathan (L15), Hadal Sovereign (L18) and Frost Jötunn (L21). The legacy Level 1 station profile remains supported.
+- Imported each guardian's authored trigger, weakness window, cooldown and applicable station coordinates/radius. Level 15 also imports its frost-field safe-recovery bounds and minimum recovery time; Level 18 imports the Pressure Core Station device and requires the guardian's non-dashing recovery state before activation.
+- Extended the generic custom puzzle runtime to enforce station completion prerequisites, Level 15 safe-recovery timing and Level 18 boss-recovery gating. Cooldown values are normalized as total lockout minus the active weakness window, so the total authored lockout is not counted twice.
+- Added a dedicated Boss station palette tool in group 8. The canvas draws the activation-radius ring and supports hit-testing, selection, dragging, movement bounds, inspector editing and deletion. Inspector fields include trigger, device, active state, completion prerequisite, window, cooldown and station geometry.
+- Added seven parametrized campaign/custom guardian activation-and-expiry parity cases plus a canvas placement/selection/move/configure/delete regression.
+- Updated the agent brief and editor guide to describe the imported guardian inventory and canvas workflow.
+- Verification: the new tests have not been executed in this source-editing session. CI must verify the PR head; no passing result is claimed. Desktop/browser visual acceptance remains outstanding.
+
+
+## 2026-12-14 — RW-5 predator/prey profile authoring
+
+- Added level-property inspector access to the optional custom `predator_prey` profile. Authors can configure bounds, species, directed hunt relationships, roster entries, refuges, occluders, puzzle tags, prey recovery targets and recovery speed without editing the level file externally.
+- Entering an empty profile object seeds the editor's existing `reef-hunter` / `reef-minnow` species and explicit hunt relationship, so the existing Predator actor and Prey actor tools can be used immediately.
+- Reused the existing canvas workflow for actor placement/movement and refuge placement/resizing; no campaign roster was invented because the Pygame campaign has no authored predator/prey roster.
+- Added parser and editor integration tests in `tests/test_editor_predator_prey_inspector.py`, and documented the workflow in `LEVEL_EDITOR.md`.
+- Verification: tests could not be executed in this session because the repository could not be cloned into a runnable workspace. The PR is draft and requires CI confirmation before merge; no passing result is claimed.
+
+
+## 2026-12-14 — RW-5 predator/prey CI follow-up
+
+- Updated `.github/workflows/editor-acceptance.yml` to run `tests/test_editor_predator_prey_inspector.py` on Ubuntu, Windows and macOS alongside the editor acceptance suite. The initial authoring PR had added this test file but had not wired it into the acceptance workflow.
+- Updated `LEVEL_EDITOR_AGENT_BRIEF.md`: custom-authored predator/prey profile authoring is implemented; no campaign roster is claimed because the Pygame campaign does not define one. Full school/companion progression parity remains a separate RW-5 item.
+- Verification: the repository cannot currently be cloned in this execution environment (GitHub DNS resolution fails). The new workflow run on this PR head is the required automated verification; no passing result is claimed until it completes. Manual desktop/browser acceptance remains separate.
+
+
+## 2026-12-14 — Predator/prey encounter checkpoint support
+
+- Added bounded `PredatorPreyRuntime.snapshot_state()` and atomic `restore_state()` APIs for optional custom-authored encounters. Checkpoints retain the live roster, exclusive hunt ownership, hunt state, idempotency event ledger and tick counter while keeping the authored profile external.
+- Restore validates schema, authored actor identity/species, finite in-bounds actor state, relationship-compatible exclusive ownership, hunt-state keys, event-ledger uniqueness and tick bounds before mutating the runtime.
+- Added regression tests for round-trip fidelity, rejection of malformed actor state without partial mutation, and rejection of duplicate hunt ownership.
+- This is a runtime checkpoint primitive, not a campaign save-slot integration. No Pygame campaign predator/prey roster is authored in the current campaign source, so no campaign roster was invented or imported. Campaign-level parity and a caller that persists custom encounter checkpoints remain distinct acceptance items.
+- Verification: tests added; local execution unavailable in this environment. PR CI result is pending.
+
+
+## 2026-12-14 — Custom ecosystem save/resume API integration
+
+- Extended the optional custom encounter checkpoint into a combined school/companion/predator-prey checkpoint on `CustomLevelPuzzle`, including device states, school route/lure/plate timers, companion mode/wait position and stable player-owner indices.
+- Added atomic validation for schema, device-state identity and values, actor bounds, lifecycle timers, companion mode, owner indices and predator/prey checkpoint compatibility before committing restored state.
+- Exposed `Game.snapshot_custom_ecosystem_state()` and `Game.restore_custom_ecosystem_state()` for custom levels, so a save-slot layer can persist and restore the ecosystem payload without reaching into puzzle internals.
+- Added round-trip and failed-restore atomicity tests for the custom puzzle API. This is now a Game-level save/resume API, but the repository still has no general save-slot writer/reader wired to it; this does not claim complete save-game persistence.
+- Campaign Level 2 remains without source-authored predator/prey roster data. No campaign roster has been fabricated. Full campaign school/companion parity, complete refuge navigation acceptance and the wider RW-5 matrix remain open.
+- Verification: tests added; local execution unavailable in this source-editing environment. CI must run before merge.
+
+
+## 2026-12-14 — Predator/prey refuge runtime acceptance
+
+- Added an integration regression through `PredatorPreyRuntime.update()` rather than testing only the pure steering helper.
+- The regression verifies that a refuge-seeking prey actor steers toward an unobstructed authored refuge, and switches back to evasion when a solid occluder blocks the refuge route.
+- Updated the Pygame brief to record this additional runtime coverage. This closes the custom-runtime refuge-routing regression gap; it does not claim campaign predator/prey parity or complete RW-5/P0 acceptance.
+- Verification: the new test has not yet been executed locally. The Pygame pull-request workflow is required to provide the test result.
+
+
+## 2026-12-14 — RW-5 school/companion authoring and custom resume integration
+
+- Added native objective-inspector JSON controls for `school`, `companion`, `duet` and `diver_plates`. Inputs are shape-checked and remain part of the ordinary document undo/save workflow.
+- Added editor regressions for round-trip editing and malformed profile shapes.
+- The authored school/companion parity cases were already present in the suite: Level 2 school plate/cache progression; Level 11 living-school route, spore-bell, lure, crosswind and obstacle progression; Level 10–12 companion follow/wait/assist, task gating, completion and recovery policies; and Level 21 co-op role occupancy/solo release. The brief now records those cases rather than listing full school/companion parity as unimplemented.
+- Added a distinct custom-run checkpoint format and atomic sidecar store. It captures player/co-op state, puzzle/device state and the combined school/companion/predator-prey ecosystem checkpoint. Desktop runs use a per-level `.resume.json` sidecar; browser runs use a level-identity-keyed local-storage entry.
+- Custom resume identity is SHA-256 of the source level file bytes. A changed level cannot restore an old checkpoint. Autosaves run during play and on return to the custom-level catalog/quit; completion clears the custom checkpoint. Campaign progression and campaign resume stores remain untouched by custom runs.
+- Restore validates the nested ecosystem snapshot against a fresh custom runtime before applying state to the live game.
+- The campaign source still contains no authored predator/prey roster or relationship contract. Optional custom predator/prey authoring/runtime is supported; no campaign actors or relationships have been invented.
+- Verification: the new custom resume and inspector regressions have not been executed in this editing environment. The Pygame CI workflow must run on the PR head. Desktop/browser manual acceptance remains outstanding.
+
+
+
+## 2026-12-14 — Level 10 Kelp gate authoring controls
+
+- Added native inspector fields for Kelp gate enabled state, X/Y/width/height and growth threshold; designers no longer need to edit the gate rectangle as raw JSON.
+- Gate dimensions must be positive; threshold must be finite and within 0..1. Existing schema validation already enforces the same bounds on loaded documents.
+- Added inspector validation coverage and a campaign/custom regression for Level 10 kelp import, growth/current response, gate release and entanglement after JSON round-trip.
+- Updated `ports/pygame/LEVEL_EDITOR.md` and the agent brief.
+- PR #384 is draft pending CI. Tests were added but not executed in this editing environment.
+
+
+
+## 2026-12-14 — Editor interaction fixes and verification-status refresh
+
+- Merged editor interaction regressions #397–#416: objective inspector ordering and kelp-gate JSON null handling; recovery optional-key preservation; nested copy/paste and align/distribute; centre-aware keyboard nudge, hit-testing, Select All, paste offsets and canvas dragging; complete box selection and Tab/Shift+Tab cycling; boss-station clipboard support; light-network selection bounds and click-radius parity.
+- Latest merge: PR #416, commit `945310636c3c338418e630a2b47d81c16ba4098a`. The editor now routes light-network point hit-testing through the shared geometry helper, avoiding inconsistent radii between direct selection and rendered bounds.
+- Updated `LEVEL_EDITOR_AGENT_BRIEF.md` to distinguish the historical 1,317-test/44-failure result on `5f8bd3a8` from the current `main` head. No fresh full-suite, compile or headless-smoke result is recorded for `9453106`; do not quote the historical count as current.
+- GitHub reports the `main` branch is unprotected, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require `Pygame port tests / test`.
+- Verification limitation: no workflow run was returned for PR #416's head commit, and local test execution was unavailable in this source-editing environment. All regression tests added by the interaction-fix PRs still need execution on a current head.
+
+
+
+## 2026-12-14 — Mechanic-family showcase example
+
+- Added `ports/pygame/examples/mechanics_showcase.orcalevel.json`, a combined authoring example for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles, and a sonar-triggered boss station.
+- Added `test_mechanics_showcase_example_validates_and_round_trips` to validate the example, serialize/reload it, convert it to a campaign level and assert the mechanic families are present.
+- Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md` to document the sample and distinguish format coverage from runtime/manual acceptance.
+- Verification: the test has been added but has not been executed in this environment. CI must run the PR head before the sample is treated as verified; manual gameplay and desktop/browser acceptance remain open.
+
+
+
+## 2026-12-14 — PR #418 merged; verification status refreshed
+
+- PR #418 merged as `3f3e6c845cd65975f3187cb6729322674064f8c1`; it adds the mechanic-family showcase level, its validation/round-trip regression, and guide/brief references.
+- The example JSON was fetched from the merged branch and parsed successfully. This checks JSON syntax only; it is not a substitute for `validate_level`, `to_campaign_level`, pytest or gameplay execution.
+- GitHub Actions returned no workflow runs and no commit statuses for the PR merge SHA at the time of this check. The full Pygame suite, compile step, headless smoke and campaign import/playability suite therefore remain unverified.
+- The latest known `main` head for this handoff is `3f3e6c845cd65975f3187cb6729322674064f8c1`. The branch endpoint still reports `main` as unprotected with required status checks disabled; repository-admin configuration is still needed.
+
+
+## 2026-12-15 — PR #419 merged; CI workflow status rechecked
+
+- PR #419 merged as `7008d02b12c1a62f4f5672badd94bea1378922eb`; this is the current `main` head.
+- Confirmed `.github/workflows/pygame-port.yml` exists and defines the full compile/import/pytest job on relevant pushes and pull requests. Confirmed `.github/workflows/editor-acceptance.yml` exists and defines cross-platform editor regressions plus a Pygbag build.
+- The Actions runs API still reports only four historical runs, latest 2026-12-08; no Pygame workflow run or commit status exists for the current merge. The workflow definitions are present, but execution remains unverified and likely requires checking Actions enablement/settings in the repository.
+- The `main` branch API still reports protection disabled and no required status checks. Repository-admin action remains necessary to enable branch protection and require `Pygame port tests / test`.
+- No tests were run in this source-editing environment. The full Pygame suite, editor acceptance matrix, compile/import checks and Pygbag build remain unverified.

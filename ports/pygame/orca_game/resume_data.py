@@ -336,6 +336,220 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     )
 
 
+
+
+CUSTOM_RESUME_VERSION = 1
+CUSTOM_BROWSER_RESUME_PREFIX = "orca-adventure:pygame:custom-resume:v1:"
+
+
+def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
+    """Build an isolated checkpoint for one exact custom-level document."""
+    if not getattr(game, "is_custom", False):
+        raise ValueError("Custom resume snapshots require a custom-level game.")
+    if not isinstance(level_id, str) or len(level_id) != 64 or any(
+        char not in "0123456789abcdef" for char in level_id
+    ):
+        raise ValueError("Custom resume requires a SHA-256 level identity.")
+    puzzle_state = {}
+    for key, value in vars(game.puzzle).items():
+        if key.startswith("_") or key in {"nearby", "devices"} or key in getattr(
+            game.puzzle, "resume_state_fields", ()
+        ):
+            continue
+        try:
+            puzzle_state[key] = _safe(value)
+        except (TypeError, ValueError):
+            continue
+    return _safe({
+        "kind": "custom-level",
+        "version": CUSTOM_RESUME_VERSION,
+        "level_id": level_id,
+        "difficulty": game.difficulty,
+        "coop": game.partner is not None,
+        "player": _player_state(game.player),
+        "partner": _player_state(game.partner) if game.partner else None,
+        "elapsed_seconds": float(game.elapsed_seconds),
+        "lives": int(game.lives),
+        "score": int(game.score),
+        "deaths": int(game.deaths),
+        "collected_ids": sorted(game.collected_ids),
+        "checkpoint": list(game.checkpoint) if game.checkpoint else None,
+        "projectiles": [_safe(asdict(item)) for item in game.projectiles],
+        "puzzle_state": puzzle_state,
+        "ecosystem_state": game.snapshot_custom_ecosystem_state(),
+    })
+
+
+def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
+    if (not isinstance(data, dict) or data.get("kind") != "custom-level"
+            or type(data.get("version")) is not int
+            or data.get("version") != CUSTOM_RESUME_VERSION
+            or data.get("level_id") != level_id):
+        return False, "Custom resume snapshot does not match this level."
+    if not isinstance(data.get("puzzle_state"), dict) or not isinstance(
+        data.get("ecosystem_state"), dict
+    ):
+        return False, "Invalid custom puzzle or ecosystem state."
+    # Reuse the full player, motion, counter and projectile validation contract
+    # without admitting a custom run into the campaign resume schema.
+    campaign_shape = {
+        "version": RESUME_VERSION, "bonus_stage": None, "level": 1,
+        "difficulty": data.get("difficulty"), "coop": data.get("coop"),
+        "player": data.get("player"), "partner": data.get("partner"),
+        "elapsed_seconds": data.get("elapsed_seconds"), "lives": data.get("lives"),
+        "score": data.get("score"), "deaths": data.get("deaths"),
+        "badges": [], "collected_ids": data.get("collected_ids"),
+        "checkpoint": data.get("checkpoint"), "projectiles": data.get("projectiles"),
+        "puzzle_state": data.get("puzzle_state"),
+    }
+    valid, reason = validate_resume(campaign_shape)
+    if not valid:
+        return False, "Invalid custom resume snapshot: " + reason
+    try:
+        _safe(data)
+    except (TypeError, ValueError):
+        return False, "Custom resume snapshot contains unsupported values."
+    return True, ""
+
+
+def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
+    valid, reason = validate_custom_resume(data, level_id)
+    if not valid:
+        raise ValueError(reason)
+    if not getattr(game, "is_custom", False):
+        raise ValueError("Custom resume snapshots cannot be restored into campaign games.")
+    # Validate the nested ecosystem checkpoint against a fresh runtime before
+    # mutating the live game, preserving all-or-nothing restore semantics.
+    from .game import Game
+    probe = Game(
+        custom_level=game.world, custom_objective=game.custom_objective,
+        difficulty=game.difficulty, coop=game.partner is not None,
+    )
+    probe.restore_custom_ecosystem_state(data["ecosystem_state"])
+    for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
+        if player is None or saved is None:
+            continue
+        for key, value in saved.items():
+            setattr(player, key, value)
+    game.elapsed_seconds = float(data["elapsed_seconds"])
+    game.lives, game.score, game.deaths = data["lives"], data["score"], data["deaths"]
+    game.collected_ids = set(data["collected_ids"])
+    checkpoint = data.get("checkpoint")
+    game.checkpoint = tuple(float(value) for value in checkpoint) if checkpoint else None
+    game.projectiles = [Projectile(**item) for item in data["projectiles"]]
+    for key, value in data["puzzle_state"].items():
+        if key not in vars(game.puzzle) or key.startswith("_") or key in {"nearby", "devices"}:
+            continue
+        current = vars(game.puzzle)[key]
+        if _compatible(current, value):
+            setattr(game.puzzle, key, value)
+    game.restore_custom_ecosystem_state(data["ecosystem_state"])
+    reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
+    if callable(reset_occupancy):
+        reset_occupancy()
+    game._sync_puzzle_geometry()
+    game.camera.follow(game.player, game.partner)
+
+
+class CustomResumeDataStore:
+    """Atomic per-document checkpoint store, separate from campaign resume data."""
+    def __init__(self, path: str | Path, level_id: str, *, browser_storage=None) -> None:
+        self.path = Path(path)
+        self.level_id = level_id
+        self._storage = browser_storage
+        self._browser = browser_storage is not None or sys.platform == "emscripten"
+        self.enabled = True
+        self.last_error: str | None = None
+        self._last = None
+
+    def _local_storage(self):
+        if self._storage is not None:
+            return self._storage
+        from platform import window
+        return window.localStorage
+
+    def load(self) -> dict[str, Any] | None:
+        try:
+            if self._browser:
+                raw = self._local_storage().getItem(CUSTOM_BROWSER_RESUME_PREFIX + self.level_id)
+                if raw is None:
+                    return None
+            else:
+                if not self.path.exists():
+                    return None
+                raw = self.path.read_text(encoding="utf-8")
+            if len(raw.encode("utf-8")) > 1_000_000:
+                raise ValueError("Custom resume file exceeds 1 MB.")
+            data = json.loads(raw)
+            valid, reason = validate_custom_resume(data, self.level_id)
+            if not valid:
+                raise ValueError(reason)
+            self._last = json.dumps(data, sort_keys=True, separators=(",", ":"))
+            self.last_error = None
+            return data
+        except Exception as error:
+            self.last_error = str(error)
+            return None
+
+    def save_if_changed(self, data: dict[str, Any]) -> bool:
+        if not self.enabled:
+            return False
+        valid, reason = validate_custom_resume(data, self.level_id)
+        if not valid:
+            self.last_error = reason
+            return False
+        serialized = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        if len(serialized.encode("utf-8")) > 1_000_000:
+            self.last_error = "Custom resume file exceeds 1 MB."
+            return False
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
+        if canonical == self._last:
+            return False
+        try:
+            if self._browser:
+                self._local_storage().setItem(
+                    CUSTOM_BROWSER_RESUME_PREFIX + self.level_id, serialized
+                )
+            else:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                fd, temporary = tempfile.mkstemp(
+                    prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent
+                )
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                        stream.write(serialized)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, self.path)
+                except Exception:
+                    try:
+                        os.unlink(temporary)
+                    except OSError:
+                        pass
+                    raise
+        except Exception as error:
+            self.last_error = str(error)
+            return False
+        self._last = canonical
+        self.last_error = None
+        return True
+
+    def clear(self) -> None:
+        if not self.enabled:
+            return
+        try:
+            if self._browser:
+                self._local_storage().removeItem(
+                    CUSTOM_BROWSER_RESUME_PREFIX + self.level_id
+                )
+            else:
+                self.path.unlink(missing_ok=True)
+            self._last = None
+            self.last_error = None
+        except Exception as error:
+            self.last_error = str(error)
+
+
 class ResumeDataStore:
     """Atomic sidecar store for an in-progress run."""
     def __init__(self, path: str | Path | None = None, *, browser_storage=None) -> None:

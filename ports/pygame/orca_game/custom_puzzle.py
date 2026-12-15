@@ -85,6 +85,8 @@ class CustomLevelPuzzle:
         self.boss_station = dict(self.objective.get("boss_station") or {})
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
+        self.boss_station_ready = False
+        self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
@@ -111,6 +113,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        self.school_elapsed_ms = 0.0
+        self.school_plate_seconds = 0.0
         entity_current = self.school_config.get("entity_current", {})
         self.school_members = tuple(
             dict(item) for item in entity_current.get("members", ())
@@ -232,6 +236,8 @@ class CustomLevelPuzzle:
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
+        self.school_elapsed_ms = 0.0
+        self.school_plate_seconds = 0.0
         if self.predator_prey_runtime is not None:
             self.predator_prey_runtime.reset()
         self.movable_object_stops.clear()
@@ -441,6 +447,11 @@ class CustomLevelPuzzle:
     def _open_boss_station(self) -> bool:
         if not self.boss_station or self.boss_station_cooldown_remaining > 0.0:
             return False
+        if self.boss_station.get("requires_complete") and not self.completed:
+            return False
+        if self.boss_station.get("requires_boss_recovery") and not self.boss_station_ready:
+            self.last_hint = "Wait for the guardian's recovery before activating its station."
+            return False
         self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
         self.boss_station_cooldown_remaining = (
             self.boss_vulnerability_remaining
@@ -506,8 +517,17 @@ class CustomLevelPuzzle:
                     sx is not None and sy is not None
                     and math.hypot(origin_x - float(sx), origin_y - float(sy)) <= radius
                 )
-            if (not complete_gate or complete) and in_station_range:
+            min_safe = max(0.0, float(station.get("min_safe_seconds", 0.0)))
+            safe_recovered = True
+            if min_safe > 0.0:
+                safe_elapsed = self.boss_station_safe_seconds_by_player[
+                    max(0, min(1, int(player_index)))
+                ]
+                safe_recovered = safe_elapsed >= min_safe
+            if (not complete_gate or complete) and in_station_range and safe_recovered:
                 station_opened = self._open_boss_station()
+            elif complete_gate and complete and in_station_range and not safe_recovered:
+                self.last_hint = "Recover outside the frost field before exposing the guardian's heart."
         if station_opened:
             self.last_hint = str(station.get(
                 "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
@@ -705,6 +725,17 @@ class CustomLevelPuzzle:
         elapsed = max(0.0, float(dt))
         self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
         self.boss_station_cooldown_remaining = max(0.0, self.boss_station_cooldown_remaining - elapsed)
+        if self.boss_station.get("requires_boss_recovery"):
+            minimum = max(0.0, float(self.boss_station.get("min_boss_recovery_seconds", 0.5)))
+            self.boss_station_ready = bool(
+                boss is not None
+                and not getattr(boss, "defeated", False)
+                and getattr(boss, "dash_state", None) is None
+                and float(getattr(boss, "attack_timer", 0.0)) >= minimum
+                and self.boss_station_cooldown_remaining <= 0.0
+            )
+        else:
+            self.boss_station_ready = False
 
     def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
         return not self.boss_station or self.boss_vulnerability_remaining > 0.0
@@ -725,6 +756,21 @@ class CustomLevelPuzzle:
         actors = players if isinstance(players, (tuple, list)) else (players,)
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
+        station_bounds = self.boss_station.get("safe_recovery_bounds")
+        if isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
+            bx, by, bw, bh = (float(value) for value in station_bounds)
+            for player_index in range(2):
+                actor = actors[player_index] if player_index < len(actors) else None
+                if actor is None:
+                    continue
+                inside = (
+                    actor.x < bx + bw and actor.x + actor.width > bx
+                    and actor.y < by + bh and actor.y + actor.height > by
+                )
+                if inside:
+                    self.boss_station_safe_seconds_by_player[player_index] = 0.0
+                else:
+                    self.boss_station_safe_seconds_by_player[player_index] += dt
         if self.kelp_fields:
             for field in self.kelp_fields:
                 field_id = str(field["id"])
@@ -790,6 +836,11 @@ class CustomLevelPuzzle:
             return False
         return self.kelp_growth.get(str(field_id), 0.0) >= float(field.get("gate_threshold", 0.94))
 
+    @property
+    def school_position(self) -> tuple[float, float]:
+        """Expose the same school-position contract as campaign puzzles."""
+        return self.school_x, self.school_y
+
     def update_entities_current(self, delta_time: float, players=(), *, occluders=()) -> None:
         """Advance an authored school route and its bounded entity-group current."""
         if not self.school_config:
@@ -831,6 +882,28 @@ class CustomLevelPuzzle:
         if target is None and route:
             last = route[-1]
             target = (float(last["x"]), float(last["y"]))
+        # Match the campaign school route's authored detour around the
+        # submerged garden obstruction. Derive the clearance corridor from
+        # the school member's obstacle rectangle instead of cutting through it.
+        school_member = next(
+            (member for member in self.school_members
+             if str(member.get("type", "school")) == "school"),
+            {},
+        )
+        if target is not None and target[0] > self.school_x:
+            for obstacle in school_member.get("obstacles", ()):
+                if not isinstance(obstacle, (tuple, list)) or len(obstacle) != 4:
+                    continue
+                left, top, width, height = (float(value) for value in obstacle)
+                right = left + width
+                clearance = 70.0
+                if target[0] > right and self.school_x < left - clearance:
+                    target = (left - clearance, top - 30.0)
+                    break
+                if target[0] > right and left - clearance <= self.school_x < right + clearance:
+                    target = (right + clearance, top - 30.0)
+                    break
+
         if target is not None:
             dx, dy = target[0] - self.school_x, target[1] - self.school_y
             distance = math.hypot(dx, dy)
@@ -867,6 +940,39 @@ class CustomLevelPuzzle:
             ).get("custom-school", (0.0, 0.0))
             self.school_x = max(min_x, min(max_x, self.school_x + influences[0] * dt))
             self.school_y = max(min_y, min(max_y, self.school_y + influences[1] * dt))
+
+        # Level 2's pressure plate is occupied by the five-member glowfish
+        # school, not by a diver. Preserve the campaign's sinusoidal member
+        # offsets and 0.5-second dwell before exposing the optional cache.
+        plate = self.school_config.get("plate")
+        if isinstance(plate, Mapping):
+            self.school_elapsed_ms += dt * 1000.0
+            offsets = self.school_config.get("member_offsets", (-18.0, -9.0, 0.0, 9.0, 18.0))
+            count = max(1, min(12, int(self.school_config.get("member_count", len(offsets) or 5))))
+            radius = max(1.0, float(plate.get("radius", 58.0)))
+            px, py = float(plate["x"]), float(plate["y"])
+            school_members = []
+            for index in range(count):
+                offset = float(offsets[index % len(offsets)]) if offsets else (index - (count - 1) / 2) * 9.0
+                member_x = max(20.0, min(float(self.school_config.get("bounds", (0, 0, 4500, 720))[2]) - 20.0,
+                                         self.school_x + offset))
+                member_y = max(20.0, min(float(self.school_config.get("bounds", (0, 0, 4500, 720))[3]) - 20.0,
+                                         self.school_y + math.sin(self.school_elapsed_ms / 280.0 + offset) * 5.0))
+                school_members.append((member_x, member_y))
+            occupied = any(math.hypot(member_x - px, member_y - py) <= radius
+                           for member_x, member_y in school_members)
+            plate_id = str(plate.get("device_id", ""))
+            hold_seconds = max(0.0, float(plate.get("hold_seconds", 0.5)))
+            if occupied and plate_id in self.states and self.states.get(plate_id) is not True:
+                self.school_plate_seconds += dt
+                if self.school_plate_seconds + 1e-9 >= hold_seconds:
+                    self.states[plate_id] = True
+                    self.school_plate_seconds = hold_seconds
+                    self.last_hint = "The glowfish school settles on the hidden plate. A garden cache is revealed!"
+                    self._reveal_dependency_gated_devices()
+                    self._refresh_completion()
+            elif not occupied and self.states.get(plate_id) is not True:
+                self.school_plate_seconds = 0.0
 
         entity_current = self.school_config.get("entity_current")
         if not isinstance(entity_current, Mapping):
@@ -934,6 +1040,138 @@ class CustomLevelPuzzle:
             occluders=occluders,
         )
 
+    def snapshot_ecosystem_state(self, players=()) -> dict[str, Any]:
+        """Capture custom school, companion and predator/prey progression for save/resume."""
+        player_list = tuple(players)
+        def owner_index(owner):
+            if owner is None:
+                return None
+            for index, player in enumerate(player_list):
+                if player is owner:
+                    return index
+            raise ValueError("cannot checkpoint an ecosystem owner outside the active player roster")
+        return {
+            "schema_version": 1,
+            "device_states": dict(self.states),
+            "school": {
+                "x": self.school_x, "y": self.school_y,
+                "follow_remaining": self.school_follow_remaining,
+                "owner_index": owner_index(self.school_owner),
+                "lure_satisfied": self.school_lure_satisfied,
+                "elapsed_ms": self.school_elapsed_ms,
+                "plate_seconds": self.school_plate_seconds,
+            },
+            "companion": {
+                "x": self.companion_x, "y": self.companion_y,
+                "mode": self.companion_mode,
+                "wait_position": list(self.companion_wait_position),
+                "owner_index": owner_index(self.companion_owner),
+            },
+            "predator_prey": self.snapshot_predator_prey_state(),
+        }
+
+    def restore_ecosystem_state(self, snapshot: Mapping[str, Any], players=()) -> None:
+        """Validate a custom ecosystem checkpoint completely before applying it."""
+        if (not isinstance(snapshot, Mapping)
+                or type(snapshot.get("schema_version")) is not int
+                or snapshot.get("schema_version") != 1):
+            raise ValueError("custom ecosystem snapshot requires schema_version 1")
+        player_list = tuple(players)
+        states = snapshot.get("device_states")
+        if not isinstance(states, Mapping) or set(states) != set(self.states):
+            raise ValueError("custom ecosystem snapshot device states do not match this level")
+        if any(
+            type(value) not in (bool, int, float, str)
+            or (type(value) in (int, float) and not math.isfinite(value))
+            for value in states.values()
+        ):
+            raise ValueError("custom ecosystem snapshot contains an invalid device state")
+
+        def number(value, label, maximum=1e9):
+            if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
+                raise ValueError(f"custom ecosystem snapshot has invalid {label}")
+            return float(value)
+
+        def owner(value, label):
+            if value is None:
+                return None
+            if type(value) is not int or not 0 <= value < len(player_list):
+                raise ValueError(f"custom ecosystem snapshot has invalid {label} owner")
+            return player_list[value]
+
+        school = snapshot.get("school")
+        if not isinstance(school, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid school state")
+        sx, sy = number(school.get("x"), "school x"), number(school.get("y"), "school y")
+        school_bounds = self.school_config.get("bounds", (0.0, 0.0, 4800.0, 840.0))
+        if (not isinstance(school_bounds, (list, tuple)) or len(school_bounds) != 4
+                or not school_bounds[0] <= sx <= school_bounds[2]
+                or not school_bounds[1] <= sy <= school_bounds[3]):
+            raise ValueError("custom ecosystem snapshot school position is outside bounds")
+        school_follow = number(school.get("follow_remaining"), "school follow timer", 3600)
+        school_elapsed = number(school.get("elapsed_ms"), "school elapsed time")
+        school_plate = number(school.get("plate_seconds"), "school plate timer", 3600)
+        if type(school.get("lure_satisfied")) is not bool:
+            raise ValueError("custom ecosystem snapshot has invalid school lure state")
+        school_owner = owner(school.get("owner_index"), "school")
+
+        companion = snapshot.get("companion")
+        if not isinstance(companion, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid companion state")
+        cx, cy = number(companion.get("x"), "companion x"), number(companion.get("y"), "companion y")
+        companion_bounds = self.companion_config.get("bounds", (240.0, 4580.0, 180.0, 470.0))
+        if (not isinstance(companion_bounds, (list, tuple)) or len(companion_bounds) != 4
+                or not companion_bounds[0] <= cx <= companion_bounds[1]
+                or not companion_bounds[2] <= cy <= companion_bounds[3]):
+            raise ValueError("custom ecosystem snapshot companion position is outside bounds")
+        mode = companion.get("mode")
+        if mode not in ("follow", "wait", "assist"):
+            raise ValueError("custom ecosystem snapshot has invalid companion mode")
+        wait = companion.get("wait_position")
+        if not isinstance(wait, (list, tuple)) or len(wait) != 2:
+            raise ValueError("custom ecosystem snapshot has invalid companion wait position")
+        wx, wy = number(wait[0], "companion wait x"), number(wait[1], "companion wait y")
+        if not (companion_bounds[0] <= wx <= companion_bounds[1]
+                and companion_bounds[2] <= wy <= companion_bounds[3]):
+            raise ValueError("custom ecosystem snapshot wait position is outside bounds")
+        companion_owner = owner(companion.get("owner_index"), "companion")
+
+        predator_state = snapshot.get("predator_prey")
+        candidate_runtime = None
+        if self.predator_prey_runtime is None:
+            if predator_state is not None:
+                raise ValueError("snapshot contains predator/prey state for a level without that profile")
+        else:
+            if not isinstance(predator_state, Mapping):
+                raise ValueError("snapshot is missing its authored predator/prey state")
+            candidate_runtime = PredatorPreyRuntime(self.predator_prey_runtime.definition)
+            candidate_runtime.restore_state(predator_state)
+
+        # All input has been checked; apply the checkpoint as one commit.
+        self.states = dict(states)
+        self.school_x, self.school_y = sx, sy
+        self.school_follow_remaining, self.school_owner = school_follow, school_owner
+        self.school_lure_satisfied = school["lure_satisfied"]
+        self.school_elapsed_ms, self.school_plate_seconds = school_elapsed, school_plate
+        self.companion_x, self.companion_y = cx, cy
+        self.companion_mode = mode
+        self.companion_wait_position = (wx, wy)
+        self.companion_owner = companion_owner
+        if candidate_runtime is not None:
+            self.predator_prey_runtime = candidate_runtime
+
+    def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
+        """Expose a bounded checkpoint for an optional custom encounter."""
+        if self.predator_prey_runtime is None:
+            return None
+        return self.predator_prey_runtime.snapshot_state()
+
+    def restore_predator_prey_state(self, snapshot: Mapping[str, Any]) -> None:
+        """Restore an optional encounter checkpoint without changing puzzle state."""
+        if self.predator_prey_runtime is None:
+            raise ValueError("this custom level has no predator/prey profile")
+        self.predator_prey_runtime.restore_state(snapshot)
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:
@@ -945,13 +1183,12 @@ class CustomLevelPuzzle:
         follow_distance = max(1.0, float(self.companion_config.get("follow_distance", 98.0)))
         speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
         recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
+        recover_during_assist = bool(self.companion_config.get("recover_during_assist", False))
         recovering = (
-            self.companion_mode != "assist"
+            (self.companion_mode != "assist" or recover_during_assist)
             and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
         )
         if recovering:
-            # Recover beside the current owner. Returning to the authored start
-            # can strand the companion there forever on long co-op levels.
             self.companion_mode = "follow"
         if self.companion_mode == "follow":
             target = (centre_x - float(getattr(owner, "facing", 1)) * follow_distance, centre_y - 18.0)
@@ -966,7 +1203,16 @@ class CustomLevelPuzzle:
         min_x, max_x, min_y, max_y = (float(value) for value in bounds)
         tx, ty = max(min_x, min(max_x, target[0])), max(min_y, min(max_y, target[1]))
         if recovering:
-            self.companion_x, self.companion_y = tx, ty
+            if self.companion_config.get("recover_to_start") is True:
+                start = self.companion_config.get("start", {})
+                if isinstance(start, Mapping):
+                    self.companion_x = float(start.get("x", tx))
+                    self.companion_y = float(start.get("y", ty))
+                else:
+                    self.companion_x, self.companion_y = tx, ty
+            else:
+                # Generic custom profiles recover beside the current owner.
+                self.companion_x, self.companion_y = tx, ty
         dx, dy = tx-self.companion_x, ty-self.companion_y
         distance = math.hypot(dx, dy)
         step = speed * max(0.0, min(float(dt), 0.1))
@@ -1099,7 +1345,8 @@ class CustomLevelPuzzle:
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
             cache_active = self.duet_ready or (
-                len(candidates) < required_players and bool(self.states.get(solo_id, False))
+                len(candidates) < required_players
+                and bool(self.states.get(solo_id, False))
             )
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active

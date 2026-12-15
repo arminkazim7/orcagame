@@ -34,7 +34,7 @@ The catalog excludes autosave/recovery artifacts and backup files. Custom runs d
 - Ctrl+N new document; Ctrl+I opens the authored campaign picker (21 levels, arrow-key selection, Enter to import).
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens the native level text editor for name, author, description and realm; Tab cycles fields. Press P with an object selected to edit string properties in the native text editor. Numeric and structured properties retain the advanced `field=value` editor.
-- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. I/J/K/L move the placement cursor by one grid step (Shift for ten); Enter places the active palette tool at the cursor. Tab cycles through placed objects in horizontal order.
+- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. I/J/K/L move the placement cursor by one grid step (Shift for ten); Enter places the active palette tool at the cursor. Tab/Shift+Tab cycle through all selectable canvas objects in horizontal order, including nested mechanics and start/exit/boss markers.
 - Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 overlays; F8 mini-map.
@@ -124,6 +124,11 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools; traced rays execute in the custom runtime |
 | `surface_profile` | Waterline, ice cover and authored air openings | Surface profile/opening canvas tools, numeric waterline and JSON opening inspector fields; custom surface and breath runtime |
 | `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
+| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor and Prey refuge canvas tools |
+| `kelp_fields` | Growing kelp with linked devices, current response, a thresholded gate platform and entanglement (Level 10) | palette tool, linked-device inspector, canvas overlay/resize, native gate controls |
+| `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
+| `moving_platforms` | Moving ice floes with buoyancy, basin water, valve currents and mooring (Level 14) | moving-platform/floe tool, inspector |
+| `sonar_range` | Distance at which sonar reveals echo surfaces and hidden devices | level inspector |
 | `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
 
 Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.
@@ -132,7 +137,7 @@ Additional objective types beyond the five above: `complete_devices` (inspector 
 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
-This required-state rule can coexist with imported boss-station profiles. Campaign imports currently represent sonar-triggered weakness windows for Levels 1, 3, 9 and 21. Trigger type, device reference, completion prerequisite, window, cooldown and optional station geometry have native objective-inspector fields. This does not yet reproduce every campaign-specific boss side effect. Ordered puzzle sequences and full mechanic-family parity remain in progress; see Part C of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+This required-state rule can coexist with imported boss-station profiles. The seven guardian levels (3, 6, 9, 12, 15, 18 and 21) import their authored sonar/device trigger, completion prerequisite, weakness window, cooldown and station geometry. Level 1's legacy station profile is retained. The generic station runtime also preserves Level 15's frost-recovery requirement and Level 18's guardian-recovery gate. The original campaign snapshots remain inert provenance; the imported profile is the executable custom-level representation.
 
 ### Surface profiles
 
@@ -153,6 +158,35 @@ zone from the waterline and refill pockets from the openings. An explicit
 the level after changing the profile; campaign-vs-custom runtime and editor
 undo/redo/save/reload regression coverage has been added, pending CI execution.
 
+### Predator/prey authoring
+
+The Predator/prey profile is optional and applies only to custom-authored levels;
+campaign import does not invent a creature roster. At level properties, edit the
+**Predator/prey profile (JSON)** field and enter an empty object to seed the
+starter `reef-hunter` and `reef-minnow` species plus an explicit hunt
+relationship. The inspector then exposes bounds, species, hunt relationships,
+roster, refuges, occluders, puzzle tags, prey recovery targets and recovery
+speed as structured JSON/numeric fields.
+
+Species and relationship records use the version-1 schema enforced by the
+custom-level validator. Species define an ecosystem role and behaviour/movement
+parameters; relationships explicitly connect a predator species to a prey
+species and choose an outcome and prey-recovery policy. The editor validates
+JSON shape and bounds while editing, and the level validation panel reports
+semantic errors such as invalid role/capability combinations, unknown species,
+missing device references or missing recovery targets.
+
+After defining a predator and prey species, choose **Predator actor** or
+**Prey actor** in palette group 8 and click the canvas to place an actor.
+Actors are selectable and movable; their inspector exposes species, active,
+protected and huntable state. **Prey refuge** creates a resizable refuge
+rectangle. Use the profile JSON fields to configure occluders, puzzle tags and
+per-actor recovery targets. The runtime advances the authored roster during
+custom gameplay and draws active/lifecycle states. A custom level must include
+at least one species and one explicit hunt relationship before it can be
+played. See `tests/test_editor_predator_prey_inspector.py` and the existing
+predator/prey runtime tests for coverage.
+
 ### Light-network inspector
 
 Imported optical networks expose bounce and segment limits as native numeric
@@ -165,6 +199,10 @@ handles. Collection-level advanced edits remain available in the inspector.
 ### Canvas optical-component authoring
 
 The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. The editor also exposes draggable, state-indexed mirror-normal handles and a bounded optical ray-tracing preview; these are authoring aids, while the custom runtime remains responsible for evaluating the live network.
+
+### Boss-station canvas authoring
+
+Choose **Boss station** in palette group 8 (Boss/Mechanics), then click the canvas to place the station at that world position. The ring previews its activation radius. Select and drag the marker to reposition it; Delete removes the station profile. The inspector exposes trigger type (sonar or device), device reference, active state, objective-completion prerequisite, weakness-window duration, cooldown and station coordinates/radius. For device-triggered stations, add the referenced puzzle device first and choose it from the inspector. Imported guardian stations retain their source-authored coordinates, recovery requirements and timing values after JSON save/reload.
 
 ### Canvas light-source authoring
 
@@ -189,8 +227,12 @@ The Kelp field tool requires at least one puzzle device. It creates a bounded
 growth/entanglement field linked to the nearest device, and the linked device
 can be changed in the inspector. Kelp fields can be selected and resized on the
 canvas; the overlay indicates current growth and whether the linked controller
-is active. The runtime advances growth, applies current response and damps
-actors that contact grown kelp.
+is active. The inspector exposes native gate controls: enable/disable the
+blocking gate, edit its X/Y/width/height independently, and set its growth
+threshold from 0 to 1. Gate width and height must be positive. The runtime
+advances growth, applies current response and damps actors that contact grown
+kelp; a gate platform is present exactly while its field growth meets the
+configured threshold.
 
 The Gravity field tool creates an attract/repel region. Its gate and polarity
 devices are selectable from existing puzzle-device IDs. The overlay displays
@@ -219,8 +261,9 @@ inspector. See the RW-4 import and runtime regression coverage in
 - [`examples/ruin_colossus_arena.orcalevel.json`](examples/ruin_colossus_arena.orcalevel.json) — second boss arena (Ruin Colossus).
 - [`examples/enemy_showcase.orcalevel.json`](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types with representative collectibles and hazards.
 - [`examples/switchgate_reef.orcalevel.json`](examples/switchgate_reef.orcalevel.json) — device-based `complete_devices` objective with an interactive switch.
+- [`examples/mechanics_showcase.orcalevel.json`](examples/mechanics_showcase.orcalevel.json) — combined authoring reference for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles.
 
-These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The switch example demonstrates only the `complete_devices` objective; other mechanic families (see Part C of the agent brief) do not have examples yet. Add an example alongside each family that reaches "done".
+These are format examples, not evidence of runtime, desktop, browser or screen-reader acceptance. The mechanics showcase is a combined schema example and includes a sonar-triggered boss station; it does not replace per-family interactive play-test evidence.
 
 ## Automated editor acceptance checks
 

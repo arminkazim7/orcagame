@@ -24,6 +24,26 @@ def world_position(
 
 
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key in {"light_sources", "light_mirrors", "light_receivers"}:
+        network = document.get("light_network", {})
+        section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                   "light_receivers": "receivers"}[key]
+        items = network.get(section, []) if isinstance(network, dict) else []
+        if not isinstance(items, list) or index < 0 or index >= len(items):
+            return None
+        item = items[index]
+        radius = 7.0 if key == "light_sources" else max(5.0, float(item.get("radius", 20.0)))
+        x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
+        extent = max(1, round(radius * 2))
+        return pygame.Rect(round(x - radius), round(y - radius), extent, extent)
+    if key == "boss_station":
+        station = document.get("objective", {}).get("boss_station")
+        if index != 0 or not isinstance(station, dict):
+            return None
+        radius = max(8.0, float(station.get("radius", 32.0)))
+        x, y = float(station.get("x", 0.0)), float(station.get("y", 0.0))
+        return pygame.Rect(round(x - radius), round(y - radius),
+                           max(1, round(radius * 2)), max(1, round(radius * 2)))
     if key == "surface_openings":
         holes = document.get("surface_profile", {}).get("holes", [])
         if not isinstance(holes, list) or index < 0 or index >= len(holes):
@@ -144,11 +164,32 @@ def handle_at(points: dict[str, tuple[float, float]], pos: tuple[int, int], tole
 
 def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str, int] | None:
     x, y = point
+    station = document.get("objective", {}).get("boss_station")
+    if isinstance(station, dict):
+        radius = max(8.0, float(station.get("radius", 32.0)))
+        if math.hypot(x - float(station.get("x", 0.0)),
+                      y - float(station.get("y", 0.0))) <= radius:
+            return "boss_station", 0
+    network = document.get("light_network", {})
+    if isinstance(network, dict):
+        for key, section in (("light_receivers", "receivers"),
+                             ("light_mirrors", "mirrors"),
+                             ("light_sources", "sources")):
+            items = network.get(section, [])
+            if not isinstance(items, list):
+                continue
+            for i in range(len(items) - 1, -1, -1):
+                item = items[i]
+                radius = 7.0 if key == "light_sources" else max(5.0, float(item.get("radius", 20.0)))
+                if math.hypot(x - float(item.get("x", 0.0)),
+                              y - float(item.get("y", 0.0))) <= radius:
+                    return key, i
     for key in ("movable_fields", "gravity_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
             item = items[i]
-            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
+            centre = item.get("center", (item.get("x", 0), item.get("y", 0)))
+            if math.hypot(x - float(centre[0]), y - float(centre[1])) <= 14:
                 return key, i
     profile = document.get("predator_prey", {})
     if isinstance(profile, dict):

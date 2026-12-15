@@ -598,9 +598,12 @@ class Game:
                 inside = x <= cx <= x + width and y <= cy <= y + height
             if not inside:
                 continue
+            # Campaign current exclusions are point tests against the diver's
+            # centre, not whole-body overlap tests. Keep the custom adapter's
+            # semantics aligned so a diver can skim an exclusion boundary.
             if any(
-                _overlaps(px, py, pw, ph, float(exclusion[0]), float(exclusion[1]),
-                          float(exclusion[2]), float(exclusion[3]))
+                float(exclusion[0]) <= cx <= float(exclusion[0]) + float(exclusion[2])
+                and float(exclusion[1]) <= cy <= float(exclusion[1]) + float(exclusion[3])
                 for exclusion in zone.get("exclusions", ())
             ):
                 continue
@@ -788,6 +791,20 @@ class Game:
             allow_above_world=self.surface_system is not None,
         )
 
+    def snapshot_custom_ecosystem_state(self):
+        """Return a save-ready checkpoint for custom school/companion/hunt state."""
+        if not self.is_custom or not hasattr(self.puzzle, "snapshot_ecosystem_state"):
+            raise ValueError("ecosystem checkpoints are available only for custom levels")
+        players = tuple(player for player in (self.player, self.partner) if player is not None)
+        return self.puzzle.snapshot_ecosystem_state(players)
+
+    def restore_custom_ecosystem_state(self, snapshot):
+        """Restore a custom ecosystem checkpoint against the current player roster."""
+        if not self.is_custom or not hasattr(self.puzzle, "restore_ecosystem_state"):
+            raise ValueError("ecosystem checkpoints are available only for custom levels")
+        players = tuple(player for player in (self.player, self.partner) if player is not None)
+        self.puzzle.restore_ecosystem_state(snapshot, players)
+
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
@@ -835,18 +852,6 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
-        if self.is_custom:
-            # Custom predator/prey profiles share the campaign runtime contract.
-            # Advance them from the main simulation loop (not only when a caller
-            # invokes the puzzle adapter directly), using the level's solid
-            # platform geometry for line-of-sight and movement blocking.
-            update_predator_prey = getattr(self.puzzle, "update_predator_prey", None)
-            if callable(update_predator_prey):
-                solid_occluders = tuple(
-                    (platform.x, platform.y, platform.width, platform.height)
-                    for platform in self.world.platforms if not platform.one_way
-                )
-                update_predator_prey(dt, occluders=solid_occluders)
         if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0

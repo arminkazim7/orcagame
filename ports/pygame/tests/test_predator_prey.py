@@ -974,3 +974,214 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
     prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
                 if actor["id"] == "minnow-1")
     assert prey["y"] > 100
+
+
+def _runtime_profile():
+    return {
+        "schema_version": 1,
+        "bounds": [0, 0, 500, 500],
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ["hunts"], "perception_radius": 240,
+                "cruise_speed": 60, "pursuit_speed": 100, "escape_speed": 0,
+                "turn_rate": 2, "capture_radius": 16, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ["evades"], "perception_radius": 120,
+                "cruise_speed": 45, "pursuit_speed": 0, "escape_speed": 80,
+                "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "scatter",
+            "prey_recovery": "return_to_school",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 160, "y": 100, "active": True},
+        ],
+        "recovery_targets": {"minnow-1": {"x": 220, "y": 100}},
+    }
+
+
+def test_predator_prey_runtime_initializes_and_validates_lifecycle_state():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = _runtime_profile()
+    runtime = PredatorPreyRuntime(profile)
+    assert [actor["lifecycle_state"] for actor in runtime.roster] == ["active", "active"]
+
+    invalid = deepcopy(profile)
+    invalid["roster"][1]["lifecycle_state"] = "teleporting"
+    with pytest.raises(ValueError, match="invalid lifecycle_state"):
+        PredatorPreyRuntime(invalid)
+
+
+def test_predator_prey_runtime_snapshot_round_trips_live_encounter_state():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    runtime.roster[0].update({"x": 125.0, "vx": 12.0, "heading": 0.4})
+    runtime.assignments = ({
+        "predator_id": "hunter-1",
+        "relationship_id": "reef-hunter-minnow",
+        "target_id": "minnow-1",
+    },)
+    runtime.hunt_states = {"hunter-1": {"state": "pursuit", "cooldown_remaining": 0.0}}
+    runtime.processed_event_ids = ("hunt-event-1",)
+    runtime.tick_id = 42
+
+    checkpoint = runtime.snapshot_state()
+    restored = PredatorPreyRuntime(_runtime_profile())
+    restored.restore_state(checkpoint)
+
+    assert restored.snapshot_state() == checkpoint
+
+
+def test_predator_prey_runtime_restore_rejects_invalid_checkpoint_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    invalid = deepcopy(before)
+    invalid["roster"][0]["x"] = float("inf")
+
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_rejects_conflicting_hunt_ownership():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    invalid = runtime.snapshot_state()
+    invalid["assignments"] = [
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+    ]
+
+    with pytest.raises(ValueError, match="invalid hunt ownership"):
+        runtime.restore_state(invalid)
+
+    assert runtime.snapshot_state()["assignments"] == []
+
+
+def test_custom_puzzle_exposes_predator_prey_checkpoint_hooks():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        predator_prey=_runtime_profile(),
+    )
+    checkpoint = puzzle.snapshot_predator_prey_state()
+    assert checkpoint is not None
+    puzzle.predator_prey_runtime.roster[0]["x"] = 130.0
+    puzzle.restore_predator_prey_state(checkpoint)
+    assert puzzle.predator_prey_runtime.roster[0]["x"] == 100
+
+
+def test_custom_puzzle_ecosystem_checkpoint_round_trips_school_companion_and_hunts():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    profile = _runtime_profile()
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    source = CustomLevelPuzzle(objective, predator_prey=profile)
+    player = type("Player", (), {})()
+    source.school_x, source.school_y = 180.0, 190.0
+    source.school_follow_remaining = 0.6
+    source.school_lure_satisfied = True
+    source.school_elapsed_ms = 250.0
+    source.school_plate_seconds = 0.4
+    source.companion_x, source.companion_y = 220.0, 210.0
+    source.companion_mode = "wait"
+    source.companion_wait_position = (230.0, 215.0)
+    source.companion_owner = player
+    checkpoint = source.snapshot_ecosystem_state((player,))
+
+    restored = CustomLevelPuzzle(objective, predator_prey=profile)
+    restored.restore_ecosystem_state(checkpoint, (player,))
+    assert restored.snapshot_ecosystem_state((player,)) == checkpoint
+
+
+def test_custom_puzzle_ecosystem_restore_rejects_bad_state_atomically():
+    from copy import deepcopy
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    profile = _runtime_profile()
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    puzzle = CustomLevelPuzzle(objective, predator_prey=profile)
+    before = puzzle.snapshot_ecosystem_state()
+    invalid = deepcopy(before)
+    invalid["companion"]["x"] = 900.0
+
+    with pytest.raises(ValueError, match="companion position is outside bounds"):
+        puzzle.restore_ecosystem_state(invalid)
+
+    assert puzzle.snapshot_ecosystem_state() == before
+
+
+def test_game_exposes_custom_ecosystem_checkpoint_api():
+    from dataclasses import replace
+    from orca_game.game import Game
+    from orca_game.world import create_campaign_level
+
+    profile = _runtime_profile()
+    level = replace(create_campaign_level(1), predator_prey=profile)
+    objective = {
+        "type": "reach_exit",
+        "school": {"start": [100, 120], "bounds": [0, 0, 500, 500]},
+        "companion": {
+            "enabled": True, "start": {"x": 140, "y": 120},
+            "bounds": [0, 500, 0, 500],
+        },
+    }
+    game = Game(custom_level=level, custom_objective=objective)
+    saved = game.snapshot_custom_ecosystem_state()
+    game.puzzle.school_x = 175.0
+    game.restore_custom_ecosystem_state(saved)
+    assert game.puzzle.school_x == 100.0
+
+
+def test_predator_prey_runtime_routes_prey_to_reachable_refuge_and_respects_occlusion():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = _runtime_profile()
+    profile["species"][1]["behavior_tags"] = ["evades", "refuge_seeking"]
+    profile["roster"][0]["x"] = 300.0
+    profile["roster"][1].update({"x": 200.0, "heading": math.pi / 2})
+    profile["refuges"] = [{"x": 440.0, "y": 70.0, "w": 40.0, "h": 60.0}]
+
+    reachable = PredatorPreyRuntime(deepcopy(profile))
+    reachable.update(0.1, {})
+    reachable_prey = next(item for item in reachable.roster if item["id"] == "minnow-1")
+    assert reachable_prey["x"] > 200.0
+
+    blocked_profile = deepcopy(profile)
+    blocked_profile["occluders"] = [{"x": 320.0, "y": 70.0, "w": 20.0, "h": 60.0}]
+    blocked = PredatorPreyRuntime(blocked_profile)
+    blocked.update(0.1, {})
+    blocked_prey = next(item for item in blocked.roster if item["id"] == "minnow-1")
+    assert blocked_prey["x"] < 200.0

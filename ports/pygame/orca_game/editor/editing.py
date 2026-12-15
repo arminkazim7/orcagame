@@ -428,12 +428,43 @@ class EditorEditingMixin:
         return None
 
     def select_all(self) -> None:
-        candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
-                      for index in range(len(self.doc.get(key, [])))]
+        # Include every collection that the editor can copy/paste as a canvas
+        # object, not just the original platforming primitives.
+        collection_keys = (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        )
+        candidates = [
+            (key, index)
+            for key in collection_keys
+            for index in range(len(self.doc.get(key, [])))
+        ]
         candidates.extend(
             ("surface_openings", index)
             for index in range(len(self.doc.get("surface_profile", {}).get("holes", [])))
         )
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            candidates.extend(
+                ("predator_prey_roster", index)
+                for index in range(len(profile.get("roster", [])))
+            )
+            candidates.extend(
+                ("predator_prey_refuges", index)
+                for index in range(len(profile.get("refuges", [])))
+            )
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (
+                ("light_sources", "sources"),
+                ("light_mirrors", "mirrors"),
+                ("light_receivers", "receivers"),
+            ):
+                candidates.extend(
+                    (key, index) for index in range(len(network.get(section, [])))
+                )
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
@@ -578,7 +609,10 @@ class EditorEditingMixin:
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
+        remove_station = ("boss_station", 0) in targets and isinstance(
+            self.doc.get("objective", {}).get("boss_station"), dict
+        )
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -586,6 +620,8 @@ class EditorEditingMixin:
             self._detach_references(target_ids)
         if remove_boss:
             self.doc["boss"] = None
+        if remove_station:
+            self.doc.setdefault("objective", {}).pop("boss_station", None)
         removed_platforms = {self.doc.get(key, [])[index].get("id")
                              for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
@@ -623,7 +659,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -653,7 +689,10 @@ class EditorEditingMixin:
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss:
+        remove_station = ("boss_station", 0) in targets and isinstance(
+            self.doc.get("objective", {}).get("boss_station"), dict
+        )
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
@@ -671,9 +710,42 @@ class EditorEditingMixin:
     def copy_selection(self) -> None:
         self.clipboard = []
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        light_sections = {
+            "light_sources": "sources", "light_mirrors": "mirrors",
+            "light_receivers": "receivers",
+        }
         for key, index in targets:
-            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
-                self.clipboard.append((key, copy.deepcopy(self.doc.get(key, [])[index])))
+            if key in light_sections:
+                network = self.doc.get("light_network", {})
+                items = network.get(light_sections[key], []) if isinstance(network, dict) else []
+                if not isinstance(items, list) or not 0 <= index < len(items):
+                    continue
+                payload = {"__editor_light_item__": copy.deepcopy(items[index])}
+                if key in {"light_mirrors", "light_receivers"}:
+                    reference = items[index].get("deviceId" if key == "light_mirrors" else "id")
+                    device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                   if isinstance(entry, dict) and entry.get("id") == reference), None)
+                    if device is not None:
+                        payload["__editor_device__"] = copy.deepcopy(device)
+                self.clipboard.append((key, payload))
+            elif key == "boss_station":
+                station = self.doc.get("objective", {}).get("boss_station")
+                if index == 0 and isinstance(station, dict):
+                    self.clipboard.append((key, copy.deepcopy(station)))
+            elif key == "surface_openings":
+                items = self.doc.get("surface_profile", {}).get("holes", [])
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
+            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                collection = "roster" if key == "predator_prey_roster" else "refuges"
+                profile = self.doc.get("predator_prey", {})
+                items = profile.get(collection, []) if isinstance(profile, dict) else []
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
+            else:
+                items = self.doc.get(key, [])
+                if isinstance(items, list) and 0 <= index < len(items):
+                    self.clipboard.append((key, copy.deepcopy(items[index])))
         if self.clipboard:
             self.message = f"Copied {len(self.clipboard)} object(s)"
 
@@ -683,18 +755,102 @@ class EditorEditingMixin:
         self.snapshot()
         self.selected_items.clear()
         for key, original in self.clipboard:
-            item = copy.deepcopy(original)
-            item["x"] = float(item.get("x", 0)) + self.grid
-            item["y"] = float(item.get("y", 0)) + self.grid
-            if "id" in item:
-                prefix = {"platforms": "platform", "hazards": "hazard",
-                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
-                item["id"] = self._unique_id(prefix)
-            if key == "enemies" and self._required_doc_value("platforms"):
-                item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
-            self.doc.setdefault(key, []).append(item)
-            self.selected = (key, len(self.doc.get(key, [])) - 1)
-            self.selected_items.add(self.selected)
+            if key == "boss_station" and isinstance(original, dict):
+                objective = self.doc.setdefault("objective", {})
+                item = copy.deepcopy(original)
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if "id" in item:
+                    item["id"] = self._unique_id("boss-station")
+                objective["boss_station"] = item
+                target = (key, 0)
+            elif key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+                section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                           "light_receivers": "receivers"}[key]
+                network = self.doc.setdefault("light_network", {
+                    "maxBounces": 0, "maxSegments": 64,
+                    "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+                })
+                items = network.setdefault(section, [])
+                item = copy.deepcopy(original["__editor_light_item__"])
+                item["x"] = float(item.get("x", 0)) + self.grid
+                item["y"] = float(item.get("y", 0)) + self.grid
+                if key == "light_sources":
+                    used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                    number = 1
+                    while f"light-source-{number}" in used:
+                        number += 1
+                    item["id"] = f"light-source-{number}"
+                else:
+                    devices = self.doc.setdefault("puzzle_devices", [])
+                    used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
+                    number = 1
+                    while f"light-device-{number}" in used:
+                        number += 1
+                    device_id = f"light-device-{number}"
+                    device = copy.deepcopy(original.get("__editor_device__"))
+                    if not isinstance(device, dict):
+                        device = {
+                            "label": "Light mirror" if key == "light_mirrors" else "Light receiver",
+                            "initial_state": False, "interaction_radius": 112,
+                            "required": True, "transitions": [], "requires": [],
+                        }
+                    device["id"] = device_id
+                    device["x"] = item["x"]
+                    device["y"] = item["y"]
+                    devices.append(device)
+                    if key == "light_mirrors":
+                        item["deviceId"] = device_id
+                    else:
+                        item["id"] = device_id
+                items.append(item)
+                target = (key, len(items) - 1)
+            else:
+                item = copy.deepcopy(original)
+                centre = item.get("center")
+                if key in {"movable_fields", "ecosystem_fields", "gravity_fields"} and isinstance(centre, (list, tuple)) and len(centre) == 2:
+                    item["center"] = [float(centre[0]) + self.grid, float(centre[1]) + self.grid]
+                else:
+                    item["x"] = float(item.get("x", 0)) + self.grid
+                    item["y"] = float(item.get("y", 0)) + self.grid
+                if key == "surface_openings":
+                    item["id"] = self._unique_id("opening")
+                    holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
+                    holes.append(item)
+                    target = (key, len(holes) - 1)
+                elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                    profile = self._ensure_predator_prey_profile()
+                    collection = "roster" if key == "predator_prey_roster" else "refuges"
+                    items = profile.setdefault(collection, [])
+                    if key == "predator_prey_roster":
+                        role = str(item.get("id", "prey")).split("-", 1)[0]
+                        if role not in {"predator", "prey"}:
+                            role = "prey"
+                        used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                        number = 1
+                        while f"{role}-{number}" in used:
+                            number += 1
+                        item["id"] = f"{role}-{number}"
+                    else:
+                        used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
+                        number = 1
+                        while f"refuge-{number}" in used:
+                            number += 1
+                        item["id"] = f"refuge-{number}"
+                    items.append(item)
+                    target = (key, len(items) - 1)
+                else:
+                    if "id" in item:
+                        prefix = {"platforms": "platform", "hazards": "hazard",
+                                  "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                        item["id"] = self._unique_id(prefix)
+                    if key == "enemies" and self._required_doc_value("platforms"):
+                        item["platform"] = min(self._required_doc_value("platforms"), key=lambda p: abs(p["x"] - item["x"]))["id"]
+                    items = self.doc.setdefault(key, [])
+                    items.append(item)
+                    target = (key, len(items) - 1)
+            self.selected = target
+            self.selected_items.add(target)
         self.message = f"Pasted {len(self.selected_items)} object(s)"
 
     def duplicate_selection(self) -> None:
@@ -736,6 +892,23 @@ class EditorEditingMixin:
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
                     items[index]["y"] = float(items[index].get("y", 0)) + dy
+            elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
+                items = self.doc.get(key, [])
+                if 0 <= index < len(items):
+                    item = items[index]
+                    centre = item.get("center")
+                    if isinstance(centre, (list, tuple)) and len(centre) == 2:
+                        item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
+                    else:
+                        # Preserve legacy x/y-authored fields while moving
+                        # centre-authored records through their actual anchor.
+                        item["x"] = float(item.get("x", 0)) + dx
+                        item["y"] = float(item.get("y", 0)) + dy
+            elif key == "boss_station":
+                station = self.doc.get("objective", {}).get("boss_station")
+                if index == 0 and isinstance(station, dict):
+                    station["x"] = float(station.get("x", 0)) + dx
+                    station["y"] = float(station.get("y", 0)) + dy
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 item = self.doc.get(key, [])[index]
                 item["x"] = float(item.get("x", 0)) + dx
@@ -746,18 +919,70 @@ class EditorEditingMixin:
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
-        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
-            objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
-        objects.extend(
-            ("surface_openings", index, item.get("x", 0))
-            for index, item in enumerate(self.doc.get("surface_profile", {}).get("holes", []))
+
+        def include(key: str, index: int) -> None:
+            bounds = self.object_bounds(key, index)
+            if bounds is not None:
+                objects.append((key, index, bounds.centerx))
+
+        collection_keys = (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
         )
+        for key in collection_keys:
+            for index in range(len(self.doc.get(key, []))):
+                include(key, index)
+
+        for index in range(len(self.doc.get("surface_profile", {}).get("holes", []))):
+            include("surface_openings", index)
+
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            for key, section in (
+                ("predator_prey_roster", "roster"),
+                ("predator_prey_refuges", "refuges"),
+            ):
+                for index in range(len(profile.get(section, []))):
+                    include(key, index)
+
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (
+                ("light_sources", "sources"),
+                ("light_mirrors", "mirrors"),
+                ("light_receivers", "receivers"),
+            ):
+                for index in range(len(network.get(section, []))):
+                    include(key, index)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index in range(len(authored.get("devices", []))):
+                include("authored_puzzle_devices", index)
+
+        for key in ("start", "exit", "boss", "boss_station"):
+            if key == "boss_station":
+                present = isinstance(self.doc.get("objective", {}).get(key), dict)
+            else:
+                present = isinstance(self.doc.get(key), dict) and (
+                    key != "boss" or self.doc.get(key) is not None
+                )
+            if present:
+                include(key, 0)
+
         objects.sort(key=lambda item: item[2])
         if not objects:
             self.selected = None
+            self.selected_items.clear()
             return
         current = next((i for i, item in enumerate(objects)
                         if self.selected == (item[0], item[1])), -1)
+        if current < 0:
+            # With no current selection, forward starts at the first item and
+            # reverse starts at the last item.
+            current = len(objects) if reverse else -1
         current = (current + (-1 if reverse else 1)) % len(objects)
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
@@ -844,6 +1069,17 @@ class EditorEditingMixin:
             self.doc.get("enemies", []).append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc.get("enemies", [])) - 1)
+        elif tool == "boss_station":
+            objective = self.doc.setdefault("objective", {"type": "defeat_boss"})
+            objective.setdefault("boss_station", {
+                "trigger": "sonar", "x": float(x), "y": float(y),
+                "radius": 132.0, "requires_complete": True,
+                "window_seconds": 2.0, "cooldown_seconds": 0.0,
+                "hint": "GUARDIAN CORE EXPOSED — FIRE!",
+            })
+            station = objective["boss_station"]
+            station["x"], station["y"] = float(x), float(y)
+            self.selected = ("boss_station", 0)
         elif tool in {"light_source", "light_mirror", "light_receiver"}:
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
@@ -975,6 +1211,15 @@ class EditorEditingMixin:
                 "gate": None, "gate_threshold": 0.94,
             })
             self.selected = ("kelp_fields", len(self.doc.get("kelp_fields", []))-1)
+        elif tool == "predator_prey_refuge":
+            profile = self._ensure_predator_prey_profile()
+            refuges = profile.setdefault("refuges", [])
+            refuges.append({
+                "id": self._unique_id("refuge"),
+                "x": float(x) - 60.0, "y": float(y) - 40.0,
+                "w": 120.0, "h": 80.0,
+            })
+            self.selected = ("predator_prey_refuges", len(refuges) - 1)
         elif tool in {"predator_actor", "prey_actor"}:
             profile = self._ensure_predator_prey_profile()
             role = "predator" if tool == "predator_actor" else "prey"
@@ -1085,11 +1330,11 @@ class EditorEditingMixin:
         self.dirty = True
 
     def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
-        if not self.selected:
+        if not self.selected or self.selected[0] == "boss_station":
             return None
         key, index = self.selected
         bounds = self.object_bounds(key, index)
-        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings"}):
+        if bounds is None or not (key == "exit" or key in {"platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "predator_prey_refuges", "surface_openings", "movable_objects", "moving_platforms"}):
             return None
         points = geometry.resize_handle_points(
             bounds, key=key, camera_x=self.camera_x, camera_y=self.camera_y,
@@ -1131,55 +1376,131 @@ class EditorEditingMixin:
         if ("n" in handle or "s" in handle) and height < self.grid:
             if "n" in handle: top -= self.grid-height
             height = self.grid
-        item.update({"x": left, "y": top, "w": width, "h": height})
+        if key in {"movable_objects", "moving_platforms"}:
+            # These records store their centre, while resize math operates on
+            # the rectangle's top-left corner.
+            item.update({"x": left + width / 2, "y": top + height / 2,
+                         "w": width, "h": height})
+        else:
+            item.update({"x": left, "y": top, "w": width, "h": height})
+
+    def _move_boss_station_by(self, dx: float, dy: float) -> bool:
+        station = self.doc.get("objective", {}).get("boss_station")
+        if not isinstance(station, dict):
+            return False
+        radius = max(8.0, float(station.get("radius", 32.0)))
+        world_width = float(self._required_doc_value("width"))
+        world_height = float(self._required_doc_value("height"))
+        station["x"] = max(radius, min(
+            max(radius, world_width - radius),
+            float(station.get("x", 0.0)) + float(dx),
+        ))
+        station["y"] = max(radius, min(
+            max(radius, world_height - radius),
+            float(station.get("y", 0.0)) + float(dy),
+        ))
+        return True
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
-        section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                   "light_receivers": "receivers"}.get(key)
-        if section:
-            items = self.doc.get("light_network", {}).get(section, [])
-            if not 0 <= index < len(items):
-                return None
-            item = items[index]
-            radius = float(item.get("radius", 10))
-            return pygame.Rect(round(float(item["x"]) - radius), round(float(item["y"]) - radius),
-                               max(1, round(radius * 2)), max(1, round(radius * 2)))
+        # Keep editor selection bounds identical to geometry hit-testing and
+        # box-selection bounds, including each light object's rendered radius.
         return geometry.object_bounds(self.doc, key, index)
+
+    def _selection_item(self, key: str, index: int) -> dict | None:
+        """Resolve a selectable canvas object to its authored record."""
+        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                       "light_receivers": "receivers"}[key]
+            items = self.doc.get("light_network", {}).get(section, [])
+        elif key == "surface_openings":
+            items = self.doc.get("surface_profile", {}).get("holes", [])
+        elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+            profile = self.doc.get("predator_prey", {})
+            section = "roster" if key == "predator_prey_roster" else "refuges"
+            items = profile.get(section, []) if isinstance(profile, dict) else []
+        elif key == "boss_station":
+            item = self.doc.get("objective", {}).get("boss_station")
+            return item if index == 0 and isinstance(item, dict) else None
+        elif key in {"start", "exit"}:
+            item = self.doc.get(key)
+            return item if isinstance(item, dict) else None
+        else:
+            items = self.doc.get(key, [])
+        if not isinstance(items, list) or not 0 <= index < len(items):
+            return None
+        item = items[index]
+        return item if isinstance(item, dict) else None
+
+    def _translate_selection_bounds(self, target: tuple[str, int], rect, dx: float, dy: float) -> None:
+        key, index = target
+        item = self._selection_item(key, index)
+        if item is None:
+            return
+        centre = item.get("center")
+        if key in {"movable_fields", "ecosystem_fields", "gravity_fields"} and isinstance(centre, (list, tuple)) and len(centre) == 2:
+            item["center"] = [float(centre[0]) + dx, float(centre[1]) + dy]
+        elif "x" in item and "y" in item:
+            item["x"] = float(item["x"]) + dx
+            item["y"] = float(item["y"]) + dy
+        else:
+            return
+        if key in {"light_mirrors", "light_receivers"}:
+            reference = item.get("deviceId" if key == "light_mirrors" else "id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == reference), None)
+            if device is not None:
+                device["x"] = float(device.get("x", 0)) + dx
+                device["y"] = float(device.get("y", 0)) + dy
 
     def align_selection(self, mode: str) -> None:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
-        targets = [target for target in targets if target[0] != "boss"]
+        targets = [target for target in targets if target[0] not in {"boss", "authored_puzzle_devices"}]
         bounds = [(target, self.object_bounds(*target)) for target in targets]
-        bounds = [(target, rect) for target, rect in bounds if rect]
-        if len(bounds) < 2: self.message = "Select at least two objects to align"; return
+        bounds = [(target, rect) for target, rect in bounds if rect and self._selection_item(*target)]
+        if len(bounds) < 2:
+            self.message = "Select at least two editable objects to align"
+            return
+        if mode not in {"left", "right", "top", "bottom", "center-x", "center-y"}:
+            self.message = f"Unknown alignment: {mode}"
+            return
         self.snapshot()
         lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
         tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
-        for (key, index), rect in bounds:
-            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
-            if mode == "left": item["x"] = min(lefts)
-            elif mode == "right": item["x"] = max(rights) - rect.width
-            elif mode == "top": item["y"] = min(tops)
-            elif mode == "bottom": item["y"] = max(bottoms) - rect.height
-            elif mode == "center-x": item["x"] = (min(lefts)+max(rights))/2 - rect.width/2
-            elif mode == "center-y": item["y"] = (min(tops)+max(bottoms))/2 - rect.height/2
+        for target, rect in bounds:
+            left, top = rect.left, rect.top
+            if mode == "left": left = min(lefts)
+            elif mode == "right": left = max(rights) - rect.width
+            elif mode == "top": top = min(tops)
+            elif mode == "bottom": top = max(bottoms) - rect.height
+            elif mode == "center-x": left = (min(lefts) + max(rights)) / 2 - rect.width / 2
+            elif mode == "center-y": top = (min(tops) + max(bottoms)) / 2 - rect.height / 2
+            self._translate_selection_bounds(target, rect, left - rect.left, top - rect.top)
         self.message = f"Aligned selection: {mode}"
 
     def distribute_selection(self, axis: str = "x") -> None:
+        if axis not in {"x", "y"}:
+            self.message = f"Unknown distribution axis: {axis}"
+            return
         targets = [target for target in (self.selected_items or ({self.selected} if self.selected else set()))
-                   if target[0] != "boss" and self.object_bounds(*target) is not None]
+                   if target[0] not in {"boss", "authored_puzzle_devices"}
+                   and self.object_bounds(*target) is not None and self._selection_item(*target)]
         targets.sort(key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
-        if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
+        if len(targets) < 3:
+            self.message = "Select at least three editable objects to distribute"
+            return
         rects = [self.object_bounds(*target) for target in targets]
-        if any(rect is None for rect in rects): return
+        if any(rect is None for rect in rects):
+            return
         self.snapshot()
         first = rects[0].centerx if axis == "x" else rects[0].centery
         last = rects[-1].centerx if axis == "x" else rects[-1].centery
-        step = (last-first)/(len(rects)-1)
-        for i, (key, index) in enumerate(targets[1:-1], 1):
-            item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
-            extent = rects[i].width if axis == "x" else rects[i].height
-            item["x" if axis == "x" else "y"] = first + step*i - extent/2
+        step = (last - first) / (len(rects) - 1)
+        for i, target in enumerate(targets[1:-1], 1):
+            rect = rects[i]
+            desired = first + step * i
+            delta = desired - (rect.centerx if axis == "x" else rect.centery)
+            self._translate_selection_bounds(target, rect, delta if axis == "x" else 0.0,
+                                             delta if axis == "y" else 0.0)
         self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
 
     def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:
@@ -1216,15 +1537,9 @@ class EditorEditingMixin:
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         if self._document_errors():
             return None
-        network = self.doc.get("light_network", {})
-        for key, section in (("light_receivers", "receivers"), ("light_mirrors", "mirrors"),
-                             ("light_sources", "sources")):
-            items = network.get(section, [])
-            for index in range(len(items) - 1, -1, -1):
-                item = items[index]
-                if math.hypot(point[0] - float(item.get("x", 0)),
-                              point[1] - float(item.get("y", 0))) <= max(14, float(item.get("radius", 10))):
-                    return key, index
+        # Use the shared geometry hit regions for every object family. A
+        # separate light-network shortcut here used different default radii,
+        # making point selection disagree with the rendered bounds.
         return geometry.hit_test(self.doc, point)
 
     def convert_authored_device(self) -> bool:

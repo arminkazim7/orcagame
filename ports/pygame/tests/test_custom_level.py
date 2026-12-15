@@ -862,6 +862,44 @@ def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch
     assert "__editor_recovery__" not in editor.doc
 
 
+
+def test_editor_recovery_preserves_optional_mechanics_key_presence(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [
+        {"id": "mooring-a", "label": "Mooring", "x": 40, "y": 50, "initial_state": False},
+        {"id": "kelp-controller", "label": "Kelp controller", "x": 60, "y": 70, "initial_state": False},
+    ]
+    editor.doc["gravity_fields"] = [
+        {"id": "gravity-a", "x": 10, "y": 20, "radius": 30, "strength": 1.0}
+    ]
+    editor.doc["moving_platforms"] = [{
+        "id": "platform-a", "x": 40, "y": 50, "w": 80, "h": 20,
+        "min_x": 40, "max_x": 120, "target_x": 120, "mooring_device": "mooring-a",
+    }]
+    editor.doc["kelp_fields"] = [{
+        "id": "kelp-a", "x": 60, "y": 70, "w": 80, "h": 120,
+        "device_id": "kelp-controller", "gate": None,
+    }]
+    editor.path = None
+    editor.recovery_session_id = "mechanics-session"
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor.recovery_path = editor._recovery_path_for(None)
+
+    editor._write_recovery_copy()
+    editor.recovery_candidates = editor._find_recovery_files()
+    editor.recovery_index = 0
+
+    assert editor.recover_selected() is True
+    assert editor.doc["gravity_fields"] == [{"id": "gravity-a", "x": 10, "y": 20, "radius": 30}]
+    assert editor.doc["moving_platforms"] == [{"id": "platform-a", "x": 40, "y": 50}]
+    assert editor.doc["kelp_fields"] == [{"id": "kelp-a", "x": 60, "y": 70, "gate": None}]
+    # Keys absent from the source document must not be introduced by load normalization.
+    assert "current_zones" not in editor.doc
+
+
 def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, monkeypatch) -> None:
     from orca_game.editor import app as editor_module
     from orca_game.editor.app import Editor
@@ -3522,6 +3560,91 @@ def test_editor_places_and_inspects_surface_profile_and_openings() -> None:
     assert editor.doc["surface_profile"]["holes"] == []
 
 
+
+def test_editor_copy_paste_duplicates_nested_surface_openings_and_predator_prey_objects() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["surface_profile"] = {
+        "schema_version": 1, "waterline_y": 240.0,
+        "holes": [{"id": "opening-1", "x": 100.0, "y": 120.0, "w": 48.0, "h": 16.0}],
+    }
+    editor.selected = ("surface_openings", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    assert len(editor.clipboard) == 1
+    editor.paste_selection()
+    holes = editor.doc["surface_profile"]["holes"]
+    assert len(holes) == 2
+    assert holes[1]["id"] != holes[0]["id"]
+    assert (holes[1]["x"], holes[1]["y"]) == (100.0 + editor.grid, 120.0 + editor.grid)
+    assert editor.selected == ("surface_openings", 1)
+
+    editor.doc["predator_prey"] = {
+        "schema_version": 1, "bounds": [0.0, 0.0, 4800.0, 840.0],
+        "species": [], "relationships": [],
+        "roster": [{"id": "prey-1", "species_id": "reef-minnow", "x": 300.0, "y": 200.0}],
+        "refuges": [{"id": "refuge-1", "x": 400.0, "y": 250.0, "w": 120.0, "h": 80.0}],
+        "occluders": [], "puzzle_tags": [], "recovery_targets": {},
+        "recovery_speed": 90.0,
+    }
+    editor.selected = ("predator_prey_roster", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    editor.paste_selection()
+    roster = editor.doc["predator_prey"]["roster"]
+    assert len(roster) == 2
+    assert roster[1]["id"] == "prey-2"
+    assert roster[1]["species_id"] == roster[0]["species_id"]
+
+    editor.selected = ("predator_prey_refuges", 0)
+    editor.selected_items = {editor.selected}
+    editor.copy_selection()
+    editor.paste_selection()
+    refuges = editor.doc["predator_prey"]["refuges"]
+    assert len(refuges) == 2
+    assert refuges[1]["id"] == "refuge-2"
+    assert (refuges[1]["x"], refuges[1]["y"]) == (
+        refuges[0]["x"] + editor.grid, refuges[0]["y"] + editor.grid,
+    )
+
+
+def test_editor_copy_paste_duplicates_light_network_objects_and_linked_devices() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+
+    editor.tool = "light_source"
+    editor.place((240, 180))
+    editor.copy_selection()
+    editor.paste_selection()
+    sources = editor.doc["light_network"]["sources"]
+    assert len(sources) == 2
+    assert sources[1]["id"] != sources[0]["id"]
+    assert (sources[1]["x"], sources[1]["y"]) == (240 + editor.grid, 180 + editor.grid)
+
+    editor.tool = "light_mirror"
+    editor.place((320, 220))
+    editor.copy_selection()
+    editor.paste_selection()
+    mirrors = editor.doc["light_network"]["mirrors"]
+    assert len(mirrors) == 2
+    assert mirrors[1]["deviceId"] != mirrors[0]["deviceId"]
+    mirror_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == mirrors[1]["deviceId"])
+    assert (mirror_device["x"], mirror_device["y"]) == (320 + editor.grid, 220 + editor.grid)
+
+    editor.tool = "light_receiver"
+    editor.place((520, 260))
+    editor.copy_selection()
+    editor.paste_selection()
+    receivers = editor.doc["light_network"]["receivers"]
+    assert len(receivers) == 2
+    assert receivers[1]["id"] != receivers[0]["id"]
+    receiver_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == receivers[1]["id"])
+    assert (receiver_device["x"], receiver_device["y"]) == (520 + editor.grid, 260 + editor.grid)
+    assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+
 def test_surface_profile_schema_v1_accepts_legacy_documents_and_rejects_unknown_versions() -> None:
     legacy = sample_level()
     legacy["surface_profile"] = {"waterline_y": 220.0, "holes": []}
@@ -4788,3 +4911,1380 @@ def test_level_fourteen_custom_floe_push_and_rotating_rider_match_campaign() -> 
         assert imported[key] == pytest.approx(source[key], abs=1e-6)
     assert custom.player.x == pytest.approx(campaign.player.x, abs=1e-6)
     assert custom.player.y == pytest.approx(campaign.player.y, abs=1e-6)
+
+
+def test_level_two_glowfish_school_plate_and_cache_match_campaign_custom_import() -> None:
+    document = from_campaign_level(create_campaign_level(2))
+    school = document["objective"]["school"]
+    assert school["plate"] == {
+        "device_id": "garden-ecosystem-plate",
+        "cache_device_id": "garden-ecosystem-cache",
+        "x": 3650.0, "y": 420.0, "radius": 58.0,
+        "hold_seconds": 0.5,
+    }
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = Game(level_number=2)
+
+    custom_devices = {item.id: item for item in custom.puzzle.devices}
+    assert custom_devices["garden-ecosystem-plate"].interaction_enabled is False
+    assert custom_devices["garden-ecosystem-cache"].hidden is True
+    assert custom_devices["garden-ecosystem-cache"].requires == (
+        {"id": "garden-ecosystem-plate", "state": True},
+    )
+
+    # Keep both schools on the authored plate with the same whistle command.
+    for game in (campaign, custom):
+        game.player.x = 3700.0 - game.player.width / 2
+        game.player.y = 420.0 - game.player.height / 2
+        game.puzzle.school_x = 3650.0
+        game.puzzle.school_y = 420.0
+        assert game.puzzle.emit_call(game.player, "whistle") is True
+
+    for _ in range(12):
+        # The authored LevelTwoPuzzle advances its school from update(); the
+        # generic custom puzzle exposes the equivalent entity-current step.
+        campaign.puzzle.update(0.05, campaign.player)
+        custom.puzzle.update_entities_current(0.05, (custom.player,))
+
+    assert campaign.puzzle.states["garden-ecosystem-plate"] is True
+    assert custom.puzzle.states["garden-ecosystem-plate"] is True
+    assert "garden-ecosystem-cache" not in {
+        item.id for item in campaign.puzzle.devices if item.hidden
+    }
+    assert "garden-ecosystem-cache" in custom.puzzle.revealed
+
+    # The cache becomes a normal optional interaction only after school occupancy.
+    for game in (campaign, custom):
+        game.player.x = 4050.0 - game.player.width / 2
+        game.player.y = 220.0 - game.player.height / 2
+        if game is campaign:
+            hint = game.puzzle.interact(game.player)
+        else:
+            game.puzzle.nearest(game.player)
+            hint = game.puzzle.interact(game.player)
+        assert "cache" in hint.lower()
+        assert game.puzzle.states["garden-ecosystem-cache"] is True
+
+    custom.puzzle.reset_runtime()
+    assert custom.puzzle.states["garden-ecosystem-plate"] is False
+    assert custom.puzzle.states["garden-ecosystem-cache"] is False
+    assert "garden-ecosystem-cache" not in custom.puzzle.revealed
+    assert custom.puzzle.school_plate_seconds == 0.0
+
+
+@pytest.mark.parametrize("level_number", [10, 11, 12])
+def test_campaign_companion_progression_matches_custom_after_round_trip(level_number: int) -> None:
+    """Compare companion commands, gating and completion against each authored puzzle."""
+    document = from_campaign_level(create_campaign_level(level_number))
+    restored = loads_level(dumps_level(document))
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = Game(level_number=level_number)
+    imported = restored["objective"]["companion"]
+    campaign_puzzle, custom_puzzle = campaign.puzzle, custom.puzzle
+
+    # The imported companion starts at the same authored recovery point.
+    start = imported["start"]
+    assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(
+        (start["x"], start["y"])
+    )
+    assert campaign_puzzle.companion_position == pytest.approx(
+        (start["x"], start["y"])
+    )
+
+    # Exercise the actual follow -> wait -> assist command cycle for both games.
+    for game in (campaign, custom):
+        game.player.x = start["x"] - game.player.width / 2
+        game.player.y = start["y"] - game.player.height / 2
+        assert "hold position" in game.puzzle.interact(game.player).lower()
+        assert "assist" in game.puzzle.interact(game.player).lower()
+        assert game.puzzle.companion_mode == "assist"
+
+    task = imported["task"]
+    task_position = (float(task["x"]), float(task["y"]))
+    task_id = str(task["device_id"])
+
+    if level_number in (10, 11):
+        # Levels 10 and 11 recover to their authored start even during assist.
+        # Level 12 intentionally keeps an assisting companion at its task.
+        for game in (campaign, custom):
+            game.puzzle.companion_x, game.puzzle.companion_y = (
+                task_position[0] - 500.0, task_position[1]
+            )
+        campaign.puzzle.update_companion(0.05, campaign.player)
+        custom.puzzle.update_companion(0.05, custom.player)
+        assert campaign.puzzle.companion_mode == custom.puzzle.companion_mode == "follow"
+        assert custom.puzzle.companion_position == pytest.approx(
+            campaign.puzzle.companion_position, abs=1e-6
+        )
+    else:
+        # The Level 12 authored update excludes assist mode from recovery.
+        for game in (campaign, custom):
+            game.puzzle.companion_x, game.puzzle.companion_y = (
+                task_position[0] - 500.0, task_position[1]
+            )
+        campaign.puzzle.update_companion(0.05, campaign.player)
+        custom.puzzle.update_companion(0.05, custom.player)
+        assert campaign.puzzle.companion_mode == custom.puzzle.companion_mode == "assist"
+        assert custom.puzzle.companion_position == pytest.approx(
+            campaign.puzzle.companion_position, abs=1e-6
+        )
+
+    # Put the owner at the authored task so the recovery threshold does not
+    # interfere with the remaining progression checks.
+    for game in (campaign, custom):
+        game.player.x = task_position[0] - game.player.width / 2
+        game.player.y = task_position[1] - game.player.height / 2
+        game.puzzle.companion_owner = game.player
+        game.puzzle.companion_mode = "assist"
+        game.puzzle.companion_x, game.puzzle.companion_y = task_position
+
+    if level_number == 10:
+        campaign_puzzle.sequence_progress = 1
+        campaign_puzzle.states["kelp-fan"] = 1
+        custom_puzzle.states.update({
+            "seedling-bud": True, "kelp-fan": 1, "side-root-switch": False,
+        })
+        campaign_puzzle.update_companion(0.05, campaign.player)
+        custom_puzzle.update_companion(0.05, custom.player)
+        assert campaign_puzzle.states[task_id] is False
+        assert custom_puzzle.states[task_id] is False
+        assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "assist"
+        campaign_puzzle.sequence_progress = 2
+        campaign_puzzle.states["side-root-switch"] = True
+        custom_puzzle.states["side-root-switch"] = True
+    elif level_number == 11:
+        campaign_puzzle.sequence_progress = 2
+        campaign_puzzle.states.update({
+            "amber-spore-bell": True, "teal-spore-bell": True,
+            "crosswind-fan": 1, "mooncap-frond": True,
+        })
+        custom_puzzle.states.update({
+            "amber-spore-bell": True, "teal-spore-bell": True,
+            "crosswind-fan": 1, "mooncap-frond": True,
+            "violet-spore-bell": False,
+        })
+        campaign_puzzle.update_companion(0.05, campaign.player)
+        custom_puzzle.update_companion(0.05, custom.player)
+        assert campaign_puzzle.states[task_id] is False
+        assert custom_puzzle.states[task_id] is False
+        assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "assist"
+        campaign_puzzle.sequence_progress = 3
+        campaign_puzzle.states["violet-spore-bell"] = True
+        custom_puzzle.states["violet-spore-bell"] = True
+
+    campaign_puzzle.update_companion(0.05, campaign.player)
+    custom_puzzle.update_companion(0.05, custom.player)
+    assert campaign_puzzle.states[task_id] is True
+    assert custom_puzzle.states[task_id] is True
+    assert campaign_puzzle.companion_mode == custom_puzzle.companion_mode == "follow"
+    assert (custom_puzzle.companion_x, custom_puzzle.companion_y) == pytest.approx(
+        campaign_puzzle.companion_position, abs=1e-6
+    )
+
+
+def test_campaign_companion_recovery_policy_is_preserved_in_custom_imports() -> None:
+    expected = {
+        10: (True, True),
+        11: (True, True),
+        12: (True, False),
+    }
+    for level_number, policy in expected.items():
+        document = loads_level(dumps_level(from_campaign_level(create_campaign_level(level_number))))
+        companion = document["objective"]["companion"]
+        assert (
+            companion["recover_to_start"],
+            companion["recover_during_assist"],
+        ) == policy
+        assert not [
+            issue for issue in validate_level(document)
+            if issue.severity == "error"
+        ]
+
+
+def test_level_eleven_living_school_campaign_custom_route_and_device_parity() -> None:
+    from orca_game.level_eleven import LevelElevenPuzzle
+
+    document = from_campaign_level(create_campaign_level(11))
+    restored = loads_level(dumps_level(document))
+    custom_game = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    campaign = LevelElevenPuzzle()
+    custom = custom_game.puzzle
+
+    def interact_both(device_id: str, x: float, y: float) -> None:
+        actor_campaign = Player(x=x - 33.0, y=y - 21.5)
+        actor_custom = Player(x=x - 33.0, y=y - 21.5)
+        campaign.interact(actor_campaign)
+        custom.nearest(actor_custom)
+        custom.interact(actor_custom)
+        assert custom.states[device_id] == campaign.states[device_id]
+
+    def advance(steps: int = 1) -> None:
+        for _ in range(steps):
+            campaign.update(0.05)
+            campaign.update_entities_current(0.05)
+            custom.update_entities_current(0.05, (custom_game.player,))
+            assert custom.school_position == pytest.approx(campaign.school_position)
+
+    advance(30)
+    interact_both("amber-spore-bell", 520.0, 340.0)
+    advance(120)
+    assert custom.school_y < 275.0
+    assert campaign.school_y < 275.0
+
+    interact_both("teal-spore-bell", 1710.0, 330.0)
+    advance(8)
+    interact_both("crosswind-fan", 2200.0, 330.0)
+    assert custom.states["crosswind-fan"] == campaign.states["crosswind-fan"] == 1
+    advance(24)
+
+    interact_both("glowfish-lure", 1180.0, 250.0)
+    advance(80)
+    assert custom.school_lure_satisfied is campaign.school_lure_satisfied
+    assert custom.school_lure_satisfied is True
+
+    interact_both("violet-spore-bell", 3020.0, 335.0)
+    advance(24)
+    interact_both("mooncap-frond", 3650.0, 340.0)
+    advance(24)
+
+    campaign.companion_x, campaign.companion_y = 2000.0, 350.0
+    custom.companion_x, custom.companion_y = 2000.0, 350.0
+    campaign.school_x, campaign.school_y = 2000.0, 350.0
+    custom.school_x, custom.school_y = 2000.0, 350.0
+    campaign.update_entities_current(0.05)
+    custom.update_entities_current(0.05, (custom_game.player,))
+    assert custom.school_position == pytest.approx(campaign.school_position)
+    assert (custom.companion_x, custom.companion_y) == pytest.approx(
+        campaign.companion_position
+    )
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+@pytest.mark.parametrize(("push_from", "direction"), [("left", 1.0), ("right", -1.0)])
+def test_level_fourteen_all_floes_match_campaign_for_two_sided_diver_pushes(
+    floe_id: str, start_x: float, push_from: str, direction: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x, "y": 345.0, "vx": 0.0, "vy": 0.0,
+            "angle": 0.0, "angular_velocity": 0.0,
+        })
+        player = game.player
+        floe_width = 58.0
+        offset = floe_width / 2 + player.width / 2 - 5.0
+        player.x = start_x - offset - player.width / 2 if push_from == "left" else start_x + offset - player.width / 2
+        player.y = 345.0 - player.height / 2
+        player.vx = 160.0 * direction
+        player.vy = 0.0
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    moving.update(dt, (custom.player,), custom.puzzle.states)
+
+    source = campaign.puzzle.floe_motion[floe_id]
+    imported = moving.motion[floe_id]
+    for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+        assert imported[key] == pytest.approx(source[key], abs=1e-6)
+    assert source["vx"] * direction > 0.0
+    assert source["angular_velocity"] * direction > 0.0
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+def test_level_fourteen_each_floe_carries_rider_then_allows_detachment(
+    floe_id: str, start_x: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x, "y": 345.0, "vx": 24.0, "vy": 0.0,
+            "angle": 0.08, "angular_velocity": 0.7,
+        })
+        game.player.x = start_x - game.player.width / 2
+        game.player.y = 345.0 + 24.0 - game.player.height
+        game.player.vx = game.player.vy = 0.0
+        game.player.grounded = True
+
+    assert campaign.puzzle.player_is_riding_floe(campaign.player, floe_id)
+    assert moving.is_riding(custom.player, floe_id)
+    previous = campaign.puzzle.floe_transform(floe_id)
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    campaign.puzzle.carry_player_with_floe(campaign.player, floe_id, previous)
+    custom._step_custom_moving_platforms(dt)
+
+    source = campaign.puzzle.floe_motion[floe_id]
+    imported = moving.motion[floe_id]
+    for key in ("x", "y", "vx", "vy", "angle", "angular_velocity"):
+        assert imported[key] == pytest.approx(source[key], abs=1e-6)
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        (campaign.player.x, campaign.player.y), abs=1e-6
+    )
+
+    # Once the diver leaves the support surface, later floe motion must not
+    # keep carrying the diver as if grounded.
+    for game in (campaign, custom):
+        game.player.grounded = False
+    detached_positions = (
+        (campaign.player.x, campaign.player.y),
+        (custom.player.x, custom.player.y),
+    )
+    previous = campaign.puzzle.floe_transform(floe_id)
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    if campaign.puzzle.player_is_riding_floe(campaign.player, floe_id):
+        campaign.puzzle.carry_player_with_floe(campaign.player, floe_id, previous)
+    custom._step_custom_moving_platforms(dt)
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(detached_positions[0])
+    assert (custom.player.x, custom.player.y) == pytest.approx(detached_positions[1])
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        (campaign.player.x, campaign.player.y), abs=1e-6
+    )
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "target_x", "valve_id"),
+    [
+        ("west-floe", 1220.0, "west-current-valve"),
+        ("middle-floe", 2520.0, "middle-current-valve"),
+        ("east-floe", 3820.0, "east-current-valve"),
+    ],
+)
+def test_level_fourteen_each_floe_docks_and_releases_its_valve_gate(
+    floe_id: str, target_x: float, valve_id: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    mooring_id = f"{floe_id.removesuffix('-floe')}-mooring"
+    assert campaign.puzzle._unmet(valve_id) is not None
+    assert campaign.puzzle.states[mooring_id] is False
+    assert custom.puzzle.states[mooring_id] is False
+
+    for motion in (campaign.puzzle.floe_motion[floe_id], moving.motion[floe_id]):
+        motion.update({
+            "x": target_x - 5.0, "y": 345.0, "vx": 12.0, "vy": 0.0,
+            "angle": 0.08, "angular_velocity": 0.4,
+        })
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, ())
+    moving.update(dt, (), custom.puzzle.states)
+
+    assert campaign.puzzle.states[floe_id] == custom.puzzle.states[floe_id] == 1
+    assert campaign.puzzle.states[f"{floe_id.removesuffix('-floe')}-mooring"] is True
+    assert custom.puzzle.states[f"{floe_id.removesuffix('-floe')}-mooring"] is True
+    assert campaign.puzzle.floe_transform(floe_id) == pytest.approx(
+        (target_x, 345.0, 0.0), abs=1e-6
+    )
+    assert moving.transform_with_angle(floe_id) == pytest.approx(
+        (target_x, 345.0, 0.0), abs=1e-6
+    )
+    assert campaign.puzzle._unmet(valve_id) is None
+
+
+@pytest.mark.parametrize(
+    ("floe_id", "start_x"),
+    [("west-floe", 900.0), ("middle-floe", 2200.0), ("east-floe", 3500.0)],
+)
+def test_level_fourteen_fall_recovery_does_not_leave_diver_attached_to_moving_floe(
+    floe_id: str, start_x: float,
+) -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    campaign = Game(level_number=14)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+    moving = custom.custom_moving_platforms
+    assert moving is not None
+
+    for game, motion in (
+        (campaign, campaign.puzzle.floe_motion[floe_id]),
+        (custom, moving.motion[floe_id]),
+    ):
+        motion.update({
+            "x": start_x + 60.0, "y": 345.0, "vx": 36.0, "vy": 0.0,
+            "angle": 0.04, "angular_velocity": 0.25,
+        })
+        game.lives = 2
+        game.fall_recovery_seconds = 0.0
+        game.player.x = start_x - game.player.width / 2
+        game.player.y = 10000.0
+        game.player.grounded = True
+        game._check_void_fall()
+
+    assert campaign.lives == custom.lives == 1
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(
+        (custom.player.x, custom.player.y), abs=1e-6
+    )
+    recovered_campaign_position = (campaign.player.x, campaign.player.y)
+    recovered_custom_position = (custom.player.x, custom.player.y)
+    assert not campaign.puzzle.player_is_riding_floe(campaign.player, floe_id)
+    assert not moving.is_riding(custom.player, floe_id)
+
+    dt = 1.0 / 30.0
+    campaign.puzzle.update_floes(dt, (campaign.player,))
+    custom._step_custom_moving_platforms(dt)
+    assert (campaign.player.x, campaign.player.y) == pytest.approx(
+        recovered_campaign_position, abs=1e-6
+    )
+    assert (custom.player.x, custom.player.y) == pytest.approx(
+        recovered_custom_position, abs=1e-6
+    )
+    assert custom.custom_moving_platforms.motion[floe_id]["x"] == pytest.approx(
+        campaign.puzzle.floe_motion[floe_id]["x"], abs=1e-6
+    )
+    assert custom.custom_moving_platforms.motion[floe_id]["x"] > start_x + 60.0
+
+
+
+@pytest.mark.parametrize("custom_runtime", [False, True], ids=["campaign", "custom"])
+@pytest.mark.parametrize("interaction_slot", [0, 1], ids=["player-one-sigil", "player-two-sigil"])
+def test_level_nineteen_coop_shade_traces_replay_sigil_and_hold_plate(
+    custom_runtime: bool, interaction_slot: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    if custom_runtime:
+        game = Game(
+            custom_level=to_campaign_level(loads_level(dumps_level(document))),
+            custom_objective=document["objective"],
+            coop=True,
+        )
+    else:
+        game = Game(level_number=19, coop=True)
+
+    try:
+        assert game.partner is not None
+        assert len(game.shades) == 2
+        puzzle = game.puzzle
+        puzzle.states["shore-rune"] = True
+        puzzle.states["shade-memory-sigil"] = False
+        puzzle.revealed.add("shade-memory-sigil")
+
+        actors = (game.player, game.partner)
+        for slot, (shade, actor) in enumerate(zip(game.shades, actors)):
+            actor.x, actor.y = 1087.0, 223.0
+            assert shade.start_recording(actor)
+            if slot == interaction_slot:
+                assert shade.record_interaction("shade-memory-sigil")
+            shade.record(0.05, actor)
+
+            # Both independent traces finish on the shade-only memory plate.
+            actor.x, actor.y = 1287.0, 355.0
+            for _ in range(5):
+                shade.record(0.05, actor)
+            assert shade.stop_recording()
+            assert shade.has_trace
+
+        assert any(
+            frame["interactDeviceId"] == "shade-memory-sigil"
+            for frame in game.shades[interaction_slot].frames
+        )
+        other_slot = 1 - interaction_slot
+        assert all(
+            frame["interactDeviceId"] is None
+            for frame in game.shades[other_slot].frames
+        )
+
+        # Each diver can independently replay their own trace; the shade action
+        # is revalidated by the campaign or imported custom puzzle at playback.
+        assert game.play_shade(0)
+        assert game.play_shade(1)
+        for _ in range(10):
+            for shade in game.shades:
+                shade.update(0.05, puzzle.interact_from_shade)
+            puzzle.update_shade_occupancy([
+                shade.actor for shade in game.shades if shade.actor is not None
+            ])
+
+        assert puzzle.states["shade-memory-sigil"] is True
+        assert puzzle.states["shade-memory-plate"] is True
+        assert all(shade.actor is not None for shade in game.shades)
+
+        # Either co-op trace can maintain occupancy by itself. With no playback
+        # actor present, the pressure plate releases again.
+        for shade in game.shades:
+            puzzle.update_shade_occupancy([shade.actor])
+            assert puzzle.states["shade-memory-plate"] is True
+        puzzle.update_shade_occupancy([])
+        assert puzzle.states["shade-memory-plate"] is False
+    finally:
+        game.stop()
+
+
+
+@pytest.mark.parametrize(
+    ("level_number", "guardian_id"),
+    [
+        (3, "coral-warden"),
+        (6, "ruin-colossus"),
+        (9, "abyss-emperor"),
+        (12, "kelp-guardian"),
+        (15, "ice-leviathan"),
+        (18, "hadal-sovereign"),
+        (21, "frost-jotunn"),
+    ],
+)
+def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
+    level_number: int, guardian_id: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(level_number))
+    restored = loads_level(dumps_level(document))
+    station = restored["objective"]["boss_station"]
+    assert restored["boss"]["id"] == guardian_id
+    assert station["trigger"] in {"sonar", "device"}
+    assert 0.1 <= station["window_seconds"] <= 60.0
+    assert 0.0 <= station["cooldown_seconds"] <= 600.0
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+    campaign = Game(level_number=level_number)
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+    try:
+        # Seed the same authored completion state in both runtimes before
+        # comparing the guardian's station activation.
+        for requirement in restored["objective"].get("required_states", ()):
+            device_id, expected = requirement["id"], requirement["state"]
+            campaign.puzzle.states[device_id] = expected
+            custom.puzzle.states[device_id] = expected
+        if hasattr(custom.puzzle, "_refresh_completion"):
+            custom.puzzle._refresh_completion()
+
+        sx = float(station.get("x", 4480.0))
+        sy = float(station.get("y", 335.0))
+        actor = Player(x=sx - 33.0, y=sy - 21.5)
+
+        if station["trigger"] == "sonar":
+            if level_number == 15:
+                safe_seconds = float(station["min_safe_seconds"])
+                campaign.puzzle.boss_station_safe_seconds_by_player[0] = safe_seconds
+                for _ in range(round(safe_seconds / 0.1)):
+                    custom.puzzle.update_environment((actor,), 0.1)
+            campaign.puzzle.sonar(actor)
+            custom.puzzle.sonar(actor, player_index=0)
+        else:
+            # Level 18 exposes the Pressure Core only during the guardian's
+            # non-dashing recovery state and after its authored engine sequence.
+            boss_state = type("BossState", (), {
+                "dash_state": None, "attack_timer": 1.0, "defeated": False,
+            })()
+            campaign.puzzle.update_boss_station(0.0, boss_state)
+            custom.puzzle.update_boss_station(0.0, boss_state)
+            campaign.puzzle.nearest(actor)
+            custom.puzzle.nearest(actor)
+            campaign.puzzle.interact(actor)
+            custom.puzzle.interact(actor)
+
+        assert campaign.puzzle.is_boss_vulnerable() is True
+        assert custom.puzzle.is_boss_vulnerable() is True
+
+        if station["trigger"] == "device":
+            campaign.puzzle.update_boss_station(station["window_seconds"], boss_state)
+        else:
+            campaign.puzzle.update(station["window_seconds"])
+        custom.puzzle.update_boss_station(station["window_seconds"])
+        assert campaign.puzzle.is_boss_vulnerable() is False
+        assert custom.puzzle.is_boss_vulnerable() is False
+
+        # The imported station keeps the same total lockout duration after
+        # the weakness window, rather than adding the window twice.
+        if station["cooldown_seconds"] > 0.0:
+            assert custom.puzzle.boss_station_cooldown_remaining == pytest.approx(
+                station["cooldown_seconds"], abs=1e-6
+            )
+    finally:
+        campaign.stop()
+        custom.stop()
+
+
+def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> None:
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.history = type("History", (), {"push": lambda self, document: None})()
+    editor.pending_delete_targets = []
+    editor.pending_delete_dependents = []
+    editor.dirty = False
+    editor.message = ""
+    editor.tool = "boss_station"
+    editor.palette_group = 7
+    editor.palette_search = ""
+    assert ("Boss station", "boss_station") in editor.filtered_palette()
+
+    editor.place((1800.0, 320.0))
+    station = editor.doc["objective"]["boss_station"]
+    assert station["trigger"] == "sonar"
+    assert (station["x"], station["y"]) == (1800.0, 320.0)
+    assert editor.selected == ("boss_station", 0)
+    assert editor.object_bounds("boss_station", 0).center == (1800, 320)
+
+    assert editor.hit_test((1800.0, 320.0)) == ("boss_station", 0)
+    editor._apply_inspector_value("radius", 160.0)
+    editor._apply_inspector_value("window_seconds", 2.8)
+    editor._apply_inspector_value("trigger", "device")
+    editor._apply_inspector_value("device_id", "station-switch")
+    specs = {row[0]: row for row in editor._inspector_specs()}
+    assert specs["trigger"][3] == "enum"
+    assert specs["device_id"][3] == "enum"
+    assert station["radius"] == 160.0
+    assert station["window_seconds"] == 2.8
+    assert station["trigger"] == "device"
+    assert station["device_id"] == "station-switch"
+
+    editor._move_boss_station_by(40.0, -20.0)
+    assert (station["x"], station["y"]) == (1840.0, 300.0)
+    assert editor.hit_test((1840.0, 300.0)) == ("boss_station", 0)
+
+    editor.delete_selection()
+    assert "boss_station" not in editor.doc["objective"]
+
+
+@pytest.mark.parametrize(
+    "number",
+    [1, 2, 3, 5, 6, 8, 10, 11, 12, 14, 19, 20, 21],
+)
+def test_campaign_current_zone_vectors_match_custom_runtime_across_imported_levels(
+    number: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    assert document["current_zones"], number
+    restored = loads_level(dumps_level(document))
+    campaign = Game(level_number=number)
+    custom = Game(
+        custom_level=to_campaign_level(restored),
+        custom_objective=restored["objective"],
+    )
+
+    for zone in restored["current_zones"]:
+        requirements = zone.get("requires", ())
+        for game in (campaign, custom):
+            for requirement in requirements:
+                game.puzzle.states[requirement["id"]] = requirement.get("state", True)
+            game.player.x = (
+                float(zone["x"]) + float(zone["w"]) / 2 - game.player.width / 2
+            )
+            game.player.y = (
+                float(zone["y"]) + float(zone["h"]) / 2 - game.player.height / 2
+            )
+
+        campaign.puzzle.update_currents(campaign.player)
+        custom._update_custom_currents(custom.player)
+        assert custom.player.current_flow_x == pytest.approx(
+            campaign.player.current_flow_x
+        ), (number, zone["id"])
+        assert custom.player.current_flow_y == pytest.approx(
+            campaign.player.current_flow_y
+        ), (number, zone["id"])
+        assert custom.player.current_surf_multiplier == pytest.approx(
+            campaign.player.current_surf_multiplier
+        ), (number, zone["id"])
+
+
+@pytest.mark.parametrize("number", [8, 9, 19])
+def test_campaign_echo_material_returns_match_custom_runtime_for_every_surface(
+    number: int,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    campaign = Game(level_number=number)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+
+    for surface in document["echo_surfaces"]:
+        for game in (campaign, custom):
+            game.player.x = (
+                float(surface["x"]) + float(surface["w"]) / 2
+                - game.player.width / 2
+            )
+            game.player.y = (
+                float(surface["y"]) + float(surface["h"]) / 2
+                - game.player.height / 2
+            )
+        campaign.puzzle.sonar(campaign.player)
+        custom.puzzle.sonar(custom.player)
+        campaign_echoes = campaign.puzzle.last_echoes
+        custom_echoes = custom.puzzle.last_echoes
+        assert [(item[0], item[1]) for item in custom_echoes] == [
+            (item[0], item[1]) for item in campaign_echoes
+        ], (number, surface["id"])
+        assert [item[2] for item in custom_echoes] == pytest.approx(
+            [item[2] for item in campaign_echoes]
+        ), (number, surface["id"])
+        assert surface["id"] in {item[0] for item in custom_echoes}
+
+
+def test_level_seven_acoustic_material_attenuation_and_absorbing_wall_occlusion_match() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    campaign = Game(level_number=7)
+    custom = Game(
+        custom_level=to_campaign_level(loads_level(dumps_level(document))),
+        custom_objective=document["objective"],
+    )
+
+    # Extend only the test chamber boundary so a pulse can approach the
+    # authored absorbing wall from its far side and exercise real occlusion.
+    campaign.puzzle.chamber_bounds = (1800.0, 200.0, 900.0, 230.0)
+    custom.puzzle.acoustic_memory_config["bounds"] = {
+        "x": 1800.0, "y": 200.0, "w": 900.0, "h": 230.0,
+    }
+    for game in (campaign, custom):
+        game.player.x = 1900.0 - game.player.width / 2
+        game.player.y = 320.0 - game.player.height / 2
+    campaign.puzzle.sonar(campaign.player)
+    custom.puzzle.sonar(custom.player)
+
+    campaign_echoes = campaign.puzzle.recordings[-1]["echoes"]
+    custom_echoes = custom.puzzle.acoustic_recordings[-1]["echoes"]
+    campaign_by_id = {echo["surface_id"]: echo for echo in campaign_echoes}
+    custom_by_id = {echo["surface_id"]: echo for echo in custom_echoes}
+    assert set(custom_by_id) == set(campaign_by_id)
+    assert "sound-absorbing-wall" in custom_by_id
+    assert "memory-west-stone" not in custom_by_id
+    assert "memory-east-hollow" not in custom_by_id
+    for surface_id, campaign_echo in campaign_by_id.items():
+        custom_echo = custom_by_id[surface_id]
+        assert custom_echo["material"] == campaign_echo["material"]
+        assert custom_echo["signature"] == campaign_echo["signature"]
+        assert custom_echo["intensity"] == pytest.approx(
+            campaign_echo["intensity"]
+        )
+
+
+
+def test_level_ten_kelp_fields_match_custom_runtime_growth_gate_and_entanglement() -> None:
+    from orca_game.level_ten import LEVEL_TEN_FIELDS, LevelTenPuzzle
+
+    document = from_campaign_level(create_campaign_level(10))
+    assert len(document["kelp_fields"]) == len(LEVEL_TEN_FIELDS)
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    game = Game(custom_level=imported)
+    custom = game.puzzle
+    campaign = LevelTenPuzzle()
+
+    for field in LEVEL_TEN_FIELDS:
+        record = next(item for item in document["kelp_fields"] if item["id"] == field.id)
+        assert record["gate"] == (list(field.gate) if field.gate is not None else None)
+        assert record["gate_threshold"] == field.gate_threshold
+        assert custom.kelp_growth[field.id] == pytest.approx(campaign.fields[field.id])
+
+    # The fan starts inactive: growth retreats from 1.0 and releases the authored gate.
+    custom.states["kelp-fan"] = 0
+    campaign.states["kelp-fan"] = 0
+    custom.update_environment((game.player,), 0.1)
+    campaign.update(0.1)
+    assert custom.kelp_growth["fan-root-gate"] == pytest.approx(campaign.fields["fan-root-gate"])
+    assert custom.kelp_gate_blocked("fan-root-gate") == campaign.gate_blocked()
+
+    # Re-activate the fan; the current response accelerates growth in both runtimes.
+    custom.states["kelp-fan"] = 1
+    campaign.states["kelp-fan"] = 1
+    for _ in range(12):
+        custom.update_environment((game.player,), 0.1)
+        campaign.update(0.1)
+    assert custom.kelp_growth["fan-root-gate"] == pytest.approx(campaign.fields["fan-root-gate"])
+    assert custom.kelp_gate_blocked("fan-root-gate") == campaign.gate_blocked()
+
+    # Side-root growth and actor damping are represented in both runtimes.
+    custom.states["side-root-switch"] = True
+    campaign.states["side-root-switch"] = True
+    actor = Player(x=2500, y=390)
+    actor.vx = 100.0
+    custom.update_environment((actor,), 0.1)
+    campaign.update(0.1)
+    assert custom.kelp_growth["side-root-tangle"] == pytest.approx(campaign.fields["side-root-tangle"])
+    assert "side-root-tangle" in custom.kelp_contacts
+    assert actor.vx < 100.0
+
+
+def test_kelp_inspector_exposes_native_gate_controls_and_validates_geometry() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{"id": "fan", "label": "Fan", "x": 100, "y": 100, "initial_state": 0}]
+    editor.doc["kelp_fields"] = [{
+        "id": "root-kelp", "x": 300, "y": 180, "w": 120, "h": 200,
+        "initial_growth": 0.2, "growth_rate": 0.5, "entangle_strength": 0.7,
+        "flow_response": 0.8, "device_id": "fan", "active_value": 1,
+        "gate": [340, 180, 24, 200], "gate_threshold": 0.94,
+    }]
+    editor.selected = ("kelp_fields", 0)
+    specs = {spec[0]: spec for spec in editor._inspector_specs()}
+    assert specs["gate.enabled"][2:4] == (True, "bool")
+    assert specs["gate.x"][2:4] == (340.0, "number")
+    assert specs["gate.w"][2:4] == (24.0, "number")
+    assert specs["gate_threshold"][2:4] == (0.94, "number")
+
+    editor._apply_inspector_value("gate.x", "352")
+    editor._apply_inspector_value("gate.w", "32")
+    editor._apply_inspector_value("gate_threshold", "0.8")
+    field = editor.doc["kelp_fields"][0]
+    assert field["gate"] == [352.0, 180.0, 32.0, 200.0]
+    assert field["gate_threshold"] == pytest.approx(0.8)
+
+    editor._apply_inspector_value("gate.w", "0")
+    assert field["gate"][2] == 32.0
+    assert "positive" in editor.message.lower()
+    editor._apply_inspector_value("gate_threshold", "1.5")
+    assert field["gate_threshold"] == pytest.approx(0.8)
+    assert "between 0 and 1" in editor.message.lower()
+
+    editor._apply_inspector_value("gate.enabled", False)
+    assert field["gate"] is None
+    editor._apply_inspector_value("gate.enabled", True)
+    assert field["gate"] == [300.0, 180.0, 28.0, 200.0]
+
+
+
+def test_editor_align_and_distribute_nested_actor_and_light_objects() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey-1", "x": 1200.0, "y": 250.0, "species_id": "reef-fish"}],
+        "refuges": [],
+    }
+    editor.doc["light_network"] = {
+        "maxBounces": 0, "maxSegments": 16,
+        "sources": [{"id": "light-source-a", "x": 2200.0, "y": 250.0, "radius": 10.0}],
+        "mirrors": [], "receivers": [], "obstacles": [],
+    }
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {
+        ("platforms", 0), ("predator_prey_roster", 0), ("light_sources", 0),
+    }
+
+    editor.align_selection("left")
+    platform = editor.object_bounds("platforms", 0)
+    actor = editor.object_bounds("predator_prey_roster", 0)
+    source = editor.object_bounds("light_sources", 0)
+    assert platform is not None and actor is not None and source is not None
+    assert actor.left == platform.left
+    assert source.left == platform.left
+    # Actor and light-source coordinates are centres, not rectangle origins.
+    assert editor.doc["predator_prey"]["roster"][0]["x"] == pytest.approx(12.0)
+    assert editor.doc["light_network"]["sources"][0]["x"] == pytest.approx(10.0)
+
+    editor.distribute_selection("x")
+    actor = editor.object_bounds("predator_prey_roster", 0)
+    source = editor.object_bounds("light_sources", 0)
+    platform = editor.object_bounds("platforms", 0)
+    assert actor is not None and source is not None and platform is not None
+    ordered = sorted((source.centerx, actor.centerx, platform.centerx))
+    assert ordered[1] == pytest.approx((ordered[0] + ordered[2]) / 2, abs=1)
+    assert editor.doc["predator_prey"]["roster"][0]["species_id"] == "reef-fish"
+
+
+def test_editor_keyboard_nudge_preserves_nested_and_centred_object_coordinates() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["ecosystem_fields"] = [{
+        "id": "reef-attractor", "type": "attract", "center": [320.0, 180.0],
+        "radius": 120.0, "strength": 80.0, "targets": ["attractible"],
+    }]
+    editor.doc["objective"]["boss_station"] = {
+        "id": "reef-warden", "x": 640.0, "y": 240.0, "radius": 36.0,
+    }
+    editor.selected = ("ecosystem_fields", 0)
+    editor.selected_items = {("ecosystem_fields", 0), ("boss_station", 0)}
+
+    editor.nudge_selection(20.0, -15.0)
+
+    field = editor.doc["ecosystem_fields"][0]
+    assert field["center"] == [340.0, 165.0]
+    assert "x" not in field and "y" not in field
+    station = editor.doc["objective"]["boss_station"]
+    assert (station["x"], station["y"]) == (660.0, 225.0)
+
+
+
+def test_editor_canvas_drag_moves_centred_mechanics_without_adding_xy() -> None:
+    import pygame
+    from orca_game.editor.shared import SIDEBAR
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{"id": "magnet", "center": [320.0, 180.0], "radius": 80.0}]
+    editor.doc["ecosystem_fields"] = [{"id": "ecosystem", "center": [520.0, 220.0], "radius": 70.0}]
+    editor.doc["gravity_fields"] = [{"id": "gravity", "center": [720.0, 260.0], "radius": 60.0}]
+
+    for key, index, start in (
+        ("movable_fields", 0, (320.0, 180.0)),
+        ("ecosystem_fields", 0, (520.0, 220.0)),
+        ("gravity_fields", 0, (720.0, 260.0)),
+    ):
+        editor.selected = (key, index)
+        editor.selected_items = {(key, index)}
+        editor.drag_world = start
+        screen_pos = (
+            round(SIDEBAR + (start[0] + editor.grid - editor.camera_x) * editor.zoom),
+            round(42 + (start[1] + editor.grid - editor.camera_y) * editor.zoom),
+        )
+        editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": screen_pos}))
+
+        item = editor.doc[key][index]
+        assert item["center"] == [start[0] + editor.grid, start[1] + editor.grid]
+        assert "x" not in item and "y" not in item
+
+
+def test_editor_copy_paste_offsets_centred_mechanics_without_adding_xy() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{
+        "id": "magnetic-field", "center": [320.0, 180.0], "radius": 120.0,
+        "strength": 80.0, "targets": [],
+    }]
+    editor.doc["ecosystem_fields"] = [{
+        "id": "ecosystem-field", "center": [520.0, 220.0], "radius": 100.0,
+        "strength": 60.0, "targets": ["attractible"],
+    }]
+    editor.doc["gravity_fields"] = [{
+        "id": "gravity-field", "center": [720.0, 260.0], "radius": 90.0,
+        "strength": 1.0,
+    }]
+    editor.selected_items = {
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+    }
+
+    editor.copy_selection()
+    editor.paste_selection()
+
+    assert len(editor.doc["movable_fields"]) == 2
+    assert len(editor.doc["ecosystem_fields"]) == 2
+    assert len(editor.doc["gravity_fields"]) == 2
+    for key, original_center in (
+        ("movable_fields", [320.0, 180.0]),
+        ("ecosystem_fields", [520.0, 220.0]),
+        ("gravity_fields", [720.0, 260.0]),
+    ):
+        pasted = editor.doc[key][1]
+        assert pasted["center"] == [
+            original_center[0] + editor.grid,
+            original_center[1] + editor.grid,
+        ]
+        assert "x" not in pasted and "y" not in pasted
+
+
+def test_editor_hit_test_uses_authored_centres_for_movable_and_gravity_fields() -> None:
+    from orca_game.editor.geometry import hit_test
+
+    document = sample_level()
+    document["movable_fields"] = [{
+        "id": "magnetic-field", "center": [720.0, 260.0], "radius": 140.0,
+        "strength": 80.0, "targets": [],
+    }]
+    document["gravity_fields"] = [{
+        "id": "gravity-field", "center": [1120.0, 320.0], "radius": 90.0,
+        "strength": 1.0,
+    }]
+
+    assert hit_test(document, (720.0, 260.0)) == ("movable_fields", 0)
+    assert hit_test(document, (1120.0, 320.0)) == ("gravity_fields", 0)
+    assert hit_test(document, (0.0, 0.0)) is None
+
+
+
+def test_editor_select_all_includes_all_copyable_canvas_mechanics() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "moving_platforms": [{"id": "lift", "x": 900, "y": 260, "w": 120, "h": 24}],
+        "movable_fields": [{"id": "magnet", "center": [1100, 260], "radius": 80}],
+        "gravity_fields": [{"id": "gravity", "center": [1300, 260], "radius": 70}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [1500, 260], "radius": 60}],
+        "current_zones": [{"id": "current", "x": 1700, "y": 220, "w": 100, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 1900, "y": 220, "w": 100, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 2100, "y": 220, "w": 100, "h": 120}],
+        "movable_objects": [{"id": "crate", "x": 2300, "y": 260, "w": 40, "h": 40}],
+    })
+    editor.doc["surface_profile"] = {"holes": [{"id": "opening", "x": 2500, "y": 80, "w": 80, "h": 30}]}
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 2700, "y": 260, "species_id": "reef-fish"}],
+        "refuges": [{"id": "refuge", "x": 2800, "y": 220, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 3000, "y": 260}],
+        "mirrors": [{"id": "mirror", "deviceId": "mirror-device", "x": 3100, "y": 260}],
+        "receivers": [{"id": "receiver", "x": 3200, "y": 260}],
+    }
+
+    editor.select_all()
+
+    expected = {
+        ("moving_platforms", 0), ("movable_fields", 0), ("gravity_fields", 0),
+        ("ecosystem_fields", 0), ("current_zones", 0), ("echo_surfaces", 0),
+        ("kelp_fields", 0), ("movable_objects", 0), ("surface_openings", 0),
+        ("predator_prey_roster", 0), ("predator_prey_refuges", 0),
+        ("light_sources", 0), ("light_mirrors", 0), ("light_receivers", 0),
+    }
+    assert expected <= editor.selected_items
+    assert editor.selected == ("platforms", 0)
+    assert "Selected" in editor.message
+
+
+
+def test_editor_box_selection_includes_all_copyable_canvas_mechanics() -> None:
+    import pygame
+    from orca_game.editor.shared import SIDEBAR
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "puzzle_devices": [{"id": "switch", "x": 180, "y": 120}],
+        "moving_platforms": [{"id": "lift", "x": 260, "y": 120, "w": 80, "h": 20}],
+        "movable_fields": [{"id": "magnet", "center": [420, 160], "radius": 40}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [560, 160], "radius": 40}],
+        "gravity_fields": [{"id": "gravity", "center": [700, 160], "radius": 40}],
+        "current_zones": [{"id": "current", "x": 780, "y": 120, "w": 80, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 900, "y": 120, "w": 80, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 1020, "y": 120, "w": 80, "h": 100}],
+        "movable_objects": [{"id": "crate", "x": 1140, "y": 120, "w": 40, "h": 40}],
+    })
+    editor.doc["surface_profile"] = {"holes": [{"id": "opening", "x": 1260, "y": 100, "w": 80, "h": 30}]}
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 1400, "y": 150, "species_id": "reef-fish"}],
+        "refuges": [{"id": "refuge", "x": 1480, "y": 120, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 1640, "y": 150, "radius": 10}],
+        "mirrors": [{"id": "mirror", "deviceId": "mirror-device", "x": 1740, "y": 150}],
+        "receivers": [{"id": "receiver", "x": 1840, "y": 150}],
+    }
+    editor.doc["objective"]["boss_station"] = {
+        "id": "station", "x": 1940, "y": 150, "radius": 30,
+    }
+
+    editor.box_start = (0.0, 0.0)
+    end = (2100.0, 400.0)
+    screen_pos = (
+        round(SIDEBAR + (end[0] + editor.grid - editor.camera_x) * editor.zoom),
+        round(42 + (end[1] + editor.grid - editor.camera_y) * editor.zoom),
+    )
+    editor.handle(pygame.event.Event(
+        pygame.MOUSEBUTTONUP, {"button": 1, "pos": screen_pos},
+    ))
+
+    expected = {
+        ("puzzle_devices", 0), ("moving_platforms", 0),
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+        ("current_zones", 0), ("echo_surfaces", 0), ("kelp_fields", 0),
+        ("movable_objects", 0), ("surface_openings", 0),
+        ("predator_prey_roster", 0), ("predator_prey_refuges", 0),
+        ("light_sources", 0), ("light_mirrors", 0), ("light_receivers", 0),
+        ("boss_station", 0),
+    }
+    assert expected <= editor.selected_items
+
+
+def test_editor_copy_paste_duplicates_nested_boss_station() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["objective"]["boss_station"] = {
+        "id": "reef-warden-station", "x": 640.0, "y": 240.0,
+        "radius": 48.0, "trigger": "sonar", "window_seconds": 2.5,
+    }
+    editor.selected = ("boss_station", 0)
+    editor.selected_items = {("boss_station", 0)}
+
+    editor.copy_selection()
+    assert editor.clipboard == [("boss_station", editor.doc["objective"]["boss_station"])]
+
+    editor.paste_selection()
+
+    pasted = editor.doc["objective"]["boss_station"]
+    assert pasted["id"] != "reef-warden-station"
+    assert (pasted["x"], pasted["y"]) == (
+        640.0 + editor.grid, 240.0 + editor.grid,
+    )
+    assert pasted["radius"] == 48.0
+    assert pasted["trigger"] == "sonar"
+    assert pasted["window_seconds"] == 2.5
+    assert editor.selected == ("boss_station", 0)
+    assert editor.selected_items == {("boss_station", 0)}
+
+
+
+def test_editor_light_network_objects_have_canvas_bounds_and_hit_testing() -> None:
+    from orca_game.editor.geometry import hit_test, object_bounds
+
+    data = sample_level()
+    data["light_network"] = {
+        "sources": [{"id": "sun", "x": 100, "y": 120, "direction": [1, 0]}],
+        "mirrors": [{"deviceId": "mirror-switch", "x": 240, "y": 120, "radius": 24}],
+        "receivers": [{"id": "receiver-a", "x": 380, "y": 120, "radius": 18}],
+    }
+
+    assert hit_test(data, (100, 120)) == ("light_sources", 0)
+    assert hit_test(data, (263, 120)) == ("light_mirrors", 0)
+    assert hit_test(data, (397, 120)) == ("light_receivers", 0)
+    assert hit_test(data, (100, 145)) is None
+
+    source_bounds = object_bounds(data, "light_sources", 0)
+    mirror_bounds = object_bounds(data, "light_mirrors", 0)
+    receiver_bounds = object_bounds(data, "light_receivers", 0)
+    assert source_bounds is not None and source_bounds.collidepoint(100, 120)
+    assert mirror_bounds is not None and mirror_bounds.collidepoint(263, 120)
+    assert receiver_bounds is not None and receiver_bounds.collidepoint(397, 120)
+    assert object_bounds(data, "light_sources", 1) is None
+
+
+
+
+def test_editor_light_network_bounds_match_geometry_hit_regions() -> None:
+    from orca_game.editor.app import Editor
+    from orca_game.editor.geometry import object_bounds as geometry_bounds
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 100, "y": 120}],
+        "mirrors": [{"deviceId": "mirror", "x": 240, "y": 120, "radius": 24}],
+        "receivers": [{"id": "receiver", "x": 380, "y": 120, "radius": 18}],
+    }
+
+    for key in ("light_sources", "light_mirrors", "light_receivers"):
+        bounds = editor.object_bounds(key, 0)
+        expected = geometry_bounds(editor.doc, key, 0)
+        assert bounds == expected
+        assert bounds is not None
+        assert bounds.collidepoint(bounds.right - 1, bounds.centery)
+
+
+def test_editor_resizes_center_anchored_movable_objects_and_platforms() -> None:
+    from orca_game.editor.app import Editor
+    from orca_game.editor.shared import SIDEBAR
+
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_objects"] = [
+        {"id": "crate", "x": 200.0, "y": 160.0, "w": 64.0, "h": 32.0}
+    ]
+    editor.doc["moving_platforms"] = [
+        {"id": "lift", "x": 400.0, "y": 260.0, "w": 96.0, "h": 24.0}
+    ]
+
+    for key, index in (("movable_objects", 0), ("moving_platforms", 0)):
+        editor.selected = (key, index)
+        bounds = editor.object_bounds(key, index)
+        assert bounds is not None
+        assert editor.resize_handle_at((SIDEBAR + bounds.right, 42 + bounds.centery)) == "e"
+        editor.resize_state = (
+            (key, index), "e", bounds.copy(),
+            (float(bounds.right), float(bounds.centery)),
+        )
+        editor.resize_snapshotted = False
+        editor._apply_resize((float(bounds.right + 32), float(bounds.centery)))
+
+        item = editor.doc[key][index]
+        assert item["w"] == pytest.approx(bounds.width + 32)
+        assert item["h"] == pytest.approx(bounds.height)
+        assert item["x"] == pytest.approx(bounds.centerx + 16)
+        assert item["y"] == pytest.approx(bounds.centery)
+        resized = editor.object_bounds(key, index)
+        assert resized is not None
+        assert resized.width == bounds.width + 32
+        assert resized.center == (round(item["x"]), round(item["y"]))
+
+
+
+def test_editor_keyboard_nudge_moves_all_centred_field_families() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["movable_fields"] = [{
+        "id": "magnetic-field", "center": [320.0, 180.0], "radius": 120.0,
+    }]
+    editor.doc["ecosystem_fields"] = [{
+        "id": "ecosystem-field", "center": [520.0, 220.0], "radius": 100.0,
+    }]
+    editor.doc["gravity_fields"] = [{
+        "id": "gravity-field", "center": [720.0, 260.0], "radius": 90.0,
+    }]
+    editor.selected_items = {
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+    }
+
+    editor.nudge_selection(20.0, -15.0)
+
+    for key, expected in (
+        ("movable_fields", [340.0, 165.0]),
+        ("ecosystem_fields", [540.0, 205.0]),
+        ("gravity_fields", [740.0, 245.0]),
+    ):
+        item = editor.doc[key][0]
+        assert item["center"] == expected
+        assert "x" not in item and "y" not in item
+
+
+
+def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc.update({
+        "puzzle_devices": [{"id": "switch", "x": 180, "y": 120}],
+        "moving_platforms": [{"id": "lift", "x": 260, "y": 120, "w": 80, "h": 20}],
+        "movable_objects": [{"id": "crate", "x": 340, "y": 150, "w": 40, "h": 40}],
+        "movable_fields": [{"id": "magnet", "center": [420, 160], "radius": 40}],
+        "ecosystem_fields": [{"id": "ecosystem", "center": [520, 160], "radius": 40}],
+        "gravity_fields": [{"id": "gravity", "center": [620, 160], "radius": 40}],
+        "current_zones": [{"id": "current", "x": 680, "y": 120, "w": 80, "h": 80}],
+        "echo_surfaces": [{"id": "echo", "x": 780, "y": 120, "w": 80, "h": 20}],
+        "kelp_fields": [{"id": "kelp", "x": 880, "y": 120, "w": 80, "h": 100}],
+        "boss": {"id": "coral-warden"},
+        "authored_puzzle": {"devices": [{"id": "source-device", "x": 980, "y": 160}]},
+    })
+    editor.doc["surface_profile"] = {
+        "waterline_y": 100,
+        "holes": [{"id": "opening", "x": 1080, "y": 100, "w": 48, "h": 16}],
+    }
+    editor.doc["predator_prey"] = {
+        "roster": [{"id": "prey", "x": 1160, "y": 160, "species_id": "reef-minnow"}],
+        "refuges": [{"id": "refuge", "x": 1220, "y": 120, "w": 80, "h": 60}],
+    }
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 1340, "y": 160}],
+        "mirrors": [{"deviceId": "mirror", "x": 1420, "y": 160, "radius": 20}],
+        "receivers": [{"id": "receiver", "x": 1500, "y": 160, "radius": 20}],
+    }
+    editor.doc["objective"]["boss_station"] = {
+        "id": "station", "x": 1580, "y": 160, "radius": 24,
+    }
+    editor.selected = None
+    editor.selected_items.clear()
+
+    visited = set()
+    first = None
+    for _ in range(100):
+        editor.cycle_selection()
+        if first is None:
+            first = editor.selected
+        elif editor.selected == first:
+            break
+        visited.add(editor.selected)
+
+    expected = {
+        ("puzzle_devices", 0), ("moving_platforms", 0), ("movable_objects", 0),
+        ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
+        ("current_zones", 0), ("echo_surfaces", 0), ("kelp_fields", 0),
+        ("surface_openings", 0), ("predator_prey_roster", 0),
+        ("predator_prey_refuges", 0), ("light_sources", 0), ("light_mirrors", 0),
+        ("light_receivers", 0), ("authored_puzzle_devices", 0),
+        ("boss", 0), ("boss_station", 0), ("start", 0), ("exit", 0),
+    }
+    assert expected <= visited
+
+
+def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [
+        {"id": "first-switch", "x": 180, "y": 120},
+        {"id": "last-switch", "x": 480, "y": 120},
+    ]
+    editor.selected = None
+    editor.selected_items.clear()
+
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 1)
+    editor.cycle_selection(reverse=True)
+    assert editor.selected == ("puzzle_devices", 0)
+
+
+
+def test_editor_light_network_hit_testing_matches_rendered_radii() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["light_network"] = {
+        "sources": [{"id": "source", "x": 100, "y": 120}],
+        "mirrors": [{"deviceId": "mirror", "x": 240, "y": 120}],
+        "receivers": [{"id": "receiver", "x": 380, "y": 120}],
+    }
+
+    # Light sources render with a 7px hit radius, not the editor's former 14px.
+    assert editor.hit_test((108, 120)) is None
+    # Mirrors and receivers use their rendered default 20px radius.
+    assert editor.hit_test((259, 120)) == ("light_mirrors", 0)
+    assert editor.hit_test((399, 120)) == ("light_receivers", 0)
+
+
+
+def test_mechanics_showcase_example_validates_and_round_trips() -> None:
+    example_path = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "mechanics_showcase.orcalevel.json"
+    )
+    document = loads_level(example_path.read_text(encoding="utf-8"))
+    errors = [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert errors == []
+
+    restored = loads_level(dumps_level(document))
+    assert restored == document
+    imported = to_campaign_level(restored)
+    assert imported.width == document["width"]
+    assert imported.height == document["height"]
+    assert len(document["puzzle_devices"]) >= 8
+    assert document["objective"]["type"] == "complete_sequence"
+    assert len(document["objective"]["steps"]) == 3
+    assert document["movable_objects"]
+    assert document["movable_fields"]
+    assert document["ecosystem_fields"]
+    assert document["current_zones"]
+    assert document["echo_surfaces"]
+    assert document["gravity_fields"]
+    assert document["moving_platforms"]
+    assert document["kelp_fields"]
+    assert document["predator_prey"]["roster"]
+    assert document["light_network"]["sources"]
+    assert document["breath_profile"]["pockets"]
+    assert document["pressure_profile"]["emitters"]
+    assert document["objective"]["boss_station"]["trigger"] == "sonar"
