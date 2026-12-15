@@ -70,6 +70,23 @@ class EditorInspectorMixin:
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
         if not self.selected:
+            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids"}:
+                if field == "objective.shade.interactions":
+                    section = self.doc.setdefault("objective", {}).setdefault("shade", {})
+                    collection = "interactions"
+                else:
+                    section = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
+                    collection = "required_surface_ids"
+                current = section.get(collection, [])
+                updated = [value for value in current if isinstance(value, str)] if isinstance(current, list) else []
+                if option in updated:
+                    updated.remove(option)
+                else:
+                    updated.append(option)
+                self.snapshot()
+                section[collection] = updated
+                self.dirty = True
+                self.message = f"Updated {collection.replace('_', ' ')}"
             return
         key, _ = self.selected
         item = self._property_item()
@@ -279,9 +296,14 @@ class EditorInspectorMixin:
             specs.append(("objective.companion.name", "Companion name", companion.get("name", "Companion"), "text", ()))
         shade = objective.get("shade")
         if isinstance(shade, dict):
+            shade_devices = tuple(
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and device.get("id")
+            )
             specs.append((
-                "objective.shade.interactions", "Norn's Shade allowed interactions (JSON)",
-                json.dumps(shade.get("interactions", []), separators=(",", ":")), "text", (),
+                "objective.shade.interactions", "Norn's Shade interactions",
+                json.dumps(shade.get("interactions", []), separators=(",", ":")),
+                "refs", shade_devices,
             ))
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
@@ -413,11 +435,15 @@ class EditorInspectorMixin:
                 tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                       if isinstance(device, dict) and device.get("id")),
             ))
+            surface_options = tuple(
+                str(surface.get("id")) for surface in self.doc.get("echo_surfaces", [])
+                if isinstance(surface, dict) and surface.get("id")
+            )
             specs.append((
                 "objective.acoustic_memory.required_surface_ids",
-                "Acoustic required surfaces (JSON)",
+                "Acoustic required surfaces",
                 json.dumps(acoustic_memory.get("required_surface_ids", []), separators=(",", ":")),
-                "text", (),
+                "refs", surface_options,
             ))
         if objective.get("type") == "collect_n":
             specs.extend([
@@ -1239,14 +1265,22 @@ class EditorInspectorMixin:
                 visible = max(1, (rect.height-8)//23)
                 scroll = self.inspector_popup.get("scroll", 0)
                 selected_refs: set[str] = set()
-                if self.inspector_popup["kind"] == "refs" and self.selected:
-                    current_item = self._property_item()
-                    current_values = current_item.get(self.inspector_popup["field"], []) if isinstance(current_item, dict) else []
-                    if self.inspector_popup["field"] == "object_ids":
+                if self.inspector_popup["kind"] == "refs":
+                    field = self.inspector_popup["field"]
+                    if not self.selected and field == "objective.shade.interactions":
+                        current_values = self.doc.get("objective", {}).get("shade", {}).get("interactions", [])
                         selected_refs = {str(value) for value in current_values if isinstance(value, str)}
-                    else:
-                        selected_refs = {str(value.get("id")) for value in current_values
-                                         if isinstance(value, dict) and value.get("id")}
+                    elif not self.selected and field == "objective.acoustic_memory.required_surface_ids":
+                        current_values = self.doc.get("objective", {}).get("acoustic_memory", {}).get("required_surface_ids", [])
+                        selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                    elif self.selected:
+                        current_item = self._property_item()
+                        current_values = current_item.get(field, []) if isinstance(current_item, dict) else []
+                        if field in {"object_ids", "interactions", "required_surface_ids"}:
+                            selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                        else:
+                            selected_refs = {str(value.get("id")) for value in current_values
+                                             if isinstance(value, dict) and value.get("id")}
                 for i, option in enumerate(options[scroll:scroll+visible]):
                     row_y = rect.y+4+i*23
                     if scroll+i == self.inspector_popup["index"]:
