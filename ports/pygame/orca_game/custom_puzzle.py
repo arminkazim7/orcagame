@@ -90,6 +90,7 @@ class CustomLevelPuzzle:
         self.smoker_thermal_exposure: dict[str, float] = {}
         self.smoker_thermal_warned: set[str] = set()
         self.smoker_thermal_warning = ""
+        self.thermal_warning = ""
         root_objects = self.campaign_runtime.get("root_objects", {})
         self.campaign_root_objects = (
             {str(key): dict(value) for key, value in root_objects.items()
@@ -1818,6 +1819,17 @@ class CustomLevelPuzzle:
             {"aurora-prism", "aurora-ice-prism"}
             if kind == "aurora_vault" else set()
         )
+        if kind == "smoker_fields":
+            if self.states.get("hidden-smoker-receiver") is True:
+                dynamic.add("hidden-smoker-receiver")
+            if self.states.get("west-basalt-baffle") == 2:
+                dynamic.add("west-basalt-baffle")
+            if self.states.get("east-basalt-baffle") == 3:
+                dynamic.add("east-basalt-baffle")
+            if self.states.get("smoker-regulator") is True:
+                dynamic.add("smoker-regulator")
+            if self.states.get("smoker-core") == 1:
+                dynamic.add("smoker-core")
         if kind in {"spore_garden_sequence", "kelp_cathedral_sequence"}:
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
             dynamic.update(
@@ -1977,6 +1989,29 @@ class CustomLevelPuzzle:
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
         """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
+        if kind == "smoker_fields":
+            if device_id == "smoker-core":
+                self.last_hint = (
+                    "The basalt core is pressure-reactive. Stand to its left and swim into it "
+                    "after firing the smoker burst."
+                )
+                return True
+            dependencies = {
+                "west-basalt-baffle": ("hidden-smoker-receiver", True),
+                "smoker-burst-valve": ("west-basalt-baffle", 2),
+                "east-basalt-baffle": ("smoker-cradle", True),
+                "smoker-regulator": ("east-basalt-baffle", 3),
+            }
+            requirement = dependencies.get(device_id)
+            if requirement and self.states.get(requirement[0]) != requirement[1]:
+                self.last_hint = {
+                    "west-basalt-baffle": "Use sonar to find and wake the hidden smoker receiver before turning the western baffle.",
+                    "smoker-burst-valve": "Align the western basalt baffle before firing the pressure burst.",
+                    "east-basalt-baffle": "Seat the basalt core in its cradle before turning the eastern baffle.",
+                    "smoker-regulator": "Align the eastern basalt baffle before stabilizing the regulator.",
+                }[device_id]
+                return True
+            return False
         if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault", "spore_garden_sequence", "kelp_cathedral_sequence"}:
             return False
 
@@ -2392,6 +2427,8 @@ class CustomLevelPuzzle:
                         self.smoker_thermal_warned.discard(key)
                 self.smoker_thermal_exposure[key] = elapsed
         self.smoker_thermal_warning = " ".join(warnings)
+        self.thermal_warning = self.smoker_thermal_warning
+        self.states["smoker-thermal-relay"] = bool(self.smoker_phase_active)
 
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
         """Refresh campaign-derived outputs after shared physics moves authored objects.
