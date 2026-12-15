@@ -64,6 +64,11 @@ def _segment_hits_rect(start, end, rect) -> bool:
 class CustomLevelPuzzle:
     """Implements data-driven objectives and explicitly adapted campaign mechanics."""
 
+    resume_state_fields = (
+        "boss_vulnerability_remaining", "boss_station_cooldown_remaining",
+        "boss_station_ready", "boss_station_started",
+    )
+
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
