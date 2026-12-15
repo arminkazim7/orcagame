@@ -1182,6 +1182,7 @@ class CustomLevelPuzzle:
             "schema_version": 1,
             "device_states": dict(self.states),
             "campaign_positions": dict(self.campaign_positions),
+            "revealed_devices": sorted(self.revealed),
             "school": {
                 "x": self.school_x, "y": self.school_y,
                 "follow_remaining": self.school_follow_remaining,
@@ -1224,6 +1225,15 @@ class CustomLevelPuzzle:
             if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
                 raise ValueError(f"custom ecosystem snapshot has invalid {label}")
             return float(value)
+
+        saved_revealed = snapshot.get("revealed_devices", ())
+        if (
+            not isinstance(saved_revealed, (tuple, list))
+            or len(saved_revealed) > len(self.states)
+            or any(not isinstance(item, str) or item not in self.states for item in saved_revealed)
+        ):
+            raise ValueError("custom ecosystem snapshot has invalid revealed devices")
+        candidate_revealed = set(saved_revealed)
 
         saved_campaign_positions = snapshot.get("campaign_positions")
         if saved_campaign_positions is None:
@@ -1336,6 +1346,7 @@ class CustomLevelPuzzle:
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
         self.campaign_positions = candidate_campaign_positions
+        self.revealed = candidate_revealed
         self.school_x, self.school_y = sx, sy
         self.school_follow_remaining, self.school_owner = school_follow, school_owner
         self.school_lure_satisfied = school["lure_satisfied"]
