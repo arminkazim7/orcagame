@@ -6656,3 +6656,67 @@ def test_custom_level_fifteen_boss_station_resets_the_successful_divers_recovery
     assert puzzle.boss_vulnerability_remaining == pytest.approx(1.9)
     assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.2)
     assert puzzle.boss_station_safe_seconds_by_player[0] == 0.0
+
+
+def test_custom_level_fifteen_frost_profile_tracks_exposure_recovery_and_damage_per_diver() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    profile = document["objective"]["campaign_runtime"]["frost_profile"]
+    assert profile["bounds"] == [2760.0, 250.0, 520.0, 205.0]
+    assert profile["max_exposure_seconds"] == 9.0
+    assert profile["recovery_seconds"] == 5.0
+    assert profile["damage_interval_seconds"] == 2.5
+
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    puzzle.states["vault-beacon"] = True
+    assert puzzle._interact_campaign_mechanic("vault-frost-relay", "Vault frost relay")
+    assert puzzle.states["vault-frost-relay"] is True
+    assert puzzle.frost_control_active is True
+
+    def diver(x: float, y: float):
+        return type("Diver", (), {
+            "x": x, "y": y, "width": 40.0, "height": 30.0,
+            "center_x": x + 20.0, "center_y": y + 15.0,
+            "vx": 0.0, "vy": 0.0,
+            "current_flow_x": 0.0, "current_flow_y": 0.0,
+        })()
+
+    exposed = diver(2800.0, 270.0)
+    safe = diver(3400.0, 270.0)
+    damaged = ()
+    for _ in range(90):
+        damaged = puzzle.update_environment((exposed, safe), 0.1)
+
+    assert exposed in damaged
+    assert puzzle.frost_exposure_by_player == [9.0, 0.0]
+    assert puzzle.frost_damage_cooldown_by_player == [2.5, 0.0]
+    assert puzzle.boss_station_safe_seconds_by_player[0] == 0.0
+    assert puzzle.boss_station_safe_seconds_by_player[1] == pytest.approx(9.0)
+
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.frost_exposure_by_player == puzzle.frost_exposure_by_player
+    assert restored.frost_recovery_by_player == puzzle.frost_recovery_by_player
+    assert restored.frost_damage_cooldown_by_player == puzzle.frost_damage_cooldown_by_player
+    assert restored.boss_station_safe_seconds_by_player == puzzle.boss_station_safe_seconds_by_player
+    assert restored.frost_control_active is True
+
+    exposed.x = 3400.0
+    for _ in range(50):
+        restored.update_environment((exposed, safe), 0.1)
+    assert restored.frost_exposure_by_player[0] == 0.0
+    assert restored.frost_recovery_by_player[0] == 0.0
+    assert restored.boss_station_safe_seconds_by_player[0] == pytest.approx(0.1)
+    for _ in range(4):
+        restored.update_environment((exposed, safe), 0.1)
+    assert restored.boss_station_safe_seconds_by_player[0] == pytest.approx(0.5)
