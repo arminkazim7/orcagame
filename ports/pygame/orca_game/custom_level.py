@@ -1271,7 +1271,15 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["reveal_requires"] = [{
                     "id": str(plate["device_id"]), "state": True,
                 }]
-    if level_number == 21:
+    if level_number == 16:
+        # Campaign sonar keeps the sponge-gallery receiver concealed until
+        # the north pressure deflector is aligned to orientation 2.
+        for device in devices:
+            if device["id"] == "hidden-sponge-receiver":
+                requirement = [{"id": "north-deflector", "state": 2}]
+                device["requires"] = requirement
+                device["reveal_requires"] = requirement
+    elif level_number == 21:
         # The source sonar only discloses the hidden sky rune after the
         # preceding fjord rune has been restored. Keep that reveal gate on
         # the imported device so the shared custom sonar path honours it.
@@ -1284,7 +1292,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["sonar_reveal"] = False
 
     authored_campaign_runtime = None
-    if level_number == 20:
+    if level_number == 15:
+        from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE
+        authored_campaign_runtime = {
+            "kind": "aurora_vault",
+            "beacon_sequence": list(LEVEL_FIFTEEN_SEQUENCE),
+            "base_light_segments": [{
+                "from": [3400.0, 205.0], "to": [4050.0, 330.0],
+                "colour": "#e8fbff", "width": 7.0, "source": "vault lantern",
+            }],
+            "aligned_light_segments": [
+                {"from": [4050.0, 330.0], "to": [4300.0, 330.0],
+                 "colour": "#d8f6ff", "width": 7.0, "source": "aurora prism wheel"},
+                {"from": [4300.0, 330.0], "to": [4600.0, 250.0],
+                 "colour": "#62e7ff", "width": 5.0, "source": "cyan aurora refraction"},
+                {"from": [4300.0, 330.0], "to": [4600.0, 410.0],
+                 "colour": "#ffb45e", "width": 5.0, "source": "amber aurora refraction"},
+            ],
+            "aligned_orientation": 2,
+        }
+    elif level_number == 20:
         from .level_twenty import (
             WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS,
         )
