@@ -246,8 +246,19 @@ class Game:
                     (float(x), float(y), float(width), float(height)): str(hole_id)
                     for hole_id, x, y, width, height in surface_profile.holes
                 }
+            # Campaign levels that also author an ice/water surface use
+            # that surface's waterline as the runtime breath-zone boundary.
+            # Keep the exported breath_profile zone intact as source snapshot
+            # data; this adapts only the running campaign-equivalent system.
+            breath_zone = tuple(float(value) for value in breath_profile["zone"])
+            if surface_profile is not None:
+                waterline = float(surface_profile.waterline_y)
+                breath_zone = (
+                    0.0, waterline, float(self.world.width),
+                    max(0.0, float(self.world.height) - waterline),
+                )
             self.breath_system = BreathSystem(
-                zone=tuple(float(value) for value in breath_profile["zone"]),
+                zone=breath_zone,
                 pockets=tuple(BreathPocket(
                     surface_hole_ids.get(
                         (float(item["x"]), float(item["y"]), float(item["w"]), float(item["h"])),

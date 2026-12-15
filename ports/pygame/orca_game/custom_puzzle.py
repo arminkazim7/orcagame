@@ -1366,9 +1366,10 @@ class CustomLevelPuzzle:
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active
                 changed = True
-            # The duet is a separate cooperative signal. Only the solo
-            # fallback output reveals this optional cache device.
-            if cache_active:
+            # Reveal the optional cache when either the cooperative duet
+            # is active or the solo fallback is used. The output state itself
+            # remains solo-only, matching the campaign's state contract.
+            if cache_active or self.duet_ready:
                 self.revealed.add(cache_id)
             else:
                 self.revealed.discard(cache_id)
