@@ -1359,14 +1359,16 @@ class CustomLevelPuzzle:
             )
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
-            cache_active = self.duet_ready or (
+            cache_active = (
                 len(candidates) < required_players
                 and bool(self.states.get(solo_id, False))
             )
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active
                 changed = True
-            if cache_active:
+            # The duet reveals the hidden cache, while the solo-only
+            # output state remains reserved for the fallback switch.
+            if cache_active or self.duet_ready:
                 self.revealed.add(cache_id)
             else:
                 self.revealed.discard(cache_id)
