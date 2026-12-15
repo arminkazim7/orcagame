@@ -469,6 +469,40 @@ def test_custom_ecosystem_resume_round_trips_and_isolated_store(tmp_path):
     assert restored.puzzle.companion_owner is restored.partner
 
 
+def test_custom_resume_restores_live_waterline_and_rejects_mismatched_basin():
+    import copy
+    import pytest
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+
+    level_id = "e" * 64
+    source = _custom_resume_game()
+    source.custom_water_volumes = [{
+        "id": "engine-intake-water", "x": 2200.0, "y": 250.0,
+        "w": 850.0, "h": 220.0, "surface_y": 372.5,
+    }]
+    snapshot = snapshot_custom_game(source, level_id)
+    assert snapshot["water_volumes"] == [{
+        "id": "engine-intake-water", "surface_y": 372.5,
+    }]
+
+    restored = _custom_resume_game()
+    restored.custom_water_volumes = [{
+        "id": "engine-intake-water", "x": 2200.0, "y": 250.0,
+        "w": 850.0, "h": 220.0, "surface_y": 440.0,
+    }]
+    restore_custom_game(restored, snapshot, level_id)
+    assert restored.custom_water_volumes[0]["surface_y"] == 372.5
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["water_volumes"][0]["surface_y"] = 900.0
+    before_player_x = restored.player.x
+    before_waterline = restored.custom_water_volumes[0]["surface_y"]
+    with pytest.raises(ValueError, match="outside its authored basin"):
+        restore_custom_game(restored, invalid, level_id)
+    assert restored.player.x == before_player_x
+    assert restored.custom_water_volumes[0]["surface_y"] == before_waterline
+
+
 def test_custom_resume_rejects_changed_level_and_invalid_ecosystem_atomically():
     import copy
     import pytest
