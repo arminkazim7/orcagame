@@ -1293,10 +1293,19 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
 
     authored_campaign_runtime = None
     if level_number == 15:
-        from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE
+        from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE, LevelFifteenPuzzle
         authored_campaign_runtime = {
             "kind": "aurora_vault",
             "beacon_sequence": list(LEVEL_FIFTEEN_SEQUENCE),
+            "frost_profile": {
+                "bounds": [float(value) for value in LevelFifteenPuzzle.frost_bounds],
+                "max_exposure_seconds": float(LevelFifteenPuzzle.frost_max_exposure_seconds),
+                "recovery_seconds": float(LevelFifteenPuzzle.frost_recovery_seconds),
+                "damage_interval_seconds": float(LevelFifteenPuzzle.frost_damage_interval_seconds),
+                "temperature": float(LevelFifteenPuzzle.frost_temperature),
+                "control_activate_at": float(LevelFifteenPuzzle.frost_control_activate_at),
+                "control_release_at": float(LevelFifteenPuzzle.frost_control_release_at),
+            },
             "base_light_segments": [{
                 "from": [3400.0, 205.0], "to": [4050.0, 330.0],
                 "colour": "#e8fbff", "width": 7.0, "source": "vault lantern",
