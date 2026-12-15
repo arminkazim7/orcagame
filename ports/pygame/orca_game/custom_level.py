@@ -1360,6 +1360,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["requires"] = [{"id": str(plate["device_id"]), "state": True}]
                 device["reveal_requires"] = [{"id": str(plate["device_id"]), "state": True}]
 
+    # Rotatable campaign mirrors use a bounded orientation state. Preserve the
+    # source mirror's exact number of orientations so custom interactions wrap
+    # instead of drifting beyond the valid normal-vector table.
+    if authored_light_network is not None:
+        mirror_cycles = {
+            str(item.get("deviceId")): len(item.get("normals", ()))
+            for item in authored_light_network.get("mirrors", ())
+            if isinstance(item, Mapping) and isinstance(item.get("deviceId"), str)
+        }
+        for device in devices:
+            cycle = mirror_cycles.get(str(device.get("id", "")), 0)
+            if 2 <= cycle <= 16:
+                device["state_cycle"] = cycle
+    # The Rune Fjords gravity controller has the same three-state neutral /
+    # attract / repel contract as the source campaign puzzle.
+    if level_number == 19:
+        for device in devices:
+            if device.get("id") == "fjord-gravity-anchor":
+                device["state_cycle"] = 3
+
     field_devices = [
         {
             **device,
@@ -1403,7 +1423,47 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["sonar_reveal"] = False
 
     authored_campaign_runtime = None
-    if level_number == 15:
+    if level_number == 11:
+        from .level_eleven import LEVEL_ELEVEN_SEQUENCE
+        authored_campaign_runtime = {
+            "kind": "spore_garden_sequence",
+            "sequence": list(LEVEL_ELEVEN_SEQUENCE),
+            "fan_device": "crosswind-fan",
+            "fan_orientation": 1,
+            "fan_cycle": 4,
+        }
+        for collection in (devices, field_devices):
+            for device in collection:
+                if device["id"] == "crosswind-fan":
+                    device["state_cycle"] = 4
+                elif device["id"] == "central-bloom":
+                    # The bloom is opened by the companion task, not direct use.
+                    device["interaction_enabled"] = False
+    elif level_number == 12:
+        from .level_twelve import LEVEL_TWELVE_SEQUENCE
+        authored_campaign_runtime = {
+            "kind": "kelp_cathedral_sequence",
+            "sequence": list(LEVEL_TWELVE_SEQUENCE),
+            "first_step_requires": {"id": "tide-receiver", "state": True},
+            "deflector_device": "tide-deflector",
+            "deflector_orientation": 1,
+            "deflector_cycle": 4,
+            "base_light_segments": [{
+                "from": [470.0, 205.0], "to": [1010.0, 330.0],
+                "colour": "#8de9df", "width": 9.0, "source": "tide lantern",
+            }],
+            "aligned_light_segments": [{
+                "from": [1010.0, 330.0], "to": [1580.0, 330.0],
+                "colour": "#a7f2ce", "width": 8.0, "source": "tide deflector",
+            }],
+        }
+        for collection in (devices, field_devices):
+            for device in collection:
+                if device["id"] == "tide-deflector":
+                    device["state_cycle"] = 4
+                elif device["id"] in {"tide-receiver", "root-cradle"}:
+                    device["interaction_enabled"] = False
+    elif level_number == 15:
         from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE, LevelFifteenPuzzle
         authored_campaign_runtime = {
             "kind": "aurora_vault",
@@ -1808,6 +1868,12 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             sonar_reveal = device.get("sonar_reveal", True)
             if type(sonar_reveal) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.sonar_reveal must be a boolean", device_id))
+            state_cycle = device.get("state_cycle")
+            if state_cycle is not None:
+                if type(state_cycle) is not int or not 2 <= state_cycle <= 16:
+                    issues.append(ValidationIssue("error", f"{device_id}.state_cycle must be an integer from 2 to 16", device_id))
+                elif type(state) is not int or not 0 <= state < state_cycle:
+                    issues.append(ValidationIssue("error", f"{device_id}.initial_state must be within its state cycle", device_id))
             transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
             if len(transitions) > 16:
                 issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))

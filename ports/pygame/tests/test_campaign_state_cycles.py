@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+from orca_game.custom_level import from_campaign_level, validate_level
+from orca_game.custom_puzzle import CustomLevelPuzzle
+from orca_game.world import create_campaign_level
+
+
+def _actor_at(x: float, y: float):
+    return type("Actor", (), {
+        "x": x - 20.0, "y": y - 15.0, "width": 40.0, "height": 30.0,
+        "center_x": x, "center_y": y,
+    })()
+
+
+def test_campaign_light_mirrors_export_their_authored_orientation_count() -> None:
+    for level_number, expected in (
+        (4, {"forecourt-mirror": 4, "gallery-mirror": 4, "court-mirror": 4}),
+        (19, {"fjord-gate": 4}),
+    ):
+        document = from_campaign_level(create_campaign_level(level_number))
+        cycles = {
+            device["id"]: device.get("state_cycle")
+            for device in document["puzzle_devices"]
+        }
+        for device_id, count in expected.items():
+            assert cycles[device_id] == count
+        assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
+def test_campaign_fjord_gravity_anchor_exports_three_orientations() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    device = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "fjord-gravity-anchor"
+    )
+    assert device["state_cycle"] == 3
+
+
+def test_custom_mirror_interaction_wraps_at_authored_orientation_count() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        light_network=document.get("light_network"),
+    )
+    mirror = next(item for item in puzzle.devices if item.id == "fjord-gate")
+    actor = _actor_at(mirror.x, mirror.y)
+
+    observed = []
+    for _ in range(mirror.state_cycle):
+        puzzle.nearest(actor)
+        puzzle.interact(actor)
+        observed.append(puzzle.states[mirror.id])
+
+    assert observed == [1, 2, 3, 0]
+    puzzle.update_light_network()
+    assert puzzle.states["fjord-gate"] == 0
+
+
+def test_custom_gravity_controller_wraps_neutral_attract_repel() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        light_network=document.get("light_network"),
+    )
+    anchor = next(item for item in puzzle.devices if item.id == "fjord-gravity-anchor")
+    actor = _actor_at(anchor.x, anchor.y)
+
+    observed = []
+    for _ in range(anchor.state_cycle):
+        puzzle.nearest(actor)
+        puzzle.interact(actor)
+        observed.append(puzzle.states[anchor.id])
+
+    assert observed == [1, 2, 0]
+
+
+def _campaign_puzzle(level_number: int):
+    document = from_campaign_level(create_campaign_level(level_number))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        light_network=document.get("light_network"),
+    )
+    return document, puzzle
+
+
+def _interact_device(puzzle: CustomLevelPuzzle, device_id: str) -> str:
+    device = next(item for item in puzzle.devices if item.id == device_id)
+    actor = _actor_at(device.x, device.y)
+    puzzle.nearest(actor)
+    return puzzle.interact(actor)
+
+
+def test_level_eleven_custom_runtime_preserves_spore_bell_order_and_fan_gate() -> None:
+    document, puzzle = _campaign_puzzle(11)
+    assert document["objective"]["campaign_runtime"]["sequence"] == [
+        "amber-spore-bell", "teal-spore-bell", "violet-spore-bell"
+    ]
+
+    blocked_fan = _interact_device(puzzle, "crosswind-fan")
+    assert "teal spore bell" in blocked_fan
+    assert puzzle.states["crosswind-fan"] == 0
+
+    blocked = _interact_device(puzzle, "violet-spore-bell")
+    assert "Align the crosswind fan" in blocked
+    assert puzzle.campaign_sequence_index == 0
+
+    wrong = _interact_device(puzzle, "teal-spore-bell")
+    assert "harmony breaks" in wrong
+    assert puzzle.campaign_sequence_index == 0
+    assert not puzzle.states["amber-spore-bell"]
+    assert not puzzle.states["teal-spore-bell"]
+
+    _interact_device(puzzle, "amber-spore-bell")
+    _interact_device(puzzle, "teal-spore-bell")
+    assert puzzle.campaign_sequence_index == 2
+
+    _interact_device(puzzle, "crosswind-fan")
+    assert puzzle.states["crosswind-fan"] == 1
+    _interact_device(puzzle, "violet-spore-bell")
+    assert puzzle.campaign_sequence_index == 3
+    assert puzzle.states["violet-spore-bell"] is True
+
+    _interact_device(puzzle, "mooncap-frond")
+    assert puzzle.states["mooncap-frond"] is True
+
+
+def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver() -> None:
+    document, puzzle = _campaign_puzzle(12)
+    assert document["objective"]["campaign_runtime"]["sequence"] == [
+        "spore-pillar-a", "spore-pillar-b", "spore-pillar-c"
+    ]
+
+    blocked = _interact_device(puzzle, "spore-pillar-a")
+    assert "Focus the tide deflector" in blocked
+    assert puzzle.campaign_sequence_index == 0
+
+    blocked_deflector = _interact_device(puzzle, "tide-deflector")
+    assert "Open the tide valve" in blocked_deflector
+    assert puzzle.states["tide-deflector"] == 0
+
+    blocked_stone = _interact_device(puzzle, "root-seed-stone")
+    assert "Restore all three root pillars" in blocked_stone
+    assert puzzle.states["root-seed-stone"] == 0
+
+    _interact_device(puzzle, "tide-valve")
+    assert puzzle.states["tide-valve"] is True
+    assert len(puzzle.beam_segments) == 1
+    _interact_device(puzzle, "tide-deflector")
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2
+
+    wrong = _interact_device(puzzle, "spore-pillar-b")
+    assert "harmony breaks" in wrong
+    assert puzzle.campaign_sequence_index == 0
+
+    for device_id in ("spore-pillar-a", "spore-pillar-b", "spore-pillar-c"):
+        _interact_device(puzzle, device_id)
+    assert puzzle.campaign_sequence_index == 3
+    _interact_device(puzzle, "root-seed-stone")
+    assert puzzle.states["root-seed-stone"] == 1
+    assert puzzle.states["root-cradle"] is True
+
+
+def test_custom_device_state_cycle_validation_rejects_invalid_ranges() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    mirror = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "fjord-gate"
+    )
+    mirror["state_cycle"] = 1
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "state_cycle" in issue.message
+        for issue in issues
+    )
