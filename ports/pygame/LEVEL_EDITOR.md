@@ -123,7 +123,10 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `echo_surfaces` | Sonar-revealed surfaces with material labels | inspector |
 | `light_network` | Light sources, mirrors, receivers, blockers | inspector, canvas source/mirror/receiver tools; traced rays execute in the custom runtime |
 | `surface_profile` | Waterline, ice cover and authored air openings | Surface profile/opening canvas tools, numeric waterline and JSON opening inspector fields; custom surface and breath runtime |
-| `breath_profile`, `pressure_profile` | Air and crush-depth environments | JSON inspector |
+| `breath_profile`, `pressure_profile` | Air and crush-depth environments | Dedicated zone/pocket/dome/field/emitter/relay canvas tools, typed tuning fields and object inspector |
+| `objective.acoustic_memory` | Bounded sonar chamber, console, echo requirements and reveal behavior (Level 7) | Chamber rectangle, console point tool, numeric inspector and echo-surface multi-select |
+| `objective.shade` | Norn's Shade allowed interactions and memory plates (Level 19) | Interaction-device multi-select, Shade plate rectangle tool and plate inspector |
+| `objective.companion` | Companion actor start, task target and movement/recovery tuning | Companion start/task point tools, canvas actor markers and typed objective inspector |
 | `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor and Prey refuge canvas tools |
 | `kelp_fields` | Growing kelp with linked devices, current response, a thresholded gate platform and entanglement (Level 10) | palette tool, linked-device inspector, canvas overlay/resize, native gate controls |
 | `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
@@ -131,13 +134,29 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `sonar_range` | Distance at which sonar reveals echo surfaces and hidden devices | level inspector |
 | `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
 
-Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration, and an objective may carry an optional `companion` configuration.
+Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration. Optional `acoustic_memory`, `shade` and `companion` profiles are authored under `objective`; breath and pressure settings live in their top-level profiles.
 
 ## Mechanics authoring
 
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
 This required-state rule can coexist with imported boss-station profiles. The seven guardian levels (3, 6, 9, 12, 15, 18 and 21) import their authored sonar/device trigger, completion prerequisite, weakness window, cooldown and station geometry. Level 1's legacy station profile is retained. The generic station runtime also preserves Level 15's frost-recovery requirement and Level 18's guardian-recovery gate. The original campaign snapshots remain inert provenance; the imported profile is the executable custom-level representation.
+
+### Acoustic Memory, Norn's Shade and companion authoring
+
+Use palette group 8 for these profile tools. **Acoustic chamber** draws the Level 7 chamber bounds; **Acoustic console** places its console marker. Select either object to move it, and resize the chamber with its handles. The level inspector exposes the chamber rectangle, console position/radius, pulse and replay limits, reveal timing, and minimum origin separation. **Acoustic required surfaces** is a multi-select of existing echo-surface IDs; the reveal-device field references an existing puzzle device.
+
+**Norn's Shade plate** draws a plate rectangle in the canvas. Select the plate to edit its puzzle-device reference, bounds and active/inactive states. At level properties, **Norn's Shade interactions** is a multi-select of the puzzle devices that the Shade is allowed to activate. References are validated against the level's puzzle-device collection.
+
+For a companion, choose **Companion start** and click to place the actor marker. Choose **Companion task** and click to place its task target. Both markers are visible and draggable on the canvas; Tab/Shift+Tab also cycles them. The objective inspector exposes the companion's enabled/recovery settings, bounds, command radius, speed, follow/recovery distances and task range. A placed task also exposes its device, state, hint and prerequisite data. The task device must reference an existing puzzle device.
+
+### Breath and pressure authoring
+
+**Breath zone** draws/resizes the active zone and **Air refill pocket** adds a refill rectangle. The inspector exposes maximum air, drain/refill rates, warning threshold, grace time and damage interval.
+
+For pressure, **Pressure zone** draws/resizes the zone; **Pressure safety dome** adds a device-gated or ungated refuge; **Directional pressure field** adds a rectangular force field with editable velocity and strength. **Pressure emitter** and **Pressure relay** place point markers with editable direction/range/cone and strength settings; place an emitter before its relay. Select, drag, nudge, resize and delete the canvas objects as with other mechanic objects. The inspector exposes the profile thresholds, exposure/recovery rates, grace period and damage interval.
+
+These tools edit the existing `orca-level` v1 `objective`, `breath_profile` and `pressure_profile` fields. They do not rewrite imported campaign source snapshots or require a format-version bump.
 
 ### Surface profiles
 
