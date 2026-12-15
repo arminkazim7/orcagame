@@ -48,6 +48,7 @@ These were confirmed against the code on 2026-12-15; the longer, older *Not yet 
 4. Active-run import from JS saves is partial (see save row).
 5. F-06 ecosystem puzzles are partial; the README `F-06` list is the authoritative to-do.
 6. Acceptance gates are open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and a full source-vs-port review (migration checklist below).
+7. Campaign-to-custom mechanic parity remains partial: explicit custom adapters cover the Level 11 and 12 ordered puzzles, Level 15 aurora vault, and Levels 20–21 root/sanctum mechanics, while other levels use the currently supported generic adapters. Inert authored-source snapshots are preservation-only, not executable mechanics; remaining bespoke campaign interactions still need source-by-source adapters and regression tests.
 
 ## Verification record
 - pygame-ce is not installed in the authoring sandbox, so the full suite (1,020 `def test_` functions in `tests/`) has not been run in this review. The last recorded full run (814 tests) predates the editor and is historical, not a baseline.
