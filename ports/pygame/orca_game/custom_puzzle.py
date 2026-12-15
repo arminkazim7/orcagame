@@ -1422,7 +1422,7 @@ class CustomLevelPuzzle:
                 self.last_hint = {
                     "follow": "Companion: follow.",
                     "wait": "Companion: hold position.",
-                    "assist": "Companion: complete the assigned task.",
+                    "assist": "Companion: assist by completing the assigned task.",
                 }[self.companion_mode]
                 return self.last_hint
         if self.acoustic_memory_config and actor is not None:
