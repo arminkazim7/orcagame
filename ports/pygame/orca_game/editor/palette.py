@@ -20,10 +20,23 @@ class EditorPaletteMixin:
         return icon
 
     def filtered_palette(self) -> list[tuple[str, str]]:
+        query = self.palette_search.casefold().strip()
+        if query:
+            # Search is global rather than constrained to the currently
+            # selected category; a search for an enemy or editor mechanic
+            # must be able to discover tools outside the active tab.
+            entries = [
+                entry for entry in PALETTE
+                if query in entry[0].casefold() or query in entry[1].casefold()
+            ]
+            seen: set[str] = set()
+            return [
+                entry for entry in entries
+                if not (entry[1] in seen or seen.add(entry[1]))
+            ]
+
         groups = [
-            {"select", "pan", "erase"}, {"platform", "one_way", "slope", "acoustic_chamber",
-             "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome",
-             "pressure_field"},
+            {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
             {"spikes", "vent"}, set(ENEMY_TYPES),
             {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge"},
             set(), {"start", "exit"}, set(),
@@ -36,8 +49,7 @@ class EditorPaletteMixin:
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
-        query = self.palette_search.casefold().strip()
-        return [entry for entry in entries if not query or query in entry[0].casefold() or query in entry[1].casefold()]
+        return entries
 
     def _cycle_palette_tool(self, direction: int) -> bool:
         """Select the previous/next item in the active palette group."""
