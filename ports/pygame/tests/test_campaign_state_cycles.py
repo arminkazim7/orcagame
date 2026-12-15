@@ -203,4 +203,4 @@ def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
                 puzzle.interact(actor)
                 observed.append(puzzle.states[device_id])
             assert observed == [1, 2, 3, 0]
-\n
+
