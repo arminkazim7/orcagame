@@ -29,11 +29,14 @@ class EditorPaletteMixin:
                 entry for entry in PALETTE
                 if query in entry[0].casefold() or query in entry[1].casefold()
             ]
+            unique_entries: list[tuple[str, str]] = []
             seen: set[str] = set()
-            return [
-                entry for entry in entries
-                if not (entry[1] in seen or seen.add(entry[1]))
-            ]
+            for entry in entries:
+                if entry[1] in seen:
+                    continue
+                seen.add(entry[1])
+                unique_entries.append(entry)
+            return unique_entries
 
         groups = [
             {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
