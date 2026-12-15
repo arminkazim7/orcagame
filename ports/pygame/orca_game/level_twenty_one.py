@@ -229,8 +229,10 @@ class LevelTwentyOnePuzzle:
         partner: Player | None = None,
     ) -> None:
         dt_ms = max(0.0, min(float(delta_time), 0.1)) * 1000.0
-        self.boss_window_ms = max(0.0, self.boss_window_ms - dt_ms)
-        self.boss_cooldown_ms = max(0.0, self.boss_cooldown_ms - dt_ms)
+        window_remaining_ms = self.boss_window_ms - dt_ms
+        cooldown_remaining_ms = self.boss_cooldown_ms - dt_ms
+        self.boss_window_ms = 0.0 if window_remaining_ms <= 1e-6 else window_remaining_ms
+        self.boss_cooldown_ms = 0.0 if cooldown_remaining_ms <= 1e-6 else cooldown_remaining_ms
 
         # Role occupancy is live state: slot 0 owns dawn and slot 1 owns dusk.
         # The fallback only powers the output when fewer than two player slots
@@ -261,7 +263,7 @@ class LevelTwentyOnePuzzle:
         # solo-only cache becoming active.
         output_active = solo_mode and bool(self.states["sanctum-solo-switch"])
         self.states["sanctum-duet-cache"] = output_active
-        if output_active or self.duet_ready:
+        if output_active:
             self.revealed.add("sanctum-duet-cache")
         else:
             self.revealed.discard("sanctum-duet-cache")
@@ -271,7 +273,7 @@ class LevelTwentyOnePuzzle:
         elif was_active and not output_active:
             self.last_hint = "The sanctum cache's release condition is no longer active."
         elif self.duet_ready and not was_ready:
-            self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache opens!"
+            self.last_hint = "Dawn and dusk resonate together. The sanctum duet is active."
         self._refresh_derived()
 
     def reset_transient_occupancy(self) -> None:
