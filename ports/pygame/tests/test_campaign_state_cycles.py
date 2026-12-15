@@ -104,6 +104,10 @@ def test_level_eleven_custom_runtime_preserves_spore_bell_order_and_fan_gate() -
         "amber-spore-bell", "teal-spore-bell", "violet-spore-bell"
     ]
 
+    blocked_fan = _interact_device(puzzle, "crosswind-fan")
+    assert "teal spore bell" in blocked_fan
+    assert puzzle.states["crosswind-fan"] == 0
+
     blocked = _interact_device(puzzle, "violet-spore-bell")
     assert "Align the crosswind fan" in blocked
     assert puzzle.campaign_sequence_index == 0
@@ -137,6 +141,14 @@ def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver(
     blocked = _interact_device(puzzle, "spore-pillar-a")
     assert "Focus the tide deflector" in blocked
     assert puzzle.campaign_sequence_index == 0
+
+    blocked_deflector = _interact_device(puzzle, "tide-deflector")
+    assert "Open the tide valve" in blocked_deflector
+    assert puzzle.states["tide-deflector"] == 0
+
+    blocked_stone = _interact_device(puzzle, "root-seed-stone")
+    assert "Restore all three root pillars" in blocked_stone
+    assert puzzle.states["root-seed-stone"] == 0
 
     _interact_device(puzzle, "tide-valve")
     assert puzzle.states["tide-valve"] is True
