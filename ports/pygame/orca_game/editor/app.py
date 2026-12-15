@@ -218,6 +218,10 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             if mods & pygame.KMOD_CTRL and mods & pygame.KMOD_ALT and event.key == pygame.K_n:
                 self.set_narration_enabled(not self.narration_enabled)
                 return
+        if (event.type == pygame.MOUSEBUTTONDOWN and getattr(event, "button", 0) == 1
+                and self.screen is not None
+                and event.pos[0] < self.screen.get_width() - INSPECTOR):
+            self.inspector_focus_index = None
         before = self._editor_focus_announcement()
         self._handle_event(event)
         after = self._editor_focus_announcement()
