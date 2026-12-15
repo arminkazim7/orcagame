@@ -902,6 +902,12 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                         bounds = self.object_bounds(key, index)
                         if bounds and bounds.colliderect(box):
                             found.add((key, index))
+                authored = self.doc.get("authored_puzzle", {})
+                if isinstance(authored, dict):
+                    for index, _ in enumerate(authored.get("devices", [])):
+                        bounds = self.object_bounds("authored_puzzle_devices", index)
+                        if bounds and bounds.colliderect(box):
+                            found.add(("authored_puzzle_devices", index))
                 surface_profile = self.doc.get("surface_profile", {})
                 if isinstance(surface_profile, dict):
                     for index, _ in enumerate(surface_profile.get("holes", [])):
