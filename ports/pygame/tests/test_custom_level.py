@@ -6532,3 +6532,15 @@ def test_custom_level_twenty_one_duet_cache_is_revealed_only_by_authored_occupan
     puzzle.update_diver_occupancy((dawn, dusk))
     assert puzzle.states["sanctum-duet-cache"] is False
     assert "sanctum-duet-cache" in puzzle.revealed
+
+
+def test_custom_level_twenty_import_preserves_campaign_sonar_range() -> None:
+    document = from_campaign_level(create_campaign_level(20))
+    assert document["sonar_range"] == 900.0
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    actor = type("SonarActor", (), {"center_x": 1400.0, "center_y": 330.0})()
+    assert "hidden-root-rune-a" in puzzle.sonar(actor)
