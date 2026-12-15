@@ -6389,6 +6389,25 @@ def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -
     assert puzzle.states["world-root-prism"] is True
     assert puzzle.west_weight_position == (1200.0, 345.0)
     assert puzzle.east_weight_position == (3600.0, 345.0)
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = _campaign_runtime_puzzle(
+        "world_tree_roots",
+        {
+            "weight_speed": 220.0,
+            "west_weight_start": [850.0, 345.0],
+            "west_weight_target": [1200.0, 345.0],
+            "east_weight_start": [3300.0, 345.0],
+            "east_weight_target": [3600.0, 345.0],
+            "player_gravity_field": [1200.0, 345.0, 520.0, 155.0],
+        },
+        ("root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor",
+         "hidden-root-rune-a", "hidden-root-rune-b", "west-root-weight",
+         "east-root-weight", "west-root-plate", "east-root-plate",
+         "world-tree-mirror", "world-root-prism"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.west_weight_position == puzzle.west_weight_position
+    assert restored.east_weight_position == puzzle.east_weight_position
     assert len([item for item in puzzle.beam_segments if item["source"] in {
         "World Tree lantern", "World Tree mirror"
     }]) == 2
