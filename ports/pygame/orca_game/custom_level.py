@@ -1423,7 +1423,45 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["sonar_reveal"] = False
 
     authored_campaign_runtime = None
-    if level_number == 15:
+    if level_number == 11:
+        from .level_eleven import LEVEL_ELEVEN_SEQUENCE
+        authored_campaign_runtime = {
+            "kind": "spore_garden_sequence",
+            "sequence": list(LEVEL_ELEVEN_SEQUENCE),
+            "fan_device": "crosswind-fan",
+            "fan_orientation": 1,
+            "fan_cycle": 4,
+        }
+        for device in devices:
+            if device["id"] == "crosswind-fan":
+                device["state_cycle"] = 4
+            elif device["id"] == "central-bloom":
+                # The bloom is opened by the companion task, not direct use.
+                device["interaction_enabled"] = False
+    elif level_number == 12:
+        from .level_twelve import LEVEL_TWELVE_SEQUENCE
+        authored_campaign_runtime = {
+            "kind": "kelp_cathedral_sequence",
+            "sequence": list(LEVEL_TWELVE_SEQUENCE),
+            "first_step_requires": {"id": "tide-receiver", "state": True},
+            "deflector_device": "tide-deflector",
+            "deflector_orientation": 1,
+            "deflector_cycle": 4,
+            "base_light_segments": [{
+                "from": [470.0, 205.0], "to": [1010.0, 330.0],
+                "colour": "#8de9df", "width": 9.0, "source": "tide lantern",
+            }],
+            "aligned_light_segments": [{
+                "from": [1010.0, 330.0], "to": [1580.0, 330.0],
+                "colour": "#a7f2ce", "width": 8.0, "source": "tide deflector",
+            }],
+        }
+        for device in devices:
+            if device["id"] == "tide-deflector":
+                device["state_cycle"] = 4
+            elif device["id"] in {"tide-receiver", "root-cradle"}:
+                device["interaction_enabled"] = False
+    elif level_number == 15:
         from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE, LevelFifteenPuzzle
         authored_campaign_runtime = {
             "kind": "aurora_vault",
