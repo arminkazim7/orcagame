@@ -37,6 +37,7 @@ jobs:
           tests/test_editor_accessibility.py
           tests/test_editor_architecture.py
           tests/test_editor_fuzz.py
+          tests/test_editor_native_profile_authoring.py
           tests/test_editor_predator_prey_inspector.py
           tests/test_editor_school_companion_inspector.py
           tests/test_narration.py
