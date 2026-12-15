@@ -165,15 +165,6 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             index = self.inspector_popup.get("index", 0)
             value = options[index] if options and 0 <= index < len(options) else "no option"
             return f"Inspector choice. {self.inspector_popup.get('field', 'Property')}. {value}. Option {index + 1} of {len(options)}."
-        if self.inspector_focus_index is not None:
-            row = next((item for item in self.inspector_rows if item.get("index") == self.inspector_focus_index), None)
-            if row:
-                return f"Inspector. {row.get('label', row.get('field', 'Property'))}. {row.get('value', '')}. {row.get('kind', 'value')}."
-            specs = self._inspector_specs()
-            if 0 <= self.inspector_focus_index < len(specs):
-                spec = specs[self.inspector_focus_index]
-                return f"Inspector. {spec[1]}. {spec[2]}."
-            return "Inspector"
         if self.menu_open:
             items = self._menu_definitions().get(self.menu_open, ())
             if items:
@@ -193,6 +184,15 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                 name = item.get("id") or item.get("kind") or key[:-1]
                 return f"Draw order. {name}. {key[:-1]} {index + 1} of {len(items)}."
             return f"Draw order panel. {len(items)} objects."
+        if self.inspector_focus_index is not None:
+            row = next((item for item in self.inspector_rows if item.get("index") == self.inspector_focus_index), None)
+            if row:
+                return f"Inspector. {row.get('label', row.get('field', 'Property'))}. {row.get('value', '')}. {row.get('kind', 'value')}."
+            specs = self._inspector_specs()
+            if 0 <= self.inspector_focus_index < len(specs):
+                spec = specs[self.inspector_focus_index]
+                return f"Inspector. {spec[1]}. {spec[2]}."
+            return "Inspector"
         if self.palette_search_focus:
             return "Palette search field."
         if self.selected:
