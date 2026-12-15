@@ -25,6 +25,7 @@ class CustomPuzzleDevice:
     transitions: tuple[dict[str, Any], ...] = ()
     interaction_enabled: bool = True
     reveal_requires: tuple[dict[str, Any], ...] = ()
+    sonar_reveal: bool = True
 
 
 
@@ -164,6 +165,7 @@ class CustomLevelPuzzle:
             transitions=tuple(dict(item) for item in device.get("transitions", [])),
             interaction_enabled=bool(device.get("interaction_enabled", True)),
             reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
+            sonar_reveal=bool(device.get("sonar_reveal", True)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -495,7 +497,7 @@ class CustomLevelPuzzle:
         acoustic_reveal_id = str(self.acoustic_memory_config.get("reveal_device_id", ""))
         for device in self.devices:
             if (
-                not device.hidden or device.id in self.revealed
+                not device.hidden or not device.sonar_reveal or device.id in self.revealed
                 or (
                     device.reveal_requires
                     and not all(
