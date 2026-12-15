@@ -85,6 +85,26 @@ class CustomLevelPuzzle:
             }
         elif self.campaign_runtime.get("kind") == "ragnarok_sanctum":
             self.campaign_positions = {"anchor": float(self.campaign_runtime["anchor_start"][0])}
+        self.campaign_object_positions = {
+            str(root["id"]): [float(root["start"][0]), float(root["start"][1])]
+            for root in self.campaign_root_objects.values()
+            if isinstance(root.get("start"), (tuple, list)) and len(root["start"]) == 2
+        }
+        for position_key, root in self.campaign_root_objects.items():
+            object_id = str(root["id"])
+            if object_id in self.campaign_object_positions:
+                self.campaign_positions[position_key] = self.campaign_object_positions[object_id][0]
+        root_objects = self.campaign_runtime.get("root_objects", {})
+        self.campaign_root_objects = (
+            {str(key): dict(value) for key, value in root_objects.items()
+             if isinstance(value, Mapping)}
+            if isinstance(root_objects, Mapping) else {}
+        )
+        self.campaign_object_positions = {
+            str(root["id"]): [float(root["start"][0]), float(root["start"][1])]
+            for root in self.campaign_root_objects.values()
+            if isinstance(root.get("start"), (tuple, list)) and len(root["start"]) == 2
+        }
         self.campaign_sequence_index = 0
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -425,13 +445,27 @@ class CustomLevelPuzzle:
             self.sequence_failed = True
             self.last_hint = "Wrong sequence step. Sequence reset and restarted."
 
-    def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
-        """Publish current nearest authored stop indices for dependency checks."""
+    def set_movable_object_stops(
+        self, stops: Mapping[str, int],
+        *, positions: Mapping[str, Mapping[str, float]] | None = None,
+    ) -> None:
+        """Publish physical root positions and nearest stops for puzzle dependencies."""
         self.movable_object_stops = {
             str(object_id): int(stop_index)
             for object_id, stop_index in stops.items()
             if str(object_id) in self.movable_object_ids
         }
+        if positions is not None:
+            for position_key, root in self.campaign_root_objects.items():
+                object_id = str(root["id"])
+                position = positions.get(object_id)
+                if not isinstance(position, Mapping):
+                    continue
+                x, y = float(position["x"]), float(position["y"])
+                self.campaign_object_positions[object_id] = [x, y]
+                self.campaign_positions[position_key] = x
+        self._refresh_campaign_mechanics()
+        self._refresh_completion()
 
     def update_light_network(self, obstacles: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()) -> None:
         """Trace the authored light graph and publish its receiver states.
@@ -1289,6 +1323,10 @@ class CustomLevelPuzzle:
             "schema_version": 1,
             "device_states": dict(self.states),
             "campaign_positions": dict(self.campaign_positions),
+            "campaign_object_positions": {
+                object_id: list(position)
+                for object_id, position in sorted(self.campaign_object_positions.items())
+            },
             "revealed_devices": sorted(self.revealed),
             "campaign_environment": {
                 "frost_exposure_by_player": list(self.frost_exposure_by_player),
@@ -1372,9 +1410,46 @@ class CustomLevelPuzzle:
             raise ValueError("custom ecosystem snapshot campaign positions do not match this level")
         else:
             candidate_campaign_positions = {
-                key: number(value, f"campaign position {key}", 4800.0)
+                key: number(value, f"campaign position {key}", 20000.0)
                 for key, value in saved_campaign_positions.items()
             }
+
+        saved_root_positions = snapshot.get("campaign_object_positions")
+        if saved_root_positions is None:
+            # Backward compatibility for existing schema-1 resume sidecars:
+            # preserve their saved X progress and use each authored start Y.
+            candidate_campaign_object_positions = {}
+            for position_key, root in self.campaign_root_objects.items():
+                start = root["start"]
+                object_id = str(root["id"])
+                candidate_campaign_object_positions[object_id] = [
+                    candidate_campaign_positions.get(position_key, float(start[0])),
+                    float(start[1]),
+                ]
+        else:
+            if (not isinstance(saved_root_positions, Mapping)
+                    or set(saved_root_positions) != set(self.campaign_object_positions)):
+                raise ValueError("custom ecosystem snapshot root-object positions do not match this level")
+            candidate_campaign_object_positions = {}
+            for object_id, raw_position in saved_root_positions.items():
+                if not isinstance(raw_position, (tuple, list)) or len(raw_position) != 2:
+                    raise ValueError(f"custom ecosystem snapshot has invalid root-object position {object_id!r}")
+                x = number(raw_position[0], f"root-object {object_id} x", 20000.0)
+                y = number(raw_position[1], f"root-object {object_id} y", 2000.0)
+                root = next(
+                    item for item in self.campaign_root_objects.values()
+                    if str(item["id"]) == str(object_id)
+                )
+                bounds = root.get("bounds", ())
+                if (not isinstance(bounds, (tuple, list)) or len(bounds) != 4
+                        or not float(bounds[0]) <= x <= float(bounds[1])
+                        or not float(bounds[2]) <= y <= float(bounds[3])):
+                    raise ValueError(f"custom ecosystem snapshot root-object {object_id!r} is outside its authored bounds")
+                candidate_campaign_object_positions[str(object_id)] = [x, y]
+        for position_key, root in self.campaign_root_objects.items():
+            object_id = str(root["id"])
+            if object_id in candidate_campaign_object_positions:
+                candidate_campaign_positions[position_key] = candidate_campaign_object_positions[object_id][0]
 
         def owner(value, label):
             if value is None:
@@ -1476,6 +1551,7 @@ class CustomLevelPuzzle:
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
         self.campaign_positions = candidate_campaign_positions
+        self.campaign_object_positions = candidate_campaign_object_positions
         self.revealed = candidate_revealed
         self.frost_exposure_by_player = candidate_frost_exposure
         self.frost_recovery_by_player = candidate_frost_recovery
@@ -1985,6 +2061,43 @@ class CustomLevelPuzzle:
         self._refresh_completion()
         return True
 
+    def _campaign_root_stop_index(self, root: Mapping[str, Any]) -> int:
+        """Return the authored stop reached by a physical root object, or -1 while travelling."""
+        position = self.campaign_object_positions.get(str(root.get("id", "")))
+        if not isinstance(position, (tuple, list)) or len(position) != 2:
+            return -1
+        stops = root.get("stops", ())
+        if not isinstance(stops, (tuple, list)):
+            return -1
+        snap_radius = max(0.0, float(root.get("snap_radius", 34.0)))
+        best_distance, selected = snap_radius, -1
+        for index, stop in enumerate(stops):
+            if not isinstance(stop, (tuple, list)) or len(stop) != 2:
+                continue
+            distance = math.hypot(float(position[0]) - float(stop[0]),
+                                  float(position[1]) - float(stop[1]))
+            if distance <= best_distance:
+                best_distance, selected = distance, index
+        return selected
+
+    def _campaign_root_plate_occupied(self, root: Mapping[str, Any]) -> bool:
+        """Test the linked root object's rectangle against its own authored cradle."""
+        position = self.campaign_object_positions.get(str(root.get("id", "")))
+        size = root.get("object_size")
+        plate = root.get("plate_bounds")
+        if (not isinstance(position, (tuple, list)) or len(position) != 2
+                or not isinstance(size, (tuple, list)) or len(size) != 2
+                or not isinstance(plate, (tuple, list)) or len(plate) != 4):
+            return False
+        x, y = float(position[0]), float(position[1])
+        half_width, half_height = float(size[0]) / 2.0, float(size[1]) / 2.0
+        left, top = float(plate[0]), float(plate[1])
+        right, bottom = left + float(plate[2]), top + float(plate[3])
+        return (
+            x + half_width > left and x - half_width < right
+            and y + half_height > top and y - half_height < bottom
+        )
+
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
         campaign_sources = {
@@ -2014,25 +2127,52 @@ class CustomLevelPuzzle:
                 segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
             self.beam_segments = (*self.beam_segments, *segments)
         elif kind == "world_tree_roots":
-            west_target = float(self.campaign_runtime["west_weight_target"][0])
-            east_target = float(self.campaign_runtime["east_weight_target"][0])
-            west = self.campaign_positions["west"] >= west_target - 28.0
-            east = self.campaign_positions["east"] >= east_target - 28.0
-            self.states["west-root-weight"] = int(west)
-            self.states["east-root-weight"] = int(east)
-            self.states["west-root-plate"] = west
-            self.states["east-root-plate"] = east
+            roots = self.campaign_root_objects
+            west_root, east_root = roots.get("west"), roots.get("east")
+            if west_root is not None and east_root is not None:
+                west_stop = self._campaign_root_stop_index(west_root)
+                east_stop = self._campaign_root_stop_index(east_root)
+                west = self._campaign_root_plate_occupied(west_root)
+                east = self._campaign_root_plate_occupied(east_root)
+                self.states[str(west_root["id"])] = int(
+                    west_stop == int(west_root.get("target_stop", 1))
+                )
+                self.states[str(east_root["id"])] = int(
+                    east_stop == int(east_root.get("target_stop", 1))
+                )
+                self.states[str(west_root["plate_id"])] = west
+                self.states[str(east_root["plate_id"])] = east
+            else:
+                west_target = float(self.campaign_runtime["west_weight_target"][0])
+                east_target = float(self.campaign_runtime["east_weight_target"][0])
+                west = self.campaign_positions["west"] >= west_target - 28.0
+                east = self.campaign_positions["east"] >= east_target - 28.0
+                self.states["west-root-weight"] = int(west)
+                self.states["east-root-weight"] = int(east)
+                self.states["west-root-plate"] = west
+                self.states["east-root-plate"] = east
             self.states["world-root-prism"] = bool(
-                self.states.get("world-tree-mirror") == 2 and west and east
+                self.states.get("world-tree-mirror") == 2
+                and self.states.get("west-root-plate") is True
+                and self.states.get("east-root-plate") is True
             )
             if self.states.get("world-tree-mirror") == 2:
                 self.beam_segments = (*self.beam_segments,
                     {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern", "colour": "#e8fbff"},
                     {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror", "colour": "#d9c7ff"})
         elif kind == "ragnarok_sanctum":
-            seated = self.campaign_positions["anchor"] >= float(self.campaign_runtime["anchor_target_x"]) - 1.0
-            self.states["root-anchor"] = int(seated)
-            self.states["root-cradle"] = seated
+            root = self.campaign_root_objects.get("anchor")
+            if root is not None:
+                stop = self._campaign_root_stop_index(root)
+                self.states[str(root["id"])] = int(
+                    stop == int(root.get("target_stop", 1))
+                )
+                seated = self._campaign_root_plate_occupied(root)
+                self.states[str(root["plate_id"])] = seated
+            else:
+                seated = self.campaign_positions["anchor"] >= float(self.campaign_runtime["anchor_target_x"]) - 1.0
+                self.states["root-anchor"] = int(seated)
+                self.states["root-cradle"] = seated
             aligned = self.states.get("sanctum-wheel") == 2 and seated
             self.states["sanctum-prism"] = bool(aligned)
             if aligned:
@@ -2041,26 +2181,17 @@ class CustomLevelPuzzle:
                     {"from": (4250.0, 330.0), "to": (4650.0, 330.0), "width": 5, "harmful": False, "source": "Ragnarok wheel", "colour": "#d9c7ff"})
 
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
-        kind = self.campaign_runtime.get("kind")
-        if kind == "aurora_vault":
+        """Refresh campaign-derived outputs after shared physics moves authored objects.
+
+        Root weights and anchors are no longer advanced by a timer here. Their
+        positions are owned by Game.MovableObjectSet and published through
+        set_movable_object_stops(), which keeps collision, gates and checkpoints
+        consistent with the physical objects shown on the canvas.
+        """
+        if self.campaign_runtime.get("kind") in {
+            "aurora_vault", "world_tree_roots", "ragnarok_sanctum",
+        }:
             self._refresh_campaign_mechanics()
-            return
-        if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
-            return
-        if kind == "world_tree_roots" and self.states.get("root-current-valve"):
-            speed = float(self.campaign_runtime["weight_speed"])
-            if self.states.get("yggdrasil-gravity-anchor") == 1:
-                target = float(self.campaign_runtime["west_weight_target"][0])
-                self.campaign_positions["west"] = min(target, self.campaign_positions["west"] + speed * dt)
-            if self.states.get("hidden-root-rune-b") and self.states.get("yggdrasil-repel-anchor") == 2:
-                target = float(self.campaign_runtime["east_weight_target"][0])
-                self.campaign_positions["east"] = min(target, self.campaign_positions["east"] + speed * dt)
-        elif kind == "ragnarok_sanctum" and self.states.get("root-valve") and self.states.get("ragnarok-gravity-anchor") == 1:
-            target = float(self.campaign_runtime["anchor_target_x"])
-            self.campaign_positions["anchor"] = min(
-                target, self.campaign_positions["anchor"] + float(self.campaign_runtime["anchor_speed"]) * dt
-            )
-        self._refresh_campaign_mechanics()
 
     def interact_from_shade(
         self, device_id: str, actor: Mapping[str, Any] | None,
