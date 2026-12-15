@@ -1266,6 +1266,42 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["reveal_requires"] = [{
                     "id": str(plate["device_id"]), "state": True,
                 }]
+    authored_campaign_runtime = None
+    if level_number == 20:
+        from .level_twenty import (
+            WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS,
+        )
+        authored_campaign_runtime = {
+            "kind": "world_tree_roots",
+            "weight_speed": 220.0,
+            "west_weight_start": list(WEST_WEIGHT_STOPS[0]),
+            "west_weight_target": list(WEST_WEIGHT_STOPS[1]),
+            "east_weight_start": list(EAST_WEIGHT_STOPS[0]),
+            "east_weight_target": list(EAST_WEIGHT_STOPS[1]),
+            "west_weight_gate": [
+                {"id": "root-current-valve", "state": True},
+                {"id": "yggdrasil-gravity-anchor", "state": 1},
+            ],
+            "east_weight_gate": [
+                {"id": "root-current-valve", "state": True},
+                {"id": "hidden-root-rune-b", "state": True},
+                {"id": "yggdrasil-repel-anchor", "state": 2},
+            ],
+            "mirror_gate": [
+                {"id": "west-root-plate", "state": True},
+                {"id": "east-root-plate", "state": True},
+            ],
+        }
+    elif level_number == 21:
+        from .level_twenty_one import (
+            ROOT_ANCHOR_START, ROOT_ANCHOR_TARGET_X, ROOT_ANCHOR_SPEED,
+        )
+        authored_campaign_runtime = {
+            "kind": "ragnarok_sanctum",
+            "anchor_start": list(ROOT_ANCHOR_START),
+            "anchor_target_x": float(ROOT_ANCHOR_TARGET_X),
+            "anchor_speed": float(ROOT_ANCHOR_SPEED),
+        }
     return {
         "schema_version": 1,
         "campaign_level": level_number,
@@ -1287,6 +1323,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "current_zones": authored_current_zones,
         "echo_surfaces": authored_echo_surfaces,
         "light_network": authored_light_network,
+        "campaign_runtime": authored_campaign_runtime,
         "breath_profile": authored_breath_profile,
         "pressure_profile": authored_pressure_profile,
         "boss_station": authored_boss_station,
@@ -3492,6 +3529,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                 "type": "complete_devices",
                 "required_states": [dict(item) for item in required_states],
             }
+        if authored_puzzle.get("campaign_runtime"):
+            document["objective"]["campaign_runtime"] = dict(authored_puzzle["campaign_runtime"])
         if authored_puzzle.get("boss_station"):
             document["objective"]["boss_station"] = dict(authored_puzzle["boss_station"])
         if authored_puzzle.get("acoustic_memory"):
