@@ -1164,6 +1164,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                 self.draw()
             except Exception:
                 self._capture_editor_error(traceback.format_exc())
+        if hasattr(self, "narrator"):
+            self.narrator.close()
         pygame.quit()
 
 
