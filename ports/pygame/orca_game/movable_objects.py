@@ -69,9 +69,22 @@ def initial_positions(specs: Iterable[ObjectSpec]) -> Positions:
 
 
 def clamp_to_bounds(spec: ObjectSpec, position: dict[str, float]) -> None:
+    """Clamp coordinates and remove sub-pixel drift at authored hard bounds."""
     min_x, max_x, min_y, max_y = spec.bounds
     position["x"] = max(min_x, min(max_x, position["x"]))
     position["y"] = max(min_y, min(max_y, position["y"]))
+    # Repelling fields approach their terminal bound asymptotically. Snap only
+    # within a quarter pixel so authored end stops remain deterministic without
+    # changing the continuous movement profile at gameplay scale.
+    bound_epsilon = 0.25
+    if position["x"] - min_x <= bound_epsilon:
+        position["x"] = min_x
+    elif max_x - position["x"] <= bound_epsilon:
+        position["x"] = max_x
+    if position["y"] - min_y <= bound_epsilon:
+        position["y"] = min_y
+    elif max_y - position["y"] <= bound_epsilon:
+        position["y"] = max_y
 
 
 def nearest_stop(spec: ObjectSpec, position: dict[str, float]) -> int:

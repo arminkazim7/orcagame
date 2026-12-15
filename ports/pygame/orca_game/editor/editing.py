@@ -1238,6 +1238,25 @@ class EditorEditingMixin:
                 "h": 240.0,
             }
             self.selected = ("acoustic_chamber", 0)
+        elif tool == "air_pocket":
+            # Single-click/keyboard placement creates a standard refill pocket;
+            # drag placement remains available for precise dimensions.
+            profile = self._ensure_breath_profile()
+            pockets = profile.setdefault("pockets", [])
+            pocket_width, pocket_height = 100.0, 80.0
+            left = max(0.0, min(
+                float(self.doc.get("width", 4800)) - pocket_width,
+                float(x) - pocket_width / 2,
+            ))
+            top = max(0.0, min(
+                float(self.doc.get("height", 840)) - pocket_height,
+                float(y) - pocket_height / 2,
+            ))
+            pockets.append({
+                "id": self._unique_id("air-pocket"),
+                "x": left, "y": top, "w": pocket_width, "h": pocket_height,
+            })
+            self.selected = ("breath_pockets", len(pockets) - 1)
         elif tool == "shade_plate":
             # Single-click/keyboard placement creates a standard plate centred
             # on the cursor; drag placement remains available for custom sizing.

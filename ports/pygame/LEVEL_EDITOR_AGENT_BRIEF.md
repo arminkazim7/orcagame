@@ -15,13 +15,13 @@
 # PART A — Current state and remaining work
 
 <!-- state-review-2026-12-15 -->
-## A0. Latest uploaded automated test baseline (2026-12-15; tested commit `f84a05f`)
+## A0. Latest uploaded automated test baseline (2026-12-15; tested commit `2360582`)
 
-The latest uploaded full-suite report was generated on **2026-12-15 at 12:41:08 UTC** against commit `f84a05f2d4e4a5b50195b57073336c52056e58cc` (the merge of PR #203). It records **1,375 tests: 1,374 passed, 1 failed, 0 errors and 0 skipped**. The sole failure was `tests.test_editor_smoke::test_every_palette_tool_can_be_placed_and_saved`, because the `shade_plate` tool had drag placement but no single-click/keyboard placement.
+The latest uploaded full-suite report was generated on **2026-12-15 at 15:10:10 UTC** against commit `23605826349eca52783e67f563488f89801187b6` (the merge of PR #212). It records **1,425 tests: 1,422 passed, 3 failed, 0 errors and 0 skipped**. The failures were: Level 20's eastern magnetic root weight stopping 0.146 px short of its authored end bound; the companion-task inspector offering the invalid `none` device option; and the air-pocket palette tool lacking single-click/keyboard placement.
 
-PR #204 subsequently added that placement path and a focused regression test, and merged to `main` as `41769d023d3f6c87d86123e257a9c59c22276e26`. No newer full-suite report or GitHub Actions/check result has been recorded for that merge. The root-object parity work described below is on a separate follow-up branch and has not been executed.
+The three fixes are being prepared on a follow-up branch. No post-fix test report or GitHub Actions/check result has been recorded yet. Desktop/browser acceptance remains separate.
 
-The preceding uploaded report on `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` recorded **1,358/1,358 passing** at 10:08 UTC. Both that report and the later 1,374/1,375 report are automated pytest evidence only; neither establishes a GitHub Actions pass, native desktop/HiDPI acceptance, Pygbag/browser play, physical assistive-technology acceptance or complete manual campaign playthroughs.
+The preceding uploaded report on `f84a05f2d4e4a5b50195b57073336c52056e58cc` recorded **1,374 passed / 1,375 tests** at 12:41 UTC. The earlier report on `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` recorded **1,358/1,358 passing** at 10:08 UTC. These are automated pytest results only; none establishes a GitHub Actions pass, native desktop/HiDPI acceptance, Pygbag/browser play, physical assistive-technology acceptance or complete manual campaign playthroughs.
 
 **Baseline rules for agents:**
 1. Quote test counts only with the tested commit SHA and report generation time. A later runtime-code change needs a fresh report before its result can be called green.
@@ -535,6 +535,14 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | D-23 | Canvas dragging treated centre-authored magnetic, ecosystem and gravity fields as top-left-origin objects and accessed nonexistent `x`/`y` keys, raising an error instead of moving the selected field. | Drag now translates the authored `center` pair for these field families. Regression coverage drives the mouse-release drag path for all three and checks that no stray coordinate keys are created. The associated regression is covered by the 2026-12-15 full-suite report on `f4f13dd` (1,358/1,358 passed); desktop/browser acceptance remains a separate gate. |
 | D-24 | Rectangle (box) selection only enumerated the original platforming objects and predator/prey actors/refuges, so visible mechanic collections, surface openings, light-network objects and boss stations could not join a box-selected group. | Box selection now enumerates the same copyable collections as Select All and additionally includes the boss-station singleton, while preserving the existing start/exit/boss handling. Regression coverage exercises a real mouse-release selection over top-level and nested mechanic objects. The associated regression is covered by the 2026-12-15 full-suite report on `f4f13dd` (1,358/1,358 passed); desktop/browser acceptance remains a separate gate. |
 | D-25 | Boss stations were selectable, movable, alignable and deletable as nested objective objects, but the generic clipboard path looked for a top-level `boss_station` list. Copying silently skipped the selected station. | Copy now resolves `objective.boss_station`; paste offsets its position, gives an authored ID a fresh unique value, and restores the nested objective record. Regression coverage checks the copied settings, offset coordinates and selection state. The associated regression is covered by the 2026-12-15 full-suite report on `f4f13dd` (1,358/1,358 passed); desktop/browser acceptance remains a separate gate. |
+
+## D1b. Defects found in the 2026-12-15 report
+
+| ID | Defect | Resolution |
+|---|---|---|
+| D-26 | A repelling magnetic field approached an authored terminal bound asymptotically, leaving the Level 20 eastern root weight 0.146 px short after the regression's fixed simulation window. | `clamp_to_bounds` now snaps only sub-quarter-pixel residuals to the exact authored bound. The existing Level 20 regression covers the terminal position; rerun it and the full suite before claiming the fix verified. |
+| D-27 | The companion-task inspector included `none` even though a task must reference a real puzzle device. | Companion-task `device_id` choices now contain only existing puzzle-device IDs. Optional `none` values remain available only on fields whose schema supports them. |
+| D-28 | The air-pocket palette tool supported rectangle-drag placement but not single-click/keyboard placement, so the all-palette smoke test found no document change. | Single-click/keyboard placement now creates a bounded 100×80 refill pocket centred on the cursor; rectangle-drag placement remains available for custom sizing. |
 
 ## D2. Rules for every agent
 
