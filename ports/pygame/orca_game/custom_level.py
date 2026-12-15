@@ -1528,6 +1528,20 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "anchor_speed": float(ROOT_ANCHOR_SPEED),
             "root_objects": _json_snapshot_value(authored_root_objects),
         }
+    # These source puzzles rotate their baffles and relief wheels through a
+    # fixed four-position detent. Preserve that finite control range when the
+    # authored inventory is adapted into the generic custom-device runtime.
+    campaign_state_cycles = {
+        16: {"north-deflector": 4, "transit-relief-wheel": 4},
+        17: {"west-basalt-baffle": 4, "east-basalt-baffle": 4},
+    }.get(level_number, {})
+    if campaign_state_cycles:
+        for collection in (devices, field_devices):
+            for device in collection:
+                cycle = campaign_state_cycles.get(device["id"])
+                if cycle is not None:
+                    device["state_cycle"] = cycle
+
     return {
         "schema_version": 1,
         "campaign_level": level_number,
