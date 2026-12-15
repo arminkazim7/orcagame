@@ -603,3 +603,62 @@ def test_custom_pressure_network_resume_rejects_tampered_cooldown_atomically():
     with pytest.raises(ValueError, match="cooldown exceeds"):
         restore_custom_game(restored, invalid, level_id)
     assert (restored.custom_pressure_networks[0][2], restored.custom_pressure_network_active) == before
+
+
+def test_custom_pressure_depth_resume_round_trips_per_diver_and_rejects_invalid_state_atomically():
+    import copy
+    import pytest
+    from orca_game.environment import PressureDepthSystem, PressureDome
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+
+    level_id = "b" * 64
+    source = _custom_resume_game(coop=True)
+    domes = (PressureDome("safe", 10, 10, 80, 80),)
+    def make_system():
+        return PressureDepthSystem(
+            (0, 0, 500, 500), domes, max_exposure=100,
+            warning_at=60, grace_seconds=5, damage_interval_seconds=2.5,
+        )
+    source.pressure_depth = make_system()
+    source.pressure_depth_partner = make_system()
+    source.pressure_depth.exposure = 100.0
+    source.pressure_depth.grace_remaining = 2.25
+    source.pressure_depth.warning = True
+    source.pressure_depth_partner.exposure = 72.0
+    source.pressure_depth_partner.damage_cooldown = 1.25
+    source.pressure_depth_partner.warning = True
+
+    snapshot = snapshot_custom_game(source, level_id)
+    assert snapshot["pressure_depth"] == {
+        "player": {"exposure": 100.0, "grace_remaining": 2.25,
+                   "damage_cooldown": 0.0, "warning": True},
+        "partner": {"exposure": 72.0, "grace_remaining": 0.0,
+                    "damage_cooldown": 1.25, "warning": True},
+    }
+
+    restored = _custom_resume_game(coop=True)
+    restored.pressure_depth = make_system()
+    restored.pressure_depth_partner = make_system()
+    restore_custom_game(restored, snapshot, level_id)
+    assert restored.pressure_depth.exposure == 100.0
+    assert restored.pressure_depth.grace_remaining == 2.25
+    assert restored.pressure_depth.warning is True
+    assert restored.pressure_depth_partner.exposure == 72.0
+    assert restored.pressure_depth_partner.damage_cooldown == 1.25
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["pressure_depth"]["player"]["grace_remaining"] = 9.0
+    before = (restored.pressure_depth.exposure, restored.pressure_depth.grace_remaining)
+    with pytest.raises(ValueError, match="grace exceeds"):
+        restore_custom_game(restored, invalid, level_id)
+    assert (restored.pressure_depth.exposure, restored.pressure_depth.grace_remaining) == before
+
+
+def test_custom_pressure_depth_resume_keeps_older_snapshots_compatible():
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+    level_id = "c" * 64
+    source = _custom_resume_game(coop=False)
+    snapshot = snapshot_custom_game(source, level_id)
+    snapshot.pop("pressure_depth", None)
+    restored = _custom_resume_game(coop=False)
+    restore_custom_game(restored, snapshot, level_id)
