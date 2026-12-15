@@ -6343,3 +6343,80 @@ def test_custom_scatter_capture_moves_school_and_round_trips_live_member_state()
         puzzle.update_predator_prey(0.1)
         restored.update_predator_prey(0.1)
     assert restored.snapshot_ecosystem_state() == puzzle.snapshot_ecosystem_state()
+
+
+def _campaign_runtime_puzzle(kind: str, runtime: dict, device_ids: tuple[str, ...]) -> CustomLevelPuzzle:
+    devices = [
+        {"id": device_id, "x": 100.0 + index * 120.0, "y": 300.0}
+        for index, device_id in enumerate(device_ids)
+    ]
+    return CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": device_ids[0], "state": True}],
+         "campaign_runtime": {"kind": kind, **runtime}},
+        devices=devices,
+    )
+
+
+def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -> None:
+    puzzle = _campaign_runtime_puzzle(
+        "world_tree_roots",
+        {
+            "weight_speed": 220.0,
+            "west_weight_start": [850.0, 345.0],
+            "west_weight_target": [1200.0, 345.0],
+            "east_weight_start": [3300.0, 345.0],
+            "east_weight_target": [3600.0, 345.0],
+            "player_gravity_field": [1200.0, 345.0, 520.0, 155.0],
+        },
+        ("root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor",
+         "hidden-root-rune-a", "hidden-root-rune-b", "west-root-weight",
+         "east-root-weight", "west-root-plate", "east-root-plate",
+         "world-tree-mirror", "world-root-prism"),
+    )
+    assert puzzle._interact_campaign_mechanic("hidden-root-rune-a", "First rune")
+    assert puzzle.states["hidden-root-rune-a"] is False
+    puzzle._interact_campaign_mechanic("root-current-valve", "Current valve")
+    puzzle._interact_campaign_mechanic("hidden-root-rune-a", "First rune")
+    puzzle._interact_campaign_mechanic("hidden-root-rune-b", "Second rune")
+    puzzle._interact_campaign_mechanic("yggdrasil-gravity-anchor", "Gravity anchor")
+    puzzle._interact_campaign_mechanic("yggdrasil-repel-anchor", "Repel anchor")
+    puzzle._interact_campaign_mechanic("yggdrasil-repel-anchor", "Repel anchor")
+    puzzle._update_campaign_environment((), 2.0)
+    assert puzzle.states["west-root-plate"] is True
+    assert puzzle.states["east-root-plate"] is True
+    puzzle._interact_campaign_mechanic("world-tree-mirror", "World Tree mirror")
+    puzzle._interact_campaign_mechanic("world-tree-mirror", "World Tree mirror")
+    assert puzzle.states["world-root-prism"] is True
+    assert len([item for item in puzzle.beam_segments if item["source"] in {
+        "World Tree lantern", "World Tree mirror"
+    }]) == 2
+
+
+def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -> None:
+    puzzle = _campaign_runtime_puzzle(
+        "ragnarok_sanctum",
+        {
+            "anchor_start": [3000.0, 345.0],
+            "anchor_target_x": 3400.0,
+            "anchor_speed": 220.0,
+            "player_gravity_field": [3150.0, 345.0, 520.0, 160.0],
+        },
+        ("fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve",
+         "ragnarok-gravity-anchor", "root-anchor", "root-cradle",
+         "hidden-aurora-receiver", "sanctum-wheel", "sanctum-prism"),
+    )
+    puzzle._interact_campaign_mechanic("fjord-rune-b", "Second rune")
+    assert puzzle.states["fjord-rune-b"] is False
+    puzzle._interact_campaign_mechanic("fjord-rune-a", "First rune")
+    puzzle._interact_campaign_mechanic("fjord-rune-b", "Second rune")
+    puzzle._interact_campaign_mechanic("fjord-rune-c", "Sky rune")
+    puzzle._interact_campaign_mechanic("root-valve", "Root valve")
+    puzzle._interact_campaign_mechanic("ragnarok-gravity-anchor", "Gravity anchor")
+    puzzle._update_campaign_environment((), 2.0)
+    assert puzzle.states["root-cradle"] is True
+    puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
+    puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
+    assert puzzle.states["sanctum-prism"] is True
+    assert len([item for item in puzzle.beam_segments if item["source"] in {
+        "Sanctum aurora lantern", "Ragnarok wheel"
+    }]) == 2
