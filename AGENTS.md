@@ -152,7 +152,7 @@ Use `project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum includ
 
 ## 12. Python/Pygame port agent workflow
 
-When a task concerns the Python port, read `ports/pygame/PORTING_GUIDE.md` before editing. That guide is the detailed implementation contract for the Pygame CE/Pygbag port; this section defines the required incremental agent workflow.
+When a task concerns the Python port, read `ports/pygame/AGENTS.md` before editing. That file is the detailed implementation contract for the Pygame CE/Pygbag port; this section defines the required incremental agent workflow.
 
 ### 12.1 Work in small, verifiable steps
 
@@ -170,7 +170,7 @@ Do not attempt a broad port in one change. Work through the following sequence, 
 10. **Integrate the level.** Register its data and runtime systems; confirm selection loads the intended level and owning world, with no silent fallback or stale state.
 11. **Add focused tests.** Cover metadata, geometry, interactions and blocked paths, movement/collision, hazards, pickups, checkpoints/recovery, enemies/guardians, exit conditions and level switching. Tests must be deterministic.
 12. **Run validation.** Run the focused tests first, then the complete Python test suite and compile check. Launch desktop and build/run Pygbag when the environment permits. Record every command and its actual result; explicitly mark unrun acceptance gates as pending.
-13. **Update documentation.** Keep `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md` and the porting guide aligned with actual implementation. Do not call a level playable merely because its data or assets exist.
+13. **Update documentation.** Keep `ports/pygame/README.md`, and the migration checklist in `ports/pygame/AGENTS.md` aligned with actual implementation. Do not call a level playable merely because its data or assets exist.
 14. **Repeat for the next level.** Continue in campaign order, one independently reviewable level-sized change at a time.
 15. **Complete shared systems.** Audit and implement remaining player physics, enemy and guardian behaviors, environmental systems and puzzle primitives. Document any temporary simplification and never claim source parity for it.
 16. **Complete campaign progression.** Implement progression and atlas navigation against the canonical structure: seven regular-world records plus the separately unlocked World 8 — Bonus stages grouping. Keep regular level completion, regular-world completion and bonus unlock rules distinct. Keep level completion distinct from world completion.

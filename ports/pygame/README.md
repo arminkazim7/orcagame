@@ -113,8 +113,7 @@ For gameplay controls and in-game menu instructions, use the [main README](../..
 
 ## Technical references
 
-- [Porting guide](PORTING_GUIDE.md) — source-to-Python workflow, architecture, implementation rules and contribution checklist.
-- [Migration status](MIGRATION_STATUS.md) — implementation checklist and verification record.
+- [Port agent file](AGENTS.md) — source-to-Python workflow, module parity map, implementation rules, contribution checklist and migration checklist.
 - [Pygbag quick start and asset requirements](https://pygame-web.github.io/wiki/pygbag/)
 - [pygame-ce image loading and SVG rasterization](https://pyga.me/docs/ref/image.html)
 - [pygame-ce project](https://github.com/pygame-community/pygame-ce)
