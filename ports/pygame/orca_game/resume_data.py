@@ -380,6 +380,15 @@ def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
             "id": str(volume["id"]),
             "surface_y": float(volume.get("surface_y", float(volume["y"]) + float(volume["h"]))),
         } for volume in game.custom_water_volumes],
+        "pressure_networks": [{
+            "emitter_id": str(network.emitter.id),
+            "device_id": device_id,
+            "cooldown": float(cooldown),
+            "active": bool(game.custom_pressure_network_active.get(device_id, False))
+                if device_id is not None else False,
+            "warning_seconds": float(game.custom_pressure_network_warnings.get(device_id, 0.0))
+                if device_id is not None else 0.0,
+        } for device_id, network, cooldown in game.custom_pressure_networks],
         "ecosystem_state": game.snapshot_custom_ecosystem_state(),
     })
 
@@ -407,6 +416,26 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
                     or not math.isfinite(volume["surface_y"])):
                 return False, "Invalid custom water-volume state."
             volume_ids.add(volume["id"])
+    if "pressure_networks" in data:
+        networks = data["pressure_networks"]
+        if not isinstance(networks, list) or len(networks) > 64:
+            return False, "Invalid custom pressure-network state."
+        emitter_ids = set()
+        for network in networks:
+            if (not isinstance(network, dict)
+                    or set(network) != {"emitter_id", "device_id", "cooldown", "active", "warning_seconds"}
+                    or not isinstance(network["emitter_id"], str) or not network["emitter_id"]
+                    or len(network["emitter_id"]) > 128 or network["emitter_id"] in emitter_ids
+                    or (network["device_id"] is not None and
+                        (not isinstance(network["device_id"], str) or not network["device_id"]))
+                    or type(network["cooldown"]) not in (int, float)
+                    or not math.isfinite(network["cooldown"]) or network["cooldown"] < 0
+                    or type(network["active"]) is not bool
+                    or type(network["warning_seconds"]) not in (int, float)
+                    or not math.isfinite(network["warning_seconds"])
+                    or not 0 <= network["warning_seconds"] <= 3600):
+                return False, "Invalid custom pressure-network state."
+            emitter_ids.add(network["emitter_id"])
     # Reuse the full player, motion, counter and projectile validation contract
     # without admitting a custom run into the campaign resume schema.
     campaign_shape = {
@@ -457,6 +486,24 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
             surface = float(item["surface_y"])
             if not lower <= surface <= upper:
                 raise ValueError("Custom waterline is outside its authored basin.")
+    saved_pressure_networks = data.get("pressure_networks")
+    if saved_pressure_networks is not None:
+        current_networks = {
+            str(network.emitter.id): (device_id, network, cooldown)
+            for device_id, network, cooldown in game.custom_pressure_networks
+        }
+        if len(current_networks) != len(game.custom_pressure_networks) or {
+            item["emitter_id"] for item in saved_pressure_networks
+        } != set(current_networks) or len(saved_pressure_networks) != len(current_networks):
+            raise ValueError("Custom pressure-network state does not match this level.")
+        for item in saved_pressure_networks:
+            device_id, network, _ = current_networks[item["emitter_id"]]
+            if item["device_id"] != device_id:
+                raise ValueError("Custom pressure-network controller does not match this level.")
+            if item["cooldown"] > float(network.emitter.cooldown) + 1e-9:
+                raise ValueError("Custom pressure-network cooldown exceeds its authored limit.")
+            if item["warning_seconds"] > 0.35 + 1e-9:
+                raise ValueError("Custom pressure-network warning exceeds its authored limit.")
     for player, saved in ((game.player, data["player"]), (game.partner, data["partner])):
         if player is None or saved is None:
             continue
@@ -479,6 +526,25 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         current_volumes = {str(item["id"]): item for item in game.custom_water_volumes}
         for item in saved_water_volumes:
             current_volumes[item["id"]]["surface_y"] = float(item["surface_y"])
+    if saved_pressure_networks is not None:
+        current_networks = {
+            str(network.emitter.id): (device_id, network, index)
+            for index, (device_id, network, _) in enumerate(game.custom_pressure_networks)
+        }
+        updated = list(game.custom_pressure_networks)
+        for item in saved_pressure_networks:
+            device_id, network, index = current_networks[item["emitter_id"]]
+            updated[index] = (device_id, network, float(item["cooldown"]))
+            if device_id is not None:
+                if item["active"]:
+                    game.custom_pressure_network_active[device_id] = True
+                else:
+                    game.custom_pressure_network_active.pop(device_id, None)
+                if item["warning_seconds"] > 0.0:
+                    game.custom_pressure_network_warnings[device_id] = float(item["warning_seconds"])
+                else:
+                    game.custom_pressure_network_warnings.pop(device_id, None)
+        game.custom_pressure_networks = updated
     reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
     if callable(reset_occupancy):
         reset_occupancy()
