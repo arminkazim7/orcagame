@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from types import SimpleNamespace
 
 from orca_game.bosses import BOSS_DEFINITIONS
 from orca_game.game import Game
@@ -143,6 +144,26 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
     assert game.pressure_depth.exposure > 0
     assert game.puzzle.progress == (0, 8)
 
+
+
+def test_custom_level_intake_basin_exposes_live_waterline_to_renderer():
+    game = SimpleNamespace(
+        puzzle=SimpleNamespace(),
+        custom_water_volumes=[{
+            "id": "engine-intake-water", "x": 2200.0, "y": 250.0,
+            "w": 850.0, "h": 220.0, "surface_y": 372.5,
+        }],
+    )
+
+    volumes = Renderer._water_volume_render_data(game)
+
+    assert len(volumes) == 1
+    assert volumes[0] == {
+        "id": "engine-intake-water",
+        "x": 2200.0, "y": 250.0, "width": 850.0, "height": 220.0,
+        "surface_y": 372.5,
+        "points": ((2200.0, 372.5), (3050.0, 372.5)),
+    }
 
 
 def test_engine_intake_water_is_gated_by_pressure_coil_and_eases_at_authored_rate():
