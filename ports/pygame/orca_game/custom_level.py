@@ -1690,6 +1690,10 @@ def _validate_movable_objects(data: Mapping[str, Any]) -> list[ValidationIssue]:
         objects = _sequence(raw, "movable_objects")
         if len(objects) > 128:
             issues.append(ValidationIssue("error", "movable_objects supports at most 128 objects"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
         seen: set[str] = set()
         for index, raw_object in enumerate(objects):
             item = _mapping(raw_object, f"movable_objects[{index}]")
@@ -1728,6 +1732,32 @@ def _validate_movable_objects(data: Mapping[str, Any]) -> list[ValidationIssue]:
             tags = _sequence(item.get("field_response_tags", []), f"{object_id}.field_response_tags")
             if any(not isinstance(tag, str) or not tag.strip() for tag in tags):
                 issues.append(ValidationIssue("error", f"{object_id}.field_response_tags must contain non-empty strings", object_id))
+            requirements = _sequence(item.get("requires", []), f"{object_id}.requires")
+            if len(requirements) > 32:
+                issues.append(ValidationIssue("error", f"{object_id} has more than 32 movement prerequisites", object_id))
+            seen_requirements: set[str] = set()
+            for requirement_index, raw_requirement in enumerate(requirements):
+                requirement = _mapping(raw_requirement, f"{object_id}.requires[{requirement_index}]")
+                dependency_id = _required_text(
+                    requirement, "id", f"{object_id}.requires[{requirement_index}].id"
+                )
+                expected = requirement.get("state", True)
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{object_id} movement prerequisite state must be boolean or integer",
+                        object_id,
+                    ))
+                if dependency_id in seen_requirements:
+                    issues.append(ValidationIssue(
+                        "error", f"{object_id} repeats movement prerequisite {dependency_id!r}",
+                        object_id,
+                    ))
+                seen_requirements.add(dependency_id)
+                if dependency_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"{object_id} references missing movement prerequisite device {dependency_id!r}",
+                        object_id,
+                    ))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "movable_objects"))
     return issues
