@@ -1223,6 +1223,17 @@ class EditorEditingMixin:
             self.doc.get("enemies", []).append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc.get("enemies", [])) - 1)
+        elif tool == "acoustic_chamber":
+            # Keyboard/single-click placement uses a useful default chamber;
+            # pointer drag placement can still size it precisely.
+            memory = self._ensure_acoustic_memory_profile()
+            memory["bounds"] = {
+                "x": max(0.0, float(x) - 180.0),
+                "y": max(0.0, float(y) - 120.0),
+                "w": 360.0,
+                "h": 240.0,
+            }
+            self.selected = ("acoustic_chamber", 0)
         elif tool == "boss_station":
             objective = self.doc.setdefault("objective", {"type": "defeat_boss"})
             objective.setdefault("boss_station", {

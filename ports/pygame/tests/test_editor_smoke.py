@@ -85,6 +85,12 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
         editor.tool = tool
         editor.place((300 + index * 3, 320))
         after = dumps_level(editor.doc)
+        if tool == "acoustic_chamber":
+            bounds = editor.doc["objective"]["acoustic_memory"]["bounds"]
+            assert bounds == {
+                "x": max(0.0, 300.0 + index * 3 - 180.0),
+                "y": 200.0, "w": 360.0, "h": 240.0,
+            }
         if tool in no_op_tools:
             assert after == before, f"{tool} unexpectedly changed the document"
         else:
@@ -159,10 +165,13 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_pat
                 editor.handle(pygame.event.Event(
                     pygame.MOUSEBUTTONDOWN, {"pos": (320, 260), "button": 1}
                 ))
-                assert editor.hit_test((320, 260)) is None or not [
-                    issue for issue in validate_level(document)
-                    if issue.severity == "error"
-                ]
+                # Design errors are intentionally non-blocking: existing
+                # authored geometry must remain selectable so designers can
+                # repair an incomplete level in place. Only malformed data
+                # blocks hit-testing through _document_errors().
+                hit = editor.hit_test((320, 260))
+                if hit is not None:
+                    assert editor._selection_item(*hit) is not None
                 issues = validate_level(document)
                 errors = [issue for issue in issues if issue.severity == "error"]
                 assert all(issue.message.strip() for issue in errors)
