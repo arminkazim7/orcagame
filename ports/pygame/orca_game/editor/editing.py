@@ -1234,6 +1234,27 @@ class EditorEditingMixin:
                 "h": 240.0,
             }
             self.selected = ("acoustic_chamber", 0)
+        elif tool == "shade_plate":
+            # Single-click/keyboard placement creates a standard plate centred
+            # on the cursor; drag placement remains available for custom sizing.
+            shade = self._ensure_shade_profile()
+            plates = shade.setdefault("plates", [])
+            devices = self.doc.get("puzzle_devices", [])
+            plate_width, plate_height = 116.0, 48.0
+            left = max(0.0, min(
+                float(self.doc.get("width", 4800)) - plate_width,
+                float(x) - plate_width / 2,
+            ))
+            top = max(0.0, min(
+                float(self.doc.get("height", 840)) - plate_height,
+                float(y) - plate_height / 2,
+            ))
+            plates.append({
+                "device_id": str(devices[0].get("id", "")) if devices else "",
+                "x": left, "y": top, "w": plate_width, "h": plate_height,
+                "active_state": True, "inactive_state": False,
+            })
+            self.selected = ("shade_plates", len(plates) - 1)
         elif tool == "boss_station":
             objective = self.doc.setdefault("objective", {"type": "defeat_boss"})
             objective.setdefault("boss_station", {
