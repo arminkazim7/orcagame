@@ -860,6 +860,27 @@ class CustomLevelPuzzle:
         return self.kelp_growth.get(str(field_id), 0.0) >= float(field.get("gate_threshold", 0.94))
 
     @property
+    def west_weight_position(self) -> tuple[float, float]:
+        runtime = self.campaign_runtime
+        if runtime.get("kind") == "world_tree_roots":
+            return self.campaign_positions["west"], float(runtime["west_weight_start"][1])
+        return (0.0, 0.0)
+
+    @property
+    def east_weight_position(self) -> tuple[float, float]:
+        runtime = self.campaign_runtime
+        if runtime.get("kind") == "world_tree_roots":
+            return self.campaign_positions["east"], float(runtime["east_weight_start"][1])
+        return (0.0, 0.0)
+
+    @property
+    def root_anchor_position(self) -> tuple[float, float]:
+        runtime = self.campaign_runtime
+        if runtime.get("kind") == "ragnarok_sanctum":
+            return self.campaign_positions["anchor"], float(runtime["anchor_start"][1])
+        return (0.0, 0.0)
+
+    @property
     def school_position(self) -> tuple[float, float]:
         """Expose the same school-position contract as campaign puzzles."""
         return self.school_x, self.school_y
@@ -1762,8 +1783,8 @@ class CustomLevelPuzzle:
             )
             if self.states.get("world-tree-mirror") == 2:
                 self.beam_segments = (*self.beam_segments,
-                    {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern"},
-                    {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror"})
+                    {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern", "colour": "#e8fbff"},
+                    {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror", "colour": "#d9c7ff"})
         elif kind == "ragnarok_sanctum":
             seated = self.campaign_positions["anchor"] >= float(self.campaign_runtime["anchor_target_x"]) - 1.0
             self.states["root-anchor"] = int(seated)
