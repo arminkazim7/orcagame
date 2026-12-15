@@ -304,7 +304,9 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
 
     def filtered_palette(self) -> list[tuple[str, str]]:
         groups = [
-            {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
+            {"select", "pan", "erase"}, {"platform", "one_way", "slope", "acoustic_chamber",
+             "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome",
+             "pressure_field"},
             {"spikes", "vent"}, set(ENEMY_TYPES),
             {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge"},
             set(), {"start", "exit"}, set(),
@@ -313,7 +315,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver", "boss_station"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver", "boss_station", "acoustic_chamber", "acoustic_console", "shade_plate", "companion_start", "companion_task", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field", "pressure_emitter", "pressure_relay"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
@@ -786,7 +788,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                         self.selected = target
                         self.selected_items = {target} if target else set()
                         self.delete_selection()
-                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge"}:
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge", "acoustic_chamber", "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field"}:
                         self.placement_start = world
                         self.placement_end = world
                     elif self.tool == "select":
@@ -976,6 +978,11 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
                         elif key == "boss_station" and index == 0:
                             self._move_boss_station_by(dx, dy)
+                        elif key in {"acoustic_chamber", "acoustic_console", "shade_plates",
+                                     "companion_start", "companion_task", "breath_zone",
+                                     "breath_pockets", "pressure_zone", "pressure_domes",
+                                     "pressure_fields", "pressure_emitters", "pressure_relays"}:
+                            self._translate_profile_canvas_object(key, index, dx, dy)
                         elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
                             items = self.doc.get(key, [])
                             if 0 <= index < len(items):
