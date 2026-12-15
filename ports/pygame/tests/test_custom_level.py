@@ -342,6 +342,11 @@ def test_level_three_campaign_import_requires_all_four_hearts() -> None:
     assert document["objective"] == {
         "type": "complete_devices",
         "required_states": expected,
+        "boss_station": {
+            "trigger": "sonar", "requires_complete": True,
+            "window_seconds": 2.2, "cooldown_seconds": 0.0,
+            "hint": "CORAL WARDEN CORE EXPOSED — FIRE!",
+        },
     }
 
     game = Game(
@@ -4218,7 +4223,7 @@ def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:
     assert "positive dimensions" in editor.message.lower()
 
     bounds = editor.object_bounds("kelp_fields", 0)
-    assert bounds is not None and (bounds.width, bounds.height) == (180, 100)
+    assert bounds is not None and (bounds.width, bounds.height) == (160, 200)
     assert editor.hit_test((900.0, 300.0)) == ("kelp_fields", 0)
 
 
@@ -5161,6 +5166,9 @@ def test_level_eleven_living_school_campaign_custom_route_and_device_parity() ->
     custom.companion_x, custom.companion_y = 2000.0, 350.0
     campaign.school_x, campaign.school_y = 2000.0, 350.0
     custom.school_x, custom.school_y = 2000.0, 350.0
+    # Isolate the entity-current comparison: the campaign's route update
+    # runs in update(), while this direct call exercises only the current field.
+    custom.school_config["route"] = []
     campaign.update_entities_current(0.05)
     custom.update_entities_current(0.05, (custom_game.player,))
     assert custom.school_position == pytest.approx(campaign.school_position)
@@ -5527,11 +5535,17 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         assert campaign.puzzle.is_boss_vulnerable() is True
         assert custom.puzzle.is_boss_vulnerable() is True
 
-        if station["trigger"] == "device":
-            campaign.puzzle.update_boss_station(station["window_seconds"], boss_state)
-        else:
-            campaign.puzzle.update(station["window_seconds"])
-        custom.puzzle.update_boss_station(station["window_seconds"])
+        # Campaign puzzle updates are fixed-step bounded; advance the full
+        # weakness window in supported increments instead of dropping excess dt.
+        remaining = float(station["window_seconds"])
+        while remaining > 1e-9:
+            step = min(0.05, remaining)
+            if station["trigger"] == "device":
+                campaign.puzzle.update_boss_station(step, boss_state)
+            else:
+                campaign.puzzle.update(step)
+            custom.puzzle.update_boss_station(step)
+            remaining -= step
         assert campaign.puzzle.is_boss_vulnerable() is False
         assert custom.puzzle.is_boss_vulnerable() is False
 

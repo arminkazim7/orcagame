@@ -972,7 +972,7 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        objects.sort(key=lambda item: item[2])
+        objects.sort(key=lambda item: (item[2] if item[0] not in {"start", "exit"} else float("-inf")))
         if not objects:
             self.selected = None
             self.selected_items.clear()
@@ -1474,7 +1474,14 @@ class EditorEditingMixin:
             elif mode == "bottom": top = max(bottoms) - rect.height
             elif mode == "center-x": left = (min(lefts) + max(rights)) / 2 - rect.width / 2
             elif mode == "center-y": top = (min(tops) + max(bottoms)) / 2 - rect.height / 2
-            self._translate_selection_bounds(target, rect, left - rect.left, top - rect.top)
+            dx, dy = left - rect.left, top - rect.top
+            if target[0] == "light_sources":
+                source = self._selection_item(*target)
+                if source is not None:
+                    radius = max(1.0, float(source.get("radius", 7.0)))
+                    dx = left + radius - float(source.get("x", 0.0))
+                    dy = top + radius - float(source.get("y", 0.0))
+            self._translate_selection_bounds(target, rect, dx, dy)
         self.message = f"Aligned selection: {mode}"
 
     def distribute_selection(self, axis: str = "x") -> None:

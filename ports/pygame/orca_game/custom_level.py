@@ -569,7 +569,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "enabled": True,
             "name": "Kelp sprite",
             "recover_to_start": True,
-            "recover_during_assist": False,
+            "recover_during_assist": True,
             "start": {
                 "x": float(LevelTenPuzzle.companion_recovery[0]),
                 "y": float(LevelTenPuzzle.companion_recovery[1]),
@@ -601,7 +601,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         )
         authored_companion = {
             "enabled": True, "name": "Spore sprite",
-            "recover_to_start": True, "recover_during_assist": False,
+            "recover_to_start": True, "recover_during_assist": True,
             "start": {"x": float(LevelElevenPuzzle.companion_recovery[0]),
                       "y": float(LevelElevenPuzzle.companion_recovery[1])},
             "bounds": [float(value) for value in LevelElevenPuzzle.companion_bounds],
@@ -3408,7 +3408,13 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
         if isinstance(authored_puzzle.get("breath_profile"), Mapping):
-            document["breath_profile"] = dict(authored_puzzle["breath_profile"])
+            profile = dict(authored_puzzle["breath_profile"])
+            # The campaign world owns the authoritative survival-zone geometry;
+            # the puzzle snapshot only supplies the mechanic tuning and pockets.
+            campaign_profile = document.get("breath_profile")
+            if isinstance(campaign_profile, Mapping) and "zone" in campaign_profile:
+                profile["zone"] = list(campaign_profile["zone"])
+            document["breath_profile"] = profile
         if isinstance(authored_puzzle.get("pressure_profile"), Mapping):
             document["pressure_profile"] = dict(authored_puzzle["pressure_profile"])
         existing_device_ids = {item["id"] for item in document["puzzle_devices"]}

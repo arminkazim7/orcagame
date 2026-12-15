@@ -1184,6 +1184,14 @@ class CustomLevelPuzzle:
         speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
         recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
         recover_during_assist = bool(self.companion_config.get("recover_during_assist", False))
+        if self.companion_mode == "assist":
+            unmet_task = [
+                item for item in self.companion_task.get("prerequisites", ())
+                if isinstance(item, Mapping)
+                and self.states.get(str(item.get("id"))) != item.get("state", True)
+            ]
+            if unmet_task:
+                self.last_hint = "The companion is waiting for its assigned task prerequisites."
         recovering = (
             (self.companion_mode != "assist" or recover_during_assist)
             and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
@@ -1230,7 +1238,7 @@ class CustomLevelPuzzle:
                     and self.states.get(str(item.get("id"))) != item.get("state", True)
                 ]
                 if unmet_task:
-                    self.last_hint = "The companion is waiting for the garden sequence and Mooncap frond."
+                    self.last_hint = "The companion is waiting for its assigned task prerequisites."
                     self.companion_mode = "assist"
                     self._update_companion_plates()
                     return
@@ -1344,7 +1352,7 @@ class CustomLevelPuzzle:
             )
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
-            cache_active = self.duet_ready or (
+            cache_active = (
                 len(candidates) < required_players
                 and bool(self.states.get(solo_id, False))
             )
@@ -1414,7 +1422,7 @@ class CustomLevelPuzzle:
                 self.last_hint = {
                     "follow": "Companion: follow.",
                     "wait": "Companion: hold position.",
-                    "assist": "Companion: complete the assigned task.",
+                    "assist": "Companion: assist by completing the assigned task.",
                 }[self.companion_mode]
                 return self.last_hint
         if self.acoustic_memory_config and actor is not None:

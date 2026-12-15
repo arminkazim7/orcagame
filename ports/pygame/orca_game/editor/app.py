@@ -214,6 +214,11 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 "predator_prey", "hazards", "decorations", "enemies", "collectibles")
                 if key in recovery
             ),
+            "optional_mechanics_snapshot": {
+                key: copy.deepcopy(recovery[key])
+                for key in ("gravity_fields", "moving_platforms", "kelp_fields")
+                if key in recovery
+            },
         }
         save_level(self.recovery_path, recovery)
 
@@ -242,6 +247,11 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         recovered = load_level(candidate)
         metadata = recovered.pop("__editor_recovery__", {})
         if isinstance(metadata, dict):
+            snapshot = metadata.get("optional_mechanics_snapshot")
+            if isinstance(snapshot, dict):
+                for key, value in snapshot.items():
+                    if key in {"gravity_fields", "moving_platforms", "kelp_fields"}:
+                        recovered[key] = value
             present = metadata.get("present_optional_keys")
             if isinstance(present, list):
                 for key in ("puzzle_devices", "movable_objects", "movable_fields",
@@ -347,11 +357,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
 
     def handle(self, event: pygame.event.Event) -> None:
         errors = self._document_errors()
-        if errors:
-            if event.type == pygame.QUIT:
-                self.running = False
-            elif event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL and event.key == pygame.K_o:
-                self.open_dialog()
+        if errors and event.type == pygame.QUIT:
+            self.running = False
             return
         if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
             if self.space_pan_held:
@@ -902,6 +909,12 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                         bounds = self.object_bounds(key, index)
                         if bounds and bounds.colliderect(box):
                             found.add((key, index))
+                authored = self.doc.get("authored_puzzle", {})
+                if isinstance(authored, dict):
+                    for index, _ in enumerate(authored.get("devices", [])):
+                        bounds = self.object_bounds("authored_puzzle_devices", index)
+                        if bounds and bounds.colliderect(box):
+                            found.add(("authored_puzzle_devices", index))
                 surface_profile = self.doc.get("surface_profile", {})
                 if isinstance(surface_profile, dict):
                     for index, _ in enumerate(surface_profile.get("holes", [])):
