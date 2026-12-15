@@ -33,6 +33,7 @@ class ObjectSpec:
     snap_radius: float = 34.0
     field_response_tags: frozenset[str] = frozenset()
     initial_position: tuple[float, float] | None = None
+    requires: tuple[tuple[str, bool | int], ...] = ()
 
     @property
     def start(self) -> tuple[float, float]:

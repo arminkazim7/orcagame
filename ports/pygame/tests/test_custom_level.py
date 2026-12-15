@@ -6345,7 +6345,10 @@ def test_custom_scatter_capture_moves_school_and_round_trips_live_member_state()
     assert restored.snapshot_ecosystem_state() == puzzle.snapshot_ecosystem_state()
 
 
-def _campaign_runtime_puzzle(kind: str, runtime: dict, device_ids: tuple[str, ...]) -> CustomLevelPuzzle:
+def _campaign_runtime_puzzle(
+    kind: str, runtime: dict, device_ids: tuple[str, ...],
+    movable_object_ids: tuple[str, ...] = (),
+) -> CustomLevelPuzzle:
     devices = [
         {"id": device_id, "x": 100.0 + index * 120.0, "y": 300.0}
         for index, device_id in enumerate(device_ids)
@@ -6353,25 +6356,58 @@ def _campaign_runtime_puzzle(kind: str, runtime: dict, device_ids: tuple[str, ..
     return CustomLevelPuzzle(
         {"type": "complete_devices", "required_states": [{"id": device_ids[0], "state": True}],
          "campaign_runtime": {"kind": kind, **runtime}},
-        devices=devices,
+        devices=devices, movable_object_ids=movable_object_ids,
     )
+
+
+def _test_world_tree_root_objects() -> dict:
+    return {
+        "west": {
+            "id": "west-root-weight", "plate_id": "west-root-plate",
+            "start": [850.0, 345.0], "stops": [[850.0, 345.0], [1200.0, 345.0]],
+            "target_stop": 1, "snap_radius": 34.0,
+            "bounds": [790.0, 1200.0, 300.0, 420.0],
+            "object_size": [52.0, 42.0], "plate_bounds": [1148.0, 320.0, 104.0, 50.0],
+        },
+        "east": {
+            "id": "east-root-weight", "plate_id": "east-root-plate",
+            "start": [3300.0, 345.0], "stops": [[3300.0, 345.0], [3600.0, 345.0]],
+            "target_stop": 1, "snap_radius": 34.0,
+            "bounds": [3240.0, 3600.0, 300.0, 420.0],
+            "object_size": [52.0, 42.0], "plate_bounds": [3548.0, 320.0, 104.0, 50.0],
+        },
+    }
+
+
+def _test_ragnarok_root_object() -> dict:
+    return {
+        "anchor": {
+            "id": "root-anchor", "plate_id": "root-cradle",
+            "start": [3000.0, 345.0], "stops": [[3000.0, 345.0], [3400.0, 345.0]],
+            "target_stop": 1, "snap_radius": 34.0,
+            "bounds": [2940.0, 3400.0, 295.0, 425.0],
+            "object_size": [56.0, 46.0], "plate_bounds": [3346.0, 319.0, 108.0, 52.0],
+        },
+    }
 
 
 def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -> None:
-    puzzle = _campaign_runtime_puzzle(
-        "world_tree_roots",
-        {
-            "weight_speed": 220.0,
-            "west_weight_start": [850.0, 345.0],
-            "west_weight_target": [1200.0, 345.0],
-            "east_weight_start": [3300.0, 345.0],
-            "east_weight_target": [3600.0, 345.0],
-        },
-        ("root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor",
-         "hidden-root-rune-a", "hidden-root-rune-b", "west-root-weight",
-         "east-root-weight", "west-root-plate", "east-root-plate",
-         "world-tree-mirror", "world-root-prism"),
+    runtime = {
+        "weight_speed": 220.0,
+        "west_weight_start": [850.0, 345.0],
+        "west_weight_target": [1200.0, 345.0],
+        "east_weight_start": [3300.0, 345.0],
+        "east_weight_target": [3600.0, 345.0],
+        "root_objects": _test_world_tree_root_objects(),
+    }
+    movable_ids = ("west-root-weight", "east-root-weight")
+    device_ids = (
+        "root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor",
+        "hidden-root-rune-a", "hidden-root-rune-b", "west-root-weight",
+        "east-root-weight", "west-root-plate", "east-root-plate",
+        "world-tree-mirror", "world-root-prism",
     )
+    puzzle = _campaign_runtime_puzzle("world_tree_roots", runtime, device_ids, movable_ids)
     assert puzzle._interact_campaign_mechanic("hidden-root-rune-a", "First rune")
     assert puzzle.states["hidden-root-rune-a"] is False
     puzzle._interact_campaign_mechanic("root-current-valve", "Current valve")
@@ -6380,7 +6416,20 @@ def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -
     puzzle._interact_campaign_mechanic("yggdrasil-gravity-anchor", "Gravity anchor")
     puzzle._interact_campaign_mechanic("yggdrasil-repel-anchor", "Repel anchor")
     puzzle._interact_campaign_mechanic("yggdrasil-repel-anchor", "Repel anchor")
+    # Timer updates no longer move roots. Only physical object positions can
+    # satisfy the source-authored stop and its corresponding linked cradle.
     puzzle._update_campaign_environment((), 2.0)
+    assert puzzle.states["west-root-plate"] is False
+    assert puzzle.states["east-root-plate"] is False
+    puzzle.set_movable_object_stops(
+        {"west-root-weight": 1, "east-root-weight": 1},
+        positions={
+            "west-root-weight": {"x": 1200.0, "y": 345.0},
+            "east-root-weight": {"x": 3600.0, "y": 345.0},
+        },
+    )
+    assert puzzle.states["west-root-weight"] == 1
+    assert puzzle.states["east-root-weight"] == 1
     assert puzzle.states["west-root-plate"] is True
     assert puzzle.states["east-root-plate"] is True
     puzzle._interact_campaign_mechanic("world-tree-mirror", "World Tree mirror")
@@ -6390,39 +6439,31 @@ def test_custom_level_twenty_runtime_preserves_ordered_root_weight_mechanics() -
     assert puzzle.east_weight_position == (3600.0, 345.0)
     snapshot = puzzle.snapshot_ecosystem_state()
     restored = _campaign_runtime_puzzle(
-        "world_tree_roots",
-        {
-            "weight_speed": 220.0,
-            "west_weight_start": [850.0, 345.0],
-            "west_weight_target": [1200.0, 345.0],
-            "east_weight_start": [3300.0, 345.0],
-            "east_weight_target": [3600.0, 345.0],
-            "player_gravity_field": [1200.0, 345.0, 520.0, 155.0],
-        },
-        ("root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor",
-         "hidden-root-rune-a", "hidden-root-rune-b", "west-root-weight",
-         "east-root-weight", "west-root-plate", "east-root-plate",
-         "world-tree-mirror", "world-root-prism"),
+        "world_tree_roots", runtime, device_ids, movable_ids,
     )
     restored.restore_ecosystem_state(snapshot)
     assert restored.west_weight_position == puzzle.west_weight_position
     assert restored.east_weight_position == puzzle.east_weight_position
+    assert restored.campaign_object_positions == puzzle.campaign_object_positions
     assert len([item for item in puzzle.beam_segments if item["source"] in {
         "World Tree lantern", "World Tree mirror"
     }]) == 2
 
 
 def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -> None:
+    runtime = {
+        "anchor_start": [3000.0, 345.0],
+        "anchor_target_x": 3400.0,
+        "anchor_speed": 220.0,
+        "root_objects": _test_ragnarok_root_object(),
+    }
+    device_ids = (
+        "fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve",
+        "ragnarok-gravity-anchor", "root-anchor", "root-cradle",
+        "hidden-aurora-receiver", "sanctum-wheel", "sanctum-prism",
+    )
     puzzle = _campaign_runtime_puzzle(
-        "ragnarok_sanctum",
-        {
-            "anchor_start": [3000.0, 345.0],
-            "anchor_target_x": 3400.0,
-            "anchor_speed": 220.0,
-        },
-        ("fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve",
-         "ragnarok-gravity-anchor", "root-anchor", "root-cradle",
-         "hidden-aurora-receiver", "sanctum-wheel", "sanctum-prism"),
+        "ragnarok_sanctum", runtime, device_ids, ("root-anchor",),
     )
     puzzle._interact_campaign_mechanic("fjord-rune-b", "Second rune")
     assert puzzle.states["fjord-rune-b"] is False
@@ -6432,11 +6473,23 @@ def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -
     puzzle._interact_campaign_mechanic("root-valve", "Root valve")
     puzzle._interact_campaign_mechanic("ragnarok-gravity-anchor", "Gravity anchor")
     puzzle._update_campaign_environment((), 2.0)
+    assert puzzle.states["root-cradle"] is False
+    puzzle.set_movable_object_stops(
+        {"root-anchor": 1},
+        positions={"root-anchor": {"x": 3400.0, "y": 345.0}},
+    )
+    assert puzzle.states["root-anchor"] == 1
     assert puzzle.states["root-cradle"] is True
-    assert puzzle.root_anchor_position == (3400.0, 345.0)
     puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
     puzzle._interact_campaign_mechanic("sanctum-wheel", "Sanctum wheel")
     assert puzzle.states["sanctum-prism"] is True
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = _campaign_runtime_puzzle(
+        "ragnarok_sanctum", runtime, device_ids, ("root-anchor",),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.root_anchor_position == puzzle.root_anchor_position
+    assert restored.campaign_object_positions == puzzle.campaign_object_positions
     assert len([item for item in puzzle.beam_segments if item["source"] in {
         "Sanctum aurora lantern", "Ragnarok wheel"
     }]) == 2
@@ -6446,6 +6499,133 @@ def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -
     ("level_number", "runtime_kind"),
     ((20, "world_tree_roots"), (21, "ragnarok_sanctum")),
 )
+def test_imported_level_twenty_uses_two_gated_magnetic_root_objects() -> None:
+    document = from_campaign_level(create_campaign_level(20))
+    objects = {item["id"]: item for item in document["movable_objects"]}
+    fields = {item["id"]: item for item in document["movable_fields"]}
+    devices = {item["id"]: item for item in document["puzzle_devices"]}
+
+    assert set(objects) >= {"west-root-weight", "east-root-weight"}
+    assert set(fields) >= {"yggdrasil-west-root-well", "yggdrasil-east-root-well"}
+    assert objects["west-root-weight"]["stops"] == [[850.0, 345.0], [1200.0, 345.0]]
+    assert objects["east-root-weight"]["stops"] == [[3300.0, 345.0], [3600.0, 345.0]]
+    assert objects["east-root-weight"]["requires"] == [
+        {"id": "hidden-root-rune-b", "state": True},
+    ]
+    assert fields["yggdrasil-west-root-well"]["object_ids"] == ["west-root-weight"]
+    assert fields["yggdrasil-west-root-well"]["controller_id"] == "yggdrasil-gravity-anchor"
+    assert fields["yggdrasil-west-root-well"]["requires"] == [
+        {"id": "root-current-valve", "state": True},
+    ]
+    assert fields["yggdrasil-east-root-well"]["object_ids"] == ["east-root-weight"]
+    assert fields["yggdrasil-east-root-well"]["controller_id"] == "yggdrasil-repel-anchor"
+    assert fields["yggdrasil-east-root-well"]["requires"] == [
+        {"id": "hidden-root-rune-b", "state": True},
+    ]
+    for device_id in ("west-root-weight", "west-root-plate", "east-root-weight", "east-root-plate"):
+        assert devices[device_id]["interaction_enabled"] is False
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+    )
+    try:
+        assert game.movable_objects is not None
+        states = game.puzzle.states
+        states["yggdrasil-gravity-anchor"] = 1
+        states["yggdrasil-repel-anchor"] = 2
+        # Both controller polarities are set, but the current and second rune
+        # still gate their respective root routes.
+        for _ in range(24):
+            game._step_custom_movable_objects(1 / 60)
+        assert game.movable_objects.x("west-root-weight") == 850.0
+        assert game.movable_objects.x("east-root-weight") == 3300.0
+
+        states["root-current-valve"] = True
+        for _ in range(240):
+            game._step_custom_movable_objects(1 / 60)
+        assert game.movable_objects.x("west-root-weight") > 1170.0
+        assert game.puzzle.states["west-root-weight"] == 1
+        assert game.puzzle.states["west-root-plate"] is True
+        assert game.movable_objects.x("east-root-weight") == 3300.0
+
+        states["hidden-root-rune-b"] = True
+        for _ in range(240):
+            game._step_custom_movable_objects(1 / 60)
+        assert game.movable_objects.x("east-root-weight") == 3600.0
+        assert game.puzzle.states["east-root-weight"] == 1
+        assert game.puzzle.states["east-root-plate"] is True
+
+        # A weight cannot activate the other weight's cradle.
+        game.puzzle.set_movable_object_stops(
+            {"west-root-weight": -1, "east-root-weight": -1},
+            positions={
+                "west-root-weight": {"x": 3600.0, "y": 345.0},
+                "east-root-weight": {"x": 1200.0, "y": 345.0},
+            },
+        )
+        assert game.puzzle.states["west-root-plate"] is False
+        assert game.puzzle.states["east-root-plate"] is False
+    finally:
+        game.stop()
+
+
+def test_imported_level_twenty_one_root_gravity_is_gated_and_resumes_exact_position() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    objects = {item["id"]: item for item in document["movable_objects"]}
+    fields = {item["id"]: item for item in document["movable_fields"]}
+    assert "root-anchor" in objects
+    root_field = fields["ragnarok-root-well"]
+    assert root_field["controller_id"] == "ragnarok-gravity-anchor"
+    assert root_field["x"] == 3400.0 and root_field["y"] == 345.0
+    assert root_field["radius"] == 520.0 and root_field["strength"] == 220.0
+    assert root_field["object_ids"] == ["root-anchor"]
+    assert root_field["requires"] == [{"id": "root-valve", "state": True}]
+    assert objects["root-anchor"]["requires"] == [{"id": "root-valve", "state": True}]
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+    )
+    restored = None
+    try:
+        assert game.movable_objects is not None
+        game.puzzle.states["ragnarok-gravity-anchor"] = 1
+        # The anchor's polarity alone is insufficient: the World Root valve
+        # gates both the pushable and its magnetic field.
+        for _ in range(30):
+            game._step_custom_movable_objects(1 / 60)
+        assert game.movable_objects.x("root-anchor") == 3000.0
+
+        game.puzzle.states["root-valve"] = True
+        for _ in range(18):
+            game._step_custom_movable_objects(1 / 60)
+        partial = game.movable_objects.positions["root-anchor"].copy()
+        assert 3000.0 < partial["x"] < 3400.0
+
+        snapshot = game.snapshot_custom_ecosystem_state()
+        restored = Game(
+            custom_level=to_campaign_level(document),
+            custom_objective=document["objective"],
+        )
+        restored.restore_custom_ecosystem_state(snapshot)
+        assert restored.movable_objects is not None
+        assert restored.movable_objects.positions["root-anchor"] == partial
+        for _ in range(240):
+            game._step_custom_movable_objects(1 / 60)
+            restored._step_custom_movable_objects(1 / 60)
+        assert restored.movable_objects.positions["root-anchor"] == game.movable_objects.positions["root-anchor"]
+        assert game.puzzle.states["root-anchor"] == 1
+        assert game.puzzle.states["root-cradle"] is True
+        assert restored.puzzle.states["root-cradle"] is True
+    finally:
+        game.stop()
+        if restored is not None:
+            restored.stop()
+
+
 def test_campaign_export_includes_executable_root_mechanic_profile(
     level_number: int, runtime_kind: str,
 ) -> None:
