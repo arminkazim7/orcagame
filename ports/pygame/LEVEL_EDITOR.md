@@ -241,8 +241,9 @@ The palette now includes a Light source tool. Clicking the canvas places a light
 
 The Current zone tool creates a directional rectangle. Select a current to edit
 its flow vector, centre/overlap test, device requirements and speed multiplier.
-Imported campaign zones preserve each source level's geometry rule: Levels 1–8,
-19–21 use diver-centre tests, while Levels 10–12 and 14 use player-body overlap.
+Imported campaign zones preserve each source level's geometry rule: Levels
+1–3, 5, 6, 8 and 19–21 use diver-centre tests, while Levels 10–12 and 14 use
+player-body overlap.
 Level 11's exclusion rectangle belongs to its school/companion entity-current
 simulation and does not suppress the player's current. These distinctions are
 covered by `tests/test_campaign_current_echo_parity.py`, which also checks
