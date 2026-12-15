@@ -5499,6 +5499,44 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
     assert station["trigger"] in {"sonar", "device"}
     assert 0.1 <= station["window_seconds"] <= 60.0
     assert 0.0 <= station["cooldown_seconds"] <= 600.0
+    if level_number == 15:
+        from orca_game.level_fifteen import LevelFifteenPuzzle
+
+        source = LevelFifteenPuzzle
+        assert (station["x"], station["y"]) == pytest.approx(source.boss_station_position)
+        assert station["radius"] == pytest.approx(source.boss_station_radius)
+        assert station["window_seconds"] == pytest.approx(source.boss_weakness_window_seconds)
+        assert station["cooldown_seconds"] == pytest.approx(
+            max(0.0, source.boss_station_cooldown_seconds - source.boss_weakness_window_seconds)
+        )
+        assert station["min_safe_seconds"] == pytest.approx(source.boss_station_min_safe_seconds)
+        assert station["safe_recovery_bounds"] == [float(value) for value in source.frost_bounds]
+    elif level_number == 18:
+        from orca_game.level_eighteen import LevelEighteenPuzzle
+
+        source = LevelEighteenPuzzle.boss_station
+        assert station["trigger"] == "device"
+        assert station["device_id"] == source["id"]
+        assert station["x"] == pytest.approx(source["x"])
+        assert station["y"] == pytest.approx(source["y"])
+        assert station["radius"] == pytest.approx(source["radius"])
+        assert station["window_seconds"] == pytest.approx(source["window_ms"] / 1000.0)
+        assert station["cooldown_seconds"] == pytest.approx(
+            max(0.0, source["cooldown_ms"] - source["window_ms"]) / 1000.0
+        )
+        assert station["min_safe_seconds"] == pytest.approx(source["min_safe_ms"] / 1000.0)
+        assert station["requires_boss_recovery"] is True
+    elif level_number == 21:
+        from orca_game.level_twenty_one import (
+            BOSS_STATION, BOSS_WEAKNESS_WINDOW_MS, BOSS_WEAKNESS_COOLDOWN_MS,
+        )
+
+        assert (station["x"], station["y"], station["radius"]) == pytest.approx(BOSS_STATION)
+        assert station["window_seconds"] == pytest.approx(BOSS_WEAKNESS_WINDOW_MS / 1000.0)
+        assert station["cooldown_seconds"] == pytest.approx(
+            max(0.0, BOSS_WEAKNESS_COOLDOWN_MS - BOSS_WEAKNESS_WINDOW_MS) / 1000.0
+        )
+        assert station["requires_complete"] is False
     assert not [
         issue for issue in validate_level(restored)
         if issue.severity == "error"
@@ -5510,6 +5548,18 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         custom_objective=restored["objective"],
     )
     try:
+        sx = float(station.get("x", 4480.0))
+        sy = float(station.get("y", 335.0))
+        actor = Player(x=sx - 33.0, y=sy - 21.5)
+
+        # A completion-gated sonar station must remain closed until the
+        # campaign's authored device prerequisites have been met.
+        if station["trigger"] == "sonar" and station.get("requires_complete"):
+            campaign.puzzle.sonar(actor)
+            custom.puzzle.sonar(actor, player_index=0)
+            assert campaign.puzzle.is_boss_vulnerable() is False
+            assert custom.puzzle.is_boss_vulnerable() is False
+
         # Seed the same authored completion state in both runtimes before
         # comparing the guardian's station activation.
         for requirement in restored["objective"].get("required_states", ()):
@@ -5519,16 +5569,18 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         if hasattr(custom.puzzle, "_refresh_completion"):
             custom.puzzle._refresh_completion()
 
-        sx = float(station.get("x", 4480.0))
-        sy = float(station.get("y", 335.0))
-        actor = Player(x=sx - 33.0, y=sy - 21.5)
-
         if station["trigger"] == "sonar":
             if level_number == 15:
                 safe_seconds = float(station["min_safe_seconds"])
                 campaign.puzzle.boss_station_safe_seconds_by_player[0] = safe_seconds
                 for _ in range(round(safe_seconds / 0.1)):
                     custom.puzzle.update_environment((actor,), 0.1)
+            if "radius" in station:
+                outside = Player(x=sx + float(station["radius"]) + 120.0, y=sy - 21.5)
+                campaign.puzzle.sonar(outside)
+                custom.puzzle.sonar(outside, player_index=0)
+                assert campaign.puzzle.is_boss_vulnerable() is False
+                assert custom.puzzle.is_boss_vulnerable() is False
             campaign.puzzle.sonar(actor)
             custom.puzzle.sonar(actor, player_index=0)
         else:
@@ -5547,9 +5599,19 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         assert campaign.puzzle.is_boss_vulnerable() is True
         assert custom.puzzle.is_boss_vulnerable() is True
 
-        # Campaign puzzle updates are fixed-step bounded; advance the full
-        # weakness window in supported increments instead of dropping excess dt.
+        # Compare the live window part-way through and at expiry. This
+        # catches both a shortened imported timer and a campaign/custom drift.
         remaining = float(station["window_seconds"])
+        midpoint_step = min(0.05, remaining / 2.0)
+        if midpoint_step > 0.0:
+            if station["trigger"] == "device":
+                campaign.puzzle.update_boss_station(midpoint_step, boss_state)
+            else:
+                campaign.puzzle.update(midpoint_step)
+            custom.puzzle.update_boss_station(midpoint_step)
+            remaining -= midpoint_step
+            assert campaign.puzzle.is_boss_vulnerable() is True
+            assert custom.puzzle.is_boss_vulnerable() is True
         while remaining > 1e-9:
             step = min(0.05, remaining)
             if station["trigger"] == "device":
@@ -5567,9 +5629,25 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
             assert custom.puzzle.boss_station_cooldown_remaining == pytest.approx(
                 station["cooldown_seconds"], abs=1e-6
             )
+            assert custom.puzzle._open_boss_station() is False
     finally:
         campaign.stop()
         custom.stop()
+
+
+def test_level_one_legacy_boss_station_profile_import_round_trips() -> None:
+    document = loads_level(dumps_level(from_campaign_level(create_campaign_level(1))))
+    station = document["objective"]["boss_station"]
+
+    assert document["boss"]["id"] == "coral-warden"
+    assert station["trigger"] == "sonar"
+    assert station["requires_complete"] is True
+    assert station["window_seconds"] == pytest.approx(2.2)
+    assert station["cooldown_seconds"] == pytest.approx(0.0)
+    assert not [
+        issue for issue in validate_level(document)
+        if issue.severity == "error"
+    ]
 
 
 def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> None:
@@ -5597,19 +5675,33 @@ def test_boss_station_canvas_tool_places_selects_moves_and_deletes_profile() -> 
     assert editor.hit_test((1800.0, 320.0)) == ("boss_station", 0)
     editor._apply_inspector_value("radius", 160.0)
     editor._apply_inspector_value("window_seconds", 2.8)
+    editor._apply_inspector_value("cooldown_seconds", 4.5)
+    editor._apply_inspector_value("requires_complete", True)
     editor._apply_inspector_value("trigger", "device")
     editor._apply_inspector_value("device_id", "station-switch")
     specs = {row[0]: row for row in editor._inspector_specs()}
     assert specs["trigger"][3] == "enum"
     assert specs["device_id"][3] == "enum"
+    assert {"radius", "window_seconds", "cooldown_seconds", "requires_complete",
+            "trigger", "device_id"} <= set(specs)
     assert station["radius"] == 160.0
     assert station["window_seconds"] == 2.8
+    assert station["cooldown_seconds"] == 4.5
+    assert station["requires_complete"] is True
     assert station["trigger"] == "device"
     assert station["device_id"] == "station-switch"
 
     editor._move_boss_station_by(40.0, -20.0)
     assert (station["x"], station["y"]) == (1840.0, 300.0)
     assert editor.hit_test((1840.0, 300.0)) == ("boss_station", 0)
+
+    # The configured station is a normal level-file object: its geometry and
+    # trigger contract survive the same JSON save/reload path used by authors.
+    reloaded = loads_level(dumps_level(editor.doc))
+    saved_station = reloaded["objective"]["boss_station"]
+    assert saved_station == station
+    editor.doc = reloaded
+    editor.selected = ("boss_station", 0)
 
     editor.delete_selection()
     assert "boss_station" not in editor.doc["objective"]
