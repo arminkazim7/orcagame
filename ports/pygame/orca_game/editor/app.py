@@ -218,3 +218,13 @@ class Editor(
             bypass_snap=bool(mods & pygame.KMOD_ALT) or free_rotate,
         )
 
+
+
+def main(path: str | None = None) -> None:
+    if path is None and len(sys.argv) > 1:
+        path = sys.argv[1]
+    Editor(path).run()
+
+
+if __name__ == "__main__":
+    main()
