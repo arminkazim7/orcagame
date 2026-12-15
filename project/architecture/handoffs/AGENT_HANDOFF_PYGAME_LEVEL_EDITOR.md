@@ -430,3 +430,16 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Tightened `test_editor_architecture.py`: the source-size assertion now enforces fewer than 1,000 lines and checks representative method ownership for the new mixins as well as the pre-existing controllers.
 - Updated the editor code-layout guide and agent brief; removed RW-8 from remaining implementation gaps.
 - Verification: the new architecture assertions, full pytest suite, compile check and desktop interaction have not been run in this editing environment. No passing result is claimed; run CI on the PR head before merge.
+
+
+## 2026-12-15 — Level 20–21 physical root-object and gravity parity
+
+- Added campaign-import adapters for the Level 20 West/East root weights and the Level 21 Ragnarok root anchor. Each record retains its authored dimensions, bounds, start/stop coordinates and movement prerequisites.
+- Exported three source-specific magnetic-field records: Level 20's valve-gated western attract well, hidden-rune-gated eastern repel well, and Level 21's root-valve-gated Ragnarok root well. Each field allowlists only its corresponding root object. The existing player gravity wells remain separate.
+- Added movement prerequisites to `ObjectSpec`; a locked root cannot be pushed or moved by an active field before its source prerequisite is satisfied. Root weights and cradle devices are not directly interactable.
+- Replaced the custom puzzle's timer-based root movement with state derived from actual movable-object stops and the overlap of each object's own rectangle with its linked cradle. This prevents one root from satisfying the other root's plate.
+- Extended custom ecosystem checkpoints with exact root-object positions, bounds-checked restore validation and Game integration that restores positions into `MovableObjectSet`. Field/force velocity remains transient.
+- Added regressions for independent Level 20 fields and their gates, one-to-one cradle links, Level 21 valve gating, real root-object movement and exact-position resume.
+- Updated the editor agent brief and user guide to remove Level 20–21 roots from the remaining implementation-gap list and document the new custom runtime path.
+- Verification: the tests were added but **not run in this environment**. The latest uploaded full-suite report remains 1,374/1,375 on `f84a05f`; PR #204 subsequently fixed its sole `shade_plate` failure and merged as `41769d0`, but no fresh report or Actions/check result exists for that merge. This branch's root-object tests, full Pygame suite, compile check and desktop/browser playthrough are unverified.
+
