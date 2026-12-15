@@ -612,7 +612,7 @@ class Game:
                 float(volume["target_y"])
                 if volume.get("device_id") is None
                 or self.puzzle.states.get(str(volume["device_id"])) is True
-                else y + height
+                else float(volume.get("closed_target_y", y + height))
             )
             surface = float(volume.get("surface_y", y + height))
             speed = max(0.0, float(volume.get("transition_speed", 0.0)))
