@@ -204,3 +204,17 @@ def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
                 observed.append(puzzle.states[device_id])
             assert observed == [1, 2, 3, 0]
 
+
+def test_level_seventeen_smoker_result_props_are_not_direct_interactions() -> None:
+    document, puzzle = _campaign_puzzle(17)
+    for device_id in ("smoker-cradle", "smoker-thermal-relay"):
+        exported = next(
+            item for item in document["puzzle_devices"]
+            if item["id"] == device_id
+        )
+        runtime = next(item for item in puzzle.devices if item.id == device_id)
+        assert exported["interaction_enabled"] is False
+        assert runtime.interaction_enabled is False
+        actor = _actor_at(runtime.x, runtime.y)
+        puzzle.nearest(actor)
+        assert puzzle.nearest(actor) is None
