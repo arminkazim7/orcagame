@@ -38,13 +38,17 @@ class EditorMenusMixin:
 
     def set_ui_scale(self, value: float) -> None:
         self.ui_scale = clamp_ui_scale(value)
+        if hasattr(self, "editor_settings"):
+            self.editor_settings["ui_scale"] = self.ui_scale
         self.font = pygame.font.Font(None, round(22*self.ui_scale))
         self.small = pygame.font.Font(None, round(17*self.ui_scale))
         self.icon_cache.clear()
         try:
             self.settings_path.parent.mkdir(parents=True, exist_ok=True)
             temporary = self.settings_path.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"ui_scale": self.ui_scale}), encoding="utf-8")
+            settings = getattr(self, "editor_settings", {"screen_reader": getattr(self, "narration_enabled", False)})
+            settings["ui_scale"] = self.ui_scale
+            temporary.write_text(json.dumps(settings), encoding="utf-8")
             temporary.replace(self.settings_path)
         except OSError as error:
             self.message = f"Could not save UI scale: {error}"
