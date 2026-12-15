@@ -7,11 +7,9 @@ Last reviewed against code at `main` after PR #188 (2026-12-15). Re-verify befor
 ## Rules for port work
 1. **Parity target.** When the port and `src/` disagree, `src/` is right unless this file lists the difference as deliberate. Change JS and port together, or record the gap in the gap table below.
 2. **Vocabulary.** World = themed region (seven regular worlds, plus World 8 = Echo 1–7 and The Convergence). Level = one playable course. Campaign level numbers 1–21 are never world numbers. Custom levels use internal level number `0`; never add a `level_number ==` branch a custom run can reach without recording it in `tests/test_wp7_engine_hardening.py`.
-3. **Data.** Stable source IDs, authored coordinates in world space, mutable puzzle state per active level, never mutate catalogue data. Simplifications must be documented here, never described as parity.
-4. **Simulation.** Fixed 1/60 s steps (`SIMULATION_STEP`), frame deltas clamped (`MAX_PHYSICS_STEP` 1/30 s), deterministic update order independent of rendering. Input goes through `InputState` (`controls.py`); event handlers translate keys, they do not implement rules.
-5. **Assets.** SVG sheets are copied unchanged from `src/assets/` to `ports/pygame/assets/`; frames are rasterised once and cached; a missing sheet shows an explicit asset error, never a substitute placeholder.
-6. **Tests.** Every new behaviour gets a deterministic headless test, including blocked paths. Headless runs use `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`. `tests/conftest.py` imports pygame, so without pygame-ce only modules that do not import it can be tested, with `--noconftest`.
-7. **Docs.** Update this file, the migration checklist below and the README status table in the same change that alters behaviour. Report exact commands and results; acceptance has three separate gates (automated tests, desktop play, Pygbag/browser) and passing one never implies another.
+3. **Data, simulation and assets.** Follow the *Data and identity*, *Simulation and gameplay parity* and *Asset and animation* sections below; they are the only statement of those rules.
+4. **Tests.** Every new behaviour gets a deterministic headless test, including blocked paths. Headless runs use `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`. `tests/conftest.py` imports pygame, so without pygame-ce only modules that do not import it can be tested, with `--noconftest`.
+5. **Docs.** Update this file, the migration checklist below and the README status table in the same change that alters behaviour. Report exact commands and results; acceptance has three separate gates (automated tests, desktop play, Pygbag/browser) and passing one never implies another.
 
 ## Commands (from `ports/pygame/`)
 - Install: `python -m pip install -e ".[test,web]"` (`pygame-ce>=2.5.8`, `CairoSVG>=2.7.1`, Python ≥ 3.10).
@@ -43,6 +41,7 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 - **Narration/Braille**, key remapping and touch layout calibration (above).
 
 ## Known gaps (verified in code)
+These were confirmed against the code on 2026-12-15; the longer, older *Not yet ported* checklist further down complements them.
 1. No score-based extra life (10,000-point rule) — JS `src/progression/AGENTS.md`.
 2. No Orcalord unlock or banner (JS `orcalordUnlocked`).
 3. Level 2's flee-light lamp, creature-plate and coral-baffle shadow exist in the port, but the README lists their live acceptance as open, and JS Level 2 recently changed (baffle platform, flee-light field); re-check the two against each other before claiming parity.
@@ -107,14 +106,12 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 Acceptance has three separate gates (automated tests, desktop visual/play, browser/Pygbag); passing one never implies another.
 
 ## Pull-request checklist
-- [ ] “World” means campaign region; “level” means playable course; no campaign use of “stage”.
 - [ ] The level belongs to the correct world and retains its stable ID.
 - [ ] Source behavior/data were inspected, not guessed from a neighboring level.
 - [ ] No source asset was unintentionally redrawn, renamed or omitted.
-- [ ] New logic has deterministic tests, including negative/blocked paths.
-- [ ] Existing Python tests and compile check were run.
+- [ ] New logic has deterministic tests (including blocked paths); existing Python tests and compile check were run.
 - [ ] Desktop and browser acceptance are verified or explicitly pending.
-- [ ] README and migration status reflect what is actually implemented.
+- [ ] This file's module map, gap list and migration checklist, and the README status table, reflect what is actually implemented.
 - [ ] Simplifications and known differences are documented.
 - [ ] World unlock, level unlock and campaign completion are not conflated.
 
