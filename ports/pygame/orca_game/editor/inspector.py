@@ -164,6 +164,12 @@ class EditorInspectorMixin:
                     )
                 elif key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
                     kind, options = "enum", ("none", *self._reference_options(key, field))
+                elif key == "companion_task" and field == "device_id":
+                    device_ids = tuple(
+                        str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                        if isinstance(device, dict) and device.get("id")
+                    )
+                    kind, options = "enum", ("none", *device_ids)
                 elif key == "pressure_relays" and field == "emitter_id":
                     kind, options = "enum", self._reference_options(key, field)
                 elif key == "echo_surfaces" and field == "material":
@@ -210,6 +216,8 @@ class EditorInspectorMixin:
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "companion_task" and field == "prerequisites":
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "pressure_fields" and field in {"device_id"} and value is None:
                     value = "none"
@@ -493,8 +501,33 @@ class EditorInspectorMixin:
                         return
                     zone[index] = float(value)
                     return
-                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value == "none":
+                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters", "companion_task"} and field == "device_id" and value == "none":
                     item[field] = None
+                    return
+                if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Pressure direction must be a JSON [x,y] vector"
+                        return
+                    if not isinstance(parsed, list) or len(parsed) != 2 or any(
+                        isinstance(number, bool) or not isinstance(number, (int, float))
+                        or not math.isfinite(float(number)) for number in parsed
+                    ):
+                        self.message = "Pressure direction must be a finite numeric [x,y] vector"
+                        return
+                    item[field] = [float(parsed[0]), float(parsed[1])]
+                    return
+                if key == "companion_task" and field == "prerequisites":
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Companion prerequisites must be valid JSON"
+                        return
+                    if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                        self.message = "Companion prerequisites must be an array of objects"
+                        return
+                    item[field] = parsed
                     return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
