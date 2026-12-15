@@ -4223,7 +4223,7 @@ def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:
     assert "positive dimensions" in editor.message.lower()
 
     bounds = editor.object_bounds("kelp_fields", 0)
-    assert bounds is not None and (bounds.width, bounds.height) == (180, 100)
+    assert bounds is not None and (bounds.width, bounds.height) == (160, 200)
     assert editor.hit_test((900.0, 300.0)) == ("kelp_fields", 0)
 
 
