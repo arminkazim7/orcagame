@@ -608,11 +608,17 @@ class EditorEditingMixin:
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
+        removable_profile = [
+            (key, index) for key, index in targets
+            if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
+                or key in geometry.PROFILE_ZONE_KEYS)
+            and geometry.profile_item(self.doc, key, index) is not None
+        ]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
         remove_station = ("boss_station", 0) in targets and isinstance(
             self.doc.get("objective", {}).get("boss_station"), dict
         )
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not removable_profile and not remove_boss and not remove_station:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -622,6 +628,8 @@ class EditorEditingMixin:
             self.doc["boss"] = None
         if remove_station:
             self.doc.setdefault("objective", {}).pop("boss_station", None)
+        for key, index in sorted(removable_profile, key=lambda pair: (pair[0], pair[1]), reverse=True):
+            self._remove_profile_canvas_object(key, index)
         removed_platforms = {self.doc.get(key, [])[index].get("id")
                              for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
@@ -688,11 +696,17 @@ class EditorEditingMixin:
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers"}[key], []))]
+        removable_profile = [
+            (key, index) for key, index in targets
+            if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
+                or key in geometry.PROFILE_ZONE_KEYS)
+            and geometry.profile_item(self.doc, key, index) is not None
+        ]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
         remove_station = ("boss_station", 0) in targets and isinstance(
             self.doc.get("objective", {}).get("boss_station"), dict
         )
-        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not remove_boss and not remove_station:
+        if not removable and not removable_nested and not removable_surface_openings and not removable_light and not removable_profile and not remove_boss and not remove_station:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
