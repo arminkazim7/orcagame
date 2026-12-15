@@ -388,6 +388,19 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "emitter_id": "engine-pressure-coil",
                 "direction": list(module_constants["PRESSURE_RELAY"]["direction"]),
             }],
+            "water_volumes": [{
+                "id": "engine-intake-water",
+                "x": float(puzzle_type.water_volume[0]),
+                "y": float(puzzle_type.water_volume[1]),
+                "w": float(puzzle_type.water_volume[2]),
+                "h": float(puzzle_type.water_volume[3]),
+                "surface_y": float(puzzle_type.water_surface_y),
+                "target_y": float(puzzle_type.water_target_y),
+                "device_id": "pressure-coil",
+                "transition_speed": float(puzzle_type.water_transition_speed),
+                "buoyancy": float(puzzle_type.water_buoyancy),
+                "drag": float(puzzle_type.water_drag),
+            }],
         }
 
     # Adapt legacy radial magnetic fields here; Level Six ecosystem fields
