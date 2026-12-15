@@ -146,6 +146,26 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         editor.running = False
 
 
+def test_shade_plate_supports_single_click_keyboard_placement() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["puzzle_devices"] = [_device("shade-plate-switch")]
+        editor.tool = "shade_plate"
+        editor.place((500, 300))
+
+        plate = editor.doc["objective"]["shade"]["plates"][0]
+        assert plate == {
+            "device_id": "shade-plate-switch",
+            "x": 442.0, "y": 276.0, "w": 116.0, "h": 48.0,
+            "active_state": True, "inactive_state": False,
+        }
+        assert editor.selected == ("shade_plates", 0)
+        assert editor.selected_items == {("shade_plates", 0)}
+        assert hit_test(editor.doc, (500, 300)) == ("shade_plates", 0)
+    finally:
+        editor.running = False
+
+
 def test_norns_shade_profile_validation_checks_interactions_and_plate_references() -> None:
     document = new_document()
     document["puzzle_devices"] = [_device("shade-sigil"), _device("shade-plate")]
