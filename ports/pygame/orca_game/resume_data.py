@@ -540,9 +540,13 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
             if not lower <= surface <= upper:
                 raise ValueError("Custom waterline is outside its authored basin.")
     saved_pressure_depth = data.get("pressure_depth")
-    if saved_pressure_depth is not None:
-        _validate_pressure_depth_state(saved_pressure_depth["player"], game.pressure_depth)
-        _validate_pressure_depth_state(saved_pressure_depth["partner"], game.pressure_depth_partner)
+    if "pressure_depth" in data:
+        if saved_pressure_depth is None:
+            if game.pressure_depth is not None or game.pressure_depth_partner is not None:
+                raise ValueError("Custom pressure-depth state does not match this level.")
+        else:
+            _validate_pressure_depth_state(saved_pressure_depth["player"], game.pressure_depth)
+            _validate_pressure_depth_state(saved_pressure_depth["partner"], game.pressure_depth_partner)
     saved_pressure_networks = data.get("pressure_networks")
     if saved_pressure_networks is not None:
         current_networks = {
