@@ -487,3 +487,48 @@ def test_custom_hadal_pressure_station_only_appears_after_boss_and_opens_during_
     puzzle.nearest(diver)
     assert puzzle.interact(diver) == "The Pressure Core Station is recharging."
     assert puzzle.states[station_id] is False
+
+def test_custom_hadal_station_window_is_interrupted_when_recovery_ends():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    station_id = "hadal-sovereign-station"
+    puzzle = CustomLevelPuzzle(
+        {
+            "type": "reach_exit",
+            "boss_station": {
+                "trigger": "device", "device_id": station_id,
+                "active_state": True, "requires_complete": True,
+                "requires_boss_recovery": True,
+                "min_boss_recovery_seconds": 0.5,
+                "window_seconds": 1.7, "cooldown_seconds": 1.3,
+            },
+        },
+        devices=[{
+            "id": station_id, "label": "Pressure Core Station",
+            "x": 4480.0, "y": 335.0, "initial_state": False,
+            "required": False,
+        }],
+    )
+    diver = Player(x=4480 - 33, y=335 - 21.5)
+    boss = SimpleNamespace(defeated=False, dash_state=None, attack_timer=0.6)
+
+    puzzle.update_boss_station(0.0, boss)
+    assert "exposed" in puzzle.interact(diver).lower()
+    assert puzzle.is_boss_vulnerable()
+
+    boss.dash_state = {"phase": "dashing"}
+    puzzle.update_boss_station(0.05, boss)
+    assert not puzzle.is_boss_vulnerable()
+    assert not puzzle.boss_station_ready
+
+    boss.dash_state = None
+    boss.attack_timer = 0.6
+    puzzle.update_boss_station(0.0, boss)
+    assert not puzzle.is_boss_vulnerable()
+    assert puzzle.boss_station_ready
+
+    boss.defeated = True
+    puzzle.update_boss_station(0.0, boss)
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is None
+    assert not puzzle.boss_station_started
