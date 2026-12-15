@@ -296,3 +296,44 @@ def test_custom_pressure_emitter_cancels_pending_burst_when_coil_closes() -> Non
     Game._apply_custom_pressure_fields(game, 0.1)
     assert "pressure-coil" not in game.custom_pressure_network_warnings
     assert network.fire_count == 0
+
+
+def test_level_eighteen_exports_authored_intake_basin_water_profile() -> None:
+    document, _ = _campaign_puzzle(18)
+    water = document["pressure_profile"]["water_volumes"]
+    assert len(water) == 1
+    basin = water[0]
+    assert basin["id"] == "engine-intake-water"
+    assert (basin["x"], basin["y"], basin["w"], basin["h"]) == (
+        2200.0, 250.0, 850.0, 220.0
+    )
+    assert basin["surface_y"] == 440.0
+    assert basin["target_y"] == 315.0
+    assert basin["closed_target_y"] == 440.0
+    assert basin["device_id"] == "pressure-coil"
+
+
+def test_custom_level_eighteen_basin_tracks_coil_and_applies_buoyancy_drag() -> None:
+    game = Game.__new__(Game)
+    actor = _actor_at(2300.0, 425.0)
+    actor.vx = 100.0
+    actor.vy = 0.0
+    game.player = actor
+    game.partner = None
+    game.puzzle = SimpleNamespace(states={"pressure-coil": True})
+    game.custom_water_volumes = [{
+        "id": "engine-intake-water", "x": 2200.0, "y": 250.0,
+        "w": 850.0, "h": 220.0, "surface_y": 440.0,
+        "target_y": 315.0, "closed_target_y": 440.0,
+        "device_id": "pressure-coil", "transition_speed": 110.0,
+        "buoyancy": 165.0, "drag": 1.9,
+    }]
+
+    Game._apply_custom_water_volumes(game, 0.1)
+    assert game.custom_water_volumes[0]["surface_y"] == 429.0
+    assert actor.vy < 0.0
+    assert 0.0 < actor.vx < 100.0
+
+    game.puzzle.states["pressure-coil"] = False
+    Game._apply_custom_water_volumes(game, 0.1)
+    assert game.custom_water_volumes[0]["surface_y"] > 429.0
