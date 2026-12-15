@@ -194,7 +194,7 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                 return f"Draw order. {name}. {key[:-1]} {index + 1} of {len(items)}."
             return f"Draw order panel. {len(items)} objects."
         if self.palette_search_focus:
-            return f"Palette search. {self.palette_search or 'Type to filter tools'}."
+            return "Palette search field."
         if self.palette_focus_tool:
             label = next((name for name, tool in PALETTE if tool == self.palette_focus_tool), self.palette_focus_tool)
             return f"Palette. {label}. Selected tool {self.palette_focus_tool}."
@@ -204,7 +204,8 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
             item = items[index] if isinstance(items, list) and 0 <= index < len(items) else {}
             name = item.get("id") or item.get("kind") or item.get("name") or key.replace("_", " ")
             count = len(self.selected_items) if self.selected_items else 1
-            return f"Canvas selection. {name}. {key.replace('_', ' ')}. {count} object{'s' if count != 1 else ''} selected."
+            position = f"Item {index + 1} of {len(items)}. " if isinstance(items, list) and 0 <= index < len(items) else ""
+            return f"Canvas selection. {position}{name}. {key.replace('_', ' ')}. {count} object{'s' if count != 1 else ''} selected."
         return "Level canvas. No object selected."
 
     def _announce_editor_focus(self) -> None:
