@@ -100,6 +100,25 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
             "pressure_profile.exposure_per_second",
         }.issubset(fields)
 
+        shade_row = next(row for row in editor._inspector_specs()
+                         if row[0] == "objective.shade.interactions")
+        surface_row = next(row for row in editor._inspector_specs()
+                           if row[0] == "objective.acoustic_memory.required_surface_ids")
+        assert shade_row[3] == "refs" and "memory-reveal" in shade_row[4]
+        assert surface_row[3] == "refs" and set(surface_row[4]) == {"echo-a", "echo-b"}
+        editor._toggle_reference_option("objective.shade.interactions", "memory-reveal")
+        assert editor.doc["objective"]["shade"]["interactions"] == ["memory-reveal"]
+        editor._toggle_reference_option("objective.acoustic_memory.required_surface_ids", "echo-b")
+        assert editor.doc["objective"]["acoustic_memory"]["required_surface_ids"] == ["echo-a"]
+        editor._toggle_reference_option("objective.acoustic_memory.required_surface_ids", "echo-b")
+        assert editor.doc["objective"]["acoustic_memory"]["required_surface_ids"] == ["echo-a", "echo-b"]
+
+        editor.selected = ("shade_plates", 0)
+        plate_fields = {row[0]: row for row in editor._inspector_specs()}
+        assert plate_fields["device_id"][3] == "enum"
+        assert "shade-plate-switch" in plate_fields["device_id"][4]
+        editor.selected = None
+        editor.selected_items.clear()
         editor._apply_inspector_value("objective.shade.interactions", '["memory-reveal"]')
         editor._apply_inspector_value("breath_profile.drain_per_second", "12")
         editor._apply_inspector_value("pressure_profile.exposure_per_second", "24")
