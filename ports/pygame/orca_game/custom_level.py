@@ -1360,6 +1360,26 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["requires"] = [{"id": str(plate["device_id"]), "state": True}]
                 device["reveal_requires"] = [{"id": str(plate["device_id"]), "state": True}]
 
+    # Rotatable campaign mirrors use a bounded orientation state. Preserve the
+    # source mirror's exact number of orientations so custom interactions wrap
+    # instead of drifting beyond the valid normal-vector table.
+    if authored_light_network is not None:
+        mirror_cycles = {
+            str(item.get("deviceId")): len(item.get("normals", ()))
+            for item in authored_light_network.get("mirrors", ())
+            if isinstance(item, Mapping) and isinstance(item.get("deviceId"), str)
+        }
+        for device in devices:
+            cycle = mirror_cycles.get(str(device.get("id", "")), 0)
+            if 2 <= cycle <= 16:
+                device["state_cycle"] = cycle
+    # The Rune Fjords gravity controller has the same three-state neutral /
+    # attract / repel contract as the source campaign puzzle.
+    if level_number == 19:
+        for device in devices:
+            if device.get("id") == "fjord-gravity-anchor":
+                device["state_cycle"] = 3
+
     field_devices = [
         {
             **device,
@@ -1808,6 +1828,12 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             sonar_reveal = device.get("sonar_reveal", True)
             if type(sonar_reveal) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.sonar_reveal must be a boolean", device_id))
+            state_cycle = device.get("state_cycle")
+            if state_cycle is not None:
+                if type(state_cycle) is not int or not 2 <= state_cycle <= 16:
+                    issues.append(ValidationIssue("error", f"{device_id}.state_cycle must be an integer from 2 to 16", device_id))
+                elif type(state) is not int or not 0 <= state < state_cycle:
+                    issues.append(ValidationIssue("error", f"{device_id}.initial_state must be within its state cycle", device_id))
             transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
             if len(transitions) > 16:
                 issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))
