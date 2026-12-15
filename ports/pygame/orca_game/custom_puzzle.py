@@ -1805,96 +1805,28 @@ class CustomLevelPuzzle:
             {"aurora-prism", "aurora-ice-prism"}
             if kind == "aurora_vault" else set()
         )
-        if kind == "spore_garden_sequence":
+        if kind in {"spore_garden_sequence", "kelp_cathedral_sequence"}:
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
-            if device_id in sequence:
-                if (device_id == "violet-spore-bell"
-                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
-                    self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
-                    return True
-                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
-                if device_id != expected:
-                    for sequence_id in sequence:
-                        self.states[sequence_id] = False
-                    self.campaign_sequence_index = 0
-                    self.last_hint = "The spore-bell harmony breaks. Begin again with the amber bell."
-                    return True
-                self.states[device_id] = True
-                self.campaign_sequence_index += 1
-                self.last_hint = f"{label} rings in the garden sequence."
-            elif device_id == "crosswind-fan":
-                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
-                if not ready(("teal-spore-bell", True)):
-                    self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
-                    return True
-                cycle = max(2, int(self.campaign_runtime.get("fan_cycle", 4)))
-                self.states[fan_id] = (int(self.states.get(fan_id, 0)) + 1) % cycle
-                target = int(self.campaign_runtime.get("fan_orientation", 1))
-                self.last_hint = (
-                    "The crosswind fan aligns."
-                    if self.states[fan_id] == target
-                    else f"Crosswind fan orientation {self.states[fan_id]}. Align it to {target}."
-                )
-            elif device_id == "mooncap-frond":
-                if not (self.campaign_sequence_index >= len(sequence)
-                        and ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
-                    self.last_hint = "Restore all three spore bells and align the crosswind fan first."
-                    return True
-                self.states[device_id] = not bool(self.states.get(device_id, False))
-                self.last_hint = "The mooncap frond folds back." if self.states[device_id] else "The mooncap frond closes."
-            elif device_id == "glowfish-lure":
-                self.states[device_id] = True
-                self.last_hint = "The garden lure glows. The glowfish school turns toward it."
-            else:
-                return False
-        elif kind == "kelp_cathedral_sequence":
-            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
-            if device_id == "tide-valve":
-                self.states[device_id] = True
-                self.last_hint = "The tide pillar valve opens. The western current begins to flow."
-            elif device_id == "tide-deflector":
-                if not ready(("tide-valve", True)):
-                    self.last_hint = "Open the tide valve before adjusting the deflector."
-                    return True
-                cycle = max(2, int(self.campaign_runtime.get("deflector_cycle", 4)))
-                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
-                target = int(self.campaign_runtime.get("deflector_orientation", 1))
-                self.last_hint = (
-                    "The tide deflector aligns with the receiver."
-                    if self.states[device_id] == target
-                    else f"Tide deflector orientation {self.states[device_id]}. Align it to {target}."
-                )
-            elif device_id in sequence:
-                first_requirement = self.campaign_runtime.get("first_step_requires", {})
-                if (device_id == sequence[0] and isinstance(first_requirement, Mapping)
-                        and self.states.get(str(first_requirement.get("id"))) != first_requirement.get("state", True)):
-                    self.last_hint = "Focus the tide deflector until its beam lights the receiver."
-                    return True
-                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
-                if device_id != expected:
-                    for sequence_id in sequence:
-                        self.states[sequence_id] = False
-                    self.campaign_sequence_index = 0
-                    self.last_hint = "The root-pillar harmony breaks. Begin again with the first spore pillar."
-                    return True
-                self.states[device_id] = True
-                self.campaign_sequence_index += 1
-                self.last_hint = f"{label} restored in the root-pillar sequence."
-            elif device_id == "root-seed-stone":
-                if self.campaign_sequence_index < len(sequence):
-                    self.last_hint = "Restore all three root pillars before moving the seed stone."
-                    return True
-                self.states[device_id] = 1
-                if "root-cradle" in self.states:
-                    self.states["root-cradle"] = True
-                self.last_hint = "The seed stone settles into the root cradle. The three pillars are restored."
-            else:
-                return False
-        elif kind == "aurora_vault":
-            sequence = tuple(self.campaign_runtime.get("beacon_sequence", ()))
             dynamic.update(
                 device_id for device_id in sequence
-                if self.states.get(str(device_id)) is True
+                if self.states.get(device_id) is True
+            )
+            if kind == "spore_garden_sequence":
+                if self.states.get("glowfish-lure") is True:
+                    dynamic.add("glowfish-lure")
+            else:
+                dynamic.update({"tide-receiver", "root-current-switch", "root-cradle"})
+                if self.states.get("tide-valve") is True:
+                    dynamic.add("tide-valve")
+                if self.states.get("tide-deflector") == int(self.campaign_runtime.get("deflector_orientation", 1)):
+                    dynamic.add("tide-deflector")
+                if self.states.get("root-seed-stone") == 1:
+                    dynamic.add("root-seed-stone")
+        if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            dynamic.update(
+                device_id for device_id in sequence
+                if self.states.get(device_id) is True
             )
             if self.states.get("hidden-archive-receiver") is True:
                 dynamic.add("hidden-archive-receiver")
@@ -2030,18 +1962,90 @@ class CustomLevelPuzzle:
         def ready(*requirements):
             return all(self.states.get(key) == value for key, value in requirements)
 
-        if kind == "kelp_cathedral_sequence":
-            valve_open = self.states.get("tide-valve") is True
-            aligned = (
-                valve_open
-                and self.states.get("tide-deflector")
-                == int(self.campaign_runtime.get("deflector_orientation", 1))
-            )
-            self.states["tide-receiver"] = bool(aligned)
-            segments = list(self.campaign_runtime.get("base_light_segments", ())) if valve_open else []
-            if aligned:
-                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
-            self.beam_segments = (*self.beam_segments, *segments)
+        if kind == "spore_garden_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id in sequence:
+                if (device_id == "violet-spore-bell"
+                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The spore-bell harmony breaks. Begin again with the amber bell."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} rings in the garden sequence."
+            elif device_id == "crosswind-fan":
+                if not ready(("teal-spore-bell", True)):
+                    self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("fan_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("fan_orientation", 1))
+                self.last_hint = (
+                    "The crosswind fan aligns."
+                    if self.states[device_id] == target
+                    else f"Crosswind fan orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id == "mooncap-frond":
+                if not (self.campaign_sequence_index >= len(sequence)
+                        and ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Restore all three spore bells and align the crosswind fan first."
+                    return True
+                self.states[device_id] = not bool(self.states.get(device_id, False))
+                self.last_hint = "The mooncap frond folds back." if self.states[device_id] else "The mooncap frond closes."
+            elif device_id == "glowfish-lure":
+                self.states[device_id] = True
+                self.last_hint = "The garden lure glows. The glowfish school turns toward it."
+            else:
+                return False
+        elif kind == "kelp_cathedral_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id == "tide-valve":
+                self.states[device_id] = True
+                self.last_hint = "The tide pillar valve opens. The western current begins to flow."
+            elif device_id == "tide-deflector":
+                if not ready(("tide-valve", True)):
+                    self.last_hint = "Open the tide valve before adjusting the deflector."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("deflector_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("deflector_orientation", 1))
+                self.last_hint = (
+                    "The tide deflector aligns with the receiver."
+                    if self.states[device_id] == target
+                    else f"Tide deflector orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id in sequence:
+                first_requirement = self.campaign_runtime.get("first_step_requires", {})
+                if (device_id == sequence[0] and isinstance(first_requirement, Mapping)
+                        and self.states.get(str(first_requirement.get("id"))) != first_requirement.get("state", True)):
+                    self.last_hint = "Focus the tide deflector until its beam lights the receiver."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The root-pillar harmony breaks. Begin again with the first spore pillar."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the root-pillar sequence."
+            elif device_id == "root-seed-stone":
+                if self.campaign_sequence_index < len(sequence):
+                    self.last_hint = "Restore all three root pillars before moving the seed stone."
+                    return True
+                self.states[device_id] = 1
+                if "root-cradle" in self.states:
+                    self.states["root-cradle"] = True
+                self.last_hint = "The seed stone settles into the root cradle. The three pillars are restored."
+            else:
+                return False
         elif kind == "aurora_vault":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             if device_id in sequence:
@@ -2209,7 +2213,20 @@ class CustomLevelPuzzle:
             item for item in self.beam_segments
             if item.get("source") not in campaign_sources
         )
-        if kind == "aurora_vault":
+        if kind == "kelp_cathedral_sequence":
+            valve_open = self.states.get("tide-valve") is True
+            aligned = (
+                valve_open
+                and self.states.get("tide-deflector")
+                == int(self.campaign_runtime.get("deflector_orientation", 1))
+            )
+            self.states["tide-receiver"] = bool(aligned)
+            segments = list(self.campaign_runtime.get("base_light_segments", ())) if valve_open else []
+            if aligned:
+                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
+            self.beam_segments = (*self.beam_segments, *segments)
+        elif kind == "aurora_vault":
+
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             self.campaign_sequence_index = 0
             while (
