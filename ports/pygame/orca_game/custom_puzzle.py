@@ -1040,10 +1040,13 @@ class CustomLevelPuzzle:
         """Advance the optional custom-level predator/prey roster."""
         if self.predator_prey_runtime is None:
             return ()
+        dt = min(0.25, max(0.0, float(delta_time)))
         outcomes = self.predator_prey_runtime.update(
-            delta_time, self.states, ecosystem_fields=self.ecosystem_fields,
+            dt, self.states, ecosystem_fields=self.ecosystem_fields,
             occluders=occluders,
         )
+        if dt <= 0.0:
+            return outcomes
         # A scatter capture affects only the explicitly grouped prey school.
         for outcome in outcomes:
             if outcome.get("outcome") != "scatter":
@@ -1057,7 +1060,7 @@ class CustomLevelPuzzle:
             group_id = prey.get("group_id") or species.group_id
             members = [item for item in self.predator_prey_runtime.roster
                        if (item.get("group_id") or self.predator_prey_runtime.species_registry[item["species_id"]].group_id) == group_id
-                       and item.get("active") is True]
+                       ]
             if not group_id or not members or not self.predator_prey_runtime.refuges:
                 continue
             refuges = self.predator_prey_runtime.refuges
@@ -1093,7 +1096,7 @@ class CustomLevelPuzzle:
                 school.scatter_school({"x": predator["x"], "y": predator["y"]}, obstacles=occluders)
                 self.school_runtimes[group_id] = school
         for group_id, school in tuple(getattr(self, "school_runtimes", {}).items()):
-            school.update(min(0.25, max(0.001, float(delta_time))), obstacles=occluders)
+            school.update(dt, obstacles=occluders)
             members = {item["id"]: item for item in school.members}
             for actor in self.predator_prey_runtime.roster:
                 member = members.get(actor["id"])
@@ -1225,7 +1228,6 @@ class CustomLevelPuzzle:
                 members = [
                     item for item in candidate_runtime.roster
                     if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
-                    and item.get("active") is True
                 ]
                 if not members or not candidate_runtime.refuges:
                     raise ValueError("saved school runtime has no matching authored actors or refuges")
@@ -1240,14 +1242,18 @@ class CustomLevelPuzzle:
                         "id": f"refuge-{len(points) + 1}",
                         "x": rect[0] + rect[2] / 2, "y": rect[1] + rect[3] / 2,
                     })
+                authored_members = [
+                    item for item in candidate_runtime.definition["roster"]
+                    if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
+                ]
                 school = SchoolMemberRuntime(
                     school_id=group_id,
                     members=[{"id": item["id"], "x": item["x"], "y": item["y"],
                               "vx": item.get("vx", 0.0), "vy": item.get("vy", 0.0)}
                              for item in members],
                     safe_points=points, bounds=candidate_runtime.bounds,
-                    anchor={"x": sum(item["x"] for item in members) / len(members),
-                            "y": sum(item["y"] for item in members) / len(members)},
+                    anchor={"x": sum(item["x"] for item in authored_members) / len(authored_members),
+                            "y": sum(item["y"] for item in authored_members) / len(authored_members)},
                 )
                 school.restore(school_snapshot)
                 candidate_school_runtimes[group_id] = school
