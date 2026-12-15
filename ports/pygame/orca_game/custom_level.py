@@ -1266,6 +1266,14 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["reveal_requires"] = [{
                     "id": str(plate["device_id"]), "state": True,
                 }]
+    if level_number == 21:
+        # The source sonar only discloses the hidden sky rune after the
+        # preceding fjord rune has been restored. Keep that reveal gate on
+        # the imported device so the shared custom sonar path honours it.
+        for device in devices:
+            if device["id"] == "fjord-rune-c":
+                device["reveal_requires"] = [{"id": "fjord-rune-b", "state": True}]
+
     authored_campaign_runtime = None
     if level_number == 20:
         from .level_twenty import (
