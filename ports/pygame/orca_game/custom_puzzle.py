@@ -1191,7 +1191,7 @@ class CustomLevelPuzzle:
                 and self.states.get(str(item.get("id"))) != item.get("state", True)
             ]
             if unmet_task:
-                self.last_hint = "The companion is waiting for the garden sequence and Mooncap frond."
+                self.last_hint = "The companion is waiting for its assigned task prerequisites."
         recovering = (
             (self.companion_mode != "assist" or recover_during_assist)
             and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
@@ -1238,7 +1238,7 @@ class CustomLevelPuzzle:
                     and self.states.get(str(item.get("id"))) != item.get("state", True)
                 ]
                 if unmet_task:
-                    self.last_hint = "The companion is waiting for the garden sequence and Mooncap frond."
+                    self.last_hint = "The companion is waiting for its assigned task prerequisites."
                     self.companion_mode = "assist"
                     self._update_companion_plates()
                     return
