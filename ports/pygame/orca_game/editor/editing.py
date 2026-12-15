@@ -972,7 +972,10 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        objects.sort(key=lambda item: (item[2] if item[0] not in {"start", "exit"} else float("-inf")))
+        # Follow the editor's canvas-layer order, not horizontal world position.
+        # Start and exit anchors are visited first; reverse traversal then begins
+        # with the last authored canvas object in the collection order.
+        objects.sort(key=lambda item: 0 if item[0] in {"start", "exit"} else 1)
         if not objects:
             self.selected = None
             self.selected_items.clear()
@@ -1478,7 +1481,9 @@ class EditorEditingMixin:
             if target[0] == "light_sources":
                 source = self._selection_item(*target)
                 if source is not None:
-                    radius = max(1.0, float(source.get("radius", 7.0)))
+                    # Source handles are rendered and hit-tested at a fixed 7px
+                    # radius; an authored optical radius must not shift alignment.
+                    radius = 7.0
                     dx = left + radius - float(source.get("x", 0.0))
                     dy = top + radius - float(source.get("y", 0.0))
             self._translate_selection_bounds(target, rect, dx, dy)
