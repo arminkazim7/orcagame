@@ -1,0 +1,148 @@
+"""Native canvas and inspector coverage for authored campaign profiles."""
+
+from orca_game.custom_level import validate_level
+from orca_game.editor import Editor
+from orca_game.editor.geometry import hit_test
+from orca_game.editor.model import new_document, next_object_id
+
+
+def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
+    return {
+        "id": device_id, "label": device_id, "x": x, "y": y,
+        "initial_state": False, "required": True,
+        "interaction_radius": 112.0, "requires": [],
+    }
+
+
+def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["puzzle_devices"] = [
+            _device("memory-reveal"), _device("shade-plate-switch", 260, 120),
+        ]
+        editor.doc["echo_surfaces"] = [
+            {"id": "echo-a", "x": 180, "y": 260, "w": 120, "h": 18, "material": "stone"},
+            {"id": "echo-b", "x": 420, "y": 260, "w": 120, "h": 18, "material": "crystal"},
+        ]
+
+        editor.tool = "acoustic_chamber"
+        editor.place_rectangle((400, 100), (800, 420))
+        memory = editor.doc["objective"]["acoustic_memory"]
+        assert memory["bounds"] == {"x": 400, "y": 100, "w": 400, "h": 320}
+        assert memory["required_surface_ids"] == ["echo-a", "echo-b"]
+
+        editor.tool = "acoustic_console"
+        editor.place((560, 250))
+        assert memory["console"]["x"] == 560
+        assert memory["console"]["y"] == 250
+        assert hit_test(editor.doc, (560, 250)) == ("acoustic_console", 0)
+
+        editor.tool = "shade_plate"
+        editor.place_rectangle((900, 300), (1040, 360))
+        plate = editor.doc["objective"]["shade"]["plates"][0]
+        assert plate["device_id"] == "memory-reveal"
+        editor._apply_inspector_value("device_id", "shade-plate-switch")
+        assert plate["device_id"] == "shade-plate-switch"
+
+        editor.tool = "companion_start"
+        editor.place((1280, 220))
+        companion = editor.doc["objective"]["companion"]
+        assert companion["start"] == {"x": 1280.0, "y": 220.0}
+
+        editor.tool = "companion_task"
+        editor.place((1480, 250))
+        assert companion["task"]["x"] == 1480.0
+        assert companion["task"]["y"] == 250.0
+        assert companion["task"]["device_id"] == "memory-reveal"
+        assert hit_test(editor.doc, (1280, 220)) == ("companion_start", 0)
+        assert hit_test(editor.doc, (1480, 250)) == ("companion_task", 0)
+
+        editor._translate_profile_canvas_object("companion_start", 0, 16, -16)
+        assert companion["start"] == {"x": 1296.0, "y": 204.0}
+
+        editor.tool = "breath_zone"
+        editor.place_rectangle((0, 0), (1800, 700))
+        editor.tool = "air_pocket"
+        editor.place_rectangle((200, 400), (300, 480))
+        assert editor.doc["breath_profile"]["zone"] == [0, 0, 1800, 700]
+        assert editor.doc["breath_profile"]["pockets"][0]["w"] == 100
+
+        editor.tool = "pressure_zone"
+        editor.place_rectangle((0, 0), (1800, 700))
+        editor.tool = "pressure_dome"
+        editor.place_rectangle((400, 420), (520, 520))
+        editor.tool = "pressure_field"
+        editor.place_rectangle((600, 400), (900, 520))
+        editor.tool = "pressure_emitter"
+        editor.place((1100, 430))
+        editor.tool = "pressure_relay"
+        editor.place((1300, 430))
+        pressure = editor.doc["pressure_profile"]
+        assert len(pressure["domes"]) == 1
+        assert len(pressure["fields"]) == 1
+        assert len(pressure["emitters"]) == 1
+        assert pressure["relays"][0]["emitter_id"] == pressure["emitters"][0]["id"]
+        assert hit_test(editor.doc, (700, 450)) == ("pressure_fields", 0)
+
+        editor.selected = None
+        editor.selected_items.clear()
+        fields = {row[0] for row in editor._inspector_specs()}
+        assert {
+            "objective.acoustic_memory.bounds.x",
+            "objective.acoustic_memory.console.radius",
+            "objective.acoustic_memory.max_pulses",
+            "objective.shade.interactions",
+            "objective.companion.start.x",
+            "objective.companion.task.device_id",
+            "breath_profile.zone.w",
+            "breath_profile.drain_per_second",
+            "pressure_profile.zone.h",
+            "pressure_profile.exposure_per_second",
+        }.issubset(fields)
+
+        editor._apply_inspector_value("objective.shade.interactions", '["memory-reveal"]')
+        editor._apply_inspector_value("breath_profile.drain_per_second", "12")
+        editor._apply_inspector_value("pressure_profile.exposure_per_second", "24")
+        assert editor.doc["objective"]["shade"]["interactions"] == ["memory-reveal"]
+        assert editor.doc["breath_profile"]["drain_per_second"] == 12.0
+        assert editor.doc["pressure_profile"]["exposure_per_second"] == 24.0
+    finally:
+        editor.running = False
+
+
+def test_norns_shade_profile_validation_checks_interactions_and_plate_references() -> None:
+    document = new_document()
+    document["puzzle_devices"] = [_device("shade-sigil"), _device("shade-plate")]
+    document["objective"]["shade"] = {
+        "interactions": ["shade-sigil"],
+        "plates": [{
+            "device_id": "shade-plate", "x": 320, "y": 300, "w": 116, "h": 48,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    document["objective"]["shade"]["plates"][0]["device_id"] = "missing-plate"
+    messages = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("Norn's Shade plate references missing puzzle device" in message for message in messages)
+
+    document["objective"]["shade"]["plates"][0]["device_id"] = "shade-plate"
+    document["objective"]["shade"]["interactions"] = ["missing-sigil"]
+    messages = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("Norn's Shade references missing interaction device" in message for message in messages)
+
+
+def test_native_profile_collection_ids_are_unique() -> None:
+    document = new_document()
+    document["breath_profile"] = {"pockets": [{"id": "air-pocket-1"}]}
+    document["pressure_profile"] = {
+        "domes": [{"id": "pressure-dome-1"}],
+        "fields": [{"id": "pressure-field-1"}],
+        "emitters": [{"id": "pressure-emitter-1"}],
+        "relays": [{"id": "pressure-relay-1"}],
+    }
+    assert next_object_id(document, "air-pocket") == "air-pocket-2"
+    assert next_object_id(document, "pressure-dome") == "pressure-dome-2"
+    assert next_object_id(document, "pressure-field") == "pressure-field-2"
+    assert next_object_id(document, "pressure-emitter") == "pressure-emitter-2"
+    assert next_object_id(document, "pressure-relay") == "pressure-relay-2"
