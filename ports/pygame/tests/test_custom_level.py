@@ -5676,10 +5676,15 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
 
 
 def test_level_one_legacy_boss_station_profile_import_round_trips() -> None:
-    document = loads_level(dumps_level(from_campaign_level(create_campaign_level(1))))
+    campaign_level = create_campaign_level(1)
+    document = loads_level(dumps_level(from_campaign_level(campaign_level)))
     station = document["objective"]["boss_station"]
 
-    assert document["boss"]["id"] == "coral-warden"
+    # Level 1 retains the legacy sonar station but has no guardian boss ID.
+    # The Coral Warden is the authored guardian for Level 3.
+    assert document["boss"] == (
+        {"id": campaign_level.boss_id} if campaign_level.boss_id else None
+    )
     assert station["trigger"] == "sonar"
     assert station["requires_complete"] is True
     assert station["window_seconds"] == pytest.approx(2.2)
