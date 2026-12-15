@@ -24,6 +24,49 @@ def _choose_tool_by_keyboard(editor, query: str) -> None:
     _key(editor, pygame.K_RETURN)
 
 
+
+class _RecordingNarrator:
+    def __init__(self):
+        self.messages = []
+
+    def speak(self, message: str) -> None:
+        self.messages.append(message)
+
+    def set_enabled(self, enabled: bool) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+
+def test_standalone_editor_announces_palette_menu_inspector_and_selection(make_editor) -> None:
+    editor = make_editor()
+    try:
+        narrator = _RecordingNarrator()
+        editor.narrator = narrator
+        editor.narration_enabled = True
+
+        _key(editor, pygame.K_F10)
+        _key(editor, pygame.K_DOWN)
+        assert any("File menu" in message for message in narrator.messages)
+        assert any("Open" in message for message in narrator.messages)
+
+        _key(editor, pygame.K_ESCAPE)
+        _key(editor, pygame.K_k, pygame.KMOD_CTRL)
+        _text(editor, "enemy")
+        _key(editor, pygame.K_RETURN)
+        assert any("Palette search" in message for message in narrator.messages)
+        assert any("Palette." in message for message in narrator.messages)
+
+        _key(editor, pygame.K_TAB, pygame.KMOD_CTRL)
+        assert any("Inspector." in message for message in narrator.messages)
+
+        _key(editor, pygame.K_a, pygame.KMOD_CTRL)
+        assert any("Canvas selection." in message for message in narrator.messages)
+    finally:
+        editor.running = False
+
+
 def test_native_text_dialog_supports_selection_and_empty_metadata(make_editor) -> None:
     editor = make_editor()
     try:
