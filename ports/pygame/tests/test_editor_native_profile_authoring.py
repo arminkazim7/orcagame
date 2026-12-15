@@ -60,6 +60,15 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         editor._translate_profile_canvas_object("companion_start", 0, 16, -16)
         assert companion["start"] == {"x": 1296.0, "y": 204.0}
 
+        editor.selected = ("companion_task", 0)
+        task_fields = {row[0]: row for row in editor._inspector_specs()}
+        assert task_fields["device_id"][3] == "enum"
+        assert "memory-reveal" in task_fields["device_id"][4]
+        editor._apply_inspector_value("device_id", "none")
+        assert companion["task"]["device_id"] is None
+        editor._apply_inspector_value("device_id", "memory-reveal")
+        assert companion["task"]["device_id"] == "memory-reveal"
+
         editor.tool = "breath_zone"
         editor.place_rectangle((0, 0), (1800, 700))
         editor.tool = "air_pocket"
@@ -83,6 +92,14 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         assert len(pressure["emitters"]) == 1
         assert pressure["relays"][0]["emitter_id"] == pressure["emitters"][0]["id"]
         assert hit_test(editor.doc, (700, 450)) == ("pressure_fields", 0)
+        editor.selected = ("pressure_emitters", 0)
+        emitter_fields = {row[0]: row for row in editor._inspector_specs()}
+        assert emitter_fields["direction"][2] == "[1.0,0.0]"
+        editor._apply_inspector_value("direction", "[0, -1]")
+        assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
+        editor._apply_inspector_value("direction", "not-json")
+        assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
+        assert "JSON [x,y]" in editor.message
 
         editor.selected = None
         editor.selected_items.clear()
