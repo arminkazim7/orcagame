@@ -5166,6 +5166,9 @@ def test_level_eleven_living_school_campaign_custom_route_and_device_parity() ->
     custom.companion_x, custom.companion_y = 2000.0, 350.0
     campaign.school_x, campaign.school_y = 2000.0, 350.0
     custom.school_x, custom.school_y = 2000.0, 350.0
+    # Isolate the entity-current comparison: the campaign's route update
+    # runs in update(), while this direct call exercises only the current field.
+    custom.school_config["route"] = []
     campaign.update_entities_current(0.05)
     custom.update_entities_current(0.05, (custom_game.player,))
     assert custom.school_position == pytest.approx(campaign.school_position)
