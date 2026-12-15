@@ -849,13 +849,16 @@ class CustomLevelPuzzle:
                     self.frost_damage_cooldown_by_player[player_index] = damage_interval
                 self.boss_station_safe_seconds_by_player[player_index] = 0.0
             else:
-                self.frost_recovery_by_player[player_index] = max(
-                    0.0, self.frost_recovery_by_player[player_index] - dt
+                recovery_remaining = self.frost_recovery_by_player[player_index] - dt
+                self.frost_recovery_by_player[player_index] = (
+                    0.0 if recovery_remaining <= 1e-9 else recovery_remaining
                 )
                 recovery_rate = maximum / recovery_seconds
-                self.frost_exposure_by_player[player_index] = max(
-                    0.0,
-                    round(self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10),
+                exposure_remaining = round(
+                    self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10
+                )
+                self.frost_exposure_by_player[player_index] = (
+                    0.0 if exposure_remaining <= 1e-9 else exposure_remaining
                 )
                 recovering = (
                     self.frost_exposure_by_player[player_index] > 0.0
@@ -1380,21 +1383,21 @@ class CustomLevelPuzzle:
                 raise ValueError(f"custom ecosystem snapshot has invalid {label} owner")
             return player_list[value]
 
-        school = snapshot.get("school")
-        if not isinstance(school, Mapping):
+        school_state = snapshot.get("school")
+        if not isinstance(school_state, Mapping):
             raise ValueError("custom ecosystem snapshot has invalid school state")
-        sx, sy = number(school.get("x"), "school x"), number(school.get("y"), "school y")
+        sx, sy = number(school_state.get("x"), "school x"), number(school_state.get("y"), "school y")
         school_bounds = self.school_config.get("bounds", (0.0, 0.0, 4800.0, 840.0))
         if (not isinstance(school_bounds, (list, tuple)) or len(school_bounds) != 4
                 or not school_bounds[0] <= sx <= school_bounds[2]
                 or not school_bounds[1] <= sy <= school_bounds[3]):
             raise ValueError("custom ecosystem snapshot school position is outside bounds")
-        school_follow = number(school.get("follow_remaining"), "school follow timer", 3600)
-        school_elapsed = number(school.get("elapsed_ms"), "school elapsed time")
-        school_plate = number(school.get("plate_seconds"), "school plate timer", 3600)
-        if type(school.get("lure_satisfied")) is not bool:
+        school_follow = number(school_state.get("follow_remaining"), "school follow timer", 3600)
+        school_elapsed = number(school_state.get("elapsed_ms"), "school elapsed time")
+        school_plate = number(school_state.get("plate_seconds"), "school plate timer", 3600)
+        if type(school_state.get("lure_satisfied")) is not bool:
             raise ValueError("custom ecosystem snapshot has invalid school lure state")
-        school_owner = owner(school.get("owner_index"), "school")
+        school_owner = owner(school_state.get("owner_index"), "school")
 
         companion = snapshot.get("companion")
         if not isinstance(companion, Mapping):
@@ -1456,7 +1459,7 @@ class CustomLevelPuzzle:
                     item for item in candidate_runtime.definition["roster"]
                     if (item.get("group_id") or candidate_runtime.species_registry[item["species_id"]].group_id) == group_id
                 ]
-                school = SchoolMemberRuntime(
+                school_runtime = SchoolMemberRuntime(
                     school_id=group_id,
                     members=[{"id": item["id"], "x": item["x"], "y": item["y"],
                               "vx": item.get("vx", 0.0), "vy": item.get("vy", 0.0)}
@@ -1465,8 +1468,8 @@ class CustomLevelPuzzle:
                     anchor={"x": sum(item["x"] for item in authored_members) / len(authored_members),
                             "y": sum(item["y"] for item in authored_members) / len(authored_members)},
                 )
-                school.restore(school_snapshot)
-                candidate_school_runtimes[group_id] = school
+                school_runtime.restore(school_snapshot)
+                candidate_school_runtimes[group_id] = school_runtime
         elif saved_schools:
             raise ValueError("school runtime state requires a predator/prey profile")
 
@@ -1486,7 +1489,7 @@ class CustomLevelPuzzle:
         self.frost_damage_due = False
         self.school_x, self.school_y = sx, sy
         self.school_follow_remaining, self.school_owner = school_follow, school_owner
-        self.school_lure_satisfied = school["lure_satisfied"]
+        self.school_lure_satisfied = school_state["lure_satisfied"]
         self.school_elapsed_ms, self.school_plate_seconds = school_elapsed, school_plate
         self.companion_x, self.companion_y = cx, cy
         self.companion_mode = mode
