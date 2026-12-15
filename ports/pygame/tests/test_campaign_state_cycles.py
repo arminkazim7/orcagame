@@ -315,7 +315,7 @@ def test_level_eighteen_exports_authored_intake_basin_water_profile() -> None:
 
 def test_custom_level_eighteen_basin_tracks_coil_and_applies_buoyancy_drag() -> None:
     game = Game.__new__(Game)
-    actor = _actor_at(2300.0, 315.0)
+    actor = _actor_at(2300.0, 425.0)
     actor.vx = 100.0
     actor.vy = 0.0
     game.player = actor
