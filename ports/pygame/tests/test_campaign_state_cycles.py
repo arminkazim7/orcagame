@@ -155,3 +155,17 @@ def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver(
     _interact_device(puzzle, "root-seed-stone")
     assert puzzle.states["root-seed-stone"] == 1
     assert puzzle.states["root-cradle"] is True
+
+
+def test_custom_device_state_cycle_validation_rejects_invalid_ranges() -> None:
+    document = from_campaign_level(create_campaign_level(19))
+    mirror = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "fjord-gate"
+    )
+    mirror["state_cycle"] = 1
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "state_cycle" in issue.message
+        for issue in issues
+    )
