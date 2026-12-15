@@ -161,7 +161,7 @@ class LevelTwelvePuzzle:
             self.last_hint = {
                 "follow": "Kelp sprite: follow.",
                 "wait": "Kelp sprite: hold position.",
-                "assist": "Kelp sprite: open the seed-stone current.",
+                "assist": "Kelp sprite: assist by opening the seed-stone current.",
             }[self.companion_mode]
             return self.last_hint
 
