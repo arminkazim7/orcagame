@@ -1184,6 +1184,14 @@ class CustomLevelPuzzle:
         speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
         recover_distance = max(command_radius, float(self.companion_config.get("recover_distance", 1500.0)))
         recover_during_assist = bool(self.companion_config.get("recover_during_assist", False))
+        if self.companion_mode == "assist":
+            unmet_task = [
+                item for item in self.companion_task.get("prerequisites", ())
+                if isinstance(item, Mapping)
+                and self.states.get(str(item.get("id"))) != item.get("state", True)
+            ]
+            if unmet_task:
+                self.last_hint = "The companion is waiting for the garden sequence and Mooncap frond."
         recovering = (
             (self.companion_mode != "assist" or recover_during_assist)
             and math.hypot(centre_x-self.companion_x, centre_y-self.companion_y) > recover_distance
