@@ -1432,12 +1432,13 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "fan_orientation": 1,
             "fan_cycle": 4,
         }
-        for device in devices:
-            if device["id"] == "crosswind-fan":
-                device["state_cycle"] = 4
-            elif device["id"] == "central-bloom":
-                # The bloom is opened by the companion task, not direct use.
-                device["interaction_enabled"] = False
+        for collection in (devices, field_devices):
+            for device in collection:
+                if device["id"] == "crosswind-fan":
+                    device["state_cycle"] = 4
+                elif device["id"] == "central-bloom":
+                    # The bloom is opened by the companion task, not direct use.
+                    device["interaction_enabled"] = False
     elif level_number == 12:
         from .level_twelve import LEVEL_TWELVE_SEQUENCE
         authored_campaign_runtime = {
@@ -1456,11 +1457,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "colour": "#a7f2ce", "width": 8.0, "source": "tide deflector",
             }],
         }
-        for device in devices:
-            if device["id"] == "tide-deflector":
-                device["state_cycle"] = 4
-            elif device["id"] in {"tide-receiver", "root-cradle"}:
-                device["interaction_enabled"] = False
+        for collection in (devices, field_devices):
+            for device in collection:
+                if device["id"] == "tide-deflector":
+                    device["state_cycle"] = 4
+                elif device["id"] in {"tide-receiver", "root-cradle"}:
+                    device["interaction_enabled"] = False
     elif level_number == 15:
         from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE, LevelFifteenPuzzle
         authored_campaign_runtime = {
