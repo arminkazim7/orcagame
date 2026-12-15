@@ -21,7 +21,7 @@ The latest uploaded full-suite report was generated on **2026-12-15 at 15:10:10 
 
 The three fixes are being prepared on a follow-up branch. No post-fix test report or GitHub Actions/check result has been recorded yet. Desktop/browser acceptance remains separate.
 
-The preceding uploaded report on `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` recorded **1,358/1,358 passing** at 10:08 UTC. Both that report and the later 1,374/1,375 report are automated pytest evidence only; neither establishes a GitHub Actions pass, native desktop/HiDPI acceptance, Pygbag/browser play, physical assistive-technology acceptance or complete manual campaign playthroughs.
+The preceding uploaded report on `f84a05f2d4e4a5b50195b57073336c52056e58cc` recorded **1,374 passed / 1,375 tests** at 12:41 UTC. The earlier report on `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` recorded **1,358/1,358 passing** at 10:08 UTC. These are automated pytest results only; none establishes a GitHub Actions pass, native desktop/HiDPI acceptance, Pygbag/browser play, physical assistive-technology acceptance or complete manual campaign playthroughs.
 
 **Baseline rules for agents:**
 1. Quote test counts only with the tested commit SHA and report generation time. A later runtime-code change needs a fresh report before its result can be called green.
@@ -540,9 +540,9 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 
 | ID | Defect | Resolution |
 |---|---|---|
-| D-23 | A repelling magnetic field approached an authored terminal bound asymptotically, leaving the Level 20 eastern root weight 0.146 px short after the regression's fixed simulation window. | `clamp_to_bounds` now snaps only sub-quarter-pixel residuals to the exact authored bound. The existing Level 20 regression covers the terminal position; rerun it and the full suite before claiming the fix verified. |
-| D-24 | The companion-task inspector included `none` even though a task must reference a real puzzle device. | Companion-task `device_id` choices now contain only existing puzzle-device IDs. Optional `none` values remain available only on fields whose schema supports them. |
-| D-25 | The air-pocket palette tool supported rectangle-drag placement but not single-click/keyboard placement, so the all-palette smoke test found no document change. | Single-click/keyboard placement now creates a bounded 100×80 refill pocket centred on the cursor; rectangle-drag placement remains available for custom sizing. |
+| D-26 | A repelling magnetic field approached an authored terminal bound asymptotically, leaving the Level 20 eastern root weight 0.146 px short after the regression's fixed simulation window. | `clamp_to_bounds` now snaps only sub-quarter-pixel residuals to the exact authored bound. The existing Level 20 regression covers the terminal position; rerun it and the full suite before claiming the fix verified. |
+| D-27 | The companion-task inspector included `none` even though a task must reference a real puzzle device. | Companion-task `device_id` choices now contain only existing puzzle-device IDs. Optional `none` values remain available only on fields whose schema supports them. |
+| D-28 | The air-pocket palette tool supported rectangle-drag placement but not single-click/keyboard placement, so the all-palette smoke test found no document change. | Single-click/keyboard placement now creates a bounded 100×80 refill pocket centred on the cursor; rectangle-drag placement remains available for custom sizing. |
 
 ## D2. Rules for every agent
 
