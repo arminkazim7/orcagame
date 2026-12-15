@@ -138,6 +138,7 @@ class CustomLevelPuzzle:
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
         self.boss_station_ready = False
+        self.boss_station_started = False
         self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
@@ -814,6 +815,7 @@ class CustomLevelPuzzle:
             self.acoustic_playback_index = 0
 
     def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
+        self.boss_station_started = boss is not None
         elapsed = max(0.0, float(dt))
         vulnerability = self.boss_vulnerability_remaining - elapsed
         cooldown = self.boss_station_cooldown_remaining - elapsed
@@ -1866,6 +1868,11 @@ class CustomLevelPuzzle:
             if device.id not in dynamic
             and device.interaction_enabled
             and (not device.hidden or device.id in self.revealed)
+            and not (
+                self.boss_station.get("requires_boss_recovery")
+                and device.id == self.boss_station.get("device_id")
+                and not self.boss_station_started
+            )
             and (device.x - actor_x) ** 2
             + (device.y - actor_y) ** 2
             <= device.interaction_radius ** 2
@@ -1952,6 +1959,21 @@ class CustomLevelPuzzle:
         if device is None:
             return "There is no puzzle device within reach."
         device_id = device.id
+        if (self.boss_station.get("trigger", "device") == "device"
+                and self.boss_station.get("requires_boss_recovery")
+                and device_id == self.boss_station.get("device_id")):
+            self.last_interaction_id = None
+            if self.boss_station_cooldown_remaining > 0.0:
+                self.last_hint = "The Pressure Core Station is recharging."
+                return self.last_hint
+            if not self._open_boss_station():
+                self.last_hint = "Wait for the Hadal Sovereign's recovery; then activate the Pressure Core Station."
+                return self.last_hint
+            self.last_interaction_id = device_id
+            self.last_hint = str(self.boss_station.get(
+                "hint", "PRESSURE CORE EXPOSED — Strike the guardian now!",
+            ))
+            return self.last_hint
         if self._interact_campaign_mechanic(device_id, device.label):
             self.last_interaction_id = device_id
             return self.last_hint
