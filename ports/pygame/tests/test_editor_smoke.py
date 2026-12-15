@@ -85,6 +85,12 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
         editor.tool = tool
         editor.place((300 + index * 3, 320))
         after = dumps_level(editor.doc)
+        if tool == "acoustic_chamber":
+            bounds = editor.doc["objective"]["acoustic_memory"]["bounds"]
+            assert bounds == {
+                "x": max(0.0, 300.0 + index * 3 - 180.0),
+                "y": 200.0, "w": 360.0, "h": 240.0,
+            }
         if tool in no_op_tools:
             assert after == before, f"{tool} unexpectedly changed the document"
         else:
