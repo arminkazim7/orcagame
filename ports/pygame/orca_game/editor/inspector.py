@@ -658,6 +658,51 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if not self.selected and field == "objective.shade.interactions":
+            try:
+                parsed = value if isinstance(value, list) else json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Norn's Shade interactions must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
+                self.message = "Norn's Shade interactions must be an array of non-empty IDs"
+                return
+            value = parsed
+        if not self.selected and field.startswith("objective.companion."):
+            name = field.split(".")[2:]
+            numeric_names = {
+                "command_radius", "speed", "follow_distance", "recover_distance", "task_range",
+            }
+            if len(name) == 1 and name[0] in numeric_names:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Companion {name[0].replace('_', ' ')} must be numeric"
+                    return
+            elif len(name) == 2 and name[0] in {"start", "task"} and name[1] in {"x", "y"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"Companion {name[0]} {name[1].upper()} must be numeric"
+                    return
+            elif len(name) == 2 and name[0] == "bounds" and name[1] in {"0", "1", "2", "3"}:
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = "Companion bounds must be numeric"
+                    return
+            elif name == ["task", "prerequisites"]:
+                try:
+                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = "Companion prerequisites must be valid JSON"
+                    return
+                if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                    self.message = "Companion prerequisites must be an array of objects"
+                    return
+                value = parsed
+            elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
+                value = None if value == "none" else str(value)
         if not self.selected and field in {
             "objective.school", "objective.companion", "objective.duet",
             "objective.diver_plates",
@@ -721,6 +766,19 @@ class EditorInspectorMixin:
             else:
                 self.message = f"Unknown boss-station property: {name}"
                 return
+        if not self.selected and (field.startswith("breath_profile.") or field.startswith("pressure_profile.")):
+            profile_key, rest = field.split(".", 1)
+            numeric_fields = {
+                "max_air", "drain_per_second", "refill_per_second", "warning_at",
+                "grace_seconds", "damage_interval_seconds", "max_exposure",
+                "exposure_per_second", "recovery_per_second",
+            }
+            if rest in numeric_fields or rest.startswith("zone."):
+                try:
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = f"{profile_key.replace('_', ' ').title()} values must be numeric"
+                    return
         if not self.selected and field.startswith("objective.acoustic_memory."):
             parts = field.split(".")[2:]
             memory = self.doc.get("objective", {}).get("acoustic_memory")
@@ -778,6 +836,37 @@ class EditorInspectorMixin:
                 self.message = "Field response tags must be an array of non-empty strings"
                 return
             value = parsed
+        if self.selected and self.selected[0] in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                self.message = "Profile zone values must be numeric"
+                return
+        if self.selected:
+            key, _ = self.selected
+            item = self._property_item()
+            if isinstance(item, dict):
+                if field == "direction" and key in {"pressure_emitters", "pressure_relays"}:
+                    try:
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Pressure direction must be a JSON [x,y] vector"
+                        return
+                    if not isinstance(parsed, list) or len(parsed) != 2 or any(
+                        type(number) not in (int, float) or not math.isfinite(float(number)) for number in parsed
+                    ):
+                        self.message = "Pressure direction must be a finite [x,y] vector"
+                        return
+                    value = parsed
+                elif field == "device_id" and key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and value == "none":
+                    value = None
+                elif isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = f"{field.replace('_', ' ').title()} must be numeric"
+                        return
+                    value = int(numeric) if isinstance(item.get(field), int) else numeric
         if self.selected and self.selected[0] == "kelp_fields" and field == "gate":
             try:
                 parsed = value if value is None or isinstance(value, list) else json.loads(str(value))
