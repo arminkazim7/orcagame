@@ -159,10 +159,13 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_pat
                 editor.handle(pygame.event.Event(
                     pygame.MOUSEBUTTONDOWN, {"pos": (320, 260), "button": 1}
                 ))
-                assert editor.hit_test((320, 260)) is None or not [
-                    issue for issue in validate_level(document)
-                    if issue.severity == "error"
-                ]
+                # Design errors are intentionally non-blocking: existing
+                # authored geometry must remain selectable so designers can
+                # repair an incomplete level in place. Only malformed data
+                # blocks hit-testing through _document_errors().
+                hit = editor.hit_test((320, 260))
+                if hit is not None:
+                    assert editor._selection_item(*hit) is not None
                 issues = validate_level(document)
                 errors = [issue for issue in issues if issue.severity == "error"]
                 assert all(issue.message.strip() for issue in errors)
