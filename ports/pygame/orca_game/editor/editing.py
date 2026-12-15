@@ -1204,7 +1204,7 @@ class EditorEditingMixin:
             )
             self.doc.setdefault("kelp_fields", []).append({
                 "id": self._unique_id("kelp-field"),
-                "x": x - 80.0, "y": y - 100.0, "w": 160.0, "h": 200.0,
+                "x": x - 90.0, "y": y - 50.0, "w": 180.0, "h": 100.0,
                 "initial_growth": 0.0, "growth_rate": 0.65,
                 "entangle_strength": 0.55, "flow_response": 0.5,
                 "device_id": str(device["id"]), "active_value": True,
