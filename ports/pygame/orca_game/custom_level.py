@@ -1625,6 +1625,9 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             required = device.get("required", True)
             if type(required) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
+            sonar_reveal = device.get("sonar_reveal", True)
+            if type(sonar_reveal) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id}.sonar_reveal must be a boolean", device_id))
             transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
             if len(transitions) > 16:
                 issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))
