@@ -236,12 +236,26 @@ class Game:
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
         breath_profile = self.world.breath_profile if self.is_custom else None
         if breath_profile is not None:
+            pocket_records = tuple(breath_profile.get("pockets", ()))
+            # When a breath pocket is also an authored surface opening, use
+            # the opening's stable ID in the runtime. Keep the editable
+            # breath-profile records untouched for source snapshot parity.
+            surface_hole_ids = {}
+            if surface_profile is not None:
+                surface_hole_ids = {
+                    (float(x), float(y), float(width), float(height)): str(hole_id)
+                    for hole_id, x, y, width, height in surface_profile.holes
+                }
             self.breath_system = BreathSystem(
                 zone=tuple(float(value) for value in breath_profile["zone"]),
                 pockets=tuple(BreathPocket(
-                    str(item["id"]), float(item["x"]), float(item["y"]),
+                    surface_hole_ids.get(
+                        (float(item["x"]), float(item["y"]), float(item["w"]), float(item["h"])),
+                        str(item["id"]),
+                    ),
+                    float(item["x"]), float(item["y"]),
                     float(item["w"]), float(item["h"]),
-                ) for item in breath_profile.get("pockets", ())),
+                ) for item in pocket_records),
                 max_air=float(breath_profile.get("max_air", 100.0)),
                 drain_per_second=float(breath_profile.get("drain_per_second", 4.0)),
                 refill_per_second=float(breath_profile.get("refill_per_second", 40.0)),

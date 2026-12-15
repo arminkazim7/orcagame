@@ -1366,14 +1366,14 @@ class CustomLevelPuzzle:
             if cache_id in self.states and self.states[cache_id] != cache_active:
                 self.states[cache_id] = cache_active
                 changed = True
-            # The duet reveals the hidden cache, while the solo-only
-            # output state remains reserved for the fallback switch.
-            if cache_active or self.duet_ready:
+            # The duet is a separate cooperative signal. Only the solo
+            # fallback output reveals this optional cache device.
+            if cache_active:
                 self.revealed.add(cache_id)
             else:
                 self.revealed.discard(cache_id)
             if self.duet_ready and not was_duet_ready:
-                self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache opens!"
+                self.last_hint = "Dawn and dusk resonate together. The sanctum duet is active."
             elif cache_active and not was_cache_active:
                 self.last_hint = "Solo release opens the optional sanctum cache."
             elif was_cache_active and not cache_active:
