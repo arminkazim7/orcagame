@@ -79,3 +79,79 @@ def test_custom_gravity_controller_wraps_neutral_attract_repel() -> None:
         observed.append(puzzle.states[anchor.id])
 
     assert observed == [1, 2, 0]
+
+
+def _campaign_puzzle(level_number: int):
+    document = from_campaign_level(create_campaign_level(level_number))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        light_network=document.get("light_network"),
+    )
+    return document, puzzle
+
+
+def _interact_device(puzzle: CustomLevelPuzzle, device_id: str) -> str:
+    device = next(item for item in puzzle.devices if item.id == device_id)
+    actor = _actor_at(device.x, device.y)
+    puzzle.nearest(actor)
+    return puzzle.interact(actor)
+
+
+def test_level_eleven_custom_runtime_preserves_spore_bell_order_and_fan_gate() -> None:
+    document, puzzle = _campaign_puzzle(11)
+    assert document["objective"]["campaign_runtime"]["sequence"] == [
+        "amber-spore-bell", "teal-spore-bell", "violet-spore-bell"
+    ]
+
+    blocked = _interact_device(puzzle, "violet-spore-bell")
+    assert "Align the crosswind fan" in blocked
+    assert puzzle.campaign_sequence_index == 0
+
+    wrong = _interact_device(puzzle, "teal-spore-bell")
+    assert "harmony breaks" in wrong
+    assert puzzle.campaign_sequence_index == 0
+    assert not puzzle.states["amber-spore-bell"]
+    assert not puzzle.states["teal-spore-bell"]
+
+    _interact_device(puzzle, "amber-spore-bell")
+    _interact_device(puzzle, "teal-spore-bell")
+    assert puzzle.campaign_sequence_index == 2
+
+    _interact_device(puzzle, "crosswind-fan")
+    assert puzzle.states["crosswind-fan"] == 1
+    _interact_device(puzzle, "violet-spore-bell")
+    assert puzzle.campaign_sequence_index == 3
+    assert puzzle.states["violet-spore-bell"] is True
+
+    _interact_device(puzzle, "mooncap-frond")
+    assert puzzle.states["mooncap-frond"] is True
+
+
+def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver() -> None:
+    document, puzzle = _campaign_puzzle(12)
+    assert document["objective"]["campaign_runtime"]["sequence"] == [
+        "spore-pillar-a", "spore-pillar-b", "spore-pillar-c"
+    ]
+
+    blocked = _interact_device(puzzle, "spore-pillar-a")
+    assert "Focus the tide deflector" in blocked
+    assert puzzle.campaign_sequence_index == 0
+
+    _interact_device(puzzle, "tide-valve")
+    assert puzzle.states["tide-valve"] is True
+    assert len(puzzle.beam_segments) == 1
+    _interact_device(puzzle, "tide-deflector")
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2
+
+    wrong = _interact_device(puzzle, "spore-pillar-b")
+    assert "harmony breaks" in wrong
+    assert puzzle.campaign_sequence_index == 0
+
+    for device_id in ("spore-pillar-a", "spore-pillar-b", "spore-pillar-c"):
+        _interact_device(puzzle, device_id)
+    assert puzzle.campaign_sequence_index == 3
+    _interact_device(puzzle, "root-seed-stone")
+    assert puzzle.states["root-seed-stone"] == 1
+    assert puzzle.states["root-cradle"] is True
