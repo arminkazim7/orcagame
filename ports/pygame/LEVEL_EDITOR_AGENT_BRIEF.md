@@ -1,7 +1,7 @@
 # Pygame Level Editor — Agent Brief (single source of truth for agents)
 
 - Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
-- Section A0 is a historical test baseline from `5f8bd3a8` (2026-12-14), not the current `main` head. The latest known `main` head after PR #418 is `3f3e6c845cd65975f3187cb6729322674064f8c1` (PR #417). No fresh full-suite, compile or headless-smoke result is recorded for that head. "Not verified" means nobody ran it.
+- Section A0 is a historical test baseline from `5f8bd3a8` (2026-12-14), not the current `main` head. The latest known `main` head after PR #419 is `7008d02b12c1a62f4f5672badd94bea1378922eb`. No fresh full-suite, compile or headless-smoke result is recorded for that head. "Not verified" means nobody ran it.
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
@@ -17,7 +17,7 @@
 <!-- historical-state-review-2026-12-14 -->
 ## A0. Historical test baseline (2026-12-14, head `5f8bd3a8`) — not current `main`
 
-This section records a historical run and must not be read as the current state of `main`. The latest known `main` head after PR #418 is `3f3e6c845cd65975f3187cb6729322674064f8c1` (merge of PR #417). The historical 1,317-test/44-failure result below was measured before the subsequent editor fixes; it is not a valid test count for the current head. No fresh full-suite result is available for the current head.
+This section records a historical run and must not be read as the current state of `main`. The latest known `main` head after PR #419 is `7008d02b12c1a62f4f5672badd94bea1378922eb`. The historical 1,317-test/44-failure result below was measured before the subsequent editor fixes; it is not a valid test count for the current head. No fresh full-suite result is available for the current head.
 
 A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,317 tests, 44 failing**. The committed `test-reports/junit.xml` ("1,162 tests, 0 failures") is stale and must not be quoted (D-12). Applying `patch_editor_state.py` (R-09, T-08, T-09) brings this to **38 failing** and re-enables Level 2.
 
@@ -58,7 +58,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 
 | Item | Result |
 |---|---|
-| Tests | **Not freshly run on current `main` (`3f3e6c8`).** The 1,317-test/44-failure result belongs only to historical SHA `5f8bd3a8`; do not treat it as current. The committed JUnit report is stale (D-12). |
+| Tests | **Not freshly run on current `main` (`7008d02`).** The 1,317-test/44-failure result belongs only to historical SHA `5f8bd3a8`; do not treat it as current. The committed JUnit report is stale (D-12). |
 | Editor | Existing implementation includes rectangle selection, Select All, keyboard cycling, nested-object editing, centre-aware drag/nudge/resize, and consistent light-network bounds and hit-testing (PRs #402–#416 and related fixes). No fresh runtime/CI verification is recorded for current `main`. |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
@@ -71,7 +71,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 
 ## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
 
-**RW-1 Green suite and CI — still open.** The Level 5 regression preserves all imported authored devices while checking the required subset. The committed JUnit report is stale and is not evidence for current `main`; no fresh full-suite run is recorded for `3f3e6c8`. The obsolete root patch scripts are absent. The GitHub branch endpoint currently reports `main` as **unprotected**, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require the stable Pygame test check (`Pygame port tests / test`) before merging further changes. No workflow run or status check was returned for PR #418's merge commit; the showcase validation test and full suite remain unverified. The repository's latest Actions history also contains no Pygame workflow run.
+**RW-1 Green suite and CI — still open.** The Level 5 regression preserves all imported authored devices while checking the required subset. The committed JUnit report is stale and is not evidence for current `main`; no fresh full-suite run is recorded for `7008d02`. The obsolete root patch scripts are absent. The GitHub branch endpoint currently reports `main` as **unprotected**, with required status checks disabled and no required contexts. A repository administrator must enable branch protection and require the stable Pygame test check (`Pygame port tests / test`) before merging further changes. PR #419 merged as `7008d02b12c1a62f4f5672badd94bea1378922eb`. The `pygame-port.yml` and `editor-acceptance.yml` workflows both exist in `.github/workflows`, but Actions history still contains only four older runs (latest 2026-12-08) and no Pygame workflow run or status check for the merged showcase commit. This suggests Actions execution is not occurring; workflow enablement/settings must be checked by a repository administrator. The showcase validation test and full suite remain unverified.
 
 **RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated and editable (inspector + canvas authoring). The bounded `trace_light_network` evaluator is now connected to custom puzzle state, live movable-object blockers and receiver states; existing beam rendering and harmful-beam collision consume the resulting segments. Regression tests cover receiver activation and a movable shield blocking/releasing a ray. The editor now previews the bounded traced rays and exposes draggable, state-indexed mirror-normal handles. Authored optical networks are extracted for Levels 13 and 19, including the Level 13 shore splitter and all four receivers.
 

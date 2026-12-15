@@ -387,3 +387,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The example JSON was fetched from the merged branch and parsed successfully. This checks JSON syntax only; it is not a substitute for `validate_level`, `to_campaign_level`, pytest or gameplay execution.
 - GitHub Actions returned no workflow runs and no commit statuses for the PR merge SHA at the time of this check. The full Pygame suite, compile step, headless smoke and campaign import/playability suite therefore remain unverified.
 - The latest known `main` head for this handoff is `3f3e6c845cd65975f3187cb6729322674064f8c1`. The branch endpoint still reports `main` as unprotected with required status checks disabled; repository-admin configuration is still needed.
+
+
+## 2026-12-15 — PR #419 merged; CI workflow status rechecked
+
+- PR #419 merged as `7008d02b12c1a62f4f5672badd94bea1378922eb`; this is the current `main` head.
+- Confirmed `.github/workflows/pygame-port.yml` exists and defines the full compile/import/pytest job on relevant pushes and pull requests. Confirmed `.github/workflows/editor-acceptance.yml` exists and defines cross-platform editor regressions plus a Pygbag build.
+- The Actions runs API still reports only four historical runs, latest 2026-12-08; no Pygame workflow run or commit status exists for the current merge. The workflow definitions are present, but execution remains unverified and likely requires checking Actions enablement/settings in the repository.
+- The `main` branch API still reports protection disabled and no required status checks. Repository-admin action remains necessary to enable branch protection and require `Pygame port tests / test`.
+- No tests were run in this source-editing environment. The full Pygame suite, editor acceptance matrix, compile/import checks and Pygbag build remain unverified.
