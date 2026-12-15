@@ -39,8 +39,6 @@ The report also includes **all 21** `test_import_all_levels_playable` campaign-i
 
 ---
 
-
-
 ## A1. Snapshot
 
 | Item | Result |
