@@ -55,6 +55,14 @@ The catalog excludes autosave/recovery artifacts and backup files. Custom runs d
 
 The editor includes procedural palette glyphs with original enemy/guardian sprite previews and fallbacks, searchable palette groups, drag placement, box/multi-selection, resize/rotate handles, align/distribute and draw-order controls, editable properties, menus, validation feedback, per-document periodic recovery autosaves and a multi-document recovery chooser. Validation includes a one-click boss-arena platform fix. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
 
+## Accessibility
+
+The standalone editor uses the same narration adapter as the game front end. When spoken feedback is enabled, changes to palette focus, canvas selection, inspector fields and choices, menus, context menus, draw-order navigation and editor dialogs are announced through the available desktop screen-reader/Braille output or browser speech backend.
+
+- Press **Ctrl+Alt+N** to enable or disable spoken editor feedback.
+- The setting is saved in the editor settings file and restored on the next launch.
+- Core editing remains keyboard-operable when speech output is unavailable; the shortcut only controls announcements.
+
 ## Keyboard-only walkthrough
 
 This walkthrough describes a keyboard-only authoring sequence. Its regression, `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`, passed in the uploaded 2026-12-15 full-suite report on `f4f13dd`. This is synthetic-event/headless verification, not a human-operated desktop acceptance session.
