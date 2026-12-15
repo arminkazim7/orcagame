@@ -6627,10 +6627,6 @@ def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -
     }]) == 2
 
 
-@pytest.mark.parametrize(
-    ("level_number", "runtime_kind"),
-    ((20, "world_tree_roots"), (21, "ragnarok_sanctum")),
-)
 def test_imported_level_twenty_uses_two_gated_magnetic_root_objects() -> None:
     document = from_campaign_level(create_campaign_level(20))
     objects = {item["id"]: item for item in document["movable_objects"]}
@@ -6758,6 +6754,10 @@ def test_imported_level_twenty_one_root_gravity_is_gated_and_resumes_exact_posit
             restored.stop()
 
 
+@pytest.mark.parametrize(
+    ("level_number", "runtime_kind"),
+    ((20, "world_tree_roots"), (21, "ragnarok_sanctum")),
+)
 def test_campaign_export_includes_executable_root_mechanic_profile(
     level_number: int, runtime_kind: str,
 ) -> None:
