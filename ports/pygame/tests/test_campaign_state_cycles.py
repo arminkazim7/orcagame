@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import os
+from types import SimpleNamespace
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 from orca_game.custom_level import from_campaign_level, validate_level
 from orca_game.custom_puzzle import CustomLevelPuzzle
+from orca_game.game import Game
 from orca_game.world import create_campaign_level
 
 
@@ -238,3 +240,59 @@ def test_level_seventeen_custom_smoker_applies_authored_currents_and_pressure_bu
         puzzle.update_environment((valve_actor,), 0.1)
     assert valve_actor.vx > 0.0
     assert puzzle.smoker_pressure_pulse > 0.0
+
+
+class _RecordingPressureNetwork:
+    def __init__(self) -> None:
+        self.emitter = SimpleNamespace(cooldown=1.4)
+        self.fire_count = 0
+
+    def fire(self, actors) -> None:
+        self.fire_count += 1
+
+
+def test_custom_pressure_emitter_waits_for_warning_and_fires_once_per_activation() -> None:
+    game = Game.__new__(Game)
+    network = _RecordingPressureNetwork()
+    game.player = _actor_at(3000.0, 340.0)
+    game.partner = None
+    game.puzzle = SimpleNamespace(states={"pressure-coil": False})
+    game.custom_pressure_fields = ()
+    game.custom_pressure_networks = [("pressure-coil", network, 0.0)]
+    game.custom_pressure_network_active = {}
+    game.custom_pressure_network_warnings = {}
+
+    Game._apply_custom_pressure_fields(game, 0.1)
+    assert network.fire_count == 0
+
+    game.puzzle.states["pressure-coil"] = True
+    Game._apply_custom_pressure_fields(game, 0.2)
+    assert network.fire_count == 0
+    assert game.custom_pressure_network_warnings["pressure-coil"] > 0.0
+
+    Game._apply_custom_pressure_fields(game, 0.2)
+    assert network.fire_count == 1
+    assert "pressure-coil" not in game.custom_pressure_network_warnings
+
+    Game._apply_custom_pressure_fields(game, 2.0)
+    assert network.fire_count == 1
+
+
+def test_custom_pressure_emitter_cancels_pending_burst_when_coil_closes() -> None:
+    game = Game.__new__(Game)
+    network = _RecordingPressureNetwork()
+    game.player = _actor_at(3000.0, 340.0)
+    game.partner = None
+    game.puzzle = SimpleNamespace(states={"pressure-coil": True})
+    game.custom_pressure_fields = ()
+    game.custom_pressure_networks = [("pressure-coil", network, 0.0)]
+    game.custom_pressure_network_active = {}
+    game.custom_pressure_network_warnings = {}
+
+    Game._apply_custom_pressure_fields(game, 0.1)
+    assert game.custom_pressure_network_warnings["pressure-coil"] > 0.0
+
+    game.puzzle.states["pressure-coil"] = False
+    Game._apply_custom_pressure_fields(game, 0.1)
+    assert "pressure-coil" not in game.custom_pressure_network_warnings
+    assert network.fire_count == 0
