@@ -262,6 +262,11 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     states = getattr(puzzle, "states", {})
     if not isinstance(states, Mapping):
         states = {}
+    authored_sonar_range = getattr(puzzle, "sonar_range", None)
+    if level_number == 20:
+        # Level Twenty's sonar reveal checks use a 900px campaign radius.
+        authored_sonar_range = 900.0
+
     devices = []
     for device in getattr(puzzle, "devices", ()):
         device_id = getattr(device, "id", None)
@@ -1266,8 +1271,56 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 device["reveal_requires"] = [{
                     "id": str(plate["device_id"]), "state": True,
                 }]
+    if level_number == 16:
+        # Campaign sonar keeps the sponge-gallery receiver concealed until
+        # the north pressure deflector is aligned to orientation 2.
+        for device in devices:
+            if device["id"] == "hidden-sponge-receiver":
+                requirement = [{"id": "north-deflector", "state": 2}]
+                device["requires"] = requirement
+                device["reveal_requires"] = requirement
+    elif level_number == 21:
+        # The source sonar only discloses the hidden sky rune after the
+        # preceding fjord rune has been restored. Keep that reveal gate on
+        # the imported device so the shared custom sonar path honours it.
+        for device in devices:
+            if device["id"] == "fjord-rune-c":
+                device["reveal_requires"] = [{"id": "fjord-rune-b", "state": True}]
+            elif device["id"] == "sanctum-duet-cache":
+                # This cache is disclosed by live Dawn/Dusk or solo-release
+                # occupancy, never by a generic sonar pulse.
+                device["sonar_reveal"] = False
+
     authored_campaign_runtime = None
-    if level_number == 20:
+    if level_number == 15:
+        from .level_fifteen import LEVEL_FIFTEEN_SEQUENCE, LevelFifteenPuzzle
+        authored_campaign_runtime = {
+            "kind": "aurora_vault",
+            "beacon_sequence": list(LEVEL_FIFTEEN_SEQUENCE),
+            "frost_profile": {
+                "bounds": [float(value) for value in LevelFifteenPuzzle.frost_bounds],
+                "max_exposure_seconds": float(LevelFifteenPuzzle.frost_max_exposure_seconds),
+                "recovery_seconds": float(LevelFifteenPuzzle.frost_recovery_seconds),
+                "damage_interval_seconds": float(LevelFifteenPuzzle.frost_damage_interval_seconds),
+                "temperature": float(LevelFifteenPuzzle.frost_temperature),
+                "control_activate_at": float(LevelFifteenPuzzle.frost_control_activate_at),
+                "control_release_at": float(LevelFifteenPuzzle.frost_control_release_at),
+            },
+            "base_light_segments": [{
+                "from": [3400.0, 205.0], "to": [4050.0, 330.0],
+                "colour": "#e8fbff", "width": 7.0, "source": "vault lantern",
+            }],
+            "aligned_light_segments": [
+                {"from": [4050.0, 330.0], "to": [4300.0, 330.0],
+                 "colour": "#d8f6ff", "width": 7.0, "source": "aurora prism wheel"},
+                {"from": [4300.0, 330.0], "to": [4600.0, 250.0],
+                 "colour": "#62e7ff", "width": 5.0, "source": "cyan aurora refraction"},
+                {"from": [4300.0, 330.0], "to": [4600.0, 410.0],
+                 "colour": "#ffb45e", "width": 5.0, "source": "amber aurora refraction"},
+            ],
+            "aligned_orientation": 2,
+        }
+    elif level_number == 20:
         from .level_twenty import (
             WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS,
         )
@@ -1311,7 +1364,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "runtime_executable": False,
         "puzzle_class": class_name,
         "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
-        "sonar_range": _json_snapshot_value(getattr(puzzle, "sonar_range", None)),
+        "sonar_range": _json_snapshot_value(authored_sonar_range),
         "devices": devices,
         "initial_states": _json_snapshot_value(dict(states)),
         "required_states": required_states,
@@ -1341,9 +1394,10 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
             "Supported radial magnetic fields, optical networks, campaign current and echo "
-            "surfaces, school/companion routes, gravity fields, Level Fourteen floes and "
-            "breath/pressure profiles are exported as editable custom-level data; only "
-            "bespoke mechanics without a data adapter remain inert."
+            "surfaces, school/companion routes, gravity fields, Level Fourteen floes, "
+            "Level Fifteen aurora routing, Level Twenty/One root mechanics and "
+            "breath/pressure profiles are exported as custom-level runtime data; only "
+            "bespoke mechanics without a runtime adapter remain inert."
         ),
     }
 
@@ -1608,6 +1662,9 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             required = device.get("required", True)
             if type(required) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
+            sonar_reveal = device.get("sonar_reveal", True)
+            if type(sonar_reveal) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id}.sonar_reveal must be a boolean", device_id))
             transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
             if len(transitions) > 16:
                 issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))

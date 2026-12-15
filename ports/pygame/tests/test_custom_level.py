@@ -6451,3 +6451,272 @@ def test_campaign_export_includes_executable_root_mechanic_profile(
 ) -> None:
     document = from_campaign_level(create_campaign_level(level_number))
     assert document["objective"]["campaign_runtime"]["kind"] == runtime_kind
+
+
+def test_campaign_level_twenty_one_export_gates_sonar_reveal_of_hidden_sky_rune() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    sky_rune = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "fjord-rune-c"
+    )
+    assert sky_rune["hidden"] is True
+    assert sky_rune["reveal_requires"] == [{"id": "fjord-rune-b", "state": True}]
+
+
+def test_custom_level_twenty_one_sonar_gate_and_revealed_state_survive_resume() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    actor = type("SonarActor", (), {"center_x": 2500.0, "center_y": 335.0})()
+
+    # The campaign only reveals the sky rune after the second rune is restored.
+    assert "fjord-rune-c" not in puzzle.sonar(actor)
+    assert "fjord-rune-c" not in puzzle.revealed
+
+    puzzle.states["fjord-rune-b"] = True
+    assert "fjord-rune-c" in puzzle.sonar(actor)
+    snapshot = puzzle.snapshot_ecosystem_state()
+
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert "fjord-rune-c" in restored.revealed
+
+
+def test_custom_level_twenty_one_duet_cache_is_revealed_only_by_authored_occupancy() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    cache = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "sanctum-duet-cache"
+    )
+    assert cache["hidden"] is True
+    assert cache["sonar_reveal"] is False
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    diver = lambda x, y: type("Diver", (), {
+        "x": x, "y": y, "width": 40.0, "height": 30.0,
+        "center_x": x + 20.0, "center_y": y + 15.0,
+    })()
+    dawn = diver(3730.0, 315.0)
+    dusk = diver(3980.0, 315.0)
+    near_cache = diver(4140.0, 230.0)
+
+    puzzle.sonar(near_cache)
+    assert "sanctum-duet-cache" not in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn, dusk))
+    assert puzzle.duet_ready is True
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn,))
+    assert puzzle.duet_ready is False
+    assert "sanctum-duet-cache" not in puzzle.revealed
+
+    puzzle.states["sanctum-solo-switch"] = True
+    puzzle.update_diver_occupancy((dawn,))
+    assert puzzle.states["sanctum-duet-cache"] is True
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn, dusk))
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+
+def test_custom_level_twenty_import_preserves_campaign_sonar_range() -> None:
+    document = from_campaign_level(create_campaign_level(20))
+    assert document["sonar_range"] == 900.0
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    actor = type("SonarActor", (), {"center_x": 1400.0, "center_y": 330.0})()
+    assert "hidden-root-rune-a" in puzzle.sonar(actor)
+
+
+def test_custom_level_fifteen_preserves_ordered_beacons_and_aurora_optics() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    runtime = document["objective"]["campaign_runtime"]
+    assert runtime["kind"] == "aurora_vault"
+    assert runtime["beacon_sequence"] == ["low-beacon", "vault-beacon", "crown-beacon"]
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+
+    assert puzzle.states["aurora-prism"] is False
+    assert puzzle.states["aurora-ice-prism"] is False
+    assert [item["source"] for item in puzzle.beam_segments] == ["vault lantern"]
+
+    puzzle._interact_campaign_mechanic("vault-beacon", "Vault aurora beacon")
+    assert puzzle.states["vault-beacon"] is False
+    puzzle._interact_campaign_mechanic("low-beacon", "Low aurora beacon")
+    puzzle._interact_campaign_mechanic("vault-beacon", "Vault aurora beacon")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+    assert puzzle.states["prism-wheel"] == 0
+
+    puzzle._interact_campaign_mechanic("crown-beacon", "Crown aurora beacon")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+
+    assert puzzle.states["prism-wheel"] == 2
+    assert puzzle.states["aurora-prism"] is True
+    assert puzzle.states["aurora-ice-prism"] is True
+    assert {item["source"] for item in puzzle.beam_segments} == {
+        "vault lantern", "aurora prism wheel",
+        "cyan aurora refraction", "amber aurora refraction",
+    }
+
+    puzzle._interact_campaign_mechanic("hidden-archive-receiver", "Hidden archive receiver")
+    assert puzzle.states["hidden-archive-receiver"] is True
+    assert puzzle.completed is True
+
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.campaign_sequence_index == 3
+    assert restored.beam_segments == puzzle.beam_segments
+    assert restored.completed is True
+
+
+def test_custom_level_sixteen_sonar_keeps_sponge_receiver_behind_deflector_gate() -> None:
+    document = from_campaign_level(create_campaign_level(16))
+    receiver = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "hidden-sponge-receiver"
+    )
+    prerequisite = [{"id": "north-deflector", "state": 2}]
+    assert receiver["hidden"] is True
+    assert receiver["reveal_requires"] == prerequisite
+    assert receiver["requires"] == prerequisite
+
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    diver = type("Diver", (), {
+        "x": 2480.0, "y": 315.0, "width": 40.0, "height": 30.0,
+        "center_x": 2500.0, "center_y": 330.0,
+    })()
+    assert "hidden-sponge-receiver" not in puzzle.sonar(diver)
+    assert "hidden-sponge-receiver" not in puzzle.revealed
+
+    puzzle.states["north-deflector"] = 2
+    assert "hidden-sponge-receiver" in puzzle.sonar(diver)
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is not None
+    assert puzzle._nearest_device.id == "hidden-sponge-receiver"
+    puzzle.interact(diver)
+    assert puzzle.states["hidden-sponge-receiver"] is True
+
+
+def test_custom_level_fifteen_boss_station_resets_the_successful_divers_recovery_timer() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    puzzle.states.update({
+        "low-beacon": True,
+        "vault-beacon": True,
+        "hidden-archive-receiver": True,
+        "crown-beacon": True,
+        "prism-wheel": 2,
+    })
+    puzzle._refresh_campaign_mechanics()
+    assert puzzle.completed is True
+    puzzle.revealed.add("hidden-archive-receiver")
+    puzzle.boss_station_safe_seconds_by_player[0] = 1.0
+    diver = type("Diver", (), {"center_x": 4480.0, "center_y": 330.0})()
+
+    puzzle.sonar(diver, player_index=0)
+
+    assert puzzle.boss_vulnerability_remaining == pytest.approx(1.9)
+    assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.2)
+    assert puzzle.boss_station_safe_seconds_by_player[0] == 0.0
+
+
+def test_custom_level_fifteen_frost_profile_tracks_exposure_recovery_and_damage_per_diver() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    profile = document["objective"]["campaign_runtime"]["frost_profile"]
+    assert profile["bounds"] == [2760.0, 250.0, 520.0, 205.0]
+    assert profile["max_exposure_seconds"] == 9.0
+    assert profile["recovery_seconds"] == 5.0
+    assert profile["damage_interval_seconds"] == 2.5
+
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    puzzle.states["vault-beacon"] = True
+    assert puzzle._interact_campaign_mechanic("vault-frost-relay", "Vault frost relay")
+    assert puzzle.states["vault-frost-relay"] is True
+    assert puzzle.frost_control_active is True
+
+    def diver(x: float, y: float):
+        return type("Diver", (), {
+            "x": x, "y": y, "width": 40.0, "height": 30.0,
+            "center_x": x + 20.0, "center_y": y + 15.0,
+            "vx": 0.0, "vy": 0.0,
+            "current_flow_x": 0.0, "current_flow_y": 0.0,
+        })()
+
+    exposed = diver(2800.0, 270.0)
+    safe = diver(3400.0, 270.0)
+    damaged = ()
+    for _ in range(90):
+        damaged = puzzle.update_environment((exposed, safe), 0.1)
+
+    assert exposed in damaged
+    assert puzzle.frost_exposure_by_player == [9.0, 0.0]
+    assert puzzle.frost_damage_cooldown_by_player == [2.5, 0.0]
+    assert puzzle.boss_station_safe_seconds_by_player[0] == 0.0
+    assert puzzle.boss_station_safe_seconds_by_player[1] == pytest.approx(9.0)
+
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.frost_exposure_by_player == puzzle.frost_exposure_by_player
+    assert restored.frost_recovery_by_player == puzzle.frost_recovery_by_player
+    assert restored.frost_damage_cooldown_by_player == puzzle.frost_damage_cooldown_by_player
+    assert restored.boss_station_safe_seconds_by_player == puzzle.boss_station_safe_seconds_by_player
+    assert restored.frost_control_active is True
+
+    exposed.x = 3400.0
+    for _ in range(50):
+        restored.update_environment((exposed, safe), 0.1)
+    assert restored.frost_exposure_by_player[0] == 0.0
+    assert restored.frost_recovery_by_player[0] == 0.0
+    assert restored.boss_station_safe_seconds_by_player[0] == pytest.approx(0.1)
+    for _ in range(4):
+        restored.update_environment((exposed, safe), 0.1)
+    assert restored.boss_station_safe_seconds_by_player[0] == pytest.approx(0.5)

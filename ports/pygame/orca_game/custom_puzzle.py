@@ -25,6 +25,7 @@ class CustomPuzzleDevice:
     transitions: tuple[dict[str, Any], ...] = ()
     interaction_enabled: bool = True
     reveal_requires: tuple[dict[str, Any], ...] = ()
+    sonar_reveal: bool = True
 
 
 
@@ -60,12 +61,22 @@ def _segment_hits_rect(start, end, rect) -> bool:
 
 
 class CustomLevelPuzzle:
-    """Implements the puzzle surface consumed by Game without campaign mechanics."""
+    """Implements data-driven objectives and explicitly adapted campaign mechanics."""
 
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
         self.campaign_runtime = dict(runtime) if isinstance(runtime, Mapping) else {}
+        frost_profile = self.campaign_runtime.get("frost_profile")
+        self.frost_profile = dict(frost_profile) if isinstance(frost_profile, Mapping) else {}
+        self.frost_exposure_by_player = [0.0, 0.0]
+        self.frost_recovery_by_player = [0.0, 0.0]
+        self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.frost_control_active = False
+        self.frost_exposure_seconds = 0.0
+        self.frost_recovery_remaining = 0.0
+        self.frost_damage_cooldown = 0.0
+        self.frost_damage_due = False
         self.campaign_positions = {}
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
@@ -74,6 +85,7 @@ class CustomLevelPuzzle:
             }
         elif self.campaign_runtime.get("kind") == "ragnarok_sanctum":
             self.campaign_positions = {"anchor": float(self.campaign_runtime["anchor_start"][0])}
+        self.campaign_sequence_index = 0
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
         self.target_kind = str(self.objective.get("target", "powerup"))
@@ -164,6 +176,7 @@ class CustomLevelPuzzle:
             transitions=tuple(dict(item) for item in device.get("transitions", [])),
             interaction_enabled=bool(device.get("interaction_enabled", True)),
             reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
+            sonar_reveal=bool(device.get("sonar_reveal", True)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -212,6 +225,7 @@ class CustomLevelPuzzle:
         self.player_is_riding_floe = False
         self.gate_blocked = False
         self.floe_transform = None
+        self._refresh_campaign_mechanics()
 
     def reset_runtime(self) -> None:
         """Restore custom puzzle state after a co-op restart.
@@ -221,6 +235,16 @@ class CustomLevelPuzzle:
         state and are recomputed from live actors on the next game step.
         """
         self.states = dict(self.initial_states)
+        self.campaign_sequence_index = 0
+        self.frost_exposure_by_player = [0.0, 0.0]
+        self.frost_recovery_by_player = [0.0, 0.0]
+        self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.boss_station_safe_seconds_by_player = [0.0, 0.0]
+        self.frost_control_active = False
+        self.frost_exposure_seconds = 0.0
+        self.frost_recovery_remaining = 0.0
+        self.frost_damage_cooldown = 0.0
+        self.frost_damage_due = False
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
                 "west": float(self.campaign_runtime["west_weight_start"][0]),
@@ -278,6 +302,7 @@ class CustomLevelPuzzle:
         self._nearest_device = None
         self.last_hint = ""
         self.last_interaction_id = None
+        self._refresh_campaign_mechanics()
 
     @property
     def progress(self) -> tuple[int, int]:
@@ -495,7 +520,7 @@ class CustomLevelPuzzle:
         acoustic_reveal_id = str(self.acoustic_memory_config.get("reveal_device_id", ""))
         for device in self.devices:
             if (
-                not device.hidden or device.id in self.revealed
+                not device.hidden or not device.sonar_reveal or device.id in self.revealed
                 or (
                     device.reveal_requires
                     and not all(
@@ -549,6 +574,9 @@ class CustomLevelPuzzle:
             elif complete_gate and complete and in_station_range and not safe_recovered:
                 self.last_hint = "Recover outside the frost field before exposing the guardian's heart."
         if station_opened:
+            if min_safe > 0.0:
+                safe_index = max(0, min(1, int(player_index)))
+                self.boss_station_safe_seconds_by_player[safe_index] = 0.0
             self.last_hint = str(station.get(
                 "hint", "BOSS WEAKNESS WINDOW OPEN — STRIKE NOW!"
             ))
@@ -773,14 +801,89 @@ class CustomLevelPuzzle:
             return True
         return False
 
-    def update_environment(self, players=(), delta_time: float = 0.0) -> None:
-        """Advance growing kelp fields and apply their current/entanglement effects."""
+    def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
+        """Advance Level 15 per-diver frost exposure and safe-recovery state."""
+        profile = self.frost_profile
+        if not profile:
+            return None
+        bounds = profile.get("bounds", ())
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
+            return False
+        x, y, width, height = (float(value) for value in bounds)
+        maximum = max(0.0, float(profile.get("max_exposure_seconds", 9.0)))
+        recovery_seconds = max(0.001, float(profile.get("recovery_seconds", 5.0)))
+        damage_interval = max(0.0, float(profile.get("damage_interval_seconds", 2.5)))
+        if self.states.get("vault-frost-relay"):
+            temperature = float(profile.get("temperature", -42.0))
+            activate_at = float(profile.get("control_activate_at", -30.0))
+            release_at = float(profile.get("control_release_at", -20.0))
+            if not self.frost_control_active and temperature <= activate_at:
+                self.frost_control_active = True
+            elif self.frost_control_active and temperature >= release_at:
+                self.frost_control_active = False
+
+        damaged: list[Any] = []
+        for player_index in range(2):
+            actor = actors[player_index] if player_index < len(actors) else None
+            if actor is None:
+                continue
+            inside = (
+                self.states.get("vault-beacon") is True
+                and actor.x < x + width and actor.x + actor.width > x
+                and actor.y < y + height and actor.y + actor.height > y
+            )
+            self.frost_damage_cooldown_by_player[player_index] = max(
+                0.0, self.frost_damage_cooldown_by_player[player_index] - dt
+            )
+            if inside:
+                self.frost_exposure_by_player[player_index] = min(
+                    maximum,
+                    round(self.frost_exposure_by_player[player_index] + dt, 10),
+                )
+                self.frost_recovery_by_player[player_index] = recovery_seconds
+                if (
+                    self.frost_exposure_by_player[player_index] >= maximum
+                    and self.frost_damage_cooldown_by_player[player_index] <= 0.0
+                ):
+                    damaged.append(actor)
+                    self.frost_damage_cooldown_by_player[player_index] = damage_interval
+                self.boss_station_safe_seconds_by_player[player_index] = 0.0
+            else:
+                self.frost_recovery_by_player[player_index] = max(
+                    0.0, self.frost_recovery_by_player[player_index] - dt
+                )
+                recovery_rate = maximum / recovery_seconds
+                self.frost_exposure_by_player[player_index] = max(
+                    0.0,
+                    round(self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10),
+                )
+                recovering = (
+                    self.frost_exposure_by_player[player_index] > 0.0
+                    or self.frost_recovery_by_player[player_index] > 0.0
+                )
+                if recovering:
+                    self.boss_station_safe_seconds_by_player[player_index] = 0.0
+                else:
+                    self.boss_station_safe_seconds_by_player[player_index] += dt
+
+        self.frost_exposure_seconds = self.frost_exposure_by_player[0]
+        self.frost_recovery_remaining = self.frost_recovery_by_player[0]
+        self.frost_damage_cooldown = self.frost_damage_cooldown_by_player[0]
+        self.frost_damage_due = bool(actors and actors[0] in damaged)
+        self.boss_station_safe_seconds = self.boss_station_safe_seconds_by_player[0]
+        if len(actors) <= 1:
+            return self.frost_damage_due
+        return tuple(damaged)
+
+    def update_environment(self, players=(), delta_time: float = 0.0) -> bool | tuple[Any, ...] | None:
+        """Advance growing kelp fields and campaign-specific environmental effects."""
         actors = players if isinstance(players, (tuple, list)) else (players,)
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
         self._update_campaign_environment(actors, dt)
+        campaign_damage = self._update_campaign_frost_environment(actors, dt)
         station_bounds = self.boss_station.get("safe_recovery_bounds")
-        if isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
+        if not self.frost_profile and isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
             bx, by, bw, bh = (float(value) for value in station_bounds)
             for player_index in range(2):
                 actor = actors[player_index] if player_index < len(actors) else None
@@ -852,6 +955,7 @@ class CustomLevelPuzzle:
                     actor.vx *= damping
                     actor.vy *= damping
         self.kelp_contacts = contacts
+        return campaign_damage
 
     def kelp_gate_blocked(self, field_id: str) -> bool:
         field = next((item for item in self.kelp_fields if str(item["id"]) == str(field_id)), None)
@@ -1182,6 +1286,14 @@ class CustomLevelPuzzle:
             "schema_version": 1,
             "device_states": dict(self.states),
             "campaign_positions": dict(self.campaign_positions),
+            "revealed_devices": sorted(self.revealed),
+            "campaign_environment": {
+                "frost_exposure_by_player": list(self.frost_exposure_by_player),
+                "frost_recovery_by_player": list(self.frost_recovery_by_player),
+                "frost_damage_cooldown_by_player": list(self.frost_damage_cooldown_by_player),
+                "boss_station_safe_seconds_by_player": list(self.boss_station_safe_seconds_by_player),
+                "frost_control_active": self.frost_control_active,
+            },
             "school": {
                 "x": self.school_x, "y": self.school_y,
                 "follow_remaining": self.school_follow_remaining,
@@ -1224,6 +1336,31 @@ class CustomLevelPuzzle:
             if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
                 raise ValueError(f"custom ecosystem snapshot has invalid {label}")
             return float(value)
+
+        saved_revealed = snapshot.get("revealed_devices", ())
+        if (
+            not isinstance(saved_revealed, (tuple, list))
+            or len(saved_revealed) > len(self.states)
+            or any(not isinstance(item, str) or item not in self.states for item in saved_revealed)
+        ):
+            raise ValueError("custom ecosystem snapshot has invalid revealed devices")
+        candidate_revealed = set(saved_revealed)
+
+        saved_campaign_environment = snapshot.get("campaign_environment", {})
+        if not isinstance(saved_campaign_environment, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid campaign environment")
+        def player_pair(key: str, label: str, maximum: float = 3600.0) -> list[float]:
+            values = saved_campaign_environment.get(key, (0.0, 0.0))
+            if not isinstance(values, (tuple, list)) or len(values) != 2:
+                raise ValueError(f"custom ecosystem snapshot has invalid {label}")
+            return [number(value, label, maximum) for value in values]
+        candidate_frost_exposure = player_pair("frost_exposure_by_player", "frost exposure")
+        candidate_frost_recovery = player_pair("frost_recovery_by_player", "frost recovery")
+        candidate_frost_cooldown = player_pair("frost_damage_cooldown_by_player", "frost damage cooldown")
+        candidate_station_safe = player_pair("boss_station_safe_seconds_by_player", "boss station recovery")
+        saved_frost_control = saved_campaign_environment.get("frost_control_active", False)
+        if type(saved_frost_control) is not bool:
+            raise ValueError("custom ecosystem snapshot has invalid frost control state")
 
         saved_campaign_positions = snapshot.get("campaign_positions")
         if saved_campaign_positions is None:
@@ -1336,6 +1473,17 @@ class CustomLevelPuzzle:
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
         self.campaign_positions = candidate_campaign_positions
+        self.revealed = candidate_revealed
+        self.frost_exposure_by_player = candidate_frost_exposure
+        self.frost_recovery_by_player = candidate_frost_recovery
+        self.frost_damage_cooldown_by_player = candidate_frost_cooldown
+        self.boss_station_safe_seconds_by_player = candidate_station_safe
+        self.frost_control_active = saved_frost_control
+        self.frost_exposure_seconds = candidate_frost_exposure[0]
+        self.frost_recovery_remaining = candidate_frost_recovery[0]
+        self.frost_damage_cooldown = candidate_frost_cooldown[0]
+        self.boss_station_safe_seconds = candidate_station_safe[0]
+        self.frost_damage_due = False
         self.school_x, self.school_y = sx, sy
         self.school_follow_remaining, self.school_owner = school_follow, school_owner
         self.school_lure_satisfied = school["lure_satisfied"]
@@ -1577,21 +1725,37 @@ class CustomLevelPuzzle:
             {"west-root-weight", "east-root-weight", "west-root-plate", "east-root-plate", "world-root-prism"}
             if kind == "world_tree_roots" else
             {"root-anchor", "root-cradle", "sanctum-prism", "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-duet-cache"}
-            if kind == "ragnarok_sanctum" else set()
+            if kind == "ragnarok_sanctum" else
+            {"aurora-prism", "aurora-ice-prism"}
+            if kind == "aurora_vault" else set()
         )
+        if kind == "aurora_vault":
+            sequence = tuple(self.campaign_runtime.get("beacon_sequence", ()))
+            dynamic.update(
+                device_id for device_id in sequence
+                if self.states.get(str(device_id)) is True
+            )
+            if self.states.get("hidden-archive-receiver") is True:
+                dynamic.add("hidden-archive-receiver")
+            if self.states.get("vault-frost-relay") is True:
+                dynamic.add("vault-frost-relay")
+            if self.states.get("prism-wheel") == int(self.campaign_runtime.get("aligned_orientation", 2)):
+                dynamic.add("prism-wheel")
+        actor_x = float(getattr(actor, "center_x", actor.x))
+        actor_y = float(getattr(actor, "center_y", actor.y))
         candidates = [
             device for device in self.devices
             if device.id not in dynamic
             and device.interaction_enabled
             and (not device.hidden or device.id in self.revealed)
-            and (device.x - float(actor.x)) ** 2
-            + (device.y - float(actor.y)) ** 2
+            and (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2
             <= device.interaction_radius ** 2
         ]
         self._nearest_device = min(
             candidates,
-            key=lambda device: (device.x - float(actor.x)) ** 2
-            + (device.y - float(actor.y)) ** 2,
+            key=lambda device: (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2,
             default=None,
         )
         self.last_hint = (
@@ -1693,15 +1857,58 @@ class CustomLevelPuzzle:
         self.last_interaction_id = device_id
         return self.last_hint
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
-        """Preserve bespoke ordered interactions from campaign Levels 20 and 21."""
+        """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
-        if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
+        if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault"}:
             return False
 
         def ready(*requirements):
             return all(self.states.get(key) == value for key, value in requirements)
 
-        if kind == "world_tree_roots":
+        if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            if device_id in sequence:
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    hints = {
+                        "low-beacon": "Begin with the low aurora beacon.",
+                        "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                        "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                    }
+                    self.last_hint = hints.get(device_id, "Restore the aurora beacons in order.")
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the aurora sequence."
+            elif device_id == "prism-wheel":
+                if not ready(("crown-beacon", True)):
+                    self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
+                    return True
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+                orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+                self.last_hint = (
+                    "The prism wheel focuses the aurora route."
+                    if self.states[device_id] == orientation
+                    else f"Prism wheel orientation {self.states[device_id]}; align it to {orientation}."
+                )
+            elif device_id == "hidden-archive-receiver":
+                if not ready(("aurora-prism", True), ("aurora-ice-prism", True)):
+                    self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "The hidden archive receiver awakens. The vault is restored."
+            elif device_id == "vault-frost-relay":
+                self.states[device_id] = True
+                temperature = float(self.frost_profile.get("temperature", -42.0))
+                activate_at = float(self.frost_profile.get("control_activate_at", -30.0))
+                self.frost_control_active = temperature <= activate_at
+                self.last_hint = (
+                    "VAULT FROST RELAY ENGAGED — thermal control online."
+                    if self.frost_control_active else "Vault frost relay engaged."
+                )
+            else:
+                return False
+        elif kind == "world_tree_roots":
             if device_id == "root-current-valve":
                 self.states[device_id] = not bool(self.states[device_id])
                 self.last_hint = "World Tree current opened." if self.states[device_id] else "World Tree current closed."
@@ -1777,13 +1984,33 @@ class CustomLevelPuzzle:
 
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
-        campaign_sources = {"World Tree lantern", "World Tree mirror",
-                            "Sanctum aurora lantern", "Ragnarok wheel"}
+        campaign_sources = {
+            "World Tree lantern", "World Tree mirror",
+            "Sanctum aurora lantern", "Ragnarok wheel",
+            "vault lantern", "aurora prism wheel",
+            "cyan aurora refraction", "amber aurora refraction",
+        }
         self.beam_segments = tuple(
             item for item in self.beam_segments
             if item.get("source") not in campaign_sources
         )
-        if kind == "world_tree_roots":
+        if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            self.campaign_sequence_index = 0
+            while (
+                self.campaign_sequence_index < len(sequence)
+                and self.states.get(sequence[self.campaign_sequence_index]) is True
+            ):
+                self.campaign_sequence_index += 1
+            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+            aligned = self.states.get("prism-wheel") == orientation
+            self.states["aurora-prism"] = bool(aligned)
+            self.states["aurora-ice-prism"] = bool(aligned)
+            segments = list(self.campaign_runtime.get("base_light_segments", ()))
+            if aligned:
+                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
+            self.beam_segments = (*self.beam_segments, *segments)
+        elif kind == "world_tree_roots":
             west_target = float(self.campaign_runtime["west_weight_target"][0])
             east_target = float(self.campaign_runtime["east_weight_target"][0])
             west = self.campaign_positions["west"] >= west_target - 28.0
@@ -1812,6 +2039,9 @@ class CustomLevelPuzzle:
 
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
         kind = self.campaign_runtime.get("kind")
+        if kind == "aurora_vault":
+            self._refresh_campaign_mechanics()
+            return
         if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
             return
         if kind == "world_tree_roots" and self.states.get("root-current-valve"):
