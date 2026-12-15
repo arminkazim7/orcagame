@@ -78,6 +78,16 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        smoker = self.campaign_runtime.get("smoker_fields", {})
+        self.smoker_config = dict(smoker) if isinstance(smoker, Mapping) else {}
+        self.smoker_phase_elapsed = 0.0
+        self.smoker_phase_active = True
+        self.smoker_pressure_warning = 0.0
+        self.smoker_pressure_cooldown = 0.0
+        self.smoker_pressure_pulse = 0.0
+        self.smoker_thermal_exposure: dict[str, float] = {}
+        self.smoker_thermal_warned: set[str] = set()
+        self.smoker_thermal_warning = ""
         root_objects = self.campaign_runtime.get("root_objects", {})
         self.campaign_root_objects = (
             {str(key): dict(value) for key, value in root_objects.items()
@@ -915,6 +925,7 @@ class CustomLevelPuzzle:
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
         self._update_campaign_environment(actors, dt)
+        self._update_smoker_environment(actors, dt)
         campaign_damage = self._update_campaign_frost_environment(actors, dt)
         station_bounds = self.boss_station.get("safe_recovery_bounds")
         if not self.frost_profile and isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
@@ -1943,6 +1954,14 @@ class CustomLevelPuzzle:
             if device.state_cycle > 1 else int(current) + 1
         )
         self.states[device_id] = next_state
+        if self.smoker_config and device_id == "smoker-burst-valve":
+            if next_state:
+                if self.smoker_pressure_cooldown <= 1e-9:
+                    self.smoker_pressure_warning = float(
+                        self.smoker_config.get("pressure_warning_seconds", 0.35)
+                    )
+            else:
+                self.smoker_pressure_warning = 0.0
         self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
@@ -2295,6 +2314,82 @@ class CustomLevelPuzzle:
                 self.beam_segments = (*self.beam_segments,
                     {"from": (2500.0, 205.0), "to": (4250.0, 330.0), "width": 5, "harmful": False, "source": "Sanctum aurora lantern", "colour": "#a7eaff"},
                     {"from": (4250.0, 330.0), "to": (4650.0, 330.0), "width": 5, "harmful": False, "source": "Ragnarok wheel", "colour": "#d9c7ff"})
+
+    def _update_smoker_environment(self, actors: tuple[Any, ...], dt: float) -> None:
+        """Advance the Level 17 smoker phase, directional currents and thermal warnings."""
+        config = self.smoker_config
+        if not config:
+            return
+        period = max(0.01, float(config.get("phase_period_seconds", 4.2)))
+        active_seconds = max(0.0, min(period, float(config.get("phase_active_seconds", 1.8))))
+        self.smoker_phase_elapsed = (self.smoker_phase_elapsed + dt) % period
+        self.smoker_phase_active = self.smoker_phase_elapsed < active_seconds
+        self.smoker_pressure_cooldown = max(0.0, self.smoker_pressure_cooldown - dt)
+        self.smoker_pressure_pulse = max(0.0, self.smoker_pressure_pulse - dt)
+
+        if self.smoker_pressure_warning > 0.0:
+            self.smoker_pressure_warning = max(0.0, self.smoker_pressure_warning - dt)
+            if self.smoker_pressure_warning <= 1e-9 and self.states.get("smoker-burst-valve"):
+                origin = config.get("pressure_origin", (2180.0, 345.0))
+                ox, oy = float(origin[0]), float(origin[1])
+                radius = float(config.get("pressure_range", 720.0))
+                half_angle = float(config.get("pressure_half_angle", 0.42))
+                impulse = float(config.get("pressure_impulse", 320.0))
+                for actor in actors:
+                    dx, dy = float(actor.center_x) - ox, float(actor.center_y) - oy
+                    distance = math.hypot(dx, dy)
+                    if distance <= radius and (distance < 1.0 or dx / distance >= math.cos(half_angle)):
+                        actor.vx = max(-360.0, min(360.0, float(actor.vx) + impulse))
+                self.smoker_pressure_pulse = float(config.get("pulse_seconds", 0.26))
+                self.smoker_pressure_cooldown = float(config.get("pressure_cooldown_seconds", 1.8))
+                self.last_hint = "SMOKER PRESSURE BURST — clear the pulse lane."
+
+        for region in config.get("current_regions", ()):
+            active = self.smoker_phase_active if region.get("phase_gated") else (
+                self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
+                if region.get("device_id") else True
+            )
+            if not active:
+                continue
+            x, y = float(region["x"]), float(region["y"])
+            width, height = float(region["w"]), float(region["h"])
+            for actor in actors:
+                if (actor.x < x + width and actor.x + actor.width > x
+                        and actor.y < y + height and actor.y + actor.height > y):
+                    actor.vx = max(-300.0, min(300.0, float(actor.vx) + float(region["vx"]) * dt))
+                    actor.vy = max(-260.0, min(260.0, float(actor.vy) + float(region["vy"]) * dt))
+
+        warnings = []
+        for actor_index, actor in enumerate(actors):
+            for field in config.get("thermal_fields", ()):
+                field_id = str(field["id"])
+                key = field_id if actor_index == 0 else f"player{actor_index + 1}:{field_id}"
+                active = self.smoker_phase_active if field.get("phase_gated") else (
+                    self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
+                    if field.get("device_id") else True
+                )
+                if not active:
+                    self.smoker_thermal_exposure[key] = 0.0
+                    self.smoker_thermal_warned.discard(key)
+                    continue
+                x, y = float(field["x"]), float(field["y"])
+                width, height = float(field["w"]), float(field["h"])
+                overlaps = (actor.x < x + width and actor.x + actor.width > x
+                            and actor.y < y + height and actor.y + actor.height > y)
+                limit = float(field.get("warning_seconds", 7.0))
+                elapsed = self.smoker_thermal_exposure.get(key, 0.0)
+                if overlaps:
+                    elapsed = min(limit, elapsed + dt)
+                    if elapsed >= limit and key not in self.smoker_thermal_warned:
+                        self.smoker_thermal_warned.add(key)
+                        warnings.append("THERMAL EXPOSURE LIMIT — leave the field to recover.")
+                else:
+                    recovery = max(0.01, float(field.get("recovery_seconds", 4.5)))
+                    elapsed = max(0.0, elapsed - limit / recovery * dt)
+                    if elapsed <= 1e-9:
+                        self.smoker_thermal_warned.discard(key)
+                self.smoker_thermal_exposure[key] = elapsed
+        self.smoker_thermal_warning = " ".join(warnings)
 
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
         """Refresh campaign-derived outputs after shared physics moves authored objects.
