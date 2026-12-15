@@ -1528,6 +1528,15 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "anchor_speed": float(ROOT_ANCHOR_SPEED),
             "root_objects": _json_snapshot_value(authored_root_objects),
         }
+    if level_number == 17:
+        # The smoker cradle is an occupancy/result prop and the thermal relay
+        # is driven by the live hot/cooling field simulation. Neither is a
+        # direct-use control in the authored campaign puzzle.
+        for collection in (devices, field_devices):
+            for device in collection:
+                if device["id"] in {"smoker-cradle", "smoker-thermal-relay"}:
+                    device["interaction_enabled"] = False
+
     # These source puzzles rotate their baffles and relief wheels through a
     # fixed four-position detent. Preserve that finite control range when the
     # authored inventory is adapted into the generic custom-device runtime.
