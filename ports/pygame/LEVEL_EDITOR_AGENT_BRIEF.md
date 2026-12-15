@@ -25,6 +25,8 @@ The two failures in the immediately preceding report are now green:
 
 The report also includes **all 21** `test_import_all_levels_playable` campaign-import/runtime cases, all **6** editor acceptance-matrix cases, all **8** editor fuzz seeds and the synthetic keyboard-only authoring/save/play-runtime walkthrough. The mechanics-showcase validation and round-trip regression passed in the same suite.
 
+The native-profile-authoring changes in the current feature branch add focused regression coverage in `test_editor_native_profile_authoring.py`. That new file has not yet been executed; the 1,358-test result above remains the older uploaded baseline and must not be presented as validation of this branch.
+
 **What this result establishes:** the uploaded automated pytest suite passed on the stated tested commit. It does not establish a GitHub Actions/CI pass: no workflow run or commit status was returned for `f4f13dd`. It also does not establish native desktop/HiDPI, Pygbag/browser, physical assistive-technology, manual campaign/guardian playthrough or full source-parity acceptance. Keep these verification gates separate.
 
 **Runtime fixes represented by this baseline (PR #192):**
@@ -44,8 +46,8 @@ The report also includes **all 21** `test_import_all_levels_playable` campaign-i
 | Item | Result |
 |---|---|
 | Tests | **1,358 passed / 1,358 tests, 0 failures, 0 errors, 0 skipped** in the uploaded report generated 2026-12-15 10:08 UTC on `f4f13dd`. The report includes the editor regressions and all 21 `test_import_all_levels_playable` cases. No Actions run/status was returned for the commit. |
-| Editor | Rectangle selection, Select All, complete keyboard cycling, nested-object editing, centre-aware drag/nudge/resize, consistent light-network bounds/hit-testing and the extracted controller modules are present. The current report passes editor architecture, reference, accessibility, fuzz, smoke and acceptance-matrix tests. Native desktop/browser/assistive-technology sessions remain unverified. |
-| Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
+| Editor | Rectangle selection, Select All, complete keyboard cycling, nested-object editing, centre-aware drag/nudge/resize and consistent mechanic hit-testing are present. This branch adds native canvas/inspector authoring for Acoustic Memory, Norn's Shade, companion anchors and breath/pressure profiles; its focused regression tests are added but not yet run. Native desktop/browser/assistive-technology sessions remain unverified. |
+| Palette | 109 tools, including Acoustic chamber/console, Norn's Shade plate, companion start/task, breath zone/refill pocket and pressure zone/dome/field/emitter/relay, alongside the existing mechanic tools. |
 | In-game access | The title-screen/atlas Custom Levels catalog (`U`) and `main.py --level file` have automated coverage in the current full-suite run; no human desktop session is recorded. |
 | Campaign import | The parameterized `test_import_all_levels_playable` cases for Levels 1–21 all passed in the current report: each imports, validates and runs in the custom runtime. This is automated smoke coverage, not 21 human playthroughs or complete source-parity acceptance. |
 | Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows. `editor/app.py` is currently 1,062 lines, so the documented under-1,000-line target is not yet met; keep that cleanup open. |
@@ -63,8 +65,6 @@ Only unfinished code or authoring capabilities belong here. Automated tests that
 **F-06 ecosystem runtime integration.** Complete the missing live actor/ownership integration for authored ecosystem fields and predator/prey profiles: reachable-refuge navigation, capture and lifecycle application, school scatter/reform behavior, and deterministic save/resume of the resulting actor state. Keep every mandatory objective independently solvable in solo play.
 
 **Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
-
-**Native editor authoring controls.** Add dedicated inspector/canvas authoring for Level 7 Acoustic Memory chamber, console and profile values; Norn's Shade configuration; and breath/pressure profile fields. Add visual authoring/placement for companion actors rather than requiring designers to define their positions only through raw objective data.
 
 **Standalone editor accessibility.** Connect editor focus, palette selection, object selection and menu/inspector navigation to the existing narration/Braille announcement layer. The game front end already has narration adapters; the standalone editor currently does not announce these focus changes.
 
