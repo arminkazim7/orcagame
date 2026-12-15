@@ -32,7 +32,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         if not isinstance(items, list) or index < 0 or index >= len(items):
             return None
         item = items[index]
-        radius = max(1.0, float(item.get("radius", 7.0))) if key == "light_sources" else max(5.0, float(item.get("radius", 20.0)))
+        radius = 7.0 if key == "light_sources" else max(5.0, float(item.get("radius", 20.0)))
         x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
         extent = max(1, round(radius * 2))
         return pygame.Rect(round(x - radius), round(y - radius), extent, extent)
