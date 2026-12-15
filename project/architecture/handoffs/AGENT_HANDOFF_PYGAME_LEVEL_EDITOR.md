@@ -414,3 +414,19 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added focus-change announcements for palette search and tool selection, canvas object selection, inspector rows and popup choices, menu/context-menu items, draw-order navigation and dialogs. Focus announcements are emitted only when the described focus target changes; the palette search field does not echo every typed character.
 - Added opt-in spoken feedback, persisted alongside the editor UI settings, with Ctrl+Alt+N as the standalone editor toggle. UI-scale changes preserve the narration preference.
 - Added a focused regression test covering menu navigation, palette search/tool selection, inspector focus and canvas selection. The test and the full suite have not been run in this environment; native desktop screen-reader/Braille and browser speech acceptance remain pending.
+
+
+## 2026-12-15 — RW-8 editor shell decomposition completed
+
+- Branch: `feature/editor-shell-decomposition-rw8`, based on current `main` after the standalone editor accessibility merge.
+- Reduced `ports/pygame/orca_game/editor/app.py` from 1,186 lines to 231 lines (955 lines removed from the composition root; 80.5% smaller). The public `Editor` class, `main()` entry point, constructor signature, headless construction path and existing method names remain available.
+- Extracted focused mixins:
+  - `accessibility.py`: narrator settings and focus announcements.
+  - `events.py`: keyboard/pointer event wrapper and the editor event dispatcher.
+  - `recovery.py`: recovery paths, autosave copies, cleanup and restore.
+  - `palette.py`: palette icon cache, filtering and keyboard cycling.
+  - `lifecycle.py`: error capture and the editor run loop.
+- Existing rendering, inspector, dialog, menu and editing mixins remain unchanged. The extracted mixins consume the shared dependency boundary and do not import the partially initialized `app.py`.
+- Tightened `test_editor_architecture.py`: the source-size assertion now enforces fewer than 1,000 lines and checks representative method ownership for the new mixins as well as the pre-existing controllers.
+- Updated the editor code-layout guide and agent brief; removed RW-8 from remaining implementation gaps.
+- Verification: the new architecture assertions, full pytest suite, compile check and desktop interaction have not been run in this editing environment. No passing result is claimed; run CI on the PR head before merge.
