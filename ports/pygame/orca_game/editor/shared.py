@@ -65,7 +65,7 @@ PALETTE = [
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     ("Acoustic chamber", "acoustic_chamber"), ("Acoustic console", "acoustic_console"),
     ("Norn's Shade plate", "shade_plate"),
-    ("Companion start", "companion_start"), ("Companion task", "companion_task"),
+    ("Companion actor", "companion_start"), ("Companion task", "companion_task"),
     ("Breath zone", "breath_zone"), ("Air refill pocket", "air_pocket"),
     ("Pressure zone", "pressure_zone"), ("Pressure safety dome", "pressure_dome"),
     ("Directional pressure field", "pressure_field"),

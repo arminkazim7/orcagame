@@ -2,10 +2,11 @@
 
 import pygame
 
-from orca_game.custom_level import validate_level
+from orca_game.custom_level import load_level, save_level, validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
 from orca_game.editor.model import new_document, next_object_id
+from orca_game.editor.shared import PALETTE
 
 
 def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
@@ -283,5 +284,52 @@ def test_profile_overlay_ignores_invalid_numeric_values() -> None:
             return pygame.Rect(round(x), round(y), max(1, round(width)), max(1, round(height)))
 
         editor._draw_profile_authoring(screen_rect)
+    finally:
+        editor.running = False
+
+
+def test_companion_actor_can_be_placed_edited_and_saved_visually(tmp_path) -> None:
+    editor = Editor(create_window=False)
+    try:
+        assert ("Companion actor", "companion_start") in PALETTE
+        editor.tool = "companion_start"
+        editor.place((480, 320))
+
+        companion = editor.doc["objective"]["companion"]
+        assert companion["start"] == {"x": 480.0, "y": 320.0}
+        assert hit_test(editor.doc, (480, 320)) == ("companion_start", 0)
+
+        fields = {row[0]: row for row in editor._inspector_specs()}
+        assert {
+            "objective.companion.name",
+            "objective.companion.start.x",
+            "objective.companion.start.y",
+            "objective.companion.speed",
+            "objective.companion.bounds.0",
+        }.issubset(fields)
+
+        editor._apply_inspector_value("objective.companion.name", "Kelp sprite")
+        editor._apply_inspector_value("objective.companion.start.x", 520.0)
+        editor._apply_inspector_value("objective.companion.start.y", 344.0)
+        editor._apply_inspector_value("objective.companion.speed", 210.0)
+        assert companion["name"] == "Kelp sprite"
+        assert companion["start"] == {"x": 520.0, "y": 344.0}
+        assert companion["speed"] == 210.0
+
+        assert editor._translate_profile_canvas_object("companion_start", 0, 16.0, -8.0)
+        assert companion["start"] == {"x": 536.0, "y": 336.0}
+        assert hit_test(editor.doc, (536, 336)) == ("companion_start", 0)
+
+        path = tmp_path / "companion-authoring.orcalevel.json"
+        save_level(path, editor.doc)
+        restored = load_level(path)
+        restored_companion = restored["objective"]["companion"]
+        assert restored_companion["name"] == "Kelp sprite"
+        assert restored_companion["start"] == {"x": 536.0, "y": 336.0}
+        assert restored_companion["speed"] == 210.0
+        assert not [
+            issue for issue in validate_level(restored)
+            if issue.severity == "error"
+        ]
     finally:
         editor.running = False
