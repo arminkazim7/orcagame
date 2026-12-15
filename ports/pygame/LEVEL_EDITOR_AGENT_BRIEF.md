@@ -66,7 +66,7 @@ Only unfinished code or authoring capabilities belong here. Automated tests that
 
 **Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
 
-**Standalone editor accessibility.** Connect editor focus, palette selection, object selection and menu/inspector navigation to the existing narration/Braille announcement layer. The game front end already has narration adapters; the standalone editor currently does not announce these focus changes.
+**Standalone editor accessibility.** Implemented on the current feature branch: editor focus transitions now use the shared `Narrator` adapter, covering palette search/tool selection, canvas object selection, inspector rows/choices, menus, context menus, draw-order navigation and dialogs. Spoken output is opt-in, persisted in `.editor-settings.json`, and toggled with Ctrl+Alt+N. Focused regression coverage was added; it has not yet been executed. Native screen-reader/Braille and browser speech acceptance remain pending.
 
 **RW-8 — finish editor shell decomposition.** Reduce `orca_game/editor/app.py` from its current 1,062 lines to the documented limit below 1,000 by moving remaining shell responsibilities into focused editor modules/mixins. Preserve the existing editor behavior and architecture tests.
 
