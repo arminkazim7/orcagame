@@ -181,3 +181,26 @@ def test_custom_device_state_cycle_validation_rejects_invalid_ranges() -> None:
         issue.severity == "error" and "state_cycle" in issue.message
         for issue in issues
     )
+
+def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
+    expected_cycles = {
+        16: {"north-deflector": 4, "transit-relief-wheel": 4},
+        17: {"west-basalt-baffle": 4, "east-basalt-baffle": 4},
+    }
+    for level_number, expected in expected_cycles.items():
+        document, puzzle = _campaign_puzzle(level_number)
+        exported = {
+            device["id"]: device.get("state_cycle")
+            for device in document["puzzle_devices"]
+        }
+        for device_id, cycle in expected.items():
+            assert exported[device_id] == cycle
+            device = next(item for item in puzzle.devices if item.id == device_id)
+            actor = _actor_at(device.x, device.y)
+            observed = []
+            for _ in range(cycle):
+                puzzle.nearest(actor)
+                puzzle.interact(actor)
+                observed.append(puzzle.states[device_id])
+            assert observed == [1, 2, 3, 0]
+\n
