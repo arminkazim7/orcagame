@@ -1634,16 +1634,16 @@ class CustomLevelPuzzle:
             device = getattr(self, "_nearest_device", None)
         if device is None:
             return "There is no puzzle device within reach."
+        device_id = device.id
+        if self._interact_campaign_mechanic(device_id, device.label):
+            self.last_interaction_id = device_id
+            return self.last_hint
         unmet = [
             dependency for dependency in device.requires
             if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
         ]
         if unmet:
             return "This device is still locked by another puzzle mechanism."
-        device_id = device.id
-        if self._interact_campaign_mechanic(device_id, device.label):
-            self.last_interaction_id = device_id
-            return self.last_hint
         current = self.states.get(device_id, False)
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
@@ -1742,6 +1742,12 @@ class CustomLevelPuzzle:
 
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
+        campaign_sources = {"World Tree lantern", "World Tree mirror",
+                            "Sanctum aurora lantern", "Ragnarok wheel"}
+        self.beam_segments = tuple(
+            item for item in self.beam_segments
+            if item.get("source") not in campaign_sources
+        )
         if kind == "world_tree_roots":
             west_target = float(self.campaign_runtime["west_weight_target"][0])
             east_target = float(self.campaign_runtime["east_weight_target"][0])
