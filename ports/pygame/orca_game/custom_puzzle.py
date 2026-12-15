@@ -78,8 +78,10 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
-        smoker = self.campaign_runtime.get("smoker_fields", {})
-        self.smoker_config = dict(smoker) if isinstance(smoker, Mapping) else {}
+        self.smoker_config = (
+            dict(self.campaign_runtime)
+            if self.campaign_runtime.get("kind") == "smoker_fields" else {}
+        )
         self.smoker_phase_elapsed = 0.0
         self.smoker_phase_active = True
         self.smoker_pressure_warning = 0.0
