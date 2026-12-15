@@ -63,6 +63,13 @@ PALETTE = [
     ("Predator actor", "predator_actor"), ("Prey actor", "prey_actor"),
     ("Prey refuge", "predator_prey_refuge"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
+    ("Acoustic chamber", "acoustic_chamber"), ("Acoustic console", "acoustic_console"),
+    ("Norn's Shade plate", "shade_plate"),
+    ("Companion start", "companion_start"), ("Companion task", "companion_task"),
+    ("Breath zone", "breath_zone"), ("Air refill pocket", "air_pocket"),
+    ("Pressure zone", "pressure_zone"), ("Pressure safety dome", "pressure_dome"),
+    ("Directional pressure field", "pressure_field"),
+    ("Pressure emitter", "pressure_emitter"), ("Pressure relay", "pressure_relay"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
