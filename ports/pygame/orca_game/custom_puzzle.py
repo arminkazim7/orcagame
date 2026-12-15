@@ -723,8 +723,10 @@ class CustomLevelPuzzle:
 
     def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
         elapsed = max(0.0, float(dt))
-        self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
-        self.boss_station_cooldown_remaining = max(0.0, self.boss_station_cooldown_remaining - elapsed)
+        vulnerability = self.boss_vulnerability_remaining - elapsed
+        cooldown = self.boss_station_cooldown_remaining - elapsed
+        self.boss_vulnerability_remaining = 0.0 if vulnerability <= 1e-9 else vulnerability
+        self.boss_station_cooldown_remaining = 0.0 if cooldown <= 1e-9 else cooldown
         if self.boss_station.get("requires_boss_recovery"):
             minimum = max(0.0, float(self.boss_station.get("min_boss_recovery_seconds", 0.5)))
             self.boss_station_ready = bool(
@@ -1172,6 +1174,11 @@ class CustomLevelPuzzle:
             raise ValueError("this custom level has no predator/prey profile")
         self.predator_prey_runtime.restore_state(snapshot)
 
+    @property
+    def companion_position(self) -> tuple[float, float]:
+        """Expose the campaign-compatible companion position for parity callers."""
+        return self.companion_x, self.companion_y
+
     def update_companion(self, dt: float, player: Any) -> None:
         """Advance an optional authored companion without campaign-specific dependencies."""
         if not self.companion_enabled or player is None:
@@ -1352,7 +1359,7 @@ class CustomLevelPuzzle:
             )
             # The cache opens when the two assigned diver slots resonate,
             # or when the solo release is used with fewer than two active slots.
-            cache_active = (
+            cache_active = self.duet_ready or (
                 len(candidates) < required_players
                 and bool(self.states.get(solo_id, False))
             )
