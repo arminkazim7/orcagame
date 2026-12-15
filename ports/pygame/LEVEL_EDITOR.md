@@ -240,17 +240,24 @@ The palette now includes a Light source tool. Clicking the canvas places a light
 ### Currents, echo surfaces, kelp and gravity
 
 The Current zone tool creates a directional rectangle. Select a current to edit
-its flow vector, centre/overlap test, device requirements, speed multiplier and
-exclusion rectangles. Currents imported from supported campaign levels retain
-their authored activation state and player-overlap semantics.
+its flow vector, centre/overlap test, device requirements and speed multiplier.
+Imported campaign zones preserve each source level's geometry rule: Levels
+1–3, 5, 6, 8 and 19–21 use diver-centre tests, while Levels 10–12 and 14 use
+player-body overlap.
+Level 11's exclusion rectangle belongs to its school/companion entity-current
+simulation and does not suppress the player's current. These distinctions are
+covered by `tests/test_campaign_current_echo_parity.py`, which also checks
+inactive gates and exact edge-touch behaviour.
 
 The Echo Surface tool creates a sonar-return rectangle. Its material can be
 selected from the inspector; surfaces are resizable from the canvas. Imported
-Level 7, 8, 9 and 19 surfaces are used by the same custom sonar return system.
-Level 7 also imports its optional acoustic-memory chamber. The chamber and
-console appear as a canvas overlay; its bounds, console position/radius,
-recording limits, replay timing, reveal duration, required surface IDs and
-cache device can be adjusted in the objective inspector.
+Level 7, 8, 9 and 19 surfaces are used by the custom sonar systems. Level 7's
+acoustic-memory recorder models stone, hollow and absorbing responses, including
+attenuation from intersecting surfaces and occlusion by the absorbing wall. Its
+chamber and console appear as a canvas overlay; bounds, console position/radius,
+recording limits, replay timing, reveal duration, required surface IDs and cache
+device can be adjusted in the objective inspector. The material/obstruction
+campaign-vs-custom matrix is in `tests/test_campaign_current_echo_parity.py`.
 
 The Kelp field tool requires at least one puzzle device. It creates a bounded
 growth/entanglement field linked to the nearest device, and the linked device
