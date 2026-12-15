@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import os
+
 import pytest
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 from orca_game.custom_level import from_campaign_level, dumps_level, loads_level, to_campaign_level
 from orca_game.game import Game
