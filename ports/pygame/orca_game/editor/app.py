@@ -214,6 +214,11 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                                 "predator_prey", "hazards", "decorations", "enemies", "collectibles")
                 if key in recovery
             ),
+            "optional_mechanics_snapshot": {
+                key: copy.deepcopy(recovery[key])
+                for key in ("gravity_fields", "moving_platforms", "kelp_fields")
+                if key in recovery
+            },
         }
         save_level(self.recovery_path, recovery)
 
@@ -242,6 +247,11 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
         recovered = load_level(candidate)
         metadata = recovered.pop("__editor_recovery__", {})
         if isinstance(metadata, dict):
+            snapshot = metadata.get("optional_mechanics_snapshot")
+            if isinstance(snapshot, dict):
+                for key, value in snapshot.items():
+                    if key in {"gravity_fields", "moving_platforms", "kelp_fields"}:
+                        recovered[key] = value
             present = metadata.get("present_optional_keys")
             if isinstance(present, list):
                 for key in ("puzzle_devices", "movable_objects", "movable_fields",
