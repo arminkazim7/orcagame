@@ -152,11 +152,13 @@ change its bounds, or delete it. The saved file retains the compatible nested
 The surface section uses `schema_version: 1`. Existing files that omit the
 version are treated as legacy v1 and remain loadable; editor-created or edited
 profiles are written as v1. A custom level with a surface profile uses the same
-surface-crossing system as the Arctic campaign and derives its default breath
-zone from the waterline and refill pockets from the openings. An explicit
-`breath_profile` overrides that derived breath zone. Save, reopen and play-test
-the level after changing the profile; campaign-vs-custom runtime and editor
-undo/redo/save/reload regression coverage has been added, pending CI execution.
+surface-crossing system as the Arctic campaign and derives refill pockets from
+the authored openings. When both `surface_profile` and `breath_profile` exist,
+the active runtime breath-zone rectangle follows `surface_profile.waterline_y`;
+the explicit breath profile still supplies its other tuning values and pocket
+records, while its exported `breath_profile.zone` snapshot is preserved. The
+campaign-vs-custom runtime and editor undo/redo/save/reload regressions passed
+in the uploaded 2026-12-15 full-suite report on `f4f13dd`.
 
 ### Predator/prey authoring
 
