@@ -131,9 +131,25 @@ class Renderer:
                 self._glow_cache[key] = glow
             screen.blit(glow, (round(x) - radius, round(y) - radius))
 
+    @staticmethod
+    def _water_volume_render_data(game: Game) -> tuple[dict[str, object], ...]:
+        """Combine campaign water visuals with declarative custom-level basins."""
+        volumes = list(getattr(game.puzzle, "water_render_data", ()))
+        for volume in getattr(game, "custom_water_volumes", ()):
+            x, y = float(volume["x"]), float(volume["y"])
+            width, height = float(volume["w"]), float(volume["h"])
+            surface_y = float(volume.get("surface_y", y + height))
+            volumes.append({
+                "id": str(volume.get("id", "custom-water")),
+                "x": x, "y": y, "width": width, "height": height,
+                "surface_y": surface_y,
+                "points": ((x, surface_y), (x + width, surface_y)),
+            })
+        return tuple(volumes)
+
     def _draw_water_volumes(self, screen: pygame.Surface, game: Game) -> None:
         """Draw authored valve-controlled water bodies behind platforms and actors."""
-        for volume in getattr(game.puzzle, "water_render_data", ()):
+        for volume in self._water_volume_render_data(game):
             x, y = float(volume["x"]), float(volume["y"])
             width, height = float(volume["width"]), float(volume["height"])
             sx, sy = game.camera.world_to_screen(x, y)
