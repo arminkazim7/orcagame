@@ -1999,7 +1999,6 @@ class CustomLevelPuzzle:
             dependencies = {
                 "west-basalt-baffle": ("hidden-smoker-receiver", True),
                 "smoker-burst-valve": ("west-basalt-baffle", 2),
-                "east-basalt-baffle": ("smoker-cradle", True),
                 "smoker-regulator": ("east-basalt-baffle", 3),
             }
             requirement = dependencies.get(device_id)
@@ -2007,7 +2006,6 @@ class CustomLevelPuzzle:
                 self.last_hint = {
                     "west-basalt-baffle": "Use sonar to find and wake the hidden smoker receiver before turning the western baffle.",
                     "smoker-burst-valve": "Align the western basalt baffle before firing the pressure burst.",
-                    "east-basalt-baffle": "Seat the basalt core in its cradle before turning the eastern baffle.",
                     "smoker-regulator": "Align the eastern basalt baffle before stabilizing the regulator.",
                 }[device_id]
                 return True
