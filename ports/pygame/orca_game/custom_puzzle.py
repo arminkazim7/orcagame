@@ -75,6 +75,7 @@ class CustomLevelPuzzle:
             }
         elif self.campaign_runtime.get("kind") == "ragnarok_sanctum":
             self.campaign_positions = {"anchor": float(self.campaign_runtime["anchor_start"][0])}
+        self.campaign_sequence_index = 0
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
         self.target_kind = str(self.objective.get("target", "powerup"))
@@ -214,6 +215,7 @@ class CustomLevelPuzzle:
         self.player_is_riding_floe = False
         self.gate_blocked = False
         self.floe_transform = None
+        self._refresh_campaign_mechanics()
 
     def reset_runtime(self) -> None:
         """Restore custom puzzle state after a co-op restart.
@@ -223,6 +225,7 @@ class CustomLevelPuzzle:
         state and are recomputed from live actors on the next game step.
         """
         self.states = dict(self.initial_states)
+        self.campaign_sequence_index = 0
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
                 "west": float(self.campaign_runtime["west_weight_start"][0]),
@@ -280,6 +283,7 @@ class CustomLevelPuzzle:
         self._nearest_device = None
         self.last_hint = ""
         self.last_interaction_id = None
+        self._refresh_campaign_mechanics()
 
     @property
     def progress(self) -> tuple[int, int]:
@@ -1590,21 +1594,37 @@ class CustomLevelPuzzle:
             {"west-root-weight", "east-root-weight", "west-root-plate", "east-root-plate", "world-root-prism"}
             if kind == "world_tree_roots" else
             {"root-anchor", "root-cradle", "sanctum-prism", "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-duet-cache"}
-            if kind == "ragnarok_sanctum" else set()
+            if kind == "ragnarok_sanctum" else
+            {"aurora-prism", "aurora-ice-prism"}
+            if kind == "aurora_vault" else set()
         )
+        if kind == "aurora_vault":
+            sequence = tuple(self.campaign_runtime.get("beacon_sequence", ()))
+            dynamic.update(
+                device_id for device_id in sequence
+                if self.states.get(str(device_id)) is True
+            )
+            if self.states.get("hidden-archive-receiver") is True:
+                dynamic.add("hidden-archive-receiver")
+            if self.states.get("vault-frost-relay") is True:
+                dynamic.add("vault-frost-relay")
+            if self.states.get("prism-wheel") == int(self.campaign_runtime.get("aligned_orientation", 2)):
+                dynamic.add("prism-wheel")
+        actor_x = float(getattr(actor, "center_x", actor.x))
+        actor_y = float(getattr(actor, "center_y", actor.y))
         candidates = [
             device for device in self.devices
             if device.id not in dynamic
             and device.interaction_enabled
             and (not device.hidden or device.id in self.revealed)
-            and (device.x - float(actor.x)) ** 2
-            + (device.y - float(actor.y)) ** 2
+            and (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2
             <= device.interaction_radius ** 2
         ]
         self._nearest_device = min(
             candidates,
-            key=lambda device: (device.x - float(actor.x)) ** 2
-            + (device.y - float(actor.y)) ** 2,
+            key=lambda device: (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2,
             default=None,
         )
         self.last_hint = (
@@ -1708,13 +1728,50 @@ class CustomLevelPuzzle:
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
         """Preserve bespoke ordered interactions from campaign Levels 20 and 21."""
         kind = self.campaign_runtime.get("kind")
-        if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
+        if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault"}:
             return False
 
         def ready(*requirements):
             return all(self.states.get(key) == value for key, value in requirements)
 
-        if kind == "world_tree_roots":
+        if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            if device_id in sequence:
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    hints = {
+                        "low-beacon": "Begin with the low aurora beacon.",
+                        "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                        "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                    }
+                    self.last_hint = hints.get(device_id, "Restore the aurora beacons in order.")
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the aurora sequence."
+            elif device_id == "prism-wheel":
+                if not ready(("crown-beacon", True)):
+                    self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
+                    return True
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+                orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+                self.last_hint = (
+                    "The prism wheel focuses the aurora route."
+                    if self.states[device_id] == orientation
+                    else f"Prism wheel orientation {self.states[device_id]}; align it to {orientation}."
+                )
+            elif device_id == "hidden-archive-receiver":
+                if not ready(("aurora-prism", True), ("aurora-ice-prism", True)):
+                    self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "The hidden archive receiver awakens. The vault is restored."
+            elif device_id == "vault-frost-relay":
+                self.states[device_id] = True
+                self.last_hint = "VAULT FROST RELAY ENGAGED — thermal control online."
+            else:
+                return False
+        elif kind == "world_tree_roots":
             if device_id == "root-current-valve":
                 self.states[device_id] = not bool(self.states[device_id])
                 self.last_hint = "World Tree current opened." if self.states[device_id] else "World Tree current closed."
@@ -1790,13 +1847,26 @@ class CustomLevelPuzzle:
 
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
-        campaign_sources = {"World Tree lantern", "World Tree mirror",
-                            "Sanctum aurora lantern", "Ragnarok wheel"}
+        campaign_sources = {
+            "World Tree lantern", "World Tree mirror",
+            "Sanctum aurora lantern", "Ragnarok wheel",
+            "vault lantern", "aurora prism wheel",
+            "cyan aurora refraction", "amber aurora refraction",
+        }
         self.beam_segments = tuple(
             item for item in self.beam_segments
             if item.get("source") not in campaign_sources
         )
-        if kind == "world_tree_roots":
+        if kind == "aurora_vault":
+            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+            aligned = self.states.get("prism-wheel") == orientation
+            self.states["aurora-prism"] = bool(aligned)
+            self.states["aurora-ice-prism"] = bool(aligned)
+            segments = list(self.campaign_runtime.get("base_light_segments", ()))
+            if aligned:
+                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
+            self.beam_segments = (*self.beam_segments, *segments)
+        elif kind == "world_tree_roots":
             west_target = float(self.campaign_runtime["west_weight_target"][0])
             east_target = float(self.campaign_runtime["east_weight_target"][0])
             west = self.campaign_positions["west"] >= west_target - 28.0
@@ -1825,6 +1895,9 @@ class CustomLevelPuzzle:
 
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
         kind = self.campaign_runtime.get("kind")
+        if kind == "aurora_vault":
+            self._refresh_campaign_mechanics()
+            return
         if kind not in {"world_tree_roots", "ragnarok_sanctum"}:
             return
         if kind == "world_tree_roots" and self.states.get("root-current-valve"):
