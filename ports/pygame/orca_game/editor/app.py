@@ -930,6 +930,12 @@ class Editor(EditorRenderingMixin, EditorInspectorMixin, EditorDialogsMixin, Edi
                             bounds = self.object_bounds(key, index)
                             if bounds and bounds.colliderect(box):
                                 found.add((key, index))
+                for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                            *geometry.PROFILE_ZONE_KEYS.keys()):
+                    for index in range(len(geometry.profile_collection(self.doc, key))):
+                        bounds = self.object_bounds(key, index)
+                        if bounds and bounds.colliderect(box):
+                            found.add((key, index))
                 network = self.doc.get("light_network", {})
                 if isinstance(network, dict):
                     for key, section in (
