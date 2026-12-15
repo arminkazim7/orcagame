@@ -52,7 +52,7 @@ The F-06 ecosystem integration branch adds custom-profile capture-to-school scat
 | Palette | 109 tools, including Acoustic chamber/console, Norn's Shade plate, companion start/task, breath zone/refill pocket and pressure zone/dome/field/emitter/relay, alongside the existing mechanic tools. |
 | In-game access | The title-screen/atlas Custom Levels catalog (`U`) and `main.py --level file` have automated coverage in the current full-suite run; no human desktop session is recorded. |
 | Campaign import | The parameterized `test_import_all_levels_playable` cases for Levels 1–21 all passed in the current report: each imports, validates and runs in the custom runtime. This is automated smoke coverage, not 21 human playthroughs or complete source-parity acceptance. |
-| Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus and editing workflows. `editor/app.py` is currently 1,062 lines, so the documented under-1,000-line target is not yet met; keep that cleanup open. |
+| Editor code | `editor/` separates model/history/geometry, shared dependencies, rendering, inspector, dialogs, menus, editing, accessibility, event routing, recovery, palette management and runtime lifecycle. `editor/app.py` is the 231-line `Editor` composition root; the under-1,000-line requirement is met and enforced by `test_editor_architecture.py`. |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | `tests/test_editor_fuzz.py` passed all 8 deterministic seeds × 30 generated events in the current full-suite report. Each sequence drives the window-backed `Editor` through `handle()` and `draw()` under SDL's dummy driver. |
 | Acceptance | The current report passes the six editor acceptance tests covering four simulated window sizes, UI-scale bounds/persistence and sprite-preview fallback. These are automated SDL-dummy tests; no native desktop/HiDPI session, Pygbag build/browser play-test or physical assistive-technology session is recorded. |
@@ -67,8 +67,6 @@ Only unfinished code or authoring capabilities belong here. Automated tests that
 **Active JavaScript run-state import.** Extend the current strict partial live-save importer with validated adapters for progressed puzzle state, campaign boss/encounter state, Echo/Convergence guardian state and the co-op partner. Unsupported or ambiguous snapshots must continue to fail safely to the explicit profile/progression-only fallback without overwriting existing Pygame resume data.
 
 **Standalone editor accessibility.** Implemented on the current feature branch: editor focus transitions now use the shared `Narrator` adapter, covering palette search/tool selection, canvas object selection, inspector rows/choices, menus, context menus, draw-order navigation and dialogs. Spoken output is opt-in, persisted in `.editor-settings.json`, and toggled with Ctrl+Alt+N. Focused regression coverage was added; it has not yet been executed. Native screen-reader/Braille and browser speech acceptance remain pending.
-
-**RW-8 — finish editor shell decomposition.** Reduce `orca_game/editor/app.py` from its current 1,062 lines to the documented limit below 1,000 by moving remaining shell responsibilities into focused editor modules/mixins. Preserve the existing editor behavior and architecture tests.
 
 ---
 
