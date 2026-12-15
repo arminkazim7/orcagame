@@ -6451,3 +6451,13 @@ def test_campaign_export_includes_executable_root_mechanic_profile(
 ) -> None:
     document = from_campaign_level(create_campaign_level(level_number))
     assert document["objective"]["campaign_runtime"]["kind"] == runtime_kind
+
+
+def test_campaign_level_twenty_one_export_gates_sonar_reveal_of_hidden_sky_rune() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    sky_rune = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "fjord-rune-c"
+    )
+    assert sky_rune["hidden"] is True
+    assert sky_rune["reveal_requires"] == [{"id": "fjord-rune-b", "state": True}]
