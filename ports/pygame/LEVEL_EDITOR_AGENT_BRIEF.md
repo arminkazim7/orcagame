@@ -1,7 +1,7 @@
 # Pygame Level Editor — Agent Brief (single source of truth for agents)
 
 - Scope: `ports/pygame/` only (Python 3.10+, `pygame-ce>=2.5.8`).
-- Section A0 remains a historical test baseline from `5f8bd3a8` (2026-12-14). Current `main` is `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` after PR #192. The latest uploaded full-suite report (2026-12-15 10:08 UTC) records 1,358/1,358 passing, including editor, campaign-import and custom-runtime regressions. No GitHub Actions run/status was returned for that commit; native desktop, browser and physical assistive-technology acceptance remain unverified.
+- A0 records the latest uploaded full-suite baseline for runtime commit `f4f13dd` (2026-12-15, after PR #192); it also retains the 2026-12-14 failure investigation as a clearly labelled historical archive. PR #193 subsequently merged documentation-only updates; update A0 again when a newer runtime test report is uploaded.
 - **This file replaces** `LEVEL_EDITOR_PARITY_COVERAGE.md` (merged into Part C) and the earlier audit/defect/work-package sections of this brief (condensed into Part D). Do not recreate those files; extend this one.
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
@@ -14,10 +14,36 @@
 
 # PART A — Current state and remaining work
 
-<!-- historical-state-review-2026-12-14 -->
-## A0. Historical test baseline (2026-12-14, head `5f8bd3a8`) — not current `main`
+<!-- state-review-2026-12-15 -->
+## A0. Latest uploaded automated test baseline (2026-12-15; tested commit `f4f13dd`)
 
-This section records a historical run and must not be read as the current state of `main`. The latest known `main` head is now `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` after PR #192. The historical 1,317-test/44-failure result below predates the subsequent fixes; it is not a valid test count for current `main`. The current uploaded full-suite result is recorded in A1.
+The latest uploaded full-suite report was generated on **2026-12-15 at 10:08:25 UTC** against `main` commit `f4f13ddaf65ca483105ccd5de8d3b249f9010db4`, the merge commit for PR #192. It records **1,358 tests, 1,358 passed, 0 failed, 0 errors and 0 skipped**. This supersedes the earlier 814-test report and the historical failing snapshot archived below.
+
+The two failures in the immediately preceding report are now green:
+- `tests.test_custom_level::test_rw4_imported_environment_profiles_match_campaign_system[13]`
+- `tests.test_custom_level::test_level_twenty_one_duet_roles_and_solo_release_match_campaign`
+
+The report also includes **all 21** `test_import_all_levels_playable` campaign-import/runtime cases, all **6** editor acceptance-matrix cases, all **8** editor fuzz seeds and the synthetic keyboard-only authoring/save/play-runtime walkthrough. The mechanics-showcase validation and round-trip regression passed in the same suite.
+
+**What this result establishes:** the uploaded automated pytest suite passed on the stated tested commit. It does not establish a GitHub Actions/CI pass: no workflow run or commit status was returned for `f4f13dd`. It also does not establish native desktop/HiDPI, Pygbag/browser, physical assistive-technology, manual campaign/guardian playthrough or full source-parity acceptance. Keep these verification gates separate.
+
+**Runtime fixes represented by this baseline (PR #192):**
+1. **Level 13 breath profile:** the authored/exported `breath_profile.zone` remains intact as snapshot data. At runtime, an imported custom level with a `surface_profile` derives the active breath-zone rectangle from `surface_profile.waterline_y`, matching the campaign system without rewriting the exported profile.
+2. **Level 21 generic imported duet:** the imported-custom adapter reveals `sanctum-duet-cache` when the cooperative duet is ready or the solo fallback is active; the cache's activated output remains solo-only. The native `LevelTwentyOnePuzzle` behavior is unchanged.
+
+**Baseline rules for agents:**
+1. Quote the report's test count only with its commit SHA and generation time. A later runtime-code change needs a fresh report before its result can be called green.
+2. Do not describe the uploaded report as a GitHub Actions/CI pass; no Actions run/status was returned for this SHA.
+3. Keep automated test success separate from desktop, browser, assistive-technology and manual gameplay acceptance.
+4. Preserve `tests/test_import_all_levels_playable.py`: all 21 campaign levels must import, validate with zero errors and run in the custom runtime. Do not weaken it.
+
+---
+
+<!-- historical-state-review-2026-12-14 -->
+
+### Historical failure investigation (2026-12-14; snapshot `5f8bd3a8`)
+
+This is an archived failure investigation for the 2026-12-14 snapshot only. The 1,317-test/44-failure result and interim 38-failure count below are historical and must not be used to describe current `main`. The latest uploaded result is recorded in the A0 baseline above.
 
 A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,317 tests, 44 failing**. The committed `test-reports/junit.xml` ("1,162 tests, 0 failures") is stale and must not be quoted (D-12). Applying `patch_editor_state.py` (R-09, T-08, T-09) brings this to **38 failing** and re-enables Level 2.
 
@@ -35,7 +61,7 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 | #187, #378 | 16:28, 17:27 | 42 |
 | head | 20:53 | 44 |
 
-**What is still failing after R-09/T-08 (38 tests).** These are mostly tests committed ahead of, or alongside, features that do not yet behave as the tests require:
+**Failures recorded on that historical snapshot after R-09/T-08 (38 tests).** These are causes observed at that time, not current open failures:
 
 | Group | Tests | Observed cause |
 |---|---|---|
@@ -48,11 +74,11 @@ A fresh full run (`python -m pytest`, SDL dummy drivers) on this head gives **1,
 | Editor UI tests | 4 | gravity/moving-platform placement, kelp growth/gate fields, numeric scrub + enum popup, recovery copy; plus one label-text mismatch in the school/companion inspector test. |
 | Other import/profile parity | 2 | Level 3 "all four hearts" import and the Level 13 environment profile. |
 
-**Rules until the suite is green again:**
-1. Do not merge a PR with failing tests. Make `.github/workflows/pygame-port.yml` a **required** status check; the workflow already runs the full suite on every PR and push, so the red runs were visible and ignored.
-2. A test for an unfinished feature must be marked `@pytest.mark.xfail(strict=True, reason="RW-n …")`, not merged red. When the feature lands, the strict xfail forces its removal.
-3. Do not write "parity covered", "implementation complete" or quote a test count unless the same PR shows a green full run. Several rows in C4 and A2 below currently say so while their parity tests fail; treat those rows as **unverified** (see the status override above C4).
-4. `tests/test_import_all_levels_playable.py` guards the invariant that all 21 campaign levels import, validate with 0 errors and run in the custom runtime. Do not weaken it.
+**Lessons retained from the historical failure period:**
+1. Do not merge a PR with known failing tests. Require a green full-suite result for the exact proposed code state; a report for an earlier commit is not sufficient. Configure `.github/workflows/pygame-port.yml` as a required check where repository permissions allow.
+2. A test for an intentionally unfinished feature must be explicitly marked `@pytest.mark.xfail(strict=True, reason="RW-n …")`; remove the xfail when implementation lands.
+3. Do not describe a feature as parity-covered or implementation-complete, or quote a test count, without evidence from the exact code revision. Keep automated tests, desktop/browser acceptance and full source-parity review distinct.
+4. Preserve `tests/test_import_all_levels_playable.py`: all 21 campaign levels must import, validate with zero errors and run in the custom runtime. Do not weaken it.
 
 ## A1. Snapshot
 
