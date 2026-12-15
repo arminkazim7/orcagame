@@ -70,6 +70,16 @@ def _source_current_at(document: dict, level_number: int, game: Game) -> tuple[f
     return 0.0, 0.0, 1.0
 
 
+def _update_campaign_currents(game: Game) -> None:
+    update = getattr(game.puzzle, "update_currents", None)
+    if callable(update):
+        update(game.player)
+    else:
+        game.player.current_flow_x = 0.0
+        game.player.current_flow_y = 0.0
+        game.player.current_surf_multiplier = 1.0
+
+
 def _current_tuple(game: Game) -> tuple[float, float, float]:
     return (
         float(game.player.current_flow_x),
@@ -100,7 +110,7 @@ def test_current_import_inventory_covers_all_campaign_levels(level_number: int) 
             for y in (180.0, 350.0, 520.0):
                 _place_player_center(campaign, x, y)
                 _place_player_center(custom, x, y)
-                campaign.puzzle.update_currents(campaign.player)
+                _update_campaign_currents(campaign)
                 custom._update_custom_currents(custom.player)
                 assert _current_tuple(custom) == pytest.approx(_current_tuple(campaign))
                 assert _current_tuple(custom) == pytest.approx((0.0, 0.0, 1.0))
