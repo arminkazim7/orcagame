@@ -1273,6 +1273,10 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         for device in devices:
             if device["id"] == "fjord-rune-c":
                 device["reveal_requires"] = [{"id": "fjord-rune-b", "state": True}]
+            elif device["id"] == "sanctum-duet-cache":
+                # This cache is disclosed by live Dawn/Dusk or solo-release
+                # occupancy, never by a generic sonar pulse.
+                device["sonar_reveal"] = False
 
     authored_campaign_runtime = None
     if level_number == 20:
