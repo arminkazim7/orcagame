@@ -111,6 +111,13 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if not isinstance(item, dict): return specs
+            if key in geometry.PROFILE_ZONE_KEYS:
+                zone = item.get("zone", [])
+                if isinstance(zone, list) and len(zone) == 4:
+                    for part, label, value in zip(("x", "y", "w", "h"),
+                                                  ("Zone X", "Zone Y", "Zone width", "Zone height"), zone):
+                        specs.append((f"zone.{part}", label, value, "number", ()))
+                return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
                 if key == "boss_station" and field == "safe_recovery_bounds":
@@ -223,10 +230,59 @@ class EditorInspectorMixin:
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
             ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
-            ("objective.companion", "Companion profile (JSON)", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
+            ("objective.companion", "Companion advanced JSON", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
             ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
             ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
+        companion = objective.get("companion")
+        if isinstance(companion, dict):
+            for field, label in (
+                ("enabled", "Companion enabled"),
+                ("recover_to_start", "Companion recover to start"),
+                ("recover_during_assist", "Companion recover during assist"),
+            ):
+                specs.append((f"objective.companion.{field}", label, companion.get(field, True), "bool", ()))
+            for field, label, default in (
+                ("command_radius", "Companion command radius", 118.0),
+                ("speed", "Companion speed", 195.0),
+                ("follow_distance", "Companion follow distance", 98.0),
+                ("recover_distance", "Companion recover distance", 1500.0),
+                ("task_range", "Companion task range", 48.0),
+            ):
+                specs.append((f"objective.companion.{field}", label, companion.get(field, default), "number", ()))
+            start = companion.get("start", {})
+            if isinstance(start, dict):
+                for part in ("x", "y"):
+                    specs.append((f"objective.companion.start.{part}", f"Companion start {part.upper()}",
+                                  start.get(part, 0.0), "number", ()))
+            bounds = companion.get("bounds", [])
+            if isinstance(bounds, list) and len(bounds) == 4:
+                for index, label in enumerate(("min X", "max X", "min Y", "max Y")):
+                    specs.append((f"objective.companion.bounds.{index}",
+                                  f"Companion bounds {label}", bounds[index], "number", ()))
+            task = companion.get("task", {})
+            if isinstance(task, dict) and task:
+                for part in ("x", "y"):
+                    specs.append((f"objective.companion.task.{part}",
+                                  f"Companion task {part.upper()}", task.get(part, 0.0), "number", ()))
+                device_ids = tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                                   if isinstance(device, dict) and device.get("id"))
+                specs.append(("objective.companion.task.device_id", "Companion task device",
+                              task.get("device_id", "none"), "enum", ("none", *device_ids)))
+                state = task.get("state", True)
+                specs.append(("objective.companion.task.state", "Companion task state",
+                              state, "bool" if isinstance(state, bool) else "number", ()))
+                specs.append(("objective.companion.task.hint", "Companion task hint",
+                              task.get("hint", ""), "text", ()))
+                specs.append(("objective.companion.task.prerequisites", "Companion prerequisites (JSON)",
+                              json.dumps(task.get("prerequisites", []), separators=(",", ":")), "text", ()))
+            specs.append(("objective.companion.name", "Companion name", companion.get("name", "Companion"), "text", ()))
+        shade = objective.get("shade")
+        if isinstance(shade, dict):
+            specs.append((
+                "objective.shade.interactions", "Norn's Shade allowed interactions (JSON)",
+                json.dumps(shade.get("interactions", []), separators=(",", ":")), "text", (),
+            ))
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
             specs.extend([
@@ -238,14 +294,46 @@ class EditorInspectorMixin:
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
                 ))
-        for profile_key, label in (
-            ("breath_profile", "Breath Profile (JSON)"),
-            ("pressure_profile", "Pressure Profile (JSON)"),
+        for profile_key, label, numeric_fields in (
+            ("breath_profile", "Breath Profile (JSON)", (
+                ("max_air", "Breath max air", 100.0),
+                ("drain_per_second", "Breath drain per second", 4.0),
+                ("refill_per_second", "Breath refill per second", 40.0),
+                ("warning_at", "Breath warning threshold", 30.0),
+                ("grace_seconds", "Breath grace seconds", 5.0),
+                ("damage_interval_seconds", "Breath damage interval", 2.5),
+            )),
+            ("pressure_profile", "Pressure Profile (JSON)", (
+                ("max_exposure", "Pressure max exposure", 100.0),
+                ("exposure_per_second", "Pressure exposure per second", 16.0),
+                ("recovery_per_second", "Pressure recovery per second", 32.0),
+                ("warning_at", "Pressure warning threshold", 60.0),
+                ("grace_seconds", "Pressure grace seconds", 3.0),
+                ("damage_interval_seconds", "Pressure damage interval", 2.0),
+            )),
         ):
+            profile = self.doc.get(profile_key)
             specs.append((
                 profile_key, label,
-                json.dumps(self.doc.get(profile_key) or {}, separators=(",", ":")), "text", (),
+                json.dumps(profile or {}, separators=(",", ":")), "text", (),
             ))
+            if isinstance(profile, dict):
+                zone = profile.get("zone")
+                if isinstance(zone, list) and len(zone) == 4:
+                    for part, label_part, value in zip(
+                        ("x", "y", "w", "h"),
+                        ("X", "Y", "width", "height"), zone,
+                    ):
+                        specs.append((
+                            f"{profile_key}.zone.{part}", f"{profile_key.replace('_profile', '').title()} zone {label_part}",
+                            value, "number", (),
+                        ))
+                for field, field_label, default in numeric_fields:
+                    specs.append((
+                        f"{profile_key}.{field}", field_label,
+                        profile.get(field, default), "number", (),
+                    ))
+
         if objective.get("type") in {"sequence_devices", "complete_sequence"}:
             specs.extend([
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
