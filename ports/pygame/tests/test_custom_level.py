@@ -898,9 +898,17 @@ def test_editor_recovery_preserves_optional_mechanics_key_presence(tmp_path, mon
     editor.recovery_index = 0
 
     assert editor.recover_selected() is True
-    assert editor.doc["gravity_fields"] == [{"id": "gravity-a", "x": 10, "y": 20, "radius": 30}]
-    assert editor.doc["moving_platforms"] == [{"id": "platform-a", "x": 40, "y": 50}]
-    assert editor.doc["kelp_fields"] == [{"id": "kelp-a", "x": 60, "y": 70, "gate": None}]
+    assert editor.doc["gravity_fields"] == [{
+        "id": "gravity-a", "x": 10, "y": 20, "radius": 30, "strength": 1.0,
+    }]
+    assert editor.doc["moving_platforms"] == [{
+        "id": "platform-a", "x": 40, "y": 50, "w": 80, "h": 20,
+        "min_x": 40, "max_x": 120, "target_x": 120, "mooring_device": "mooring-a",
+    }]
+    assert editor.doc["kelp_fields"] == [{
+        "id": "kelp-a", "x": 60, "y": 70, "w": 80, "h": 120,
+        "device_id": "kelp-controller", "gate": None,
+    }]
     # Keys absent from the source document must not be introduced by load normalization.
     assert "current_zones" not in editor.doc
 
@@ -2857,7 +2865,7 @@ def test_custom_companion_cycles_modes_and_holds_its_wait_position() -> None:
     puzzle.update_companion(0.1, actor)
     assert (puzzle.companion_x, puzzle.companion_y) == wait_position
     actor.center_x = 100.0
-    assert puzzle.interact(actor) == "Companion: complete the assigned task."
+    assert puzzle.interact(actor) == "Companion: assist by completing the assigned task."
     assert puzzle.interact(actor) == "Companion: follow."
 
 
@@ -4180,6 +4188,8 @@ def test_level_ten_companion_import_waits_for_authored_root_sequence() -> None:
     puzzle = game.puzzle
     puzzle.companion_mode = "assist"
     puzzle.companion_x, puzzle.companion_y = 3910.0, 340.0
+    game.player.x = 3910.0 - game.player.width / 2
+    game.player.y = 340.0 - game.player.height / 2
     puzzle.states["seedling-bud"] = True
     puzzle.states["kelp-fan"] = 1
     puzzle.states["side-root-switch"] = False
@@ -4381,6 +4391,8 @@ def test_level_ten_companion_import_is_live_and_completes_its_authored_task() ->
     puzzle.companion_mode = "assist"
     puzzle.companion_x = float(companion["task"]["x"])
     puzzle.companion_y = float(companion["task"]["y"])
+    game.player.x = float(companion["task"]["x"]) - game.player.width / 2
+    game.player.y = float(companion["task"]["y"]) - game.player.height / 2
     puzzle.update_companion(0.05, game.player)
     assert puzzle.states["heart-root-gate"] is True
 

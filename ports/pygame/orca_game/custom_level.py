@@ -3411,9 +3411,17 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             profile = dict(authored_puzzle["breath_profile"])
             # The campaign world owns the authoritative survival-zone geometry;
             # the puzzle snapshot only supplies the mechanic tuning and pockets.
-            campaign_profile = document.get("breath_profile")
-            if isinstance(campaign_profile, Mapping) and "zone" in campaign_profile:
-                profile["zone"] = list(campaign_profile["zone"])
+            surface_profile = document.get("surface_profile")
+            if isinstance(surface_profile, Mapping):
+                waterline = float(surface_profile.get("waterline_y", 0.0))
+                profile["zone"] = [
+                    0.0, waterline, float(document["width"]),
+                    max(0.0, float(document["height"]) - waterline),
+                ]
+            elif isinstance(document.get("breath_profile"), Mapping):
+                campaign_profile = document["breath_profile"]
+                if "zone" in campaign_profile:
+                    profile["zone"] = list(campaign_profile["zone"])
             document["breath_profile"] = profile
         if isinstance(authored_puzzle.get("pressure_profile"), Mapping):
             document["pressure_profile"] = dict(authored_puzzle["pressure_profile"])

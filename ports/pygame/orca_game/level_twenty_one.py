@@ -261,7 +261,7 @@ class LevelTwentyOnePuzzle:
         # solo-only cache becoming active.
         output_active = solo_mode and bool(self.states["sanctum-solo-switch"])
         self.states["sanctum-duet-cache"] = output_active
-        if output_active:
+        if output_active or self.duet_ready:
             self.revealed.add("sanctum-duet-cache")
         else:
             self.revealed.discard("sanctum-duet-cache")
