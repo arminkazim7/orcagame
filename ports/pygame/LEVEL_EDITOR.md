@@ -57,7 +57,7 @@ The editor includes procedural palette glyphs with original enemy/guardian sprit
 
 ## Keyboard-only walkthrough
 
-This walkthrough describes a keyboard-only authoring sequence. A corresponding regression test exists at `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`; that test was not run for this WP-9 handoff, so the sequence is not being reported as verified.
+This walkthrough describes a keyboard-only authoring sequence. Its regression, `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`, passed in the uploaded 2026-12-15 full-suite report on `f4f13dd`. This is synthetic-event/headless verification, not a human-operated desktop acceptance session.
 
 ### Start and place
 
@@ -298,16 +298,16 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 ## Verification status
 
-This document is an implementation and control reference, not a platform acceptance report. A feature being documented here does not mean it has been run or manually accepted.
+This document is an implementation and control reference, not a platform acceptance report. The latest uploaded automated report is a full-suite pass on `f4f13dd` (2026-12-15): 1,358 tests passed, with no failures or errors. No GitHub Actions run/status was returned for that commit. Passing headless tests does not establish native desktop or browser acceptance.
 
-- **Windows desktop — Verified on:** No manual window session recorded. The automated editor acceptance matrix is configured for `windows-latest` with SDL dummy drivers; CI result pending.
-- **macOS desktop — Verified on:** No manual window session recorded. The automated editor acceptance matrix is configured for `macos-latest` with SDL dummy drivers; CI result pending.
-- **Linux desktop/headless — Verified on:** No local run in this handoff. The automated editor acceptance matrix is configured for `ubuntu-latest`; CI result pending.
-- **Resize/layout — Verified on:** Automated simulated sizes from 960×540 through 2560×1440 are covered by a new smoke test; CI result pending. Native monitor DPI scaling is not certified.
-- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings are covered by a new smoke test; CI result pending.
-- **Keyboard-only — Verified on:** A synthetic-event authoring/save/play-runtime walkthrough exists in `tests/test_editor_accessibility.py`; it is included in the matrix, but has not been run here or manually executed on a desktop.
-- **Pygbag/web — Verified on:** A Pygbag packaging job is configured; CI result pending. No browser play-test is recorded.
-- **Screen reader — Verified on:** Game-front-end narrator adapters are unit-tested with fakes; no physical screen-reader session is recorded. The standalone editor does not yet announce focus/navigation changes.
-- **Sprite fallback — Verified on:** Forced enemy/guardian preview failure coverage is added for every palette entry; CI result pending.
+- **Windows desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
+- **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
+- **Linux desktop/headless — Verified on:** The uploaded full suite passed on `f4f13dd`; this was automated/headless verification, not a recorded interactive desktop session.
+- **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the latest report. Native monitor DPI scaling is not certified.
+- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the latest report.
+- **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the latest report. It is not a human-operated desktop session.
+- **Pygbag/web — Verified on:** A packaging workflow is configured, but no workflow run or browser play-test is recorded for this commit.
+- **Screen reader — Verified on:** Game-front-end narrator adapters have automated fake-backend tests; no physical screen-reader session is recorded. The standalone editor does not yet announce focus/navigation changes.
+- **Sprite fallback — Verified on:** Forced enemy/guardian preview-failure coverage for the palette passed in the latest report.
 
-For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat historical test counts in other documents as a current passing baseline.
+For the current implementation status, remaining gaps and verification requirements, see [Part A of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#part-a--current-state-and-remaining-work). Do not treat the automated report as a native desktop, browser or source-parity sign-off.
