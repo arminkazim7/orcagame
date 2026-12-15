@@ -59,7 +59,7 @@ class EditorInspectorMixin:
         if key in {"movable_fields", "current_zones"} and field == "requires":
             return devices
         if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id":
-            return ("none", *devices)
+            return devices
         if key == "pressure_relays" and field == "emitter_id":
             profile = self.doc.get("pressure_profile", {})
             return tuple(str(item.get("id")) for item in profile.get("emitters", [])
@@ -459,6 +459,17 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
+                    zone = item.get("zone")
+                    component = field.split(".", 1)[1]
+                    index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                    if index is None or not isinstance(zone, list) or len(zone) != 4:
+                        return
+                    zone[index] = float(value)
+                    return
+                if key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value == "none":
+                    item[field] = None
+                    return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
                 if key == "kelp_fields" and field.startswith("gate."):
@@ -557,6 +568,36 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
         elif field == "objective.boss_station":
             self.doc.setdefault("objective", {})["boss_station"] = value
+        elif field.startswith("objective.companion."):
+            parts = field.split(".")[2:]
+            companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
+            if parts[0] == "bounds" and len(parts) == 2:
+                bounds = companion.setdefault("bounds", [
+                    0.0, float(self.doc.get("width", 4800)),
+                    0.0, float(self.doc.get("height", 840)),
+                ])
+                index = int(parts[1])
+                if isinstance(bounds, list) and 0 <= index < 4:
+                    bounds[index] = value
+            elif parts[0] in {"start", "task"} and len(parts) == 2:
+                companion.setdefault(parts[0], {})[parts[1]] = (
+                    None if parts[1] == "device_id" and value == "none" else value
+                )
+            elif len(parts) == 1:
+                companion[parts[0]] = value
+        elif field == "objective.shade.interactions":
+            self.doc.setdefault("objective", {}).setdefault("shade", {})["interactions"] = value
+        elif field.startswith("breath_profile.") or field.startswith("pressure_profile."):
+            profile_key, rest = field.split(".", 1)
+            profile = self.doc.setdefault(profile_key, {})
+            if rest.startswith("zone."):
+                zone = profile.get("zone")
+                component = rest.split(".", 1)[1]
+                index = {"x": 0, "y": 1, "w": 2, "h": 3}.get(component)
+                if index is not None and isinstance(zone, list) and len(zone) == 4:
+                    zone[index] = value
+            else:
+                profile[rest] = value
         elif field.startswith("objective.acoustic_memory."):
             parts = field.split(".")[2:]
             memory = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
