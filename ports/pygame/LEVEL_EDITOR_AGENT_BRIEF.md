@@ -35,7 +35,7 @@ The preceding uploaded report on `f4f13ddaf65ca483105ccd5de8d3b249f9010db4` reco
 
 | Item | Result |
 |---|---|
-| Tests | Latest upload: **1,374 passed / 1,375 tests, 1 failure, 0 errors, 0 skipped** on `f84a05f`, generated 2026-12-15 12:41 UTC. Its only failure was the `shade_plate` single-click palette placement, fixed by merged PR #204 (`41769d0`). No refreshed report or Actions/check result exists for that merge; this root-parity branch is also untested. |
+| Tests | Latest uploaded full-suite report: **1,188 passed / 1,425 tests, 237 failed, 0 errors, 0 skipped** on `0c76353`, generated 2026-12-15 14:52 UTC. 232 failures share a `CustomLevelPuzzle.campaign_root_objects` initialization-order error; five independent failures concern the Level 1 boss assertion, companion inspector handling, rectangle-only breath/pressure palette tools, and the level-number branch audit. Follow-up fixes are in PR #212; rerun the full suite before treating the status as green. |
 | Editor | Rectangle selection, Select All, complete keyboard cycling, nested-object editing, centre-aware drag/nudge/resize and consistent mechanic hit-testing are present. This branch adds native canvas/inspector authoring for Acoustic Memory, Norn's Shade, companion anchors and breath/pressure profiles; its focused regression tests are added but not yet run. Native desktop/browser/assistive-technology sessions remain unverified. |
 | Palette | 109 tools, including Acoustic chamber/console, Norn's Shade plate, companion start/task, breath zone/refill pocket and pressure zone/dome/field/emitter/relay, alongside the existing mechanic tools. |
 | In-game access | The title-screen/atlas Custom Levels catalog (`U`) and `main.py --level file` have automated coverage in the current full-suite run; no human desktop session is recorded. |
@@ -439,7 +439,7 @@ These modules are part of the authored-level data contract and must be represent
 ## C4. Coverage today, by mechanic family
 
 <!-- state-review-2026-12-15 -->
-> **Automated verification status (2026-12-15).** The latest uploaded full-suite report records **1,374/1,375 passed, 1 failed, 0 errors** on `f84a05f`, generated at 12:41 UTC. Its single failure was the `shade_plate` single-click palette placement, fixed by merged PR #204 (`41769d0`). No newer report or Actions/check result exists for the merge. The Level 20–21 physical root-object implementation and its new regressions on the current follow-up branch have not yet been run.
+> **Automated verification status (2026-12-15).** The latest uploaded full-suite report records **1,188/1,425 passed, 237 failed, 0 errors** on `0c76353`, generated at 14:52 UTC. 232 failures cascade from the `CustomLevelPuzzle.campaign_root_objects` initialization-order bug; five further failures are isolated editor/test assertion issues. PR #212 addresses all six failure groups. The suite has not yet been rerun on the fix branch, so no passing result is claimed.
 
 The following is a source review of the implementation plus the RW-5 follow-up changes, now backed by the uploaded green regression report. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
 
