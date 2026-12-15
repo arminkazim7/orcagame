@@ -1181,6 +1181,7 @@ class CustomLevelPuzzle:
         return {
             "schema_version": 1,
             "device_states": dict(self.states),
+            "campaign_positions": dict(self.campaign_positions),
             "school": {
                 "x": self.school_x, "y": self.school_y,
                 "follow_remaining": self.school_follow_remaining,
@@ -1223,6 +1224,17 @@ class CustomLevelPuzzle:
             if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
                 raise ValueError(f"custom ecosystem snapshot has invalid {label}")
             return float(value)
+
+        saved_campaign_positions = snapshot.get("campaign_positions")
+        if saved_campaign_positions is None:
+            candidate_campaign_positions = dict(self.campaign_positions)
+        elif not isinstance(saved_campaign_positions, Mapping) or set(saved_campaign_positions) != set(self.campaign_positions):
+            raise ValueError("custom ecosystem snapshot campaign positions do not match this level")
+        else:
+            candidate_campaign_positions = {
+                key: number(value, f"campaign position {key}", 4800.0)
+                for key, value in saved_campaign_positions.items()
+            }
 
         def owner(value, label):
             if value is None:
@@ -1323,6 +1335,7 @@ class CustomLevelPuzzle:
 
         # All input has been checked; apply the checkpoint as one commit.
         self.states = dict(states)
+        self.campaign_positions = candidate_campaign_positions
         self.school_x, self.school_y = sx, sy
         self.school_follow_remaining, self.school_owner = school_follow, school_owner
         self.school_lure_satisfied = school["lure_satisfied"]
@@ -1334,6 +1347,7 @@ class CustomLevelPuzzle:
         if candidate_runtime is not None:
             self.predator_prey_runtime = candidate_runtime
         self.school_runtimes = candidate_school_runtimes
+        self._refresh_campaign_mechanics()
 
     def snapshot_predator_prey_state(self) -> dict[str, Any] | None:
         """Expose a bounded checkpoint for an optional custom encounter."""
