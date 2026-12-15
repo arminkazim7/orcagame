@@ -6544,3 +6544,115 @@ def test_custom_level_twenty_import_preserves_campaign_sonar_range() -> None:
     )
     actor = type("SonarActor", (), {"center_x": 1400.0, "center_y": 330.0})()
     assert "hidden-root-rune-a" in puzzle.sonar(actor)
+
+
+def test_custom_level_fifteen_preserves_ordered_beacons_and_aurora_optics() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    runtime = document["objective"]["campaign_runtime"]
+    assert runtime["kind"] == "aurora_vault"
+    assert runtime["beacon_sequence"] == ["low-beacon", "vault-beacon", "crown-beacon"]
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+
+    assert puzzle.states["aurora-prism"] is False
+    assert puzzle.states["aurora-ice-prism"] is False
+    assert [item["source"] for item in puzzle.beam_segments] == ["vault lantern"]
+
+    puzzle._interact_campaign_mechanic("vault-beacon", "Vault aurora beacon")
+    assert puzzle.states["vault-beacon"] is False
+    puzzle._interact_campaign_mechanic("low-beacon", "Low aurora beacon")
+    puzzle._interact_campaign_mechanic("vault-beacon", "Vault aurora beacon")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+    assert puzzle.states["prism-wheel"] == 0
+
+    puzzle._interact_campaign_mechanic("crown-beacon", "Crown aurora beacon")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+    puzzle._interact_campaign_mechanic("prism-wheel", "Prism wheel")
+
+    assert puzzle.states["prism-wheel"] == 2
+    assert puzzle.states["aurora-prism"] is True
+    assert puzzle.states["aurora-ice-prism"] is True
+    assert {item["source"] for item in puzzle.beam_segments} == {
+        "vault lantern", "aurora prism wheel",
+        "cyan aurora refraction", "amber aurora refraction",
+    }
+
+    puzzle._interact_campaign_mechanic("hidden-archive-receiver", "Hidden archive receiver")
+    assert puzzle.states["hidden-archive-receiver"] is True
+    assert puzzle.completed is True
+
+    snapshot = puzzle.snapshot_ecosystem_state()
+    restored = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    restored.restore_ecosystem_state(snapshot)
+    assert restored.campaign_sequence_index == 3
+    assert restored.beam_segments == puzzle.beam_segments
+    assert restored.completed is True
+
+
+def test_custom_level_sixteen_sonar_keeps_sponge_receiver_behind_deflector_gate() -> None:
+    document = from_campaign_level(create_campaign_level(16))
+    receiver = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "hidden-sponge-receiver"
+    )
+    prerequisite = [{"id": "north-deflector", "state": 2}]
+    assert receiver["hidden"] is True
+    assert receiver["reveal_requires"] == prerequisite
+    assert receiver["requires"] == prerequisite
+
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    diver = type("Diver", (), {
+        "x": 2480.0, "y": 315.0, "width": 40.0, "height": 30.0,
+        "center_x": 2500.0, "center_y": 330.0,
+    })()
+    assert "hidden-sponge-receiver" not in puzzle.sonar(diver)
+    assert "hidden-sponge-receiver" not in puzzle.revealed
+
+    puzzle.states["north-deflector"] = 2
+    assert "hidden-sponge-receiver" in puzzle.sonar(diver)
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is not None
+    assert puzzle._nearest_device.id == "hidden-sponge-receiver"
+    puzzle.interact(diver)
+    assert puzzle.states["hidden-sponge-receiver"] is True
+
+
+def test_custom_level_fifteen_boss_station_resets_the_successful_divers_recovery_timer() -> None:
+    document = from_campaign_level(create_campaign_level(15))
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    puzzle.states.update({
+        "low-beacon": True,
+        "vault-beacon": True,
+        "hidden-archive-receiver": True,
+        "crown-beacon": True,
+        "prism-wheel": 2,
+    })
+    puzzle._refresh_campaign_mechanics()
+    assert puzzle.completed is True
+    puzzle.revealed.add("hidden-archive-receiver")
+    puzzle.boss_station_safe_seconds_by_player[0] = 1.0
+    diver = type("Diver", (), {"center_x": 4480.0, "center_y": 330.0})()
+
+    puzzle.sonar(diver, player_index=0)
+
+    assert puzzle.boss_vulnerability_remaining == pytest.approx(1.9)
+    assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.2)
+    assert puzzle.boss_station_safe_seconds_by_player[0] == 0.0
