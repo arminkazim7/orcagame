@@ -396,3 +396,13 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The Actions runs API still reports only four historical runs, latest 2026-12-08; no Pygame workflow run or commit status exists for the current merge. The workflow definitions are present, but execution remains unverified and likely requires checking Actions enablement/settings in the repository.
 - The `main` branch API still reports protection disabled and no required status checks. Repository-admin action remains necessary to enable branch protection and require `Pygame port tests / test`.
 - No tests were run in this source-editing environment. The full Pygame suite, editor acceptance matrix, compile/import checks and Pygbag build remain unverified.
+
+
+## 2026-12-15 — PR #192 merged; uploaded full-suite report green
+
+- PR #192 merged as `f4f13ddaf65ca483105ccd5de8d3b249f9010db4`.
+- The latest uploaded `ports/pygame/test-reports/REPORT.md` was generated at 2026-12-15 10:08 UTC on that commit and records **1,358 passed, 0 failed, 0 errors, 0 skipped**.
+- PR #192 closes the two regressions from the preceding report: imported Level 13 runtime breath-zone geometry now follows the authored surface-profile waterline without changing the exported breath-profile snapshot; the generic imported Level 21 puzzle reveals the sanctum cache during a ready co-op duet while keeping its activation state solo-only. The native Level 21 puzzle remains unchanged.
+- The full report includes all 21 campaign-import/playability cases, the editor's six acceptance-matrix cases, eight editor fuzz seeds and the synthetic keyboard-only authoring walkthrough. The mechanics-showcase validation/round-trip regression also passed.
+- GitHub Actions returned no workflow run or commit status for `f4f13dd`. The uploaded report is evidence for the automated suite only; native desktop, true HiDPI, Pygbag/browser play, physical assistive-technology and end-to-end visual/gameplay acceptance remain unverified.
+- Refreshed the port-wide and editor-specific agent guidance, user control reference and Pygame README so their verification state no longer describes the suite as red or unrun. The editor shell is still 1,062 lines, above its under-1,000-line target.
