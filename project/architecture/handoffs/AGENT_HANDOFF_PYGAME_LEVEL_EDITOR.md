@@ -406,3 +406,11 @@ These are exact counts for this handoff's execution environment, not claims abou
 - The full report includes all 21 campaign-import/playability cases, the editor's six acceptance-matrix cases, eight editor fuzz seeds and the synthetic keyboard-only authoring walkthrough. The mechanics-showcase validation/round-trip regression also passed.
 - GitHub Actions returned no workflow run or commit status for `f4f13dd`. The uploaded report is evidence for the automated suite only; native desktop, true HiDPI, Pygbag/browser play, physical assistive-technology and end-to-end visual/gameplay acceptance remain unverified.
 - Refreshed the port-wide and editor-specific agent guidance, user control reference and Pygame README so their verification state no longer describes the suite as red or unrun. The editor shell is still 1,062 lines, above its under-1,000-line target.
+
+
+## 2026-12-15 — Standalone editor accessibility focus integration
+
+- Connected the standalone editor to the shared `orca_game.narration.Narrator` adapter used by the game front end. The adapter dispatches to the active desktop screen-reader output (including accessible-output/Braille-capable backends), desktop speech fallback, or browser Web Speech API.
+- Added focus-change announcements for palette search and tool selection, canvas object selection, inspector rows and popup choices, menu/context-menu items, draw-order navigation and dialogs. Focus announcements are emitted only when the described focus target changes; the palette search field does not echo every typed character.
+- Added opt-in spoken feedback, persisted alongside the editor UI settings, with Ctrl+Alt+N as the standalone editor toggle. UI-scale changes preserve the narration preference.
+- Added a focused regression test covering menu navigation, palette search/tool selection, inspector focus and canvas selection. The test and the full suite have not been run in this environment; native desktop screen-reader/Braille and browser speech acceptance remain pending.
