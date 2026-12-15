@@ -1269,7 +1269,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     authored_campaign_runtime = None
     if level_number == 20:
         from .level_twenty import (
-            WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS, PLAYER_GRAVITY_FIELD,
+            WEST_WEIGHT_STOPS, EAST_WEIGHT_STOPS,
         )
         authored_campaign_runtime = {
             "kind": "world_tree_roots",
@@ -1278,7 +1278,6 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             "west_weight_target": list(WEST_WEIGHT_STOPS[1]),
             "east_weight_start": list(EAST_WEIGHT_STOPS[0]),
             "east_weight_target": list(EAST_WEIGHT_STOPS[1]),
-            "player_gravity_field": list(PLAYER_GRAVITY_FIELD),
             "west_weight_gate": [
                 {"id": "root-current-valve", "state": True},
                 {"id": "yggdrasil-gravity-anchor", "state": 1},
@@ -1296,14 +1295,12 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     elif level_number == 21:
         from .level_twenty_one import (
             ROOT_ANCHOR_START, ROOT_ANCHOR_TARGET_X, ROOT_ANCHOR_SPEED,
-            PLAYER_GRAVITY_FIELD,
         )
         authored_campaign_runtime = {
             "kind": "ragnarok_sanctum",
             "anchor_start": list(ROOT_ANCHOR_START),
             "anchor_target_x": float(ROOT_ANCHOR_TARGET_X),
             "anchor_speed": float(ROOT_ANCHOR_SPEED),
-            "player_gravity_field": list(PLAYER_GRAVITY_FIELD),
         }
     return {
         "schema_version": 1,
