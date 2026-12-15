@@ -6423,3 +6423,14 @@ def test_custom_level_twenty_one_runtime_preserves_rune_gate_and_root_cradle() -
     assert len([item for item in puzzle.beam_segments if item["source"] in {
         "Sanctum aurora lantern", "Ragnarok wheel"
     }]) == 2
+
+
+@pytest.mark.parametrize(
+    ("level_number", "runtime_kind"),
+    ((20, "world_tree_roots"), (21, "ragnarok_sanctum")),
+)
+def test_campaign_export_includes_executable_root_mechanic_profile(
+    level_number: int, runtime_kind: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(level_number))
+    assert document["objective"]["campaign_runtime"]["kind"] == runtime_kind
