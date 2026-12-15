@@ -1808,6 +1808,10 @@ class CustomLevelPuzzle:
         if kind == "spore_garden_sequence":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
             if device_id in sequence:
+                if (device_id == "violet-spore-bell"
+                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
+                    return True
                 expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
                 if device_id != expected:
                     for sequence_id in sequence:
