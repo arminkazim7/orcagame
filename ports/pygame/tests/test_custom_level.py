@@ -6489,3 +6489,46 @@ def test_custom_level_twenty_one_sonar_gate_and_revealed_state_survive_resume() 
     )
     restored.restore_ecosystem_state(snapshot)
     assert "fjord-rune-c" in restored.revealed
+
+
+def test_custom_level_twenty_one_duet_cache_is_revealed_only_by_authored_occupancy() -> None:
+    document = from_campaign_level(create_campaign_level(21))
+    cache = next(
+        item for item in document["puzzle_devices"]
+        if item["id"] == "sanctum-duet-cache"
+    )
+    assert cache["hidden"] is True
+    assert cache["sonar_reveal"] is False
+    puzzle = CustomLevelPuzzle(
+        document["objective"],
+        devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+    )
+    diver = lambda x, y: type("Diver", (), {
+        "x": x, "y": y, "width": 40.0, "height": 30.0,
+        "center_x": x + 20.0, "center_y": y + 15.0,
+    })()
+    dawn = diver(3730.0, 315.0)
+    dusk = diver(3980.0, 315.0)
+    near_cache = diver(4140.0, 230.0)
+
+    puzzle.sonar(near_cache)
+    assert "sanctum-duet-cache" not in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn, dusk))
+    assert puzzle.duet_ready is True
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn,))
+    assert puzzle.duet_ready is False
+    assert "sanctum-duet-cache" not in puzzle.revealed
+
+    puzzle.states["sanctum-solo-switch"] = True
+    puzzle.update_diver_occupancy((dawn,))
+    assert puzzle.states["sanctum-duet-cache"] is True
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+    puzzle.update_diver_occupancy((dawn, dusk))
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert "sanctum-duet-cache" in puzzle.revealed
