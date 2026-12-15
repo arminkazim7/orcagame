@@ -439,17 +439,16 @@ test('bonus campaign requires every badge and starts the requested alternate bos
 });
 
 
-test('alternate guardian attacks emit their signature fan and radial patterns', async () => {
+test('every Echo guardian runs its authored fight rule instead of a timed volley', async () => {
   const {createBonusLevel}=await import('../../src/worlds/levels.js');
   const {createBoss,runBossPattern}=await import('../../src/enemies/bosses.js');
-  const expected=[7,9,16,12,11,20,13];
+  const rules=['tide-cycle','echo-recall','void-veil','thorn-regrowth','mirror-ward','pressure-wake','rune-sequence'];
   for(let i=1;i<=7;i++){
     const level=createBonusLevel(i), boss=createBoss(level.boss.id,'easy',level.boss.arena);
-    const shots=[]; let summons=0;
-    boss.attackTimer=0;
-    runBossPattern(boss,0,{playerBounds:{x:200,y:300,w:66,h:50},fireProjectile:(...args)=>shots.push(args),spawnMinion:()=>summons++,rng:()=>0.5});
-    assert.equal(shots.length,expected[i-1],level.boss.id+' signature volley');
-    if(i===4) assert.equal(summons,1);
+    assert.ok(boss.bonus, level.boss.id+' has rule state');
+    assert.equal(boss.def.bonusRule, rules[i-1]);
+    const shots=[];
+    assert.doesNotThrow(()=>runBossPattern(boss,1/60,{playerBounds:{x:200,y:300,w:66,h:50},fireProjectile:(...args)=>shots.push(args),spawnMinion:()=>{},rng:()=>0.5}), level.boss.id);
   }
 });
 
@@ -483,6 +482,7 @@ test('invalid echo stage requests do not unlock the bonus campaign', () => {
 test('Orca whistle activates the optional Anemone Gardens crystal and persists its state', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
+    game.progression.unlockAllLevels();
     game.startLevel(2);
     game.world.encounters.clearEnemies();
     const calls = [];
@@ -492,6 +492,15 @@ test('Orca whistle activates the optional Anemone Gardens crystal and persists i
 
     const crystal = game.world.puzzles.devices.find(device => device.id === 'garden-resonator');
     assert.ok(crystal);
+    // The crystal only answers once the blue basin anemone is awake (requiresDevices).
+    const anemone = game.world.puzzles.devices.find(device => device.id === 'blue-anemone');
+    game.player.x = anemone.x - game.player.width / 2;
+    game.player.y = anemone.y - game.player.height / 2;
+    game.input.setControl('interact', true);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    game.input.setControl('interact', false);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    assert.equal(game.world.puzzles.states.get('blue-anemone'), true);
     game.player.x = crystal.x - game.player.width / 2;
     game.player.y = crystal.y - game.player.height / 2;
     game.player.vx = 0;
