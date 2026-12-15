@@ -180,6 +180,62 @@ Pygame resume snapshots require a complete dataclass-shaped player (and partner 
 - Import failure must not mutate either existing persistent store.
 - Desktop and browser import flows both tested.
 
+## Enemy and guardian encounter acceptance (manual record)
+This checklist is the manual acceptance record for the port's regular enemies and campaign guardians. Automated tests validate deterministic rules and sprite rasterisation; they do not prove the encounters are readable, fair or playable in the desktop and browser builds. Mark an item complete only after observing it in both builds, and record desktop and browser results separately. Related tests (run from `ports/pygame/`): `tests/test_enemy_encounters.py`, `tests/test_bosses.py`, `tests/test_enemy_sprite_loading.py`, `tests/test_boss_sprite_loading.py`; none has been run in the authoring sandbox (no pygame-ce).
+
+This checklist is the manual acceptance record for the Pygame port. Automated tests validate deterministic rules and sprite rasterization; they do not prove that the encounters are readable, fair or playable in the desktop and browser builds.
+
+### Source-parity review
+
+Reference implementation: `the files described in `src/enemies/AGENTS.md`.
+
+| Regular enemy | Source-authored behaviour to verify | Visual state to observe |
+|---|---|---|
+| Walker | Platform patrol, gravity/landing, contact damage and optional stomp defeat | Move, hurt and disappear on defeat |
+| Flyer | Hovering patrol without gravity | Move and hurt |
+| Shooter | Horizontal-range check and aimed projectile | Idle, telegraph and projectile release |
+| Angelfish | Slow hovering patrol | Move |
+| Clownfish | Fast zig-zag patrol | Direction changes and move |
+| Piranha | Short wind-up followed by a targeted bite | Telegraph then attack |
+| Swordfish | Targeted wind-up and fast charge | Telegraph then attack |
+| Barracuda | Longer wind-up and targeted dash | Telegraph then dash |
+| Razorfin | Periodic reversal and burst-speed dash | Telegraph and attack |
+| Lionfish | Three-way venom-spine fan | Telegraph and projectile fan |
+| Lanternfish | Single glowing lure projectile | Telegraph and projectile |
+| Electric ray | Aimed electric bolt within its range | Idle/telegraph and projectile |
+| Undertow eel | Nearest-diver selection, wind-up and lunge | Telegraph then lunge |
+| Bubble mine | Pulsing six-way burst when a diver enters range | Idle then attack |
+| Frost wisp | Vanish, reposition beside a diver, then three aimed shards | Vanish/attack and shard fan |
+
+Verify the source-defined level bands, spawn counts, easy/hard speeds, hard-mode contact damage, projectile speed and fire-rate scaling. In co-op, move the two divers to different distances and confirm that targeting chooses the nearest active diver while contact/projectile damage can affect either diver independently.
+
+| Campaign guardian | Level / realm | Source attack family | Additional encounter checks |
+|---|---:|---|---|
+| Coral Warden | 3 / 1 | Fire lob | Two aimed arcing fireballs; three in phase two |
+| Ruin Colossus | 6 / 2 | Ice spread | Five aimed shards; retain spread and readable telegraph |
+| Abyss Emperor | 9 / 3 | Dash charge | Projectile, telegraph, bounded horizontal dash and recovery |
+| Kelp Guardian | 12 / 4 | Radial summon | Jittered radial volley and periodic minion summon |
+| Ice Leviathan | 15 / 5 | Teleport barrage | Reposition within arena and radial barrage; two hops in phase two |
+| Hadal Sovereign | 18 / 6 | Dash charge | Pressure-interruptible wind-up, bounded recovery and correct pressure response |
+| Frost Jötunn | 21 / 7 | Ice spread | Five aimed shards, correct damage and hard-mode health |
+
+For every guardian, verify the level's authored puzzle prerequisite (and guardian station where present), shielded-shot rejection, exposed-core damage, phase transition, defeat animation, one-time defeat event, exit unlock and correct boss identity/name. Confirm hard-mode health is exactly twice easy-mode health and that phase two uses the source attack cadence.
+
+### Desktop and browser visual comparison
+
+Use the same viewport and game state in both builds. Capture at 960×540 and 1280×720 where supported.
+
+- [ ] All 15 regular enemy sheets and all seven campaign guardian sheets load; no `SPRITES FAILED TO LOAD` warning appears.
+- [ ] Sprite scale, facing direction, animation timing and state transitions are consistent with the source build.
+- [ ] Transparent edges remain clean; no opaque SVG background, clipping or visible colour-fringe appears.
+- [ ] Each world hue filter matches the source world index; hard mode adds saturation and contrast without changing alpha.
+- [ ] Enemy and boss projectiles retain their source colour, direction, speed, damage and gravity.
+- [ ] Guardian telegraphs remain visible against every realm background and are not obscured by the boss sprite or HUD.
+- [ ] Boss health/name UI identifies the matching guardian and remains legible at both viewport sizes.
+- [ ] Arena bounds contain boss movement, teleport positions and dash recovery.
+- [ ] Co-op targeting and per-diver damage behave the same in desktop and browser builds.
+- [ ] No sustained frame-time drop occurs during the busiest multi-enemy and guardian projectile patterns.
+
 ## Migration checklist (carried over from the former MIGRATION_STATUS.md)
 Target: Pygame Community Edition + Pygbag. Reference: the `src/` JavaScript game. Items below were written by earlier agents; where they conflict with the module map above or with the code, the code wins and the item must be fixed.
 
@@ -290,4 +346,4 @@ The checklist below separates genuinely missing source features from systems tha
 The seven Echo level builders, seven Echo guardian rule engines and Primordial Convergence arena/attack cycle are now an internal `orca_game.bonus` subpackage. `orca_game.bonus_runtime` adapts its plain-data definitions to the typed Pygame world, puzzle, projectile and encounter models. Echo objects now move continuously under swimmer push and gravity fields, while light networks are geometrically traced through mirrors to receivers and occluded by platforms; overlapping currents are combined with a bounded vector result. The normal title/realm/stage flow launches Echo 1–7 only after all 21 campaign badges have been collected, and unlocks Convergence after all seven Echo guardians are cleared. Campaign badge IDs, Echo guardian clears and Convergence completion persist in versioned progression saves. Mid-encounter Echo guardian AI and in-flight guardian projectiles now resume from validated snapshots; full visual/gameplay acceptance and source-parity verification remain outstanding.
 
 ## Other documents
-`README.md` (status table and player pointers), `ENCOUNTER_VISUAL_ACCEPTANCE.md`, `LEVEL_EDITOR.md` (user/control reference) and `LEVEL_EDITOR_AGENT_BRIEF.md` (editor baseline and defect log). `PORTING_GUIDE.md` and the migration checklist below were merged into this file. If any document contradicts this file or the code, fix the document.
+`README.md` (status table and player pointers), `LEVEL_EDITOR.md` (user/control reference) and `LEVEL_EDITOR_AGENT_BRIEF.md` (editor baseline and defect log). `PORTING_GUIDE.md` and the migration checklist below were merged into this file. If any document contradicts this file or the code, fix the document.
