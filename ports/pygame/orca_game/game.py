@@ -170,6 +170,8 @@ class Game:
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         pressure_profile = self.world.pressure_profile if self.is_custom else None
         self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
+        self.custom_pressure_network_active: dict[str, bool] = {}
+        self.custom_pressure_network_warnings: dict[str, float] = {}
         if pressure_profile is not None:
             if "zone" in pressure_profile:
                 pressure_domes = tuple(PressureDome(
@@ -592,19 +594,37 @@ class Game:
         self.puzzle.update_light_network(obstacles)
 
     def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply state-gated pressure currents to all active custom-level divers."""
+        """Apply authored pressure fields and edge-triggered emitter bursts."""
         if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        step = max(0.0, float(dt))
         updated_networks = []
         for device_id, network, cooldown in self.custom_pressure_networks:
-            cooldown = max(0.0, cooldown - max(0.0, dt))
-            if device_id is None or self.puzzle.states.get(device_id) is True:
+            cooldown = max(0.0, cooldown - step)
+            if device_id is None:
                 if cooldown <= 0.0:
                     network.fire(actors)
                     cooldown = network.emitter.cooldown
+            else:
+                active = self.puzzle.states.get(device_id) is True
+                was_active = self.custom_pressure_network_active.get(device_id, False)
+                if active and not was_active and cooldown <= 0.0:
+                    self.custom_pressure_network_warnings[device_id] = 0.35
+                if not active:
+                    self.custom_pressure_network_warnings.pop(device_id, None)
+                warning = self.custom_pressure_network_warnings.get(device_id, 0.0)
+                if active and warning > 0.0:
+                    warning = max(0.0, warning - step)
+                    if warning <= 1e-9:
+                        self.custom_pressure_network_warnings.pop(device_id, None)
+                        network.fire(actors)
+                        cooldown = network.emitter.cooldown
+                    else:
+                        self.custom_pressure_network_warnings[device_id] = warning
+                self.custom_pressure_network_active[device_id] = active
             updated_networks.append((device_id, network, cooldown))
         self.custom_pressure_networks = updated_networks
 
