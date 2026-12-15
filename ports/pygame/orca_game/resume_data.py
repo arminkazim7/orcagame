@@ -380,6 +380,10 @@ def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
             "id": str(volume["id"]),
             "surface_y": float(volume.get("surface_y", float(volume["y"]) + float(volume["h"]))),
         } for volume in game.custom_water_volumes],
+        "pressure_depth": {
+            "player": _pressure_depth_state(game.pressure_depth),
+            "partner": _pressure_depth_state(game.pressure_depth_partner),
+        } if game.pressure_depth is not None or game.pressure_depth_partner is not None else None,
         "pressure_networks": [{
             "emitter_id": str(network.emitter.id),
             "device_id": device_id,
@@ -392,6 +396,40 @@ def snapshot_custom_game(game: Any, level_id: str) -> dict[str, Any]:
         "ecosystem_state": game.snapshot_custom_ecosystem_state(),
     })
 
+
+
+def _pressure_depth_state(system: Any) -> dict[str, Any] | None:
+    if system is None:
+        return None
+    return {
+        "exposure": float(system.exposure),
+        "grace_remaining": float(system.grace_remaining),
+        "damage_cooldown": float(system.damage_cooldown),
+        "warning": bool(system.warning),
+    }
+
+
+def _validate_pressure_depth_state(saved: Any, system: Any) -> None:
+    if saved is None:
+        if system is not None:
+            raise ValueError("Custom pressure-depth state is missing a diver.")
+        return
+    if system is None:
+        raise ValueError("Custom pressure-depth state does not match this level.")
+    if (not isinstance(saved, dict)
+            or set(saved) != {"exposure", "grace_remaining", "damage_cooldown", "warning"}
+            or any(type(saved[key]) not in (int, float) or not math.isfinite(saved[key])
+                   for key in ("exposure", "grace_remaining", "damage_cooldown"))
+            or type(saved["warning"]) is not bool):
+        raise ValueError("Invalid custom pressure-depth state.")
+    if not 0 <= saved["exposure"] <= float(system.max_exposure):
+        raise ValueError("Custom pressure exposure exceeds its authored limit.")
+    if not 0 <= saved["grace_remaining"] <= float(system.grace_seconds):
+        raise ValueError("Custom pressure grace exceeds its authored limit.")
+    if not 0 <= saved["damage_cooldown"] <= float(system.damage_interval_seconds):
+        raise ValueError("Custom pressure damage cooldown exceeds its authored limit.")
+    if saved["warning"] != (saved["exposure"] >= float(system.warning_at)):
+        raise ValueError("Custom pressure warning does not match its exposure.")
 
 def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
     if (not isinstance(data, dict) or data.get("kind") != "custom-level"
@@ -416,6 +454,21 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
                     or not math.isfinite(volume["surface_y"])):
                 return False, "Invalid custom water-volume state."
             volume_ids.add(volume["id"])
+    if "pressure_depth" in data and data["pressure_depth"] is not None:
+        pressure_depth = data["pressure_depth"]
+        if not isinstance(pressure_depth, dict) or set(pressure_depth) != {"player", "partner"}:
+            return False, "Invalid custom pressure-depth state."
+        for diver in ("player", "partner"):
+            saved = pressure_depth[diver]
+            if saved is not None and (
+                not isinstance(saved, dict)
+                or set(saved) != {"exposure", "grace_remaining", "damage_cooldown", "warning"}
+                or any(type(saved[key]) not in (int, float) or not math.isfinite(saved[key])
+                       for key in ("exposure", "grace_remaining", "damage_cooldown"))
+                or type(saved["warning"]) is not bool
+                or min(saved["exposure"], saved["grace_remaining"], saved["damage_cooldown"]) < 0
+            ):
+                return False, "Invalid custom pressure-depth state."
     if "pressure_networks" in data:
         networks = data["pressure_networks"]
         if not isinstance(networks, list) or len(networks) > 64:
@@ -486,6 +539,10 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
             surface = float(item["surface_y"])
             if not lower <= surface <= upper:
                 raise ValueError("Custom waterline is outside its authored basin.")
+    saved_pressure_depth = data.get("pressure_depth")
+    if saved_pressure_depth is not None:
+        _validate_pressure_depth_state(saved_pressure_depth["player"], game.pressure_depth)
+        _validate_pressure_depth_state(saved_pressure_depth["partner"], game.pressure_depth_partner)
     saved_pressure_networks = data.get("pressure_networks")
     if saved_pressure_networks is not None:
         current_networks = {
@@ -522,6 +579,17 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
     game.restore_custom_ecosystem_state(data["ecosystem_state"])
+    if saved_pressure_depth is not None:
+        for system, saved in (
+            (game.pressure_depth, saved_pressure_depth["player"]),
+            (game.pressure_depth_partner, saved_pressure_depth["partner"]),
+        ):
+            if system is not None and saved is not None:
+                system.exposure = float(saved["exposure"])
+                system.grace_remaining = float(saved["grace_remaining"])
+                system.damage_cooldown = float(saved["damage_cooldown"])
+                system.warning = bool(saved["warning"])
+                system.dome_id = None
     if saved_water_volumes is not None:
         current_volumes = {str(item["id"]): item for item in game.custom_water_volumes}
         for item in saved_water_volumes:
