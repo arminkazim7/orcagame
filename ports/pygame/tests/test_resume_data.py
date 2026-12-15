@@ -536,3 +536,70 @@ def test_custom_resume_store_clears_only_its_document_checkpoint(tmp_path):
     store.clear()
     assert not path.exists()
     assert CustomResumeDataStore(path, level_id).load() is None
+
+
+
+def test_custom_pressure_network_warning_and_cooldown_resume_round_trip():
+    from types import SimpleNamespace
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+
+    level_id = "f" * 64
+    source = _custom_resume_game()
+    emitter = SimpleNamespace(id="engine-pressure-coil", cooldown=1.4)
+    source.custom_pressure_networks = [("pressure-coil", SimpleNamespace(emitter=emitter), 0.82)]
+    source.custom_pressure_network_active = {"pressure-coil": True}
+    source.custom_pressure_network_warnings = {"pressure-coil": 0.17}
+
+    snapshot = snapshot_custom_game(source, level_id)
+    assert snapshot["pressure_networks"] == [{
+        "emitter_id": "engine-pressure-coil",
+        "device_id": "pressure-coil",
+        "cooldown": 0.82,
+        "active": True,
+        "warning_seconds": 0.17,
+    }]
+
+    restored = _custom_resume_game()
+    restored_emitter = SimpleNamespace(id="engine-pressure-coil", cooldown=1.4)
+    restored.custom_pressure_networks = [
+        ("pressure-coil", SimpleNamespace(emitter=restored_emitter), 0.0)
+    ]
+    restored.custom_pressure_network_active = {}
+    restored.custom_pressure_network_warnings = {}
+    restore_custom_game(restored, snapshot, level_id)
+
+    assert restored.custom_pressure_networks[0][2] == 0.82
+    assert restored.custom_pressure_network_active == {"pressure-coil": True}
+    assert restored.custom_pressure_network_warnings == {"pressure-coil": 0.17}
+
+
+def test_custom_pressure_network_resume_rejects_tampered_cooldown_atomically():
+    import copy
+    import pytest
+    from types import SimpleNamespace
+    from orca_game.resume_data import restore_custom_game, snapshot_custom_game
+
+    level_id = "9" * 64
+    source = _custom_resume_game()
+    source.custom_pressure_networks = [
+        ("pressure-coil", SimpleNamespace(
+            emitter=SimpleNamespace(id="engine-pressure-coil", cooldown=1.4)
+        ), 0.5)
+    ]
+    source.custom_pressure_network_active = {"pressure-coil": True}
+    source.custom_pressure_network_warnings = {"pressure-coil": 0.1}
+    invalid = copy.deepcopy(snapshot_custom_game(source, level_id))
+    invalid["pressure_networks"][0]["cooldown"] = 9.0
+
+    restored = _custom_resume_game()
+    restored.custom_pressure_networks = [
+        ("pressure-coil", SimpleNamespace(
+            emitter=SimpleNamespace(id="engine-pressure-coil", cooldown=1.4)
+        ), 0.0)
+    ]
+    restored.custom_pressure_network_active = {}
+    restored.custom_pressure_network_warnings = {}
+    before = (restored.custom_pressure_networks[0][2], dict(restored.custom_pressure_network_active))
+    with pytest.raises(ValueError, match="cooldown exceeds"):
+        restore_custom_game(restored, invalid, level_id)
+    assert (restored.custom_pressure_networks[0][2], restored.custom_pressure_network_active) == before
