@@ -77,6 +77,12 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        root_objects = self.campaign_runtime.get("root_objects", {})
+        self.campaign_root_objects = (
+            {str(key): dict(value) for key, value in root_objects.items()
+             if isinstance(value, Mapping)}
+            if isinstance(root_objects, Mapping) else {}
+        )
         self.campaign_positions = {}
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
@@ -94,17 +100,6 @@ class CustomLevelPuzzle:
             object_id = str(root["id"])
             if object_id in self.campaign_object_positions:
                 self.campaign_positions[position_key] = self.campaign_object_positions[object_id][0]
-        root_objects = self.campaign_runtime.get("root_objects", {})
-        self.campaign_root_objects = (
-            {str(key): dict(value) for key, value in root_objects.items()
-             if isinstance(value, Mapping)}
-            if isinstance(root_objects, Mapping) else {}
-        )
-        self.campaign_object_positions = {
-            str(root["id"]): [float(root["start"][0]), float(root["start"][1])]
-            for root in self.campaign_root_objects.values()
-            if isinstance(root.get("start"), (tuple, list)) and len(root["start"]) == 2
-        }
         self.campaign_sequence_index = 0
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))

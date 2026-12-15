@@ -83,7 +83,11 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
     for index, (_, tool) in enumerate(PALETTE):
         before = dumps_level(editor.doc)
         editor.tool = tool
-        editor.place((300 + index * 3, 320))
+        if tool in {"breath_zone", "pressure_zone", "pressure_dome", "pressure_field"}:
+            x = 300 + index * 3
+            editor.place_rectangle((x, 280), (x + 80, 360))
+        else:
+            editor.place((300 + index * 3, 320))
         after = dumps_level(editor.doc)
         if tool == "acoustic_chamber":
             bounds = editor.doc["objective"]["acoustic_memory"]["bounds"]
