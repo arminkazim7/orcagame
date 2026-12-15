@@ -1034,7 +1034,9 @@ class LevelThreePuzzle:
         return sum(self.states.values()), len(self.devices)
 
     def update(self, delta_time: float) -> None:
-        self.boss_window_ms = max(0.0, self.boss_window_ms - max(0.0, delta_time) * 1000.0)
+        elapsed_ms = max(0.0, float(delta_time)) * 1000.0
+        remaining_ms = self.boss_window_ms - elapsed_ms
+        self.boss_window_ms = 0.0 if remaining_ms <= 1e-6 else remaining_ms
 
     def is_boss_vulnerable(self) -> bool:
         return self.boss_window_ms > 0.0
