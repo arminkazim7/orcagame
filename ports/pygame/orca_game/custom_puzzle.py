@@ -295,6 +295,8 @@ class CustomLevelPuzzle:
         self.sequence_failed = False
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
+        self.boss_station_ready = False
+        self.boss_station_started = False
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
