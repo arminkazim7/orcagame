@@ -60,6 +60,7 @@ def test_standalone_editor_announces_palette_menu_inspector_and_selection(make_e
 
         _key(editor, pygame.K_TAB, pygame.KMOD_CTRL)
         assert any("Inspector." in message for message in narrator.messages)
+        _key(editor, pygame.K_ESCAPE)
 
         editor.doc["decorations"] = [{
             "id": "focus-coral", "kind": "coral", "x": 400, "y": 350, "scale": 1.0,
