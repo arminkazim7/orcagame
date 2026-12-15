@@ -218,3 +218,23 @@ def test_level_seventeen_smoker_result_props_are_not_direct_interactions() -> No
         actor = _actor_at(runtime.x, runtime.y)
         puzzle.nearest(actor)
         assert puzzle.nearest(actor) is None
+
+
+
+def test_level_seventeen_custom_smoker_applies_authored_currents_and_pressure_burst() -> None:
+    document, puzzle = _campaign_puzzle(17)
+    assert document["objective"]["campaign_runtime"]["kind"] == "smoker_fields"
+
+    west_actor = _actor_at(1500.0, 335.0)
+    west_actor.vx = west_actor.vy = 0.0
+    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.update_environment((west_actor,), 0.05)
+    assert west_actor.vx > 0.0
+
+    valve_actor = _actor_at(2180.0, 345.0)
+    valve_actor.vx = valve_actor.vy = 0.0
+    _interact_device(puzzle, "smoker-burst-valve")
+    for _ in range(4):
+        puzzle.update_environment((valve_actor,), 0.1)
+    assert valve_actor.vx > 0.0
+    assert puzzle.smoker_pressure_pulse > 0.0
