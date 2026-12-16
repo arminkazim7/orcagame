@@ -1392,6 +1392,7 @@ class EditorEditingMixin:
                 )).get("id"))
             record = {
                 "id": sequence_id, "steps": [step_id],
+                "requires_device_id": None, "requires_state": True,
                 "x": left, "y": top, "w": w, "h": h,
             }
             runtime["ordered_sequences"].append(record)
