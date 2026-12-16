@@ -1380,9 +1380,14 @@ class EditorEditingMixin:
         if role == "Cache":
             marker = {"x": float(x), "y": float(y)}
             duet["cache_marker"] = marker
-            duet[field] = self._ensure_campaign_device(
+            cache_id = self._ensure_campaign_device(
                 "sanctum-duet-cache", "Sanctum duet cache", x, y,
             )
+            cache_device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                 if isinstance(entry, dict) and entry.get("id") == cache_id), None)
+            if cache_device is not None:
+                cache_device["x"], cache_device["y"] = float(x), float(y)
+            duet[field] = cache_id
             self.selected = ("duet_cache", 0)
             return True
         plates = self.doc.setdefault("objective", {}).setdefault("diver_plates", [])
@@ -1516,6 +1521,12 @@ class EditorEditingMixin:
                            if isinstance(entry, dict) and entry.get("id") == device_id), None)
             if device is not None:
                 device["x"], device["y"] = item["x"], item["y"]
+            cache_id = item.get("cache_device_id")
+            cache_device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                 if isinstance(entry, dict) and entry.get("id") == cache_id), None)
+            if cache_device is not None:
+                cache_device["x"] = float(item["x"]) + 170.0
+                cache_device["y"] = float(item["y"])
         elif key == "school_entity_current":
             device_id = item.get("device_id")
             device = next((entry for entry in self.doc.get("puzzle_devices", [])
