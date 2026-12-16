@@ -80,7 +80,11 @@ class DeviceStateMachines:
                 if device_id != expected:
                     if machine.get("reset_on_wrong") is True:
                         self._reset_ordered(machine, states)
-                    hint = machine.get("wrong_hint", machine.get("blocked_hint", "Complete the devices in the authored order."))
+                    wrong_hints = machine.get("wrong_hints", {})
+                    hint = (
+                        wrong_hints.get(device_id)
+                        if isinstance(wrong_hints, Mapping) else None
+                    ) or machine.get("wrong_hint", machine.get("blocked_hint", "Complete the devices in the authored order."))
                     return True, str(hint)
                 requirements = machine.get("requires", ())
                 if progress == 0 and not _requirements_met(requirements, states):
