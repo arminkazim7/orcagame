@@ -842,6 +842,9 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
+            if value in {"none", ""}:
+                value = None
         if not self.selected and field == "objective.campaign_runtime.aligned_orientation":
             try:
                 value = int(value)
