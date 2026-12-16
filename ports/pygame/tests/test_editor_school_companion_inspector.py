@@ -399,3 +399,71 @@ def test_diver_plate_validator_rejects_duplicate_ids_and_out_of_level_rectangles
     assert any("duplicate diver plate id" in message for message in errors)
     assert any("contained in the level" in message for message in errors)
     assert any("required_dwell_seconds" in message for message in errors)
+
+
+def test_deleting_school_and_companion_devices_removes_invalid_dependent_records():
+    from orca_game.custom_level import validate_level
+
+    editor = _editor()
+    editor.doc["puzzle_devices"] = [
+        {"id": "lure-device", "x": 400.0, "y": 200.0, "initial_state": False},
+        {"id": "task-device", "x": 500.0, "y": 200.0, "initial_state": False},
+        {"id": "prerequisite-device", "x": 600.0, "y": 200.0, "initial_state": False},
+    ]
+    editor.doc["objective"].update({
+        "school": {
+            "start": {"x": 100.0, "y": 100.0},
+            "bounds": [0.0, 0.0, 4800.0, 840.0],
+            "lure": {
+                "device_id": "lure-device", "x": 400.0, "y": 200.0,
+                "radius": 500.0, "arrival_radius": 40.0,
+            },
+        },
+        "companion": {
+            "enabled": True,
+            "task": {
+                "x": 500.0, "y": 200.0, "device_id": "task-device",
+                "prerequisites": [{"id": "prerequisite-device", "state": True}],
+            },
+        },
+    })
+    editor._detach_references({"lure-device", "task-device"})
+    assert "lure" not in editor.doc["objective"]["school"]
+    assert "task" not in editor.doc["objective"]["companion"]
+    assert {item["id"] for item in editor.doc["puzzle_devices"]} == {"prerequisite-device"}
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error"
+    ]
+
+
+def test_deleting_a_duet_role_device_removes_the_incomplete_duet_profile():
+    from orca_game.custom_level import validate_level
+
+    editor = _editor()
+    editor.doc["puzzle_devices"] = [
+        {"id": "dawn", "x": 100.0, "y": 100.0, "initial_state": False},
+        {"id": "dusk", "x": 300.0, "y": 100.0, "initial_state": False},
+        {"id": "solo", "x": 500.0, "y": 100.0, "initial_state": False},
+        {"id": "cache", "x": 700.0, "y": 100.0, "initial_state": False},
+    ]
+    editor.doc["objective"].update({
+        "duet": {
+            "min_players": 2, "dawn_device": "dawn", "dusk_device": "dusk",
+            "solo_switch_device": "solo", "cache_device": "cache",
+        },
+        "diver_plates": [
+            {"id": "dawn-plate", "role": "Dawn", "device_id": "dawn",
+             "x": 50.0, "y": 50.0, "w": 100.0, "h": 50.0, "actor_index": 0},
+            {"id": "dusk-plate", "role": "Dusk", "device_id": "dusk",
+             "x": 250.0, "y": 50.0, "w": 100.0, "h": 50.0, "actor_index": 1},
+        ],
+    })
+    editor._detach_references({"dawn"})
+    assert "duet" not in editor.doc["objective"]
+    assert [plate["id"] for plate in editor.doc["objective"]["diver_plates"]] == ["dusk-plate"]
+    assert "dawn" not in {device["id"] for device in editor.doc["puzzle_devices"]}
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error"
+    ]
