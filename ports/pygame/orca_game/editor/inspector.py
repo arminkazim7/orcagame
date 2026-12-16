@@ -979,7 +979,7 @@ class EditorInspectorMixin:
             if value != 2:
                 self.message = "Duet minimum players must be 2"
                 return
-        if not self.selected and field.startswith("objective.companion.task.prerequisite_state."):
+        if not self.selected and field.startswith("objective.companion.task.prerequisite_state.") and type(value) is not bool:
             try:
                 numeric = float(value)
                 value = int(numeric) if numeric.is_integer() else numeric
