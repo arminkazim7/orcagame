@@ -160,13 +160,13 @@ def _add_list_records(specs: list, scope: str, path: str, label: str,
             if kind == "refs":
                 _refs_row(specs, scope, field_path, f"{caption} {index + 1}",
                           value, options)
-            elif kind == "optional_number":
+            elif kind in {"optional_number", "optional_text"}:
                 enabled = value is not None
-                _value_spec(specs, f"ep7:flag|{scope}|{path}.{index}.{prop}",
+                _value_spec(specs, f"ep7:flag|{scope}|{path}.{index}.{prop}.enabled",
                             f"{caption} {index + 1} enabled", enabled, "bool")
                 if enabled:
                     _record_field(specs, scope, field_path, f"{caption} {index + 1}",
-                                  value, kind="number")
+                                  value, kind="number" if kind == "optional_number" else "text")
             else:
                 _record_field(specs, scope, field_path, f"{caption} {index + 1}",
                               value, kind=kind, options=options)
@@ -365,7 +365,7 @@ def _append_predator_profile(editor: Any, specs: list) -> None:
         ("turn_rate", "Turn rate", "number", ()),
         ("capture_radius", "Capture radius", "number", ()),
         ("cooldown_seconds", "Cooldown", "number", ()),
-        ("group_id", "Group ID", "text", ()),
+        ("group_id", "Group ID", "optional_text", ()),
         ("field_response_tags", "Field response tags", "refs", _tag_options()),
     )
     _add_list_records(specs, "profile", "species", "Species",
@@ -611,12 +611,12 @@ def _collection_limit(scope: str, path: str) -> int:
         ("selected", "exclusions"): 32,
         ("selected", "transitions"): 16,
         ("selected", "normals"): 8,
-        ("profile", "species"): 64,
-        ("profile", "relationships"): 128,
-        ("profile", "roster"): 128,
-        ("profile", "refuges"): 64,
-        ("profile", "occluders"): 64,
-        ("profile", "recovery_targets"): 128,
+        ("profile", "species"): 24,
+        ("profile", "relationships"): 32,
+        ("profile", "roster"): 256,
+        ("profile", "refuges"): 32,
+        ("profile", "occluders"): 32,
+        ("profile", "recovery_targets"): 256,
         ("network", "obstacles"): 64,
     }
     return limits.get((scope, path), 128)
@@ -927,7 +927,11 @@ def install_typed_collection_inspector(Editor: type) -> None:
                     optional_path = path[:-len(".enabled")]
                     current_optional = _path_get(root, optional_path)
                     if current_optional is None:
-                        default_value = 1 if optional_path.endswith("max_active_hunts") else 0.0
+                        default_value = (
+                            1 if optional_path.endswith("max_active_hunts")
+                            else "" if optional_path.endswith(".group_id")
+                            else 0.0
+                        )
                         _path_set(root, optional_path, default_value if enabled else None)
                     elif not enabled:
                         _path_set(root, optional_path, None)
