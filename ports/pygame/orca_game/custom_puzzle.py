@@ -53,6 +53,69 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     """
     raw = dict(runtime)
     if raw.get("schema_version") != 1:
+        kind = raw.get("kind")
+        if kind == "kelp_cathedral_sequence":
+            sequence = [str(item) for item in raw.get("sequence", ())]
+            deflector_id = str(raw.get("deflector_device", "tide-deflector"))
+            target = int(raw.get("deflector_orientation", 1))
+            cycle = max(2, int(raw.get("deflector_cycle", 4)))
+            raw["device_state_machines"] = [
+                {"id": "tide-deflector", "mode": "cycle", "device_id": deflector_id,
+                 "states": list(range(cycle)), "target_state": target,
+                 "requires": [{"id": "tide-valve", "state": True}],
+                 "blocked_hint": "Open the tide valve before adjusting the deflector.",
+                 "aligned_hint": "The tide deflector aligns with the receiver.",
+                 "step_hint": "Tide deflector orientation {state}; align it to the receiver."},
+                {"id": "root-pillars", "mode": "ordered",
+                 "steps": [{"device_id": item, "state": True} for item in sequence],
+                 "requires": ([dict(raw["first_step_requires"])]
+                              if isinstance(raw.get("first_step_requires"), Mapping)
+                              and raw.get("first_step_requires") else []),
+                 "reset_on_wrong": True, "reset_state": False,
+                 "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
+                 "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
+                 "step_hint": "Root pillar restored in sequence."},
+            ]
+            aligned_gate = [
+                {"id": "tide-valve", "state": True},
+                {"id": deflector_id, "state": target},
+            ]
+            raw["light_effects"] = [
+                {"action": "append_segments", "when": [{"id": "tide-valve", "state": True}],
+                 "segments": list(raw.get("base_light_segments", ()))},
+                {"action": "append_segments", "when": aligned_gate,
+                 "segments": list(raw.get("aligned_light_segments", ()))},
+                {"action": "derive_state", "device_id": "tide-receiver", "when": aligned_gate},
+            ]
+        elif kind == "aurora_vault":
+            sequence = [str(item) for item in raw.get("beacon_sequence", ())]
+            target = int(raw.get("aligned_orientation", 2))
+            wheel_gate = [{"id": "prism-wheel", "state": target}]
+            raw["device_state_machines"] = [
+                {"id": "aurora-beacons", "mode": "ordered",
+                 "steps": [{"device_id": item, "state": True} for item in sequence],
+                 "reset_on_wrong": False,
+                 "wrong_hints": {
+                     "low-beacon": "Begin with the low aurora beacon.",
+                     "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                     "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                 },
+                 "wrong_hint": "Restore the aurora beacons in order.",
+                 "step_hint": "Aurora beacon restored in sequence."},
+                {"id": "prism-wheel", "mode": "cycle", "device_id": "prism-wheel",
+                 "states": [0, 1, 2, 3], "target_state": target,
+                 "requires": [{"id": "crown-beacon", "state": True}],
+                 "blocked_hint": "Restore all three aurora beacons before turning the prism wheel.",
+                 "aligned_hint": "The prism wheel focuses the aurora route.",
+                 "step_hint": "Prism wheel orientation {state}; align it to the aurora route."},
+            ]
+            raw["light_effects"] = [
+                {"action": "append_segments", "segments": list(raw.get("base_light_segments", ()))},
+                {"action": "append_segments", "when": wheel_gate,
+                 "segments": list(raw.get("aligned_light_segments", ()))},
+                {"action": "derive_state", "device_id": "aurora-prism", "when": wheel_gate},
+                {"action": "derive_state", "device_id": "aurora-ice-prism", "when": wheel_gate},
+            ]
         return raw
 
     def first(section: str) -> dict[str, Any]:
