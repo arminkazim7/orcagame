@@ -39,114 +39,39 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 ## Tests
 Latest recorded full-suite run: the uploaded report generated 2026-12-16 12:33 UTC on `2b28f20` records **1,496/1,496 tests passing, 0 failures, 0 errors and 0 skips**. It includes `tests/test_custom_level*.py`, `test_custom_environment.py`, `test_level_document_io.py`, editor architecture, references, design errors, native profile authoring, predator/prey and school/companion inspectors, space pan, smoke, accessibility, acceptance (four window sizes 960×540–2560×1440, UI-scale bounds and sprite-preview failures), fuzzing (8 fixed seeds × 30 generated events through the real `Editor`), all-level import/playability and WP7 engine hardening. The 2026-12-15 authoring-sandbox collection limitation is superseded by this full-suite run. These are headless automated results; they do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
-## Remaining implementation packages
-Only code and authoring capability still to be written is listed here (test execution, playtests, platform acceptance and CI administration are tracked elsewhere). Basis, reviewed 2026-12-16: the real importer was run over all 21 campaign levels (`from_campaign_level` + `validate_level`, importable without pygame) — all 21 import with 0 validation errors — and `custom_puzzle.py`, `custom_level.py` and `editor/*.py` were searched for each level-specific field. "Editor support" below means a palette tool, canvas handle or typed inspector field; a raw-JSON inspector field counts as *not yet structured*.
+## Current implementation state and remaining packages
+Reviewed 2026-12-16 against `main` at `6a71e70b`. Evidence: the real importer was run over all 21 campaign levels (`from_campaign_level` + `validate_level`, importable without pygame): **0 validation errors**, only traversal-gap and field-radius warnings (3–8 per level), every document carries `campaign_provenance` and none carries `campaign_mechanics`; the inspector source was searched for JSON-text fields; the latest uploaded full-suite report (`test-reports/REPORT.md`, `2b28f20`, 2026-12-16 12:33 UTC) records 1,496/1,496 passing. Headless results only; desktop, browser/Pygbag, HiDPI and assistive-technology acceptance are tracked separately.
 
-### What exists today (do not redo)
-Typed, validated, round-tripped and editable in the editor: puzzle devices and ordered sequences, movable objects and fields, ecosystem fields, current zones, echo surfaces, gravity fields, moving platforms, kelp fields, predator/prey, light networks (with mirror-normal handles, editable prisms and ray preview), breath/pressure profiles (palette tools for zones, pockets, domes, fields, emitters, relays), surface profile with openings, acoustic memory chambers, Norn's Shade plates, companion anchors and tasks, structured school/duet/diver actor authoring (EP-2), and EP-1 campaign-runtime records (fans, deflectors, frost/current/thermal zones, pressure pulses, root weights and anchors). Validation also performs warning, cycle and reference checks.
+### Implemented (do not redo)
+- **Core authoring:** puzzle devices and ordered sequences, movable objects and fields, ecosystem fields, current zones, echo surfaces, gravity fields, moving platforms, kelp fields, predator/prey profiles, light networks (sources, mirrors, receivers, editable prisms, ray preview, mirror-normal handles), breath/pressure profiles (zones, pockets, domes, fields, emitters, relays), surface profile with openings, acoustic memory chambers, Norn's Shade plates, companion anchors and tasks.
+- **Campaign runtime (EP-1).** Campaign imports store `objective.campaign_runtime` as one typed, versioned schema (`schema_version: 1`; older flat payloads stay readable through the adapter in `custom_puzzle.py`). Typed sections and the levels that use them: `ordered_sequences` and `rotating_fans` (11); `ordered_sequences` and `deflectors` (12); `ordered_sequences`, `frost_zones` and `aligned_orientation` (15); `phased_currents`, `pressure_pulses` and `thermal_fields` (17); `root_weights` and `mirror_requirements` (20); `anchors` (21). Each has palette tools, canvas geometry (flow and pulse cones, range arcs, target routes, cradle markers), inspector properties with device/object pickers, selection, nudging, resizing, undo, unique IDs and reference-aware deletion; `validate_level` rejects unknown schema versions and kinds, missing or duplicate references and invalid cycles, sizes, bounds, speeds and timings. The runtime consumes fan force, optical prerequisites, independent frost-zone timers, phase window plus device gate for currents, pressure pulses, root and anchor movement and mirror requirements, without level-number branches.
+- **Structured actors (EP-2).** School (start, route waypoints, bounds, lure, school plate, entity current, member offsets, call radius, follow, scatter and reform timings), duet (Dawn/Dusk plates, cache marker, solo release, `min_players` 2), diver plates (stable IDs, role, actor slot, bounds, required dwell, per-plate dwell timers persisted in resume data) and companion prerequisites (device picker plus expected state) have canvas records, palette tools, typed inspector rows, linked-device movement and cleanup on deletion.
+- **No whole-object JSON rows for breath, pressure, boss station or sequences (EP-3).** Sequence steps use device pickers with insert, reorder and remove (mouse and keyboard); the boss station has typed trigger, gate, timing, position, radius (draggable handle) and safe-recovery fields.
+- **No embedded source (EP-4).** Imports keep only `campaign_provenance` (campaign number and level-module SHA-256). `CAMPAIGN_MECHANIC_COVERAGE` in `custom_level.py` maps each level's behaviour to typed sections; `CAMPAIGN_MECHANIC_SNAPSHOT_ONLY` is empty, and `validate_level` warns for any behaviour registered there. Legacy `campaign_mechanics` snapshots load, validate as inert text and round-trip unchanged; nothing executes them.
+- **Reusable ordered/cyclic state and optical effects (EP-5).** `campaign_state_machines.py` runs ordered and cyclic device machines (prerequisites, per-step effects, reset or block on wrong order, recovery hints) from the existing device-state map; the light tracer supports state-triggered source enable/disable, mirror-normal overrides and receiver gating via the network `effects` list. Levels 12 and 15 use them; legacy payloads are adapted.
 
-### Package EP-1 — Structured level-specific runtime blocks (`authored_puzzle.campaign_runtime`)
-
-**Status: implemented on branch `feature/editor-ep1-structured-campaign-runtime`; PR verification pending.**
-
-**Implementation completed in this branch.** The campaign-runtime payload is now converted during campaign import to one versioned, typed schema (`schema_version: 1`) stored on `objective.campaign_runtime`. The existing level-document format remains v1. Older flat campaign-runtime payloads remain readable through the compatibility adapter in `custom_puzzle.py`; new documents use the typed sections below rather than opaque level-specific JSON.
-
-| Level | Typed authoring data | Runtime/editor coverage |
-|---|---|---|
-| 11 | `ordered_sequences`, `rotating_fans` | Device-linked fan, orientation cycle, ordered device sequence, visible flow cone and runtime directional force |
-| 12 | `ordered_sequences`, `deflectors` | Device-linked orientation control and receiver sequence; authored light source/mirror/receiver graph replaces static beam segments and honors source prerequisites |
-| 15 | `ordered_sequences`, `frost_zones`, `aligned_orientation` | Beacon sequence, individually timed frost-zone objects and live light source/mirror/prism/receiver graph; prisms are selectable and editable |
-| 17 | `phased_currents`, `pressure_pulses`, `thermal_fields` | Per-region phase period/active window, optional device gates, directional pulse cone, warning/cooldown and thermal exposure |
-| 20 | `root_weights`, `mirror_requirements` | West/east weighted root objects linked to movable objects, magnetic fields, control gates and cradles; start/target/speed and mirror-state requirements are consumed by runtime |
-| 21 | `anchors` | Root anchor linked to its movable object, field, valve and cradle; start/target/speed are consumed by runtime |
-
-**Completed editor support.** The palette provides typed tools for sequences, fans, deflectors, frost zones, phased currents, pressure pulses, thermal fields, root weights and anchors. Their canvas geometry includes flow/pulse cones, range arcs, target routes and cradle markers. The inspector exposes their numeric/timing properties and device/object reference pickers. Tab traversal, box and pointer selection, keyboard nudging, pointer movement, resizing, undo, unique IDs and reference-aware deletion are wired to these records. The light-network editor now also exposes optical prisms as selectable, inspectable, movable and deletable objects, which is required for the Level 15 authored graph.
-
-**Runtime and validation.** Import/export maps the typed records to the existing campaign mechanics without adding level-number branches or changing the authored 21 campaign levels. The custom runtime consumes fan orientation/force, optical graph prerequisites and receiver states, independent frost-zone timers, region-specific current timing plus device gates, pressure-pulse configuration, root movement speeds/gates, and mirror requirements. `validate_level` rejects unknown schema versions/kinds, duplicate or missing references, invalid cycles, dimensions, travel bounds, speed/timing values and malformed optical source gates. The campaign importer and old flat payload adapter preserve compatibility with existing level v1 documents.
-
-**Regression coverage added (not yet executed in this authoring session).** `tests/test_custom_level.py` now covers typed import/round-trip for Levels 11, 12, 15, 17, 20 and 21; legacy payload compatibility; gated optical receiver activation; palette placement for the campaign object types; bad device/object references; Level 15 prism selection/inspection and prism palette placement; and independent frost-zone exposure limits. These tests are waiting for the PR workflow result.
-
-**Acceptance still outstanding.** This implementation branch does not claim native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance. Those are platform/user tryouts and remain tracked in the acceptance section. Do not treat the code implementation as proof of hands-on campaign playthrough or visual parity.
-
-### Package EP-2 — Structured actors: school, companion prerequisites, duet, diver plates
-
-**Status: implementation completed on branch `feature/editor-ep2-structured-actors`; regression tests and PR CI pending.**
-
-**School actor.** School start, ordered route waypoints, bounds, lure, school-occupied plate and entity-current volume have canvas records, geometry and palette tools. Waypoints, lure, school plate and current can be moved with their linked device positions kept in sync. The canvas draws the ordered route, school bounds, lure/plate ranges, entity-current volume and flow direction; the start preview shows member formation and whistle-call radius. Typed inspector properties cover route speed, scatter speed/duration, reform duration, member count/offsets, bounds, call radius, follow duration and field-response tags. The existing route/current runtime consumes those values; scatter/reform settings are passed into `SchoolMemberRuntime` rather than being inert authoring data.
-
-**Duet.** The palette can create Dawn and Dusk role plates and a cache marker. Placement creates the referenced role, solo-release and cache devices; `min_players` is constrained to two and the inspector uses device pickers. Deleting any required duet device removes the incomplete duet contract instead of leaving invalid empty device IDs.
-
-**Diver plates.** Plates have stable IDs, role, bounds, actor slot (either diver, player 1 or player 2), active/inactive state and required dwell duration. They are drawn as canvas objects, selected/moved/resized, and use linked device references. Validation checks unique plate/device IDs, role and actor-slot validity, positive dimensions, in-level reachability and dwell duration. The game runtime now accumulates dwell independently per plate and resets it when unoccupied; zero dwell preserves existing immediate activation. Dwell progress is included in save/resume snapshots, with old schema-1 snapshots defaulting to zero.
-
-**Companion prerequisites.** The task prerequisite collection is a device picker rather than JSON text, and each selected prerequisite exposes its expected boolean/integer state. The unselected companion inspector also exposes the device list and state controls. Validation checks uniqueness, type and actual device references. Deleting the task device removes that task; deleting an individual prerequisite removes only that prerequisite.
-
-**Compatibility and regression coverage.** `orca-level` remains v1. Normalization upgrades legacy school start coordinates to the editor point shape and supplies stable IDs/default dwell for old school route/diver plate records. Campaign import has explicit round-trip tests for Level 2 and Level 11 school routes and Level 21 Dawn/Dusk duet plates. The new `tests/test_editor_school_companion_inspector.py` suite covers typed inspector rows and setters, palette placement, linked-device movement, duet creation, actor-slot/dwell editing, legacy normalization, dwell timing/reset/save/resume, old zero-dwell behavior, companion-plate compatibility, campaign imports, validator failures and reference cleanup. These tests are added but have not yet been executed in this authoring session; PR checks are the verification gate.
-
-**Acceptance still outstanding.** Native desktop, Pygbag/browser, physical HiDPI and assistive-technology acceptance remain separate hands-on tryouts. The implementation status does not claim those sessions have been completed.
-
-### Package EP-3 — Remove remaining raw-JSON editing
-**Status: implementation completed on branch `feature/pygame-editor-ep3-typed-inspector`; focused regressions added, execution pending.**
-
-- Removed the whole-object Breath Profile, Pressure Profile, Sequence steps and Boss station JSON rows. Breath/pressure numeric tuning and zone geometry now remain available as individual typed properties alongside their existing canvas tools.
-- Sequence authoring now has a device picker and typed bool/integer target state for every step, a device picker to append or insert after a selected step, and per-step move-up, move-down and remove actions. The sequence timeout remains a typed numeric property. Mouse and keyboard actions are available; keyboard focus supports Up/Down reorder, Insert, and Delete.
-- Boss-station authoring exposes trigger, completion gate, device and active state, weakness window/cooldown, X/Y/radius, optional safe-recovery requirements and the four safe-region coordinates as typed properties. The station marker can be dragged to reposition it; its selected radius handle can be dragged to resize the range.
-- The existing `orca-level` v1 document format is unchanged. Existing imported and saved profile values continue to round-trip through the same fields; no JSON migration is required.
-- Regression tests cover the four retired raw rows, typed breath/pressure fields, sequence append/insert/reorder/remove/save-load, and boss-station recovery properties, position and radius editing. They have been added to the branch but have not yet been executed in this authoring session. PR CI or a fresh uploaded report is the verification gate.
-
-### Package EP-4 — Retire the inert source snapshot (`campaign_mechanics`)
-
-**Status: complete — implementation merged in PR #228 on 2026-12-16 (`cf5ce50`); EP-4 regressions are included in the 1,496/1,496 passing full-suite report on descendant commit `2b28f20` (2026-12-16 12:33 UTC).**
-
-New campaign imports no longer embed Python source. They store only `campaign_provenance`: schema version, campaign level number and SHA-256 of that level's puzzle module. The seven shared modules (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) are no longer copied into each level document. Existing `campaign_mechanics` source snapshots remain accepted as unknown/legacy data, are validated as inert text, and round-trip unchanged; no loader or runtime executes them.
-
-The source-to-typed-section review is recorded in `CAMPAIGN_MECHANIC_COVERAGE` in `custom_level.py` and summarized below. Validation reports source behaviours that still have no typed campaign section instead of treating the old inventory as runtime support.
-
-| Level | Authored behaviour | Typed document section |
-|---:|---|---|
-| 1 | Puzzle-device completion; legacy guardian station | `puzzle_devices`, `objective.required_states`, `objective.boss_station` |
-| 2 | School route; ecosystem/current and magnetic forces | `objective.school`, `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields` |
-| 3 | Guardian weakness station; puzzle interactions | `objective.boss_station`, `puzzle_devices`, `objective.required_states` |
-| 4 | Optical network; magnetic objects | `light_network`, `movable_objects`, `movable_fields` |
-| 5 | Magnetic objects/gates; current flow | `movable_objects`, `movable_fields`, `puzzle_devices`, `current_zones` |
-| 6 | Ecosystem/current and magnetic forces; guardian station | `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields`, `objective.boss_station` |
-| 7 | Echo surfaces/sonar; acoustic recording and replay | `echo_surfaces`, `objective.acoustic_memory` |
-| 8 | Echo surfaces/sonar; current flow | `echo_surfaces`, `current_zones` |
-| 9 | Echo surfaces/sonar; guardian station | `echo_surfaces`, `objective.boss_station` |
-| 10 | Kelp growth/gates; companion tasks | `kelp_fields`, `objective.companion` |
-| 11 | School route; companion tasks; sequence/fan controls; currents | `objective.school`, `objective.companion`, `objective.campaign_runtime`, `current_zones` |
-| 12 | Deflector/root-pillar sequence and optical effects; companion; guardian; currents | `objective.campaign_runtime`, `light_network`, `objective.companion`, `objective.boss_station`, `current_zones` |
-| 13 | Optical network; surface openings; underwater air zones | `light_network`, `surface_profile`, `breath_profile` |
-| 14 | Moving ice floes; current flow; surface openings | `moving_platforms`, `current_zones`, `surface_profile` |
-| 15 | Aurora sequence/prism/frost; surface openings; guardian station | `objective.campaign_runtime`, `light_network`, `surface_profile`, `objective.boss_station` |
-| 16 | Device-gated pressure fields | `pressure_profile`, `puzzle_devices` |
-| 17 | Phased currents, pressure pulses and thermal fields | `objective.campaign_runtime` |
-| 18 | Pressure emitters/relays/water volumes; guardian station | `pressure_profile`, `objective.boss_station` |
-| 19 | Shade recording/plates; echo/sonar; optical network; player gravity/current | `objective.shade`, `echo_surfaces`, `light_network`, `gravity_fields`, `current_zones` |
-| 20 | Root weights/gates; root objects and magnetic wells | `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields` |
-| 21 | Dawn/Dusk duet; root anchor/cradle and gravity; guardian station | `objective.duet`, `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields`, `objective.boss_station` |
-
-**Source-only behaviour review:** No level-specific source behaviour was identified as snapshot-only after the typed-section review. In particular, Levels 2 and 6 use school/ecosystem fields but do not define a campaign predator/prey roster; predator/prey remains an optional custom-profile feature. `CAMPAIGN_MECHANIC_SNAPSHOT_ONLY` is the explicit registry for any future source-only finding, and `validate_level` emits a warning for every registered behaviour. The regression test injects a representative gap to verify that warning path.
-
-**Compatibility and verification:** `orca-level` remains v1. The loader preserves legacy `campaign_mechanics` keys verbatim and validates checksums and safe paths without importing or executing source. The EP-4 regressions cover all 21 source-free imports, compact provenance round-trip, Level 2/6 coverage warnings, and preservation/checksum validation of a legacy snapshot. The full suite passed **1,496/1,496** with zero failures, errors or skips on `2b28f20`; the report was uploaded in commit `e075777` at `ports/pygame/test-reports/REPORT.md`. This is automated headless verification, not desktop, browser/Pygbag or assistive-technology acceptance.
-
-
-### Package EP-5 — Campaign-specific optical and ordered-completion effects
-
-**Status: merged in PR #227 on 2026-12-16; focused regressions added; test execution is not yet recorded.**
-
-- Added `campaign_state_machines.py`, a reusable data-driven runtime for ordered device sequences and cyclic device states. Machines support prerequisites, per-step prerequisites/effects, wrong-order blocking or reset, recovery effects and target-state feedback. Progress is derived from the existing device-state map, so save/resume continues to use the current checkpoint schema and `orca-level` remains v1.
-- The typed campaign adapter now projects the Level 12 deflector/root-pillar and Level 15 aurora-beacon/prism-wheel authoring records into those generic machines. The custom runtime no longer implements those sequence/cycle transitions in per-level interaction branches. Legacy flat campaign payloads are adapted too.
-- Campaign optical segments and derived receiver states are now driven by declarative conditions in `light_effects`, rather than Level 12/15 branches in the refresh loop. The shared light tracer also supports state-triggered source enable/disable, mirror-normal overrides, and receiver gating/enable/disable through the network `effects` list.
-- Level 12 keeps its tide-valve prerequisite, four-position deflector, receiver prerequisite, ordered root pillars and reset-on-wrong recovery. Level 15 keeps the three-beacon order, non-destructive wrong-order recovery, prism-wheel prerequisite and aligned-beam receiver effects.
-- Regression tests cover ordered transitions, prerequisites, transition effects, recovery/reset, cyclic wraparound, optical source/mirror/receiver effects, imported Level 12/15 machine construction, Level 12 end-to-end progression and legacy Level 12 payload compatibility.
-- **Verification not yet recorded:** the focused tests have been added but have not been executed in this authoring session. PR CI is the next gate. The earlier 1,484-test report predates EP-3 and EP-5 and is not evidence for this change. Desktop/browser visual acceptance remains separate.
+The coverage table in Part C (C4) lists each mechanic family with its editor and runtime status.
 
 ### Package EP-6 — Active JavaScript run-state import adapters
-Extend the strict partial importer (`javascript_live_import.py`, contract in `ports/pygame/AGENTS.md`) with validated adapters for: progressed puzzle state (translate by authored device/object id, reject unknown ids), campaign encounter state (explicit per-entity adapters into `WalkerSystem`/`BossSystem` snapshots), Echo/Convergence guardian and RNG state (dedicated adapter into `EchoEncounter`), and the co-op partner (restore both actors or fail). Any unsupported or ambiguous snapshot must keep failing safely to the profile/progression-only fallback without touching existing resume data.
+Not started; `javascript_live_import.py` is unchanged since this section was first written. It still returns `(None, reason)` for co-op, unknown player-count metadata, environmental timers, progressed puzzle state, live enemies/projectiles/bosses and unsupported breath/pressure/shade state (contract in `ports/pygame/AGENTS.md`). Add validated adapters for:
+1. progressed puzzle state: translate by authored device/object id, reject unknown ids;
+2. campaign encounter state: explicit per-entity adapters into `WalkerSystem` / `BossSystem` snapshots;
+3. Echo/Convergence guardian and RNG state: a dedicated adapter into `EchoEncounter`;
+4. the co-op partner: restore both actors or fail.
+Any unsupported or ambiguous snapshot must keep failing safely to the profile/progression-only fallback without touching existing resume data.
 
-### Package EP-7 — Standalone-editor quality-of-life still missing
-Items that the requirement baseline lists but the code does not yet provide as first-class features: none are known from this review beyond EP-1…EP-6. Any new gap found while implementing them is added here with its evidence, not to the brief.
+### Package EP-7 — Replace the remaining JSON-text inspector fields
+Whole-object JSON rows are gone, but the inspector still shows these collections as JSON text that the author must type (`inspector.py`, the `json.dumps` / `json.loads` rows). Give each a typed control (numeric fields, device/object/surface pickers, list editors with add/remove/reorder, canvas handles where a geometry exists) and drop the text parsing:
+- `movable_objects`: `bounds`, `stops`, `field_response_tags`; `movable_fields`: `object_ids`, `requires`.
+- `current_zones`: `requires`, `exclusions`; `moving_platforms`: `water`, `current`; `kelp_fields`: `gate`.
+- `ecosystem_fields`: `center`, `targets`, `when`.
+- `pressure_emitters` and `pressure_relays`: `direction` (an `[x, y]` vector; use an angle or canvas handle).
+- `puzzle_devices` (and imported `authored_puzzle_devices`): `requires` and timed `transitions` (up to 16, `from_state`, `to_state`, `after_seconds`).
+- `light_network`: `sources`, `mirrors`, `receivers`, `obstacles` text rows (the canvas tools already create them; the typed rows must edit the same records).
+- Level-properties fields: the **Predator/prey profile (JSON)** (species, hunt relationships, roster, refuges, occluders, tags) and the companion advanced profile JSON.
+Done when no inspector row requires typing JSON, every field above round-trips through its typed control with inline validation, and existing documents load unchanged (`orca-level` stays v1).
 
+There are no other known implementation gaps in the editor. A new gap found later is added here with its evidence.
 
 ## User guide and control reference
 
@@ -282,7 +207,7 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
 | `moving_platforms` | Moving ice floes with buoyancy, basin water, valve currents and mooring (Level 14) | moving-platform/floe tool, inspector |
 | `sonar_range` | Distance at which sonar reveals echo surfaces and hidden devices | level inspector |
-| `authored_puzzle`, `campaign_mechanics` | Preserved campaign data from imports (read-only snapshot; inert source) | read-only markers, settings inspector |
+| `authored_puzzle`, `campaign_provenance`, legacy `campaign_mechanics` | Preserved campaign data from imports (read-only; provenance is a campaign number plus hash; legacy source snapshots are inert) | read-only markers, settings inspector |
 
 Additional objective types beyond the five above: `complete_devices` (inspector syntax `objective=complete_devices:device-id=true,other-id=2`), and `sequence_devices` (alias `complete_sequence`; ordered steps with an optional deadline, inspector syntax `sequence_devices:device-a=true,device-b=2:12`). A `defeat_boss` objective may carry a `boss_station` configuration. Optional `acoustic_memory`, `shade` and `companion` profiles are authored under `objective`; breath and pressure settings live in their top-level profiles.
 
@@ -499,11 +424,11 @@ This document is an implementation and control reference, not a platform accepta
 - **Screen reader — Verified on:** Standalone editor focus announcements use the shared narrator adapter and have synthetic regression coverage. No physical screen-reader/Braille session or browser speech acceptance is recorded.
 - **Sprite fallback — Verified on:** Forced enemy/guardian preview-failure coverage for the palette passed in the latest report.
 
-For remaining gaps see "Remaining implementation packages" above. Do not treat the automated report as a native desktop, browser or source-parity sign-off.
+For remaining gaps see "Current implementation state and remaining packages" above. Do not treat the automated report as a native desktop, browser or source-parity sign-off.
 
 ## Part B — Requirements baseline
 
-These are the original requirements. Numbering B1–B14 equals the old §1–§14, so a reference such as "§6.4" in older commits and handoffs means B6.4. Unless a remaining package or C4 lists an item as open, treat these as satisfied.
+These are the original requirements. Numbering B1–B14 equals the old §1–§14, so a reference such as "§6.4" in older commits and handoffs means B6.4. Unless the remaining packages or C4 list an item as open, treat these as satisfied.
 
 ### B1. Deliverables
 
@@ -517,7 +442,7 @@ These are the original requirements. Numbering B1–B14 equals the old §1–§1
 8. **Docs**: the user guide section of this file (usage, shortcuts, file format) and a handoff file in `ports/pygame/orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
 9. Add the new packages to `[tool.setuptools] packages` in `pyproject.toml` (currently only `orca_game` and `orca_game.bonus`; a new `orca_game.editor` package will not be installed otherwise).
 
-### B2. Facts about the code that drove the design (written for the original brief; several rows are now historical — see the remaining packages for the current state)
+### B2. Facts about the code that drove the design (written for the original brief; several rows are now historical — see the current-state section for the present status)
 
 These were checked in the repo when the brief was written.
 
