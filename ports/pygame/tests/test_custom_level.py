@@ -7394,3 +7394,32 @@ def test_ep5_campaign_import_builds_reusable_level_12_and_15_machines() -> None:
         }
         assert expected_ids <= machine_ids
         assert puzzle.campaign_state_machines.definitions
+
+
+def test_ep5_level_twelve_deflector_and_root_pillars_use_data_driven_effects() -> None:
+    document = from_campaign_level(create_campaign_level(12))
+    puzzle = CustomLevelPuzzle(
+        document["objective"], devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    assert puzzle.states["tide-receiver"] is False
+    assert puzzle.beam_segments == ()
+
+    assert puzzle._interact_campaign_mechanic("tide-valve", "Tide valve") is True
+    assert puzzle.states["tide-receiver"] is False
+    assert len(puzzle.beam_segments) == 1
+    assert puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector") is True
+    assert puzzle.states["tide-deflector"] == 1
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2
+
+    assert puzzle._interact_campaign_mechanic("spore-pillar-b", "Second pillar") is True
+    assert puzzle.states["spore-pillar-a"] is False
+    assert puzzle.states["spore-pillar-b"] is False
+    assert puzzle._interact_campaign_mechanic("spore-pillar-a", "First pillar") is True
+    assert puzzle.states["spore-pillar-a"] is True
+    assert puzzle._interact_campaign_mechanic("spore-pillar-b", "Second pillar") is True
+    assert puzzle.states["spore-pillar-b"] is True
+    assert puzzle._interact_campaign_mechanic("spore-pillar-c", "Third pillar") is True
+    assert puzzle.campaign_sequence_index == 3
