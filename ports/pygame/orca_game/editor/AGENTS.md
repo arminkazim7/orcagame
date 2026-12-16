@@ -95,11 +95,41 @@ Typed, validated, round-tripped and editable in the editor: puzzle devices and o
 - Regression tests cover the four retired raw rows, typed breath/pressure fields, sequence append/insert/reorder/remove/save-load, and boss-station recovery properties, position and radius editing. They have been added to the branch but have not yet been executed in this authoring session. PR CI or a fresh uploaded report is the verification gate.
 
 ### Package EP-4 — Retire the inert source snapshot (`campaign_mechanics`)
-**Gap.** Every imported level also carries `campaign_mechanics`: an *inert* copy of the Python source modules (`puzzle.py` or `level_*.py`, `environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`, with hashes). Its own notice states that it is not executed and not editable; it only keeps authored behaviour from disappearing silently, and it makes each saved file large.
-1. After EP-1…EP-3, build a per-level coverage table (source behaviour → typed section) and add a validator warning for any level whose behaviour is still represented only by the snapshot.
-2. Stop embedding shared-module source (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) in every document; keep, at most, the level-module hash and campaign level number for provenance.
-3. Keep the loader tolerant of old files that contain the snapshot (read, preserve on save, never execute).
-Done when importing any campaign level produces a document with no source text, and nothing a level does is unrepresented.
+
+**Status: implementation added on branch `feature/pygame-editor-ep4-campaign-provenance`; focused regression coverage added; PR CI verification pending.**
+
+New campaign imports no longer embed Python source. They store only `campaign_provenance`: schema version, campaign level number and SHA-256 of that level's puzzle module. The seven shared modules (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) are no longer copied into each level document. Existing `campaign_mechanics` source snapshots remain accepted as unknown/legacy data, are validated as inert text, and round-trip unchanged; no loader or runtime executes them.
+
+The source-to-typed-section review is recorded in `CAMPAIGN_MECHANIC_COVERAGE` in `custom_level.py` and summarized below. Validation reports source behaviours that still have no typed campaign section instead of treating the old inventory as runtime support.
+
+| Level | Authored behaviour | Typed document section |
+|---:|---|---|
+| 1 | Puzzle-device completion; legacy guardian station | `puzzle_devices`, `objective.required_states`, `objective.boss_station` |
+| 2 | School route; ecosystem/current and magnetic forces | `objective.school`, `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields` |
+| 3 | Guardian weakness station; puzzle interactions | `objective.boss_station`, `puzzle_devices`, `objective.required_states` |
+| 4 | Optical network; magnetic objects | `light_network`, `movable_objects`, `movable_fields` |
+| 5 | Magnetic objects/gates; current flow | `movable_objects`, `movable_fields`, `puzzle_devices`, `current_zones` |
+| 6 | Ecosystem/current and magnetic forces; guardian station | `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields`, `objective.boss_station` |
+| 7 | Echo surfaces/sonar; acoustic recording and replay | `echo_surfaces`, `objective.acoustic_memory` |
+| 8 | Echo surfaces/sonar; current flow | `echo_surfaces`, `current_zones` |
+| 9 | Echo surfaces/sonar; guardian station | `echo_surfaces`, `objective.boss_station` |
+| 10 | Kelp growth/gates; companion tasks | `kelp_fields`, `objective.companion` |
+| 11 | School route; companion tasks; sequence/fan controls; currents | `objective.school`, `objective.companion`, `objective.campaign_runtime`, `current_zones` |
+| 12 | Deflector/root-pillar sequence and optical effects; companion; guardian; currents | `objective.campaign_runtime`, `light_network`, `objective.companion`, `objective.boss_station`, `current_zones` |
+| 13 | Optical network; surface openings; underwater air zones | `light_network`, `surface_profile`, `breath_profile` |
+| 14 | Moving ice floes; current flow; surface openings | `moving_platforms`, `current_zones`, `surface_profile` |
+| 15 | Aurora sequence/prism/frost; surface openings; guardian station | `objective.campaign_runtime`, `light_network`, `surface_profile`, `objective.boss_station` |
+| 16 | Device-gated pressure fields | `pressure_profile`, `puzzle_devices` |
+| 17 | Phased currents, pressure pulses and thermal fields | `objective.campaign_runtime` |
+| 18 | Pressure emitters/relays/water volumes; guardian station | `pressure_profile`, `objective.boss_station` |
+| 19 | Shade recording/plates; echo/sonar; optical network; player gravity/current | `objective.shade`, `echo_surfaces`, `light_network`, `gravity_fields`, `current_zones` |
+| 20 | Root weights/gates; root objects and magnetic wells | `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields` |
+| 21 | Dawn/Dusk duet; root anchor/cradle and gravity; guardian station | `objective.duet`, `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields`, `objective.boss_station` |
+
+**Known source-only behaviour:** Levels 2 and 6 still lack the source-authored predator/prey roster in the campaign import. `validate_level` emits a warning for each affected import. This is intentionally not described as completed parity. No other source-only family was identified in this coverage review.
+
+**Compatibility and verification:** `orca-level` remains v1. The loader preserves legacy `campaign_mechanics` keys verbatim and continues checksum/path validation without importing or executing source. Regression tests cover all 21 source-free imports, compact provenance round-trip, the Level 2/6 coverage warnings, and preservation/checksum validation of a legacy snapshot. Focused and full-suite execution are still required in PR CI; desktop/browser acceptance remains separate.
+
 
 ### Package EP-5 — Campaign-specific optical and ordered-completion effects
 
@@ -886,7 +916,7 @@ The following is a source review of the implementation plus the RW-5 follow-up c
 
 | Slice | What it added | Limits stated at the time |
 |---|---|---|
-| Preservation bridge | `campaign_mechanics` envelope: puzzle module + shared mechanic modules as inert UTF-8 source with SHA-256, validated on load, never executed; typed `surface_profile` (waterline, identified openings, breach speed, air gravity, airtime, spyhop, drag). | Source text, not typed objects; not editable. |
+| Campaign source provenance | Compact `campaign_provenance`: campaign number and level-module SHA-256 only; legacy `campaign_mechanics` source snapshots remain inert and round-trip unchanged; typed `surface_profile` (waterline, identified openings, breach speed, air gravity, airtime, spyhop, drag). | Source text, not typed objects; not editable. |
 | Device graph | `puzzle_devices`: id, label, position, initial state (bool/int), required flag, interaction radius, `requires` as `{"id","state"}` objects, hidden/shootable flags, up to 16 timed transitions (`from_state`, `to_state`, `after_seconds` 0.1–600). Validation of duplicates, self/missing references, bounds. Palette tool, inspector, runtime with dependency gating. `object:<movable-id>` references a movable object's stop index. | Generic switch behaviour only. |
 | Authored inventory | `authored_puzzle` snapshot from instantiating the campaign puzzle class: devices (ids, labels, positions, states, flags, dependencies), initial states, required-state requirements, public settings and module constants. Amber markers, hit-testing, settings/constants inspector, convert-to-editable. | Read-only reference; cannot infer completion logic that is not declarative. |
 | Movable objects | `movable_objects` (position, size, bounds, stops, snap radius, response tags and device prerequisites) with the shared `MovableObjectSet` push simulation, nearest-stop tracking (`Game.movable_object_stops`), renderer (bodies, routes, stops), and exact object-position checkpoints. | Campaign-specific object families still need source-by-source parity review. |
