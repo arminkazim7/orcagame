@@ -26,6 +26,7 @@ class CustomPuzzleDevice:
     interaction_enabled: bool = True
     reveal_requires: tuple[dict[str, Any], ...] = ()
     sonar_reveal: bool = True
+    state_cycle: int = 0
 
 
 
@@ -63,6 +64,11 @@ def _segment_hits_rect(start, end, rect) -> bool:
 class CustomLevelPuzzle:
     """Implements data-driven objectives and explicitly adapted campaign mechanics."""
 
+    resume_state_fields = (
+        "boss_vulnerability_remaining", "boss_station_cooldown_remaining",
+        "boss_station_ready", "boss_station_started",
+    )
+
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
@@ -77,6 +83,19 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        self.smoker_config = (
+            dict(self.campaign_runtime)
+            if self.campaign_runtime.get("kind") == "smoker_fields" else {}
+        )
+        self.smoker_phase_elapsed = 0.0
+        self.smoker_phase_active = True
+        self.smoker_pressure_warning = 0.0
+        self.smoker_pressure_cooldown = 0.0
+        self.smoker_pressure_pulse = 0.0
+        self.smoker_thermal_exposure: dict[str, float] = {}
+        self.smoker_thermal_warned: set[str] = set()
+        self.smoker_thermal_warning = ""
+        self.thermal_warning = ""
         root_objects = self.campaign_runtime.get("root_objects", {})
         self.campaign_root_objects = (
             {str(key): dict(value) for key, value in root_objects.items()
@@ -124,6 +143,7 @@ class CustomLevelPuzzle:
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
         self.boss_station_ready = False
+        self.boss_station_started = False
         self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
@@ -192,6 +212,7 @@ class CustomLevelPuzzle:
             interaction_enabled=bool(device.get("interaction_enabled", True)),
             reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
             sonar_reveal=bool(device.get("sonar_reveal", True)),
+            state_cycle=max(0, int(device.get("state_cycle", 0))),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
         self.companion_plates = tuple(
@@ -279,6 +300,8 @@ class CustomLevelPuzzle:
         self.sequence_failed = False
         self.boss_vulnerability_remaining = 0.0
         self.boss_station_cooldown_remaining = 0.0
+        self.boss_station_ready = False
+        self.boss_station_started = False
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
@@ -799,6 +822,8 @@ class CustomLevelPuzzle:
             self.acoustic_playback_index = 0
 
     def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
+        active_boss = boss is not None and not getattr(boss, "defeated", False)
+        self.boss_station_started = active_boss
         elapsed = max(0.0, float(dt))
         vulnerability = self.boss_vulnerability_remaining - elapsed
         cooldown = self.boss_station_cooldown_remaining - elapsed
@@ -806,12 +831,17 @@ class CustomLevelPuzzle:
         self.boss_station_cooldown_remaining = 0.0 if cooldown <= 1e-9 else cooldown
         if self.boss_station.get("requires_boss_recovery"):
             minimum = max(0.0, float(self.boss_station.get("min_boss_recovery_seconds", 0.5)))
-            self.boss_station_ready = bool(
-                boss is not None
-                and not getattr(boss, "defeated", False)
+            safe_recovery = bool(
+                active_boss
                 and getattr(boss, "dash_state", None) is None
                 and float(getattr(boss, "attack_timer", 0.0)) >= minimum
-                and self.boss_station_cooldown_remaining <= 0.0
+            )
+            if not safe_recovery:
+                # The campaign encounter cancels an open core window as soon as
+                # the Sovereign leaves its safe recovery phase.
+                self.boss_vulnerability_remaining = 0.0
+            self.boss_station_ready = bool(
+                safe_recovery and self.boss_station_cooldown_remaining <= 0.0
             )
         else:
             self.boss_station_ready = False
@@ -913,6 +943,7 @@ class CustomLevelPuzzle:
         actors = tuple(actor for actor in actors if actor is not None)
         dt = max(0.0, min(float(delta_time), 0.1))
         self._update_campaign_environment(actors, dt)
+        self._update_smoker_environment(actors, dt)
         campaign_damage = self._update_campaign_frost_environment(actors, dt)
         station_bounds = self.boss_station.get("safe_recovery_bounds")
         if not self.frost_profile and isinstance(station_bounds, (tuple, list)) and len(station_bounds) == 4:
@@ -1803,11 +1834,39 @@ class CustomLevelPuzzle:
             {"aurora-prism", "aurora-ice-prism"}
             if kind == "aurora_vault" else set()
         )
-        if kind == "aurora_vault":
-            sequence = tuple(self.campaign_runtime.get("beacon_sequence", ()))
+        if kind == "smoker_fields":
+            if self.states.get("hidden-smoker-receiver") is True:
+                dynamic.add("hidden-smoker-receiver")
+            if self.states.get("west-basalt-baffle") == 2:
+                dynamic.add("west-basalt-baffle")
+            if self.states.get("east-basalt-baffle") == 3:
+                dynamic.add("east-basalt-baffle")
+            if self.states.get("smoker-regulator") is True:
+                dynamic.add("smoker-regulator")
+            if self.states.get("smoker-core") == 1:
+                dynamic.add("smoker-core")
+        if kind in {"spore_garden_sequence", "kelp_cathedral_sequence"}:
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
             dynamic.update(
                 device_id for device_id in sequence
-                if self.states.get(str(device_id)) is True
+                if self.states.get(device_id) is True
+            )
+            if kind == "spore_garden_sequence":
+                if self.states.get("glowfish-lure") is True:
+                    dynamic.add("glowfish-lure")
+            else:
+                dynamic.update({"tide-receiver", "root-current-switch", "root-cradle"})
+                if self.states.get("tide-valve") is True:
+                    dynamic.add("tide-valve")
+                if self.states.get("tide-deflector") == int(self.campaign_runtime.get("deflector_orientation", 1)):
+                    dynamic.add("tide-deflector")
+                if self.states.get("root-seed-stone") == 1:
+                    dynamic.add("root-seed-stone")
+        if kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            dynamic.update(
+                device_id for device_id in sequence
+                if self.states.get(device_id) is True
             )
             if self.states.get("hidden-archive-receiver") is True:
                 dynamic.add("hidden-archive-receiver")
@@ -1822,6 +1881,11 @@ class CustomLevelPuzzle:
             if device.id not in dynamic
             and device.interaction_enabled
             and (not device.hidden or device.id in self.revealed)
+            and not (
+                self.boss_station.get("requires_boss_recovery")
+                and device.id == self.boss_station.get("device_id")
+                and not self.boss_station_started
+            )
             and (device.x - actor_x) ** 2
             + (device.y - actor_y) ** 2
             <= device.interaction_radius ** 2
@@ -1908,6 +1972,21 @@ class CustomLevelPuzzle:
         if device is None:
             return "There is no puzzle device within reach."
         device_id = device.id
+        if (self.boss_station.get("trigger", "device") == "device"
+                and self.boss_station.get("requires_boss_recovery")
+                and device_id == self.boss_station.get("device_id")):
+            self.last_interaction_id = None
+            if self.boss_station_cooldown_remaining > 0.0:
+                self.last_hint = "The Pressure Core Station is recharging."
+                return self.last_hint
+            if not self._open_boss_station():
+                self.last_hint = "Wait for the Hadal Sovereign's recovery; then activate the Pressure Core Station."
+                return self.last_hint
+            self.last_interaction_id = device_id
+            self.last_hint = str(self.boss_station.get(
+                "hint", "PRESSURE CORE EXPOSED — Strike the guardian now!",
+            ))
+            return self.last_hint
         if self._interact_campaign_mechanic(device_id, device.label):
             self.last_interaction_id = device_id
             return self.last_hint
@@ -1918,8 +1997,20 @@ class CustomLevelPuzzle:
         if unmet:
             return "This device is still locked by another puzzle mechanism."
         current = self.states.get(device_id, False)
-        next_state = not current if isinstance(current, bool) else int(current) + 1
+        next_state = (
+            not current if isinstance(current, bool)
+            else (int(current) + 1) % device.state_cycle
+            if device.state_cycle > 1 else int(current) + 1
+        )
         self.states[device_id] = next_state
+        if self.smoker_config and device_id == "smoker-burst-valve":
+            if next_state:
+                if self.smoker_pressure_cooldown <= 1e-9:
+                    self.smoker_pressure_warning = float(
+                        self.smoker_config.get("pressure_warning_seconds", 0.35)
+                    )
+            else:
+                self.smoker_pressure_warning = 0.0
         self._reveal_dependency_gated_devices()
         self._schedule_device_transitions(device_id, next_state)
         self._arm_boss_station(device_id, next_state)
@@ -1933,13 +2024,118 @@ class CustomLevelPuzzle:
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
         """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
-        if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault"}:
+        if kind == "smoker_fields":
+            if device_id == "smoker-core":
+                self.last_hint = (
+                    "The basalt core is pressure-reactive. Stand to its left and swim into it "
+                    "after firing the smoker burst."
+                )
+                return True
+            dependencies = {
+                "west-basalt-baffle": ("hidden-smoker-receiver", True),
+                "smoker-burst-valve": ("west-basalt-baffle", 2),
+                "smoker-regulator": ("east-basalt-baffle", 3),
+            }
+            requirement = dependencies.get(device_id)
+            if requirement and self.states.get(requirement[0]) != requirement[1]:
+                self.last_hint = {
+                    "west-basalt-baffle": "Use sonar to find and wake the hidden smoker receiver before turning the western baffle.",
+                    "smoker-burst-valve": "Align the western basalt baffle before firing the pressure burst.",
+                    "smoker-regulator": "Align the eastern basalt baffle before stabilizing the regulator.",
+                }[device_id]
+                return True
+            return False
+        if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault", "spore_garden_sequence", "kelp_cathedral_sequence"}:
             return False
 
         def ready(*requirements):
             return all(self.states.get(key) == value for key, value in requirements)
 
-        if kind == "aurora_vault":
+        if kind == "spore_garden_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id in sequence:
+                if (device_id == "violet-spore-bell"
+                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The spore-bell harmony breaks. Begin again with the amber bell."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} rings in the garden sequence."
+            elif device_id == "crosswind-fan":
+                if not ready(("teal-spore-bell", True)):
+                    self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("fan_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("fan_orientation", 1))
+                self.last_hint = (
+                    "The crosswind fan aligns."
+                    if self.states[device_id] == target
+                    else f"Crosswind fan orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id == "mooncap-frond":
+                if not (self.campaign_sequence_index >= len(sequence)
+                        and ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Restore all three spore bells and align the crosswind fan first."
+                    return True
+                self.states[device_id] = not bool(self.states.get(device_id, False))
+                self.last_hint = "The mooncap frond folds back." if self.states[device_id] else "The mooncap frond closes."
+            elif device_id == "glowfish-lure":
+                self.states[device_id] = True
+                self.last_hint = "The garden lure glows. The glowfish school turns toward it."
+            else:
+                return False
+        elif kind == "kelp_cathedral_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id == "tide-valve":
+                self.states[device_id] = True
+                self.last_hint = "The tide pillar valve opens. The western current begins to flow."
+            elif device_id == "tide-deflector":
+                if not ready(("tide-valve", True)):
+                    self.last_hint = "Open the tide valve before adjusting the deflector."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("deflector_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("deflector_orientation", 1))
+                self.last_hint = (
+                    "The tide deflector aligns with the receiver."
+                    if self.states[device_id] == target
+                    else f"Tide deflector orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id in sequence:
+                first_requirement = self.campaign_runtime.get("first_step_requires", {})
+                if (device_id == sequence[0] and isinstance(first_requirement, Mapping)
+                        and self.states.get(str(first_requirement.get("id"))) != first_requirement.get("state", True)):
+                    self.last_hint = "Focus the tide deflector until its beam lights the receiver."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The root-pillar harmony breaks. Begin again with the first spore pillar."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the root-pillar sequence."
+            elif device_id == "root-seed-stone":
+                if self.campaign_sequence_index < len(sequence):
+                    self.last_hint = "Restore all three root pillars before moving the seed stone."
+                    return True
+                self.states[device_id] = 1
+                if "root-cradle" in self.states:
+                    self.states["root-cradle"] = True
+                self.last_hint = "The seed stone settles into the root cradle. The three pillars are restored."
+            else:
+                return False
+        elif kind == "aurora_vault":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             if device_id in sequence:
                 expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
@@ -2096,6 +2292,7 @@ class CustomLevelPuzzle:
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
         campaign_sources = {
+            "tide lantern", "tide deflector",
             "World Tree lantern", "World Tree mirror",
             "Sanctum aurora lantern", "Ragnarok wheel",
             "vault lantern", "aurora prism wheel",
@@ -2105,7 +2302,20 @@ class CustomLevelPuzzle:
             item for item in self.beam_segments
             if item.get("source") not in campaign_sources
         )
-        if kind == "aurora_vault":
+        if kind == "kelp_cathedral_sequence":
+            valve_open = self.states.get("tide-valve") is True
+            aligned = (
+                valve_open
+                and self.states.get("tide-deflector")
+                == int(self.campaign_runtime.get("deflector_orientation", 1))
+            )
+            self.states["tide-receiver"] = bool(aligned)
+            segments = list(self.campaign_runtime.get("base_light_segments", ())) if valve_open else []
+            if aligned:
+                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
+            self.beam_segments = (*self.beam_segments, *segments)
+        elif kind == "aurora_vault":
+
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             self.campaign_sequence_index = 0
             while (
@@ -2175,6 +2385,84 @@ class CustomLevelPuzzle:
                     {"from": (2500.0, 205.0), "to": (4250.0, 330.0), "width": 5, "harmful": False, "source": "Sanctum aurora lantern", "colour": "#a7eaff"},
                     {"from": (4250.0, 330.0), "to": (4650.0, 330.0), "width": 5, "harmful": False, "source": "Ragnarok wheel", "colour": "#d9c7ff"})
 
+    def _update_smoker_environment(self, actors: tuple[Any, ...], dt: float) -> None:
+        """Advance the Level 17 smoker phase, directional currents and thermal warnings."""
+        config = self.smoker_config
+        if not config:
+            return
+        period = max(0.01, float(config.get("phase_period_seconds", 4.2)))
+        active_seconds = max(0.0, min(period, float(config.get("phase_active_seconds", 1.8))))
+        self.smoker_phase_elapsed = (self.smoker_phase_elapsed + dt) % period
+        self.smoker_phase_active = self.smoker_phase_elapsed < active_seconds
+        self.smoker_pressure_cooldown = max(0.0, self.smoker_pressure_cooldown - dt)
+        self.smoker_pressure_pulse = max(0.0, self.smoker_pressure_pulse - dt)
+
+        if self.smoker_pressure_warning > 0.0:
+            self.smoker_pressure_warning = max(0.0, self.smoker_pressure_warning - dt)
+            if self.smoker_pressure_warning <= 1e-9 and self.states.get("smoker-burst-valve"):
+                origin = config.get("pressure_origin", (2180.0, 345.0))
+                ox, oy = float(origin[0]), float(origin[1])
+                radius = float(config.get("pressure_range", 720.0))
+                half_angle = float(config.get("pressure_half_angle", 0.42))
+                impulse = float(config.get("pressure_impulse", 320.0))
+                for actor in actors:
+                    dx, dy = float(actor.center_x) - ox, float(actor.center_y) - oy
+                    distance = math.hypot(dx, dy)
+                    if distance <= radius and (distance < 1.0 or dx / distance >= math.cos(half_angle)):
+                        actor.vx = max(-360.0, min(360.0, float(actor.vx) + impulse))
+                self.smoker_pressure_pulse = float(config.get("pulse_seconds", 0.26))
+                self.smoker_pressure_cooldown = float(config.get("pressure_cooldown_seconds", 1.8))
+                self.last_hint = "SMOKER PRESSURE BURST — clear the pulse lane."
+
+        for region in config.get("current_regions", ()):
+            active = self.smoker_phase_active if region.get("phase_gated") else (
+                self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
+                if region.get("device_id") else True
+            )
+            if not active:
+                continue
+            x, y = float(region["x"]), float(region["y"])
+            width, height = float(region["w"]), float(region["h"])
+            for actor in actors:
+                if (actor.x < x + width and actor.x + actor.width > x
+                        and actor.y < y + height and actor.y + actor.height > y):
+                    actor.vx = max(-300.0, min(300.0, float(actor.vx) + float(region["vx"]) * dt))
+                    actor.vy = max(-260.0, min(260.0, float(actor.vy) + float(region["vy"]) * dt))
+
+        warnings = []
+        for actor_index, actor in enumerate(actors):
+            for field in config.get("thermal_fields", ()):
+                field_id = str(field["id"])
+                key = field_id if actor_index == 0 else f"player{actor_index + 1}:{field_id}"
+                active = self.smoker_phase_active if field.get("phase_gated") else (
+                    self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
+                    if field.get("device_id") else True
+                )
+                if not active:
+                    self.smoker_thermal_exposure[key] = 0.0
+                    self.smoker_thermal_warned.discard(key)
+                    continue
+                x, y = float(field["x"]), float(field["y"])
+                width, height = float(field["w"]), float(field["h"])
+                overlaps = (actor.x < x + width and actor.x + actor.width > x
+                            and actor.y < y + height and actor.y + actor.height > y)
+                limit = float(field.get("warning_seconds", 7.0))
+                elapsed = self.smoker_thermal_exposure.get(key, 0.0)
+                if overlaps:
+                    elapsed = min(limit, elapsed + dt)
+                    if elapsed >= limit and key not in self.smoker_thermal_warned:
+                        self.smoker_thermal_warned.add(key)
+                        warnings.append("THERMAL EXPOSURE LIMIT — leave the field to recover.")
+                else:
+                    recovery = max(0.01, float(field.get("recovery_seconds", 4.5)))
+                    elapsed = max(0.0, elapsed - limit / recovery * dt)
+                    if elapsed <= 1e-9:
+                        self.smoker_thermal_warned.discard(key)
+                self.smoker_thermal_exposure[key] = elapsed
+        self.smoker_thermal_warning = " ".join(warnings)
+        self.thermal_warning = self.smoker_thermal_warning
+        self.states["smoker-thermal-relay"] = bool(self.smoker_phase_active)
+
     def _update_campaign_environment(self, actors: tuple[Any, ...], dt: float) -> None:
         """Refresh campaign-derived outputs after shared physics moves authored objects.
 
@@ -2185,6 +2473,7 @@ class CustomLevelPuzzle:
         """
         if self.campaign_runtime.get("kind") in {
             "aurora_vault", "world_tree_roots", "ragnarok_sanctum",
+            "spore_garden_sequence", "kelp_cathedral_sequence",
         }:
             self._refresh_campaign_mechanics()
 

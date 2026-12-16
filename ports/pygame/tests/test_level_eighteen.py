@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from types import SimpleNamespace
 
 from orca_game.bosses import BOSS_DEFINITIONS
 from orca_game.game import Game
@@ -143,6 +144,26 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
     assert game.pressure_depth.exposure > 0
     assert game.puzzle.progress == (0, 8)
 
+
+
+def test_custom_level_intake_basin_exposes_live_waterline_to_renderer():
+    game = SimpleNamespace(
+        puzzle=SimpleNamespace(),
+        custom_water_volumes=[{
+            "id": "engine-intake-water", "x": 2200.0, "y": 250.0,
+            "w": 850.0, "h": 220.0, "surface_y": 372.5,
+        }],
+    )
+
+    volumes = Renderer._water_volume_render_data(game)
+
+    assert len(volumes) == 1
+    assert volumes[0] == {
+        "id": "engine-intake-water",
+        "x": 2200.0, "y": 250.0, "width": 850.0, "height": 220.0,
+        "surface_y": 372.5,
+        "points": ((2200.0, 372.5), (3050.0, 372.5)),
+    }
 
 
 def test_engine_intake_water_is_gated_by_pressure_coil_and_eases_at_authored_rate():
@@ -418,3 +439,96 @@ def test_level_eighteen_encounter_and_pressure_transients_do_not_resume_as_free_
     assert restored.puzzle.boss_station_ready is False
     assert restored.puzzle.boss_started is False
     assert restored.puzzle.boss_station_opened is False
+
+
+def test_custom_hadal_pressure_station_only_appears_after_boss_and_opens_during_recovery():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    station_id = "hadal-sovereign-station"
+    puzzle = CustomLevelPuzzle(
+        {
+            "type": "reach_exit",
+            "boss_station": {
+                "trigger": "device", "device_id": station_id,
+                "active_state": True, "requires_complete": True,
+                "requires_boss_recovery": True,
+                "min_boss_recovery_seconds": 0.5,
+                "window_seconds": 1.7, "cooldown_seconds": 1.3,
+                "hint": "PRESSURE CORE EXPOSED — Strike the Hadal Sovereign now!",
+            },
+        },
+        devices=[{
+            "id": station_id, "label": "Pressure Core Station",
+            "x": 4480.0, "y": 335.0, "initial_state": False,
+            "required": False,
+        }],
+    )
+    diver = Player(x=4480 - 33, y=335 - 21.5)
+
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is None
+
+    boss = SimpleNamespace(defeated=False, dash_state={"phase": "dashing"}, attack_timer=0.1)
+    puzzle.update_boss_station(0.0, boss)
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is not None
+    assert puzzle.interact(diver).startswith("Wait for the Hadal Sovereign")
+    assert puzzle.states[station_id] is False
+
+    boss.dash_state = None
+    boss.attack_timer = 0.6
+    puzzle.update_boss_station(0.0, boss)
+    puzzle.nearest(diver)
+    assert puzzle.interact(diver) == "PRESSURE CORE EXPOSED — Strike the Hadal Sovereign now!"
+    assert puzzle.states[station_id] is False
+    assert puzzle.last_interaction_id == station_id
+    assert puzzle.is_boss_vulnerable()
+
+    puzzle.nearest(diver)
+    assert puzzle.interact(diver) == "The Pressure Core Station is recharging."
+    assert puzzle.states[station_id] is False
+
+def test_custom_hadal_station_window_is_interrupted_when_recovery_ends():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    station_id = "hadal-sovereign-station"
+    puzzle = CustomLevelPuzzle(
+        {
+            "type": "reach_exit",
+            "boss_station": {
+                "trigger": "device", "device_id": station_id,
+                "active_state": True, "requires_complete": True,
+                "requires_boss_recovery": True,
+                "min_boss_recovery_seconds": 0.5,
+                "window_seconds": 1.7, "cooldown_seconds": 1.3,
+            },
+        },
+        devices=[{
+            "id": station_id, "label": "Pressure Core Station",
+            "x": 4480.0, "y": 335.0, "initial_state": False,
+            "required": False,
+        }],
+    )
+    diver = Player(x=4480 - 33, y=335 - 21.5)
+    boss = SimpleNamespace(defeated=False, dash_state=None, attack_timer=0.6)
+
+    puzzle.update_boss_station(0.0, boss)
+    assert "exposed" in puzzle.interact(diver).lower()
+    assert puzzle.is_boss_vulnerable()
+
+    boss.dash_state = {"phase": "dashing"}
+    puzzle.update_boss_station(0.05, boss)
+    assert not puzzle.is_boss_vulnerable()
+    assert not puzzle.boss_station_ready
+
+    boss.dash_state = None
+    boss.attack_timer = 0.6
+    puzzle.update_boss_station(0.0, boss)
+    assert not puzzle.is_boss_vulnerable()
+    assert puzzle.boss_station_ready
+
+    boss.defeated = True
+    puzzle.update_boss_station(0.0, boss)
+    puzzle.nearest(diver)
+    assert puzzle._nearest_device is None
+    assert not puzzle.boss_station_started

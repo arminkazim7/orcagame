@@ -170,6 +170,14 @@ class Game:
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         pressure_profile = self.world.pressure_profile if self.is_custom else None
         self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
+        self.custom_water_volumes: list[dict[str, Any]] = []
+        if pressure_profile is not None:
+            self.custom_water_volumes = [
+                {**dict(item), "surface_y": float(item.get("surface_y", item.get("y", 0.0)))}
+                for item in pressure_profile.get("water_volumes", ())
+            ]
+        self.custom_pressure_network_active: dict[str, bool] = {}
+        self.custom_pressure_network_warnings: dict[str, float] = {}
         if pressure_profile is not None:
             if "zone" in pressure_profile:
                 pressure_domes = tuple(PressureDome(
@@ -591,20 +599,75 @@ class Game:
                 obstacles.append(dict(obstacle))
         self.puzzle.update_light_network(obstacles)
 
+    def _apply_custom_water_volumes(self, dt: float) -> None:
+        """Advance authored custom basin surfaces and apply buoyancy/drag."""
+        if not self.custom_water_volumes:
+            return
+        step = max(0.0, min(float(dt), 0.1))
+        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        for volume in self.custom_water_volumes:
+            x, y = float(volume["x"]), float(volume["y"])
+            width, height = float(volume["w"]), float(volume["h"])
+            target = (
+                float(volume["target_y"])
+                if volume.get("device_id") is None
+                or self.puzzle.states.get(str(volume["device_id"])) is True
+                else float(volume.get("closed_target_y", y + height))
+            )
+            surface = float(volume.get("surface_y", y + height))
+            speed = max(0.0, float(volume.get("transition_speed", 0.0)))
+            difference = target - surface
+            if abs(difference) > 1e-9:
+                surface += math.copysign(min(abs(difference), speed * step), difference)
+            volume["surface_y"] = surface
+            buoyancy = max(0.0, float(volume.get("buoyancy", 0.0)))
+            drag = max(0.0, float(volume.get("drag", 0.0)))
+            for actor in actors:
+                if (actor is None or actor.x + actor.width <= x or actor.x >= x + width
+                        or actor.y + actor.height <= surface or actor.y >= y + height):
+                    continue
+                submerged = max(0.0, min(1.0,
+                    (actor.y + actor.height - max(actor.y, surface)) / actor.height))
+                if submerged <= 0.0:
+                    continue
+                actor.vy = max(-260.0, min(260.0,
+                    actor.vy - buoyancy * submerged * step))
+                damping = math.exp(-drag * submerged * step)
+                actor.vx *= damping
+                actor.vy *= damping
+
     def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply state-gated pressure currents to all active custom-level divers."""
+        """Apply authored pressure fields and edge-triggered emitter bursts."""
         if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
+        step = max(0.0, float(dt))
         updated_networks = []
         for device_id, network, cooldown in self.custom_pressure_networks:
-            cooldown = max(0.0, cooldown - max(0.0, dt))
-            if device_id is None or self.puzzle.states.get(device_id) is True:
+            cooldown = max(0.0, cooldown - step)
+            if device_id is None:
                 if cooldown <= 0.0:
                     network.fire(actors)
                     cooldown = network.emitter.cooldown
+            else:
+                active = self.puzzle.states.get(device_id) is True
+                was_active = self.custom_pressure_network_active.get(device_id, False)
+                if active and not was_active and cooldown <= 0.0:
+                    self.custom_pressure_network_warnings[device_id] = 0.35
+                if not active:
+                    self.custom_pressure_network_warnings.pop(device_id, None)
+                warning = self.custom_pressure_network_warnings.get(device_id, 0.0)
+                if active and warning > 0.0:
+                    warning = max(0.0, warning - step)
+                    if warning <= 1e-9:
+                        self.custom_pressure_network_warnings.pop(device_id, None)
+                        network.fire(actors)
+                        cooldown = network.emitter.cooldown
+                    else:
+                        self.custom_pressure_network_warnings[device_id] = warning
+                self.custom_pressure_network_active[device_id] = active
             updated_networks.append((device_id, network, cooldown))
         self.custom_pressure_networks = updated_networks
 
@@ -998,6 +1061,7 @@ class Game:
         if callable(update_currents):
             update_currents(self.player)
         self._update_custom_currents(self.player)
+        self._apply_custom_water_volumes(dt)
         self._apply_custom_pressure_fields(dt)
         self._apply_custom_gravity_fields(dt)
 
