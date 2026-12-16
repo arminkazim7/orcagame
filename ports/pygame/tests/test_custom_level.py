@@ -19,6 +19,7 @@ from orca_game.save_data import default_save
 from orca_game.editor.app import Editor
 from orca_game.custom_level import (
     CAMPAIGN_MECHANIC_COVERAGE,
+    CAMPAIGN_MECHANIC_SNAPSHOT_ONLY,
     LevelFileError,
     dumps_level,
     load_level,
@@ -421,15 +422,15 @@ def test_legacy_campaign_mechanics_snapshot_is_preserved_and_checksum_checked() 
     )
 
 
-@pytest.mark.parametrize("number", [2, 6])
-def test_campaign_validator_warns_for_source_behaviour_not_yet_typed(number: int) -> None:
-    document = from_campaign_level(create_campaign_level(number))
+def test_campaign_validator_warns_for_behaviour_marked_snapshot_only(monkeypatch) -> None:
+    monkeypatch.setitem(CAMPAIGN_MECHANIC_SNAPSHOT_ONLY, 1, ("unported authored callback",))
+    document = from_campaign_level(create_campaign_level(1))
     warnings = [
         issue.message for issue in validate_level(document)
         if issue.severity == "warning" and "no typed section" in issue.message
     ]
     assert warnings == [
-        f"Campaign level {number} has source-authored behaviour with no typed section: source-authored predator/prey roster. The legacy source snapshot is not included in new imports."
+        "Campaign level 1 has source-authored behaviour with no typed section: unported authored callback. The legacy source snapshot is not included in new imports."
     ]
 
 
