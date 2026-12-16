@@ -203,6 +203,119 @@ class EditorRenderingMixin:
                 pygame.draw.line(self.screen, (150, 190, 185),
                                  points["companion_start"], points["companion_task"], 1)
 
+        school = objective.get("school", {}) if isinstance(objective, dict) else {}
+        if isinstance(school, dict) and school:
+            start = school.get("start", {})
+            start_point = None
+            if isinstance(start, dict) and {"x", "y"}.issubset(start):
+                start_point = screen_rect(number(start["x"]) - 1, number(start["y"]) - 1, 2, 2).center
+                radius = max(8, round(12 * self.zoom))
+                pygame.draw.ellipse(self.screen, (114, 226, 190),
+                                    pygame.Rect(start_point[0] - radius, start_point[1] - radius // 2,
+                                                radius * 2, radius))
+                if selected("school_start"):
+                    pygame.draw.circle(self.screen, (255, 255, 255), start_point, radius + 6, 2)
+                call_radius = max(6, round(min(number(school.get("call_radius", 900.0)), 1400.0) * self.zoom))
+                pygame.draw.circle(self.screen, (95, 194, 169), start_point, call_radius, 1)
+                offsets = school.get("member_offsets", (-18.0, -9.0, 0.0, 9.0, 18.0))
+                member_count = max(1, min(12, int(school.get("member_count", len(offsets) or 5))))
+                for member_index in range(member_count):
+                    offset = number(offsets[member_index % len(offsets)]) if isinstance(offsets, (list, tuple)) and offsets else (member_index - (member_count - 1) / 2.0) * 9.0
+                    dot = screen_rect(number(start.get("x", 0.0)) + offset - 3.0,
+                                      number(start.get("y", 0.0)) - 3.0, 6.0, 6.0).center
+                    pygame.draw.circle(self.screen, (216, 249, 235), dot, max(2, round(3 * self.zoom)))
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("School start / call radius", True, (135, 245, 205)),
+                                     (start_point[0] + radius + 4, start_point[1] - 8))
+            bounds = school.get("bounds")
+            if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
+                min_x, min_y, max_x, max_y = (number(value) for value in bounds)
+                rect = screen_rect(min_x, min_y, max_x - min_x, max_y - min_y)
+                pygame.draw.rect(self.screen, (110, 178, 160), rect, 1, border_radius=5)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("School bounds", True, (110, 205, 176)),
+                                     (rect.left + 3, max(42, rect.top - 16)))
+            route = school.get("route", [])
+            route_points = []
+            for index, waypoint in enumerate(route if isinstance(route, list) else []):
+                if not isinstance(waypoint, dict):
+                    continue
+                point = screen_rect(number(waypoint.get("x")) - 1,
+                                    number(waypoint.get("y")) - 1, 2, 2).center
+                route_points.append(point)
+                pygame.draw.circle(self.screen, (255, 214, 116), point,
+                                   max(5, round(7 * self.zoom)), 2)
+                if selected("school_route", index):
+                    pygame.draw.circle(self.screen, (255, 255, 255), point,
+                                       max(10, round(13 * self.zoom)), 2)
+                if self.show_overlays:
+                    label = f"{index + 1}: {waypoint.get('device_id', 'unlocked')}"
+                    self.screen.blit(self.small.render(label[:24], True, (255, 220, 144)),
+                                     (point[0] + 8, point[1] - 8))
+            if len(route_points) > 1:
+                pygame.draw.lines(self.screen, (220, 183, 103), False, route_points, 2)
+            lure = school.get("lure")
+            if isinstance(lure, dict) and {"x", "y"}.issubset(lure):
+                point = screen_rect(number(lure["x"]) - 1, number(lure["y"]) - 1, 2, 2).center
+                radius = max(6, round(number(lure.get("radius", 60.0)) * self.zoom))
+                pygame.draw.circle(self.screen, (180, 236, 255), point, radius, 1)
+                pygame.draw.circle(self.screen, (180, 236, 255), point, max(5, round(7 * self.zoom)), 2)
+                if selected("school_lure"):
+                    pygame.draw.circle(self.screen, (255, 255, 255), point, radius + 5, 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("School lure", True, (180, 236, 255)),
+                                     (point[0] + radius + 3, point[1] - 8))
+            plate = school.get("plate")
+            if isinstance(plate, dict) and {"x", "y"}.issubset(plate):
+                point = screen_rect(number(plate["x"]) - 1, number(plate["y"]) - 1, 2, 2).center
+                radius = max(6, round(number(plate.get("radius", 58.0)) * self.zoom))
+                pygame.draw.circle(self.screen, (246, 190, 126), point, radius, 2)
+                if selected("school_plate"):
+                    pygame.draw.circle(self.screen, (255, 255, 255), point, radius + 5, 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("School plate", True, (255, 208, 153)),
+                                     (point[0] + radius + 3, point[1] - 8))
+            entity_current = school.get("entity_current")
+            if isinstance(entity_current, dict) and all(key in entity_current for key in ("x", "y", "w", "h")):
+                draw_rect("school_entity_current", 0, entity_current, (98, 182, 232),
+                          "School entity current")
+                centre = screen_rect(
+                    number(entity_current["x"]) + number(entity_current["w"]) / 2 - 1,
+                    number(entity_current["y"]) + number(entity_current["h"]) / 2 - 1, 2, 2,
+                ).center
+                vx, vy = number(entity_current.get("flow_x")), number(entity_current.get("flow_y"))
+                magnitude = math.hypot(vx, vy)
+                if magnitude > 1e-8:
+                    length = max(12, round(32 * self.zoom))
+                    end = (round(centre[0] + vx / magnitude * length),
+                           round(centre[1] + vy / magnitude * length))
+                    pygame.draw.line(self.screen, (135, 205, 250), centre, end, 2)
+                    pygame.draw.circle(self.screen, (135, 205, 250), end, 3)
+
+        duet = objective.get("duet", {}) if isinstance(objective, dict) else {}
+        if isinstance(duet, dict):
+            cache_marker = duet.get("cache_marker")
+            if isinstance(cache_marker, dict) and {"x", "y"}.issubset(cache_marker):
+                point = screen_rect(number(cache_marker["x"]) - 1,
+                                    number(cache_marker["y"]) - 1, 2, 2).center
+                radius = max(7, round(11 * self.zoom))
+                pygame.draw.rect(self.screen, (235, 190, 126),
+                                 pygame.Rect(point[0] - radius, point[1] - radius,
+                                             radius * 2, radius * 2), 2, border_radius=3)
+                if selected("duet_cache"):
+                    pygame.draw.rect(self.screen, (255, 255, 255),
+                                     pygame.Rect(point[0] - radius - 5, point[1] - radius - 5,
+                                                 radius * 2 + 10, radius * 2 + 10), 2, border_radius=4)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render("Duet cache", True, (255, 215, 160)),
+                                     (point[0] + radius + 3, point[1] - 8))
+        objective_plates = objective.get("diver_plates", []) if isinstance(objective, dict) else []
+        for index, plate in enumerate(objective_plates if isinstance(objective_plates, list) else []):
+            if isinstance(plate, dict):
+                role = str(plate.get("role", f"Player {int(plate.get('actor_index', -1)) + 1}" if type(plate.get("actor_index")) is int else "Diver plate"))
+                draw_rect("diver_plates", index, plate, (198, 155, 255),
+                          f"{role} · {plate.get('device_id', '')}")
+
         breath = self.doc.get("breath_profile", {})
         if isinstance(breath, dict):
             zone = breath.get("zone")

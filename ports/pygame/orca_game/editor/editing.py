@@ -475,13 +475,20 @@ class EditorEditingMixin:
         for key, index in targets:
             if key in {"light_sources", "light_mirrors", "light_receivers"}:
                 continue
-            if key in geometry.PROFILE_ARRAY_PATHS:
+            if key in geometry.PROFILE_ARRAY_PATHS or key in {
+                "school_lure", "school_plate", "school_entity_current", "duet_cache",
+            }:
                 selected_item = geometry.profile_item(self.doc, key, index)
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
-                    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses"}:
+                    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates"}:
                         owned_fields.append("device_id")
-                    if key == "campaign_deflectors":
+                    if key == "school_plate":
+                        owned_fields.append("cache_device_id")
+                    if key == "duet_cache":
+                        owned_fields.append("cache_device")
+                    if key in {"campaign_deflectors"}:
                         owned_fields.append("receiver_id")
                     if key in {"campaign_root_weights", "campaign_anchors"}:
                         owned_fields.extend(("object_id", "plate_id"))
@@ -504,7 +511,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
         list_reference_keys = {"object_ids", "steps"}
         dependency_keys = {"requires", "gate"}
 
@@ -610,6 +617,55 @@ class EditorEditingMixin:
                 item for item in network.get("sources", [])
                 if not isinstance(item, dict) or item.get("id") not in target_ids
             ]
+        objective = self.doc.get("objective", {})
+        school = objective.get("school", {}) if isinstance(objective, dict) else {}
+        if isinstance(school, dict):
+            if isinstance(school.get("route"), list):
+                school["route"] = [
+                    item for item in school["route"]
+                    if not isinstance(item, dict)
+                    or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+                ]
+            lure = school.get("lure")
+            if isinstance(lure, dict) and lure.get("device_id") in target_ids:
+                school.pop("lure", None)
+            plate = school.get("plate")
+            if isinstance(plate, dict) and (
+                plate.get("device_id") in target_ids
+                or plate.get("cache_device_id") in target_ids
+            ):
+                school.pop("plate", None)
+            current = school.get("entity_current")
+            if isinstance(current, dict) and current.get("device_id") in target_ids:
+                # The current remains usable as an ungated field after its
+                # optional controller is deleted.
+                current["device_id"] = None
+        diver_plates = objective.get("diver_plates", []) if isinstance(objective, dict) else []
+        if isinstance(diver_plates, list):
+            objective["diver_plates"] = [
+                item for item in diver_plates
+                if not isinstance(item, dict)
+                or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+            ]
+        duet = objective.get("duet", {}) if isinstance(objective, dict) else {}
+        if isinstance(duet, dict) and any(
+            duet.get(field) in target_ids
+            for field in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device")
+        ):
+            # A duet is a four-device contract. Do not retain a partially
+            # configured duet after one of its required devices is deleted.
+            objective.pop("duet", None)
+        companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
+        task = companion.get("task", {}) if isinstance(companion, dict) else {}
+        if isinstance(task, dict):
+            if task.get("device_id") in target_ids:
+                companion.pop("task", None)
+            elif isinstance(task.get("prerequisites"), list):
+                task["prerequisites"] = [
+                    item for item in task["prerequisites"]
+                    if not isinstance(item, dict) or item.get("id") not in target_ids
+                ]
+
         runtime = self.doc.get("objective", {}).get("campaign_runtime", {})
         if isinstance(runtime, dict) and runtime.get("schema_version") == 1:
             for section in (
@@ -1010,6 +1066,8 @@ class EditorEditingMixin:
                 "campaign_frost_zones", "campaign_phased_currents",
                 "campaign_pressure_pulses", "campaign_thermal_fields",
                 "campaign_root_weights", "campaign_anchors", "light_prisms",
+                "school_start", "school_route", "school_lure", "school_plate",
+                "school_entity_current", "diver_plates", "duet_cache",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
@@ -1192,6 +1250,165 @@ class EditorEditingMixin:
         companion.setdefault("task", {})
         return companion
 
+    def _ensure_school_profile(self, x: float = 430.0, y: float = 320.0) -> dict:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        school = objective.setdefault("school", {})
+        school.setdefault("id", self._unique_id("school"))
+        school.setdefault("start", {"x": float(x), "y": float(y)})
+        school.setdefault("route", [])
+        school.setdefault("bounds", [
+            0.0, 0.0, float(self.doc.get("width", 4800)),
+            float(self.doc.get("height", 840)),
+        ])
+        school.setdefault("speed", 145.0)
+        school.setdefault("scatter_speed", 92.0)
+        school.setdefault("scatter_seconds", 1.5)
+        school.setdefault("reform_seconds", 1.0)
+        school.setdefault("member_count", 5)
+        school.setdefault("member_offsets", [-18.0, -9.0, 0.0, 9.0, 18.0])
+        school.setdefault("call_radius", 900.0)
+        school.setdefault("follow_seconds", 8.0)
+        school.setdefault("field_tags", [])
+        return school
+
+    def _ensure_duet_profile(self, x: float, y: float) -> dict:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        duet = objective.setdefault("duet", {"min_players": 2})
+        duet.setdefault("min_players", 2)
+        duet.setdefault("dawn_device", "")
+        duet.setdefault("dusk_device", "")
+        duet.setdefault("solo_switch_device", self._ensure_campaign_device(
+            "sanctum-solo-switch", "Sanctum solo release", x + 180.0, y,
+        ))
+        duet.setdefault("cache_device", self._ensure_campaign_device(
+            "sanctum-duet-cache", "Sanctum duet cache", x + 250.0, y,
+        ))
+        return duet
+
+    def _place_school_object(self, tool: str, x: float, y: float,
+                             width: float | None = None, height: float | None = None) -> bool:
+        school = self._ensure_school_profile(x, y)
+        if tool == "school_start":
+            school["start"] = {"x": float(x), "y": float(y)}
+            self.selected = ("school_start", 0)
+        elif tool == "school_waypoint":
+            route = school.setdefault("route", [])
+            device_id = self._ensure_campaign_device(
+                self._unique_id("school-waypoint-device"),
+                f"School route {len(route) + 1}", x, y,
+            )
+            route.append({
+                "id": self._unique_id("school-waypoint"),
+                "x": float(x), "y": float(y),
+                "device_id": device_id, "state": True,
+            })
+            self.selected = ("school_route", len(route) - 1)
+        elif tool == "school_lure":
+            device_id = self._ensure_campaign_device(
+                self._unique_id("school-lure-device"), "Glowfish school lure", x, y,
+            )
+            school["lure"] = {
+                "device_id": device_id, "x": float(x), "y": float(y),
+                "radius": 1050.0, "arrival_radius": 42.0,
+            }
+            self.selected = ("school_lure", 0)
+        elif tool == "school_plate":
+            plate_device = self._ensure_campaign_device(
+                "garden-ecosystem-plate", "Glowfish school pressure plate", x, y,
+            )
+            cache_device = self._ensure_campaign_device(
+                "garden-ecosystem-cache", "Glowfish garden cache", x + 170.0, y,
+            )
+            school["plate"] = {
+                "device_id": plate_device, "cache_device_id": cache_device,
+                "x": float(x), "y": float(y), "radius": 58.0,
+                "hold_seconds": 0.5,
+            }
+            self.selected = ("school_plate", 0)
+        elif tool == "school_entity_current":
+            left = float(x) - float(width or 180.0) / 2.0
+            top = float(y) - float(height or 100.0) / 2.0
+            device_id = self._ensure_campaign_device(
+                self._unique_id("school-current-device"), "School current valve",
+                float(x), float(y),
+            )
+            school["entity_current"] = {
+                "x": left, "y": top,
+                "w": max(float(self.grid), float(width or 180.0)),
+                "h": max(float(self.grid), float(height or 100.0)),
+                "flow_x": 80.0, "flow_y": 0.0,
+                "device_id": device_id, "device_value": True,
+                "max_speed": 260.0, "exclusions": [], "members": [],
+            }
+            self.selected = ("school_entity_current", 0)
+        else:
+            return False
+        return True
+
+    def _place_diver_plate(self, x: float, y: float,
+                           width: float = 110.0, height: float = 54.0,
+                           *, role: str = "Diver plate", actor_index: int | None = None) -> bool:
+        plates = self.doc.setdefault("objective", {}).setdefault("diver_plates", [])
+        left = max(0.0, min(
+            float(self.doc.get("width", 4800)) - width, float(x) - width / 2,
+        ))
+        top = max(0.0, min(
+            float(self.doc.get("height", 840)) - height, float(y) - height / 2,
+        ))
+        device_id = self._ensure_campaign_device(
+            self._unique_id("diver-plate-device"), f"{role} pressure plate", x, y,
+        )
+        plates.append({
+            "id": self._unique_id("diver-plate"),
+            "role": role, "device_id": device_id,
+            "x": left, "y": top, "w": width, "h": height,
+            "actor_index": actor_index, "center_test": True,
+            "active_state": True, "inactive_state": False,
+            "required_dwell_seconds": 0.0,
+        })
+        self.selected = ("diver_plates", len(plates) - 1)
+        return True
+
+    def _place_duet_role(self, x: float, y: float) -> bool:
+        duet = self._ensure_duet_profile(x, y)
+        if not duet.get("dawn_device"):
+            role, field, actor_index = "Dawn", "dawn_device", 0
+        elif not duet.get("dusk_device"):
+            role, field, actor_index = "Dusk", "dusk_device", 1
+        else:
+            role, field, actor_index = "Cache", "cache_device", None
+        if role == "Cache":
+            marker = {"x": float(x), "y": float(y)}
+            duet["cache_marker"] = marker
+            cache_id = self._ensure_campaign_device(
+                "sanctum-duet-cache", "Sanctum duet cache", x, y,
+            )
+            cache_device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                 if isinstance(entry, dict) and entry.get("id") == cache_id), None)
+            if cache_device is not None:
+                cache_device["x"], cache_device["y"] = float(x), float(y)
+            duet[field] = cache_id
+            self.selected = ("duet_cache", 0)
+            return True
+        plates = self.doc.setdefault("objective", {}).setdefault("diver_plates", [])
+        plate_count = sum(1 for item in plates if isinstance(item, dict) and item.get("role") in {"Dawn", "Dusk"})
+        width, height = 110.0, 54.0
+        left = max(0.0, min(float(self.doc.get("width", 4800)) - width, x - width / 2))
+        top = max(0.0, min(float(self.doc.get("height", 840)) - height, y - height / 2))
+        preferred = f"sanctum-{role.lower()}-role"
+        device_id = self._ensure_campaign_device(preferred, f"Sanctum {role.lower()} role", x, y)
+        duet[field] = device_id
+        plates.append({
+            "id": self._unique_id(f"duet-{role.lower()}-plate"),
+            "role": role, "device_id": device_id,
+            "x": left, "y": top, "w": width, "h": height,
+            "actor_index": actor_index, "center_test": True,
+            "active_state": True, "inactive_state": False,
+            "required_dwell_seconds": 0.0,
+        })
+        self.selected = ("diver_plates", len(plates) - 1)
+        return True
+
     def _ensure_breath_profile(self) -> dict:
         profile = self.doc.setdefault("breath_profile", {})
         profile.setdefault("zone", [
@@ -1292,6 +1509,44 @@ class EditorEditingMixin:
                                if isinstance(entry, dict) and entry.get("deviceId") == device_id), None)
                 if mirror is not None:
                     mirror["x"], mirror["y"] = item["x"], item["y"]
+        elif key in {"school_route", "school_lure"}:
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
+        elif key == "school_plate":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
+            cache_id = item.get("cache_device_id")
+            cache_device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                 if isinstance(entry, dict) and entry.get("id") == cache_id), None)
+            if cache_device is not None:
+                cache_device["x"] = float(item["x"]) + 170.0
+                cache_device["y"] = float(item["y"])
+        elif key == "school_entity_current":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
+                device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
+        elif key == "diver_plates":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
+                device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
+        elif key == "duet_cache":
+            device_id = self.doc.get("objective", {}).get("duet", {}).get("cache_device")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
         return True
 
     def _remove_profile_canvas_object(self, key: str, index: int) -> bool:
@@ -1907,6 +2162,12 @@ class EditorEditingMixin:
             memory["console"]["y"] = float(y)
             memory["console"].setdefault("radius", 48.0)
             self.selected = ("acoustic_console", 0)
+        elif tool in {"school_start", "school_waypoint", "school_lure", "school_plate", "school_entity_current"}:
+            self._place_school_object(tool, float(x), float(y))
+        elif tool == "diver_plate":
+            self._place_diver_plate(float(x), float(y))
+        elif tool == "duet_role_plate":
+            self._place_duet_role(float(x), float(y))
         elif tool == "companion_start":
             companion = self._ensure_companion_profile(x, y)
             companion["start"] = {"x": float(x), "y": float(y)}
@@ -2265,6 +2526,22 @@ class EditorEditingMixin:
         self.snapshot()
         if self.tool.startswith("campaign_"):
             self._place_campaign_runtime_tool(self.tool, left, top, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "school_entity_current":
+            centre_x, centre_y = left + width / 2.0, top + height / 2.0
+            self._place_school_object(self.tool, centre_x, centre_y, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "diver_plate":
+            self._place_diver_plate(left + width / 2.0, top + height / 2.0, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "duet_role_plate":
+            self._place_duet_role(left + width / 2.0, top + height / 2.0)
+            if self.selected == ("diver_plates", len(self.doc.get("objective", {}).get("diver_plates", [])) - 1):
+                plate = self.doc["objective"]["diver_plates"][self.selected[1]]
+                plate.update({"x": left, "y": top, "w": width, "h": height})
             self.selected_items = {self.selected} if self.selected else set()
             return
         if self.tool in {"platform", "one_way", "slope"}:

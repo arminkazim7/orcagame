@@ -330,9 +330,13 @@ class CustomLevelPuzzle:
         school = self.objective.get("school")
         self.school_config = dict(school) if isinstance(school, Mapping) else {}
         school_start = self.school_config.get("start", (430.0, 320.0))
-        if not isinstance(school_start, (tuple, list)) or len(school_start) != 2:
-            school_start = (430.0, 320.0)
-        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        if isinstance(school_start, Mapping):
+            self.school_x = float(school_start.get("x", 430.0))
+            self.school_y = float(school_start.get("y", 320.0))
+        else:
+            if not isinstance(school_start, (tuple, list)) or len(school_start) != 2:
+                school_start = (430.0, 320.0)
+            self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
@@ -388,6 +392,10 @@ class CustomLevelPuzzle:
             dict(item) for item in self.objective.get("diver_plates", ())
             if isinstance(item, Mapping)
         )
+        self.diver_plate_dwell_elapsed = {
+            str(item.get("id", item.get("device_id", f"diver-plate-{index + 1}"))): 0.0
+            for index, item in enumerate(self.diver_plates)
+        }
         duet = self.objective.get("duet")
         self.duet_config = dict(duet) if isinstance(duet, Mapping) else {}
         self.duet_ready = False
@@ -446,6 +454,7 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        self.diver_plate_dwell_elapsed = {key: 0.0 for key in self.diver_plate_dwell_elapsed}
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
                 "west": float(self.campaign_runtime["west_weight_start"][0]),
@@ -478,7 +487,11 @@ class CustomLevelPuzzle:
         self.companion_wait_position = (self.companion_x, self.companion_y)
         self.companion_owner = None
         school_start = self.school_config.get("start", (430.0, 320.0))
-        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        if isinstance(school_start, Mapping):
+            self.school_x = float(school_start.get("x", 430.0))
+            self.school_y = float(school_start.get("y", 320.0))
+        else:
+            self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
@@ -1477,6 +1490,9 @@ class CustomLevelPuzzle:
                 bounds=self.predator_prey_runtime.bounds,
                 anchor={"x": sum(item["x"] for item in members) / len(members),
                         "y": sum(item["y"] for item in members) / len(members)},
+                speed=float(self.school_config.get("scatter_speed", 92.0)),
+                scatter_seconds=float(self.school_config.get("scatter_seconds", 1.5)),
+                reform_seconds=float(self.school_config.get("reform_seconds", 1.0)),
             )
             predator = min(
                 (item for item in self.predator_prey_runtime.roster
@@ -1541,6 +1557,7 @@ class CustomLevelPuzzle:
                 for object_id, position in sorted(self.campaign_object_positions.items())
             },
             "revealed_devices": sorted(self.revealed),
+            "diver_plate_dwell_elapsed": dict(sorted(self.diver_plate_dwell_elapsed.items())),
             "campaign_environment": {
                 "frost_exposure_by_player": list(self.frost_exposure_by_player),
                 "frost_recovery_by_player": list(self.frost_recovery_by_player),
@@ -1599,6 +1616,25 @@ class CustomLevelPuzzle:
         ):
             raise ValueError("custom ecosystem snapshot has invalid revealed devices")
         candidate_revealed = set(saved_revealed)
+
+        saved_dwell = snapshot.get("diver_plate_dwell_elapsed", {})
+        if not isinstance(saved_dwell, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid diver plate dwell timers")
+        authored_dwell = {
+            str(plate.get("id", plate.get("device_id", f"diver-plate-{index + 1}"))):
+            max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
+            for index, plate in enumerate(self.diver_plates)
+        }
+        if any(key not in authored_dwell for key in saved_dwell):
+            raise ValueError("custom ecosystem snapshot contains an unknown diver plate dwell timer")
+        candidate_dwell = {key: 0.0 for key in authored_dwell}
+        for plate_id, raw_elapsed in saved_dwell.items():
+            maximum = authored_dwell[str(plate_id)]
+            if (not isinstance(plate_id, str) or type(raw_elapsed) not in (int, float)
+                    or not math.isfinite(float(raw_elapsed))
+                    or not 0.0 <= float(raw_elapsed) <= maximum):
+                raise ValueError("custom ecosystem snapshot has an invalid diver plate dwell timer")
+            candidate_dwell[plate_id] = float(raw_elapsed)
 
         saved_campaign_environment = snapshot.get("campaign_environment", {})
         if not isinstance(saved_campaign_environment, Mapping):
@@ -1766,6 +1802,7 @@ class CustomLevelPuzzle:
         self.campaign_positions = candidate_campaign_positions
         self.campaign_object_positions = candidate_campaign_object_positions
         self.revealed = candidate_revealed
+        self.diver_plate_dwell_elapsed = candidate_dwell
         self.frost_exposure_by_player = candidate_frost_exposure
         self.frost_recovery_by_player = candidate_frost_recovery
         self.frost_damage_cooldown_by_player = candidate_frost_cooldown
@@ -1922,7 +1959,7 @@ class CustomLevelPuzzle:
         if changed:
             self._refresh_completion()
 
-    def update_diver_occupancy(self, actors: Any = None) -> None:
+    def update_diver_occupancy(self, actors: Any = None, delta_time: float = 0.0) -> None:
         """Drive authored occupancy and duet rules from live local diver slots.
 
         A plate may opt into a specific player slot and a centre-point test.
@@ -1964,6 +2001,18 @@ class CustomLevelPuzzle:
                     and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
                     for actor in plate_actors
                 )
+            plate_key = str(plate.get("id", device_id))
+            dwell_required = max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
+            if occupied:
+                elapsed = self.diver_plate_dwell_elapsed.get(plate_key, 0.0)
+                elapsed = min(
+                    dwell_required,
+                    elapsed + max(0.0, min(float(delta_time), 0.1)),
+                )
+                self.diver_plate_dwell_elapsed[plate_key] = elapsed
+                occupied = elapsed + 1e-9 >= dwell_required
+            else:
+                self.diver_plate_dwell_elapsed[plate_key] = 0.0
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state

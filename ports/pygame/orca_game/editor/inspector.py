@@ -76,6 +76,13 @@ class EditorInspectorMixin:
                 return devices
             if field == "object_id":
                 return objects
+        if key in {"school_route", "school_lure", "school_plate",
+                   "school_entity_current", "diver_plates"} and field in {"device_id", "cache_device_id"}:
+            return devices
+        if key == "companion_task" and field == "prerequisites":
+            return devices
+        if key == "school_route" and field == "state":
+            return ()
         return ()
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
@@ -95,13 +102,17 @@ class EditorInspectorMixin:
                 self.dirty = True
                 self.message = "Updated campaign mirror gate"
                 return
-            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids"}:
+            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids",
+                         "objective.school.field_tags"}:
                 if field == "objective.shade.interactions":
                     section = self.doc.setdefault("objective", {}).setdefault("shade", {})
                     collection = "interactions"
-                else:
+                elif field == "objective.acoustic_memory.required_surface_ids":
                     section = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
                     collection = "required_surface_ids"
+                else:
+                    section = self.doc.setdefault("objective", {}).setdefault("school", {})
+                    collection = "field_tags"
                 current = section.get(collection, [])
                 updated = [value for value in current if isinstance(value, str)] if isinstance(current, list) else []
                 if option in updated:
@@ -112,6 +123,21 @@ class EditorInspectorMixin:
                 section[collection] = updated
                 self.dirty = True
                 self.message = f"Updated {collection.replace('_', ' ')}"
+                return
+            if field == "objective.companion.task.prerequisites":
+                task = self.doc.setdefault("objective", {}).setdefault("companion", {}).setdefault("task", {})
+                current = task.get("prerequisites", [])
+                updated = [dict(value) for value in current if isinstance(value, dict)] if isinstance(current, list) else []
+                existing = next((value for value in updated if value.get("id") == option), None)
+                if existing is not None:
+                    updated.remove(existing)
+                else:
+                    updated.append({"id": option, "state": True})
+                self.snapshot()
+                task["prerequisites"] = updated
+                self.dirty = True
+                self.message = "Updated companion prerequisite devices"
+                return
             return
         key, _ = self.selected
         item = self._property_item()
@@ -200,22 +226,39 @@ class EditorInspectorMixin:
                 return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "companion_task" and field == "prerequisites":
+                    value = [
+                        str(entry.get("id")) for entry in value
+                        if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+                    ] if isinstance(value, list) else []
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
+                    continue
+                if key == "school_entity_current" and field in {"members", "exclusions"}:
                     continue
                 if key == "surface_profile" and field in {"schema_version", "holes"}:
                     # Schema metadata is implicit; openings are edited on-canvas.
                     continue
                 kind, options = "text", ()
                 reference_options = self._reference_options(key, field)
-                if reference_options and field in {"object_ids", "requires", "gate", "steps"}:
+                if reference_options and field in {"object_ids", "requires", "gate", "steps", "prerequisites"}:
                     kind, options = "refs", reference_options
+                elif reference_options and field in {"device_id", "cache_device_id"} and key in {
+                    "school_route", "school_lure", "school_plate", "school_entity_current",
+                    "diver_plates", "companion_task",
+                }:
+                    kind, options = "enum", reference_options
+                elif key == "diver_plates" and field == "actor_index":
+                    kind, options = "enum", ("any", "player 1", "player 2")
                 elif reference_options and key.startswith("campaign_") and field in {"device_id", "requires_device_id", "receiver_id", "plate_id", "object_id"}:
                     kind, options = "enum", ("none", *reference_options) if field in {"requires_device_id", "receiver_id"} else reference_options
                 elif key == "campaign_root_weights" and field == "position_key":
                     kind, options = "enum", ("west", "east")
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
+                if key == "diver_plates" and field == "actor_index":
+                    value = "any" if value is None else "player 1" if value == 0 else "player 2"
+                    kind, options = "enum", ("any", "player 1", "player 2")
                 elif key == "predator_prey_roster" and field == "species_id":
                     profile = self.doc.get("predator_prey", {})
                     kind, options = "enum", tuple(
@@ -284,8 +327,6 @@ class EditorInspectorMixin:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
                     value = json.dumps(value, separators=(",", ":"))
-                if key == "companion_task" and field == "prerequisites":
-                    value = json.dumps(value, separators=(",", ":"))
                 if key == "pressure_fields" and field in {"device_id"} and value is None:
                     value = "none"
                 if key in {"pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value is None:
@@ -293,6 +334,19 @@ class EditorInspectorMixin:
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "companion_task":
+                requirements = item.get("prerequisites", [])
+                for requirement in requirements if isinstance(requirements, list) else []:
+                    if not isinstance(requirement, dict) or not isinstance(requirement.get("id"), str):
+                        continue
+                    expected = requirement.get("state", True)
+                    specs.append((
+                        "prerequisite_state." + requirement["id"],
+                        f"Requires {requirement['id']} state",
+                        expected,
+                        "bool" if isinstance(expected, bool) else "number",
+                        (),
+                    ))
             if key == "kelp_fields":
                 gate = item.get("gate")
                 gate_values = (
@@ -321,11 +375,49 @@ class EditorInspectorMixin:
             ("width", "Width", self.doc.get("width", 4800), "number", ()),
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
-            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
-            ("objective.companion", "Companion advanced JSON", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
-            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
-            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
+        school = objective.get("school")
+        if isinstance(school, dict):
+            for field, label, default in (
+                ("speed", "School route speed", 145.0),
+                ("scatter_speed", "School scatter speed", 92.0),
+                ("scatter_seconds", "School scatter duration", 1.5),
+                ("reform_seconds", "School reform duration", 1.0),
+                ("member_count", "School member count", 5),
+                ("call_radius", "School call radius", 900.0),
+                ("follow_seconds", "School follow duration", 8.0),
+            ):
+                specs.append((f"objective.school.{field}", label,
+                              school.get(field, default), "number", ()))
+            specs.append((
+                "objective.school.field_tags", "School field-response tags",
+                list(school.get("field_tags", [])) if isinstance(school.get("field_tags"), list) else [],
+                "refs", ("attractible", "repellible", "lureable", "flee_light"),
+            ))
+            bounds = school.get("bounds", [0.0, 0.0, self.doc.get("width", 4800), self.doc.get("height", 840)])
+            if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
+                for index, label in enumerate(("min X", "min Y", "max X", "max Y")):
+                    specs.append((f"objective.school.bounds.{index}",
+                                  f"School bounds {label}", bounds[index], "number", ()))
+            offsets = school.get("member_offsets", [])
+            if isinstance(offsets, list):
+                for index, offset in enumerate(offsets):
+                    specs.append((f"objective.school.member_offsets.{index}",
+                                  f"School member {index + 1} offset", offset, "number", ()))
+        duet = objective.get("duet")
+        if isinstance(duet, dict):
+            device_ids = tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                               if isinstance(device, dict) and device.get("id"))
+            specs.append(("objective.duet.min_players", "Duet minimum players",
+                          duet.get("min_players", 2), "number", ()))
+            for field, label in (
+                ("dawn_device", "Dawn role device"),
+                ("dusk_device", "Dusk role device"),
+                ("solo_switch_device", "Solo release device"),
+                ("cache_device", "Duet cache device"),
+            ):
+                specs.append((f"objective.duet.{field}", label,
+                              duet.get(field, ""), "enum", device_ids))
         companion = objective.get("companion")
         if isinstance(companion, dict):
             for field, label in (
@@ -360,14 +452,30 @@ class EditorInspectorMixin:
                 device_ids = tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
                                    if isinstance(device, dict) and device.get("id"))
                 specs.append(("objective.companion.task.device_id", "Companion task device",
-                              task.get("device_id", "none"), "enum", ("none", *device_ids)))
+                              task.get("device_id", ""), "enum", device_ids))
+                specs.append((
+                    "objective.companion.task.prerequisites", "Companion prerequisite devices",
+                    [str(entry.get("id")) for entry in task.get("prerequisites", [])
+                     if isinstance(entry, dict) and isinstance(entry.get("id"), str)],
+                    "refs", device_ids,
+                ))
                 state = task.get("state", True)
                 specs.append(("objective.companion.task.state", "Companion task state",
                               state, "bool" if isinstance(state, bool) else "number", ()))
                 specs.append(("objective.companion.task.hint", "Companion task hint",
                               task.get("hint", ""), "text", ()))
-                specs.append(("objective.companion.task.prerequisites", "Companion prerequisites (JSON)",
-                              json.dumps(task.get("prerequisites", []), separators=(",", ":")), "text", ()))
+            prerequisites = task.get("prerequisites", []) if isinstance(task, dict) else []
+            for requirement in prerequisites if isinstance(prerequisites, list) else []:
+                if not isinstance(requirement, dict) or not isinstance(requirement.get("id"), str):
+                    continue
+                required_state = requirement.get("state", True)
+                specs.append((
+                    f"objective.companion.task.prerequisite_state.{requirement['id']}",
+                    f"Requires {requirement['id']} state",
+                    required_state,
+                    "bool" if isinstance(required_state, bool) else "number",
+                    (),
+                ))
             specs.append(("objective.companion.name", "Companion name", companion.get("name", "Companion"), "text", ()))
         shade = objective.get("shade")
         if isinstance(shade, dict):
@@ -611,6 +719,23 @@ class EditorInspectorMixin:
                 if key == "companion_task" and field == "device_id":
                     item[field] = None if value == "none" else str(value)
                     return
+                if key == "companion_task" and field.startswith("prerequisite_state."):
+                    device_id = field[len("prerequisite_state."):]
+                    prerequisites = item.get("prerequisites", [])
+                    requirement = next((entry for entry in prerequisites
+                                        if isinstance(entry, dict) and entry.get("id") == device_id), None)
+                    if requirement is not None:
+                        if type(value) is not bool:
+                            try:
+                                numeric = float(value)
+                                value = int(numeric) if numeric.is_integer() else numeric
+                            except (TypeError, ValueError):
+                                self.message = "Companion prerequisite state must be boolean or numeric"
+                                return
+                        self.snapshot()
+                        requirement["state"] = value
+                        self.message = f"Updated companion prerequisite {device_id}"
+                    return
                 if key in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
                     zone = item.get("zone")
                     component = field.split(".", 1)[1]
@@ -639,17 +764,6 @@ class EditorInspectorMixin:
                         self.message = "Pressure direction must be non-zero"
                         return
                     item[field] = vector
-                    return
-                if key == "companion_task" and field == "prerequisites":
-                    try:
-                        parsed = value if isinstance(value, list) else json.loads(str(value))
-                    except (TypeError, json.JSONDecodeError):
-                        self.message = "Companion prerequisites must be valid JSON"
-                        return
-                    if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
-                        self.message = "Companion prerequisites must be an array of objects"
-                        return
-                    item[field] = parsed
                     return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
@@ -724,12 +838,33 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
-        elif field in {
-            "objective.school", "objective.companion", "objective.duet",
-            "objective.diver_plates",
-        }:
-            name = field.split(".", 1)[1]
-            self.doc.setdefault("objective", {})[name] = value
+        elif field.startswith("objective.school."):
+            parts = field.split(".")[2:]
+            school = self.doc.setdefault("objective", {}).setdefault("school", {})
+            if len(parts) == 1:
+                school[parts[0]] = value
+            elif len(parts) == 2 and parts[0] == "bounds" and parts[1] in {"0", "1", "2", "3"}:
+                bounds = school.setdefault("bounds", [
+                    0.0, 0.0, float(self.doc.get("width", 4800)),
+                    float(self.doc.get("height", 840)),
+                ])
+                bounds[int(parts[1])] = float(value)
+            elif len(parts) == 2 and parts[0] == "member_offsets" and parts[1].isdigit():
+                offsets = school.setdefault("member_offsets", [])
+                index = int(parts[1])
+                while len(offsets) <= index:
+                    offsets.append(0.0)
+                offsets[index] = float(value)
+        elif field.startswith("objective.duet."):
+            name = field.split(".", 2)[2]
+            self.doc.setdefault("objective", {}).setdefault("duet", {})[name] = value
+        elif field.startswith("objective.companion.task.prerequisite_state."):
+            device_id = field[len("objective.companion.task.prerequisite_state."):]
+            prerequisites = self.doc.setdefault("objective", {}).setdefault("companion", {}).setdefault("task", {}).setdefault("prerequisites", [])
+            requirement = next((entry for entry in prerequisites
+                                if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if requirement is not None:
+                requirement["state"] = value
         elif field.startswith("light_network."):
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
@@ -845,6 +980,42 @@ class EditorInspectorMixin:
         if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
             if value in {"none", ""}:
                 value = None
+        if self.selected and self.selected[0] == "diver_plates" and field == "actor_index":
+            value = {"any": None, "player 1": 0, "player 2": 1}.get(str(value), value)
+        if self.selected and self.selected[0] == "diver_plates" and field == "required_dwell_seconds":
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                self.message = "Diver plate dwell time must be numeric"
+                return
+        if not self.selected and field.startswith("objective.school."):
+            name = field.split(".")[2:]
+            try:
+                if name == ["member_count"]:
+                    value = int(value)
+                elif name and name[0] in {"speed", "scatter_speed", "scatter_seconds", "reform_seconds", "call_radius", "follow_seconds"}:
+                    value = float(value)
+                elif len(name) == 2 and name[0] in {"bounds", "member_offsets"}:
+                    value = float(value)
+            except (TypeError, ValueError):
+                self.message = "School profile values must be numeric"
+                return
+        if not self.selected and field == "objective.duet.min_players":
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                self.message = "Duet minimum players must be 2"
+                return
+            if value != 2:
+                self.message = "Duet minimum players must be 2"
+                return
+        if not self.selected and field.startswith("objective.companion.task.prerequisite_state.") and type(value) is not bool:
+            try:
+                numeric = float(value)
+                value = int(numeric) if numeric.is_integer() else numeric
+            except (TypeError, ValueError):
+                self.message = "Companion prerequisite state must be boolean or numeric"
+                return
         if not self.selected and field == "objective.campaign_runtime.aligned_orientation":
             try:
                 value = int(value)
@@ -887,36 +1058,8 @@ class EditorInspectorMixin:
                 except (TypeError, ValueError):
                     self.message = "Companion bounds must be numeric"
                     return
-            elif name == ["task", "prerequisites"]:
-                try:
-                    parsed = value if isinstance(value, list) else json.loads(str(value))
-                except (TypeError, json.JSONDecodeError):
-                    self.message = "Companion prerequisites must be valid JSON"
-                    return
-                if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
-                    self.message = "Companion prerequisites must be an array of objects"
-                    return
-                value = parsed
             elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
                 value = None if value == "none" else str(value)
-        if not self.selected and field in {
-            "objective.school", "objective.companion", "objective.duet",
-            "objective.diver_plates",
-        }:
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = f"{field.split('.', 1)[1].replace('_', ' ').title()} must be valid JSON"
-                return
-            expected = list if field == "objective.diver_plates" else dict
-            if not isinstance(parsed, expected):
-                shape = "a JSON array" if expected is list else "a JSON object"
-                self.message = f"Diver plates must be {shape}" if field == "objective.diver_plates" else f"{field.split('.', 1)[1].replace('_', ' ').title()} must be {shape}"
-                return
-            if expected is list and any(not isinstance(item, dict) for item in parsed):
-                self.message = "Diver plates must be a JSON array of objects"
-                return
-            value = parsed
         if not self.selected and field == "objective.steps":
             try:
                 parsed = json.loads(str(value))
