@@ -3709,15 +3709,14 @@ def validate_level(
                         _number(value, f"objective.school.bounds[{index}]")
                         for index, value in enumerate(school_bounds)
                     )
+                if min_x >= max_x or min_y >= max_y:
+                    issues.append(ValidationIssue("error", "school bounds must have positive width and height", "objective.school.bounds"))
+                if min_x < 0 or min_y < 0 or max_x > width or max_y > height:
+                    issues.append(ValidationIssue("error", "school bounds must be contained in the level", "objective.school.bounds"))
                 if start_x is not None and start_y is not None and not (
                     min_x <= start_x <= max_x and min_y <= start_y <= max_y
                 ):
                     issues.append(ValidationIssue("error", "school start must be inside school bounds", "objective.school.start"))
-                
-                    if min_x >= max_x or min_y >= max_y:
-                        issues.append(ValidationIssue("error", "school bounds must have positive width and height", "objective.school.bounds"))
-                    if min_x < 0 or min_y < 0 or max_x > width or max_y > height:
-                        issues.append(ValidationIssue("error", "school bounds must be contained in the level", "objective.school.bounds"))
                 speed = _number(school_data.get("speed", 145.0), "objective.school.speed", minimum=0.0, maximum=260.0)
                 _number(school_data.get("scatter_speed", 92.0), "objective.school.scatter_speed", minimum=0.0, maximum=260.0)
                 _number(school_data.get("scatter_seconds", 1.5), "objective.school.scatter_seconds", minimum=0.0, maximum=10.0)
