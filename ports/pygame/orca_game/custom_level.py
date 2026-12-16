@@ -1677,9 +1677,8 @@ def _campaign_runtime_editor_schema(
             "w": 88.0, "h": 36.0,
         }
         if isinstance(requires, Mapping) and isinstance(requires.get("id"), str):
-            record["requires"] = {
-                "id": str(requires["id"]), "state": requires.get("state", True),
-            }
+            record["requires_device_id"] = str(requires["id"])
+            record["requires_state"] = requires.get("state", True)
         result["ordered_sequences"].append(record)
 
     if kind == "spore_garden_sequence":
@@ -3176,13 +3175,11 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
             for step in steps:
                 if not isinstance(step, str) or step not in device_ids:
                     issues.append(ValidationIssue("error", f"{sequence_id} references missing device {step!r}", sequence_id))
-            requirement = sequence.get("requires")
-            if requirement is not None:
-                req = _mapping(requirement, f"{sequence_id}.requires")
-                if req.get("id") not in device_ids:
-                    issues.append(ValidationIssue("error", f"{sequence_id} has a missing prerequisite device", sequence_id))
-                if type(req.get("state", True)) not in (bool, int):
-                    issues.append(ValidationIssue("error", f"{sequence_id} prerequisite state must be boolean or integer", sequence_id))
+            prerequisite = sequence.get("requires_device_id")
+            if prerequisite is not None and prerequisite not in device_ids:
+                issues.append(ValidationIssue("error", f"{sequence_id} has a missing prerequisite device", sequence_id))
+            if type(sequence.get("requires_state", True)) not in (bool, int):
+                issues.append(ValidationIssue("error", f"{sequence_id} prerequisite state must be boolean or integer", sequence_id))
 
         for section in ("rotating_fans", "deflectors"):
             for index, item in enumerate(records[section]):
