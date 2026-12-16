@@ -97,17 +97,34 @@ def normalize_document(document: Mapping[str, Any]) -> dict[str, Any]:
         normalized.setdefault(key, [])
     objective = normalized.get("objective")
     if isinstance(objective, dict):
+        objective = dict(objective)
         school = objective.get("school")
         if isinstance(school, dict):
+            school = dict(school)
             start = school.get("start")
             if isinstance(start, (list, tuple)) and len(start) == 2:
                 # The editor uses a point object for canvas selection/dragging;
                 # the custom runtime accepts both this and legacy [x, y] pairs.
-                school = dict(school)
                 school["start"] = {"x": start[0], "y": start[1]}
-                objective = dict(objective)
-                objective["school"] = school
-                normalized["objective"] = objective
+            route = school.get("route", [])
+            if isinstance(route, list):
+                route = [dict(item) if isinstance(item, Mapping) else item for item in route]
+                for index, item in enumerate(route):
+                    if isinstance(item, dict):
+                        item.setdefault("id", f"school-waypoint-{index + 1}")
+                school["route"] = route
+            objective["school"] = school
+        plates = objective.get("diver_plates", [])
+        if isinstance(plates, list):
+            plates = [dict(item) if isinstance(item, Mapping) else item for item in plates]
+            for index, plate in enumerate(plates):
+                if isinstance(plate, dict):
+                    plate.setdefault("id", f"diver-plate-{index + 1}")
+                    plate.setdefault("required_dwell_seconds", 0.0)
+                    if "role" not in plate and type(plate.get("actor_index")) is int:
+                        plate["role"] = "Dawn" if plate["actor_index"] == 0 else "Dusk"
+            objective["diver_plates"] = plates
+        normalized["objective"] = objective
     return normalized
 
 
