@@ -3086,6 +3086,189 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+
+
+def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate the typed campaign mechanic graph without interpreting legacy payloads."""
+    objective = data.get("objective", {})
+    if not isinstance(objective, Mapping):
+        return []
+    raw = objective.get("campaign_runtime")
+    if raw is None:
+        return []
+    if not isinstance(raw, Mapping):
+        return [ValidationIssue("error", "objective.campaign_runtime must be an object", "campaign_runtime")]
+    if "schema_version" not in raw:
+        # Legacy v1 campaign snapshots are accepted and adapted at runtime.
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        version = raw.get("schema_version")
+        if type(version) is not int or version != 1:
+            issues.append(ValidationIssue(
+                "error", f"unsupported campaign_runtime schema_version {version!r}; expected 1",
+                "campaign_runtime",
+            ))
+            return issues
+        kind = _required_text(raw, "kind", "campaign_runtime.kind")
+        allowed_kinds = {
+            "spore_garden_sequence", "kelp_cathedral_sequence", "aurora_vault",
+            "smoker_fields", "world_tree_roots", "ragnarok_sanctum", "custom_campaign",
+        }
+        if kind not in allowed_kinds:
+            issues.append(ValidationIssue("error", f"unknown campaign runtime kind {kind!r}", "campaign_runtime"))
+        sections = (
+            "ordered_sequences", "rotating_fans", "deflectors", "frost_zones",
+            "phased_currents", "pressure_pulses", "thermal_fields",
+            "root_weights", "anchors", "mirror_requirements",
+        )
+        records: dict[str, list[Mapping[str, Any]]] = {}
+        for section in sections:
+            values = _sequence(raw.get(section, []), f"campaign_runtime.{section}")
+            records[section] = [
+                _mapping(value, f"campaign_runtime.{section}[{index}]")
+                for index, value in enumerate(values)
+            ]
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        object_ids = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        device_ids.update(object_ids)
+        object_ids_only = set(object_ids)
+
+        for section, items in records.items():
+            seen: set[str] = set()
+            for index, item in enumerate(items):
+                label = f"campaign_runtime.{section}[{index}]"
+                item_id = _required_text(item, "id", f"{label}.id")
+                if item_id in seen:
+                    issues.append(ValidationIssue("error", f"duplicate {section} id {item_id!r}", item_id))
+                seen.add(item_id)
+
+        for index, sequence in enumerate(records["ordered_sequences"]):
+            sequence_id = str(sequence.get("id", f"sequence-{index + 1}"))
+            steps = _sequence(sequence.get("steps"), f"{sequence_id}.steps")
+            if not steps:
+                issues.append(ValidationIssue("error", f"{sequence_id} needs at least one ordered step", sequence_id))
+            for step in steps:
+                if not isinstance(step, str) or step not in device_ids:
+                    issues.append(ValidationIssue("error", f"{sequence_id} references missing device {step!r}", sequence_id))
+            requirement = sequence.get("requires")
+            if requirement is not None:
+                req = _mapping(requirement, f"{sequence_id}.requires")
+                if req.get("id") not in device_ids:
+                    issues.append(ValidationIssue("error", f"{sequence_id} has a missing prerequisite device", sequence_id))
+                if type(req.get("state", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{sequence_id} prerequisite state must be boolean or integer", sequence_id))
+
+        for section in ("rotating_fans", "deflectors"):
+            for index, item in enumerate(records[section]):
+                item_id = str(item.get("id", f"{section}-{index + 1}"))
+                device_id = _required_text(item, "device_id", f"{item_id}.device_id")
+                if device_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{item_id} references missing device {device_id!r}", item_id))
+                for key in ("x", "y"):
+                    _number(item.get(key), f"{item_id}.{key}")
+                cycle = _number(item.get("orientation_cycle"), f"{item_id}.orientation_cycle", minimum=2, maximum=8)
+                if type(item.get("orientation_cycle")) is not int:
+                    issues.append(ValidationIssue("error", f"{item_id}.orientation_cycle must be an integer", item_id))
+                orientation = _number(item.get("orientation"), f"{item_id}.orientation", minimum=0, maximum=cycle - 1)
+                if type(item.get("orientation")) is not int or orientation >= cycle:
+                    issues.append(ValidationIssue("error", f"{item_id}.orientation must be a valid cycle index", item_id))
+                if section == "rotating_fans":
+                    _number(item.get("range"), f"{item_id}.range", minimum=1, maximum=4000)
+                    _number(item.get("half_angle"), f"{item_id}.half_angle", minimum=0.01, maximum=math.pi)
+                    if item.get("current_zone_id") and not isinstance(item.get("current_zone_id"), str):
+                        issues.append(ValidationIssue("error", f"{item_id}.current_zone_id must be text", item_id))
+                else:
+                    _number(item.get("radius", 28.0), f"{item_id}.radius", minimum=1, maximum=256)
+                    for key in ("requires_device_id", "receiver_id"):
+                        reference = item.get(key)
+                        if reference is not None and reference not in device_ids:
+                            issues.append(ValidationIssue("error", f"{item_id} references missing {key} {reference!r}", item_id))
+        for section in ("frost_zones", "phased_currents", "thermal_fields"):
+            for index, item in enumerate(records[section]):
+                item_id = str(item.get("id", f"{section}-{index + 1}"))
+                for key in ("x", "y", "w", "h"):
+                    _number(item.get(key), f"{item_id}.{key}")
+                if _number(item.get("w"), f"{item_id}.w") <= 0 or _number(item.get("h"), f"{item_id}.h") <= 0:
+                    issues.append(ValidationIssue("error", f"{item_id} needs positive width and height", item_id))
+                if section == "frost_zones":
+                    for key in ("max_exposure_seconds", "recovery_seconds", "damage_interval_seconds"):
+                        _number(item.get(key), f"{item_id}.{key}", minimum=0.01, maximum=3600)
+                    for key in ("temperature", "control_activate_at", "control_release_at"):
+                        _number(item.get(key), f"{item_id}.{key}")
+                    if _number(item.get("control_release_at"), f"{item_id}.control_release_at") <= _number(item.get("control_activate_at"), f"{item_id}.control_activate_at"):
+                        issues.append(ValidationIssue("error", f"{item_id} release threshold must exceed its activation threshold", item_id))
+                elif section == "phased_currents":
+                    _number(item.get("vx"), f"{item_id}.vx")
+                    _number(item.get("vy"), f"{item_id}.vy")
+                    _number(item.get("phase_period_seconds"), f"{item_id}.phase_period_seconds", minimum=0.01, maximum=3600)
+                    _number(item.get("phase_active_seconds"), f"{item_id}.phase_active_seconds", minimum=0, maximum=3600)
+                    if item.get("device_id") is not None and item.get("device_id") not in device_ids:
+                        issues.append(ValidationIssue("error", f"{item_id} references missing device {item.get('device_id')!r}", item_id))
+                    if item.get("device_value", True) is not True and type(item.get("device_value")) not in (bool, int):
+                        issues.append(ValidationIssue("error", f"{item_id}.device_value must be boolean or integer", item_id))
+                else:
+                    for key in ("warning_seconds", "recovery_seconds"):
+                        _number(item.get(key), f"{item_id}.{key}", minimum=0, maximum=3600)
+                    if item.get("device_id") is not None and item.get("device_id") not in device_ids:
+                        issues.append(ValidationIssue("error", f"{item_id} references missing device {item.get('device_id')!r}", item_id))
+
+        for index, pulse in enumerate(records["pressure_pulses"]):
+            pulse_id = str(pulse.get("id", f"pressure-pulse-{index + 1}"))
+            for key in ("x", "y"):
+                _number(pulse.get(key), f"{pulse_id}.{key}")
+            _number(pulse.get("range"), f"{pulse_id}.range", minimum=1, maximum=4000)
+            _number(pulse.get("half_angle"), f"{pulse_id}.half_angle", minimum=0.01, maximum=math.pi)
+            for key in ("impulse", "warning_seconds", "cooldown_seconds", "pulse_seconds"):
+                _number(pulse.get(key), f"{pulse_id}.{key}", minimum=0, maximum=3600)
+            if pulse.get("device_id") is not None and pulse.get("device_id") not in device_ids:
+                issues.append(ValidationIssue("error", f"{pulse_id} references missing device {pulse.get('device_id')!r}", pulse_id))
+
+        for section in ("root_weights", "anchors"):
+            for index, item in enumerate(records[section]):
+                item_id = str(item.get("id", f"{section}-{index + 1}"))
+                object_id = _required_text(item, "object_id", f"{item_id}.object_id")
+                plate_id = _required_text(item, "plate_id", f"{item_id}.plate_id")
+                if object_id not in object_ids_only:
+                    issues.append(ValidationIssue("error", f"{item_id} references missing movable object {object_id!r}", item_id))
+                if plate_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{item_id} references missing plate device {plate_id!r}", item_id))
+                for key in ("x", "y", "w", "h", "start_x", "start_y", "target_x", "target_y",
+                            "min_x", "max_x", "min_y", "max_y", "plate_x", "plate_y", "plate_w", "plate_h"):
+                    _number(item.get(key), f"{item_id}.{key}")
+                if _number(item.get("w"), f"{item_id}.w") <= 0 or _number(item.get("h"), f"{item_id}.h") <= 0:
+                    issues.append(ValidationIssue("error", f"{item_id} needs positive object dimensions", item_id))
+                if _number(item.get("max_x"), f"{item_id}.max_x") < _number(item.get("min_x"), f"{item_id}.min_x") or _number(item.get("max_y"), f"{item_id}.max_y") < _number(item.get("min_y"), f"{item_id}.min_y"):
+                    issues.append(ValidationIssue("error", f"{item_id} has inverted travel bounds", item_id))
+                _number(item.get("movement_speed"), f"{item_id}.movement_speed", minimum=1, maximum=2000)
+                gates = _sequence(item.get("gate", []), f"{item_id}.gate")
+                for gate in gates:
+                    dependency = _mapping(gate, f"{item_id}.gate[]")
+                    if dependency.get("id") not in device_ids:
+                        issues.append(ValidationIssue("error", f"{item_id} gate references missing device {dependency.get('id')!r}", item_id))
+                    if type(dependency.get("state", True)) not in (bool, int):
+                        issues.append(ValidationIssue("error", f"{item_id} gate state must be boolean or integer", item_id))
+                if section == "root_weights":
+                    if item.get("position_key") not in {"west", "east"}:
+                        issues.append(ValidationIssue("error", f"{item_id}.position_key must be west or east", item_id))
+                    _number(item.get("snap_radius", 34.0), f"{item_id}.snap_radius", minimum=0, maximum=500)
+        for requirement in records["mirror_requirements"]:
+            dependency = _mapping(requirement, "campaign_runtime.mirror_requirements[]")
+            if dependency.get("id") not in device_ids:
+                issues.append(ValidationIssue("error", f"mirror requirement references missing device {dependency.get('id')!r}"))
+            if type(dependency.get("state", True)) not in (bool, int):
+                issues.append(ValidationIssue("error", "mirror requirement state must be boolean or integer"))
+    except (LevelFileError, TypeError, KeyError, ValueError, OverflowError) as exc:
+        issues.append(ValidationIssue("error", f"Invalid campaign runtime: {str(exc)}", "campaign_runtime"))
+    return issues
+
+
 def validate_level(
     data: Mapping[str, Any], *,
     platform_gap_seconds: float = RECOMMENDED_PLATFORM_TRAVEL_SECONDS,
@@ -3883,6 +4066,7 @@ def validate_level(
                         "error", "surface_profile.surface_drag must be at most 1",
                         "surface_profile",
                     ))
+        issues.extend(_validate_campaign_runtime(data))
         issues.extend(_validate_campaign_mechanics(data))
         issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
