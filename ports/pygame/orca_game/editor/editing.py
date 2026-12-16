@@ -928,6 +928,10 @@ class EditorEditingMixin:
                 "companion_start", "companion_task", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes",
                 "pressure_fields", "pressure_emitters", "pressure_relays",
+                "campaign_sequences", "campaign_fans", "campaign_deflectors",
+                "campaign_frost_zones", "campaign_phased_currents",
+                "campaign_pressure_pulses", "campaign_thermal_fields",
+                "campaign_root_weights", "campaign_anchors",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
@@ -1169,6 +1173,47 @@ class EditorEditingMixin:
             return False
         item["x"] = float(item["x"]) + dx
         item["y"] = float(item["y"]) + dy
+        if key in {"campaign_root_weights", "campaign_anchors"}:
+            for field in ("start_x", "target_x", "plate_x", "min_x", "max_x"):
+                if field in item:
+                    item[field] = float(item[field]) + dx
+            for field in ("start_y", "target_y", "plate_y", "min_y", "max_y"):
+                if field in item:
+                    item[field] = float(item[field]) + dy
+            object_id = str(item.get("object_id", ""))
+            movable = next((entry for entry in self.doc.get("movable_objects", [])
+                            if isinstance(entry, dict) and entry.get("id") == object_id), None)
+            if movable is not None:
+                movable["x"] = float(movable.get("x", 0)) + dx
+                movable["y"] = float(movable.get("y", 0)) + dy
+                bounds = movable.get("bounds", [])
+                if isinstance(bounds, list) and len(bounds) == 4:
+                    movable["bounds"] = [float(bounds[0]) + dx, float(bounds[1]) + dx,
+                                         float(bounds[2]) + dy, float(bounds[3]) + dy]
+                movable["stops"] = [[float(stop[0]) + dx, float(stop[1]) + dy]
+                                    for stop in movable.get("stops", [])
+                                    if isinstance(stop, (list, tuple)) and len(stop) == 2]
+            for field in self.doc.get("movable_fields", []):
+                if isinstance(field, dict) and object_id in field.get("object_ids", []):
+                    field["x"] = float(field.get("x", 0)) + dx
+                    field["y"] = float(field.get("y", 0)) + dy
+            plate_id = item.get("plate_id")
+            plate = next((entry for entry in self.doc.get("puzzle_devices", [])
+                          if isinstance(entry, dict) and entry.get("id") == plate_id), None)
+            if plate is not None:
+                plate["x"] = float(plate.get("x", 0)) + dx
+                plate["y"] = float(plate.get("y", 0)) + dy
+        elif key in {"campaign_fans", "campaign_deflectors"}:
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
+            if key == "campaign_deflectors":
+                mirror = next((entry for entry in self.doc.get("light_network", {}).get("mirrors", [])
+                               if isinstance(entry, dict) and entry.get("deviceId") == device_id), None)
+                if mirror is not None:
+                    mirror["x"], mirror["y"] = item["x"], item["y"]
         return True
 
     def _remove_profile_canvas_object(self, key: str, index: int) -> bool:
@@ -1966,6 +2011,14 @@ class EditorEditingMixin:
                          "w": width, "h": height})
         else:
             item.update({"x": left, "y": top, "w": width, "h": height})
+            if key in {"campaign_root_weights", "campaign_anchors"}:
+                item["start_x"], item["start_y"] = left + width / 2, top + height / 2
+                item["x"], item["y"] = left + width / 2, top + height / 2
+                movable = next((entry for entry in self.doc.get("movable_objects", [])
+                                if isinstance(entry, dict) and entry.get("id") == item.get("object_id")), None)
+                if movable is not None:
+                    movable["x"], movable["y"] = item["x"], item["y"]
+                    movable["w"], movable["h"] = width, height
 
     def _move_boss_station_by(self, dx: float, dy: float) -> bool:
         station = self.doc.get("objective", {}).get("boss_station")
