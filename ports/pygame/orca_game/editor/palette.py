@@ -48,7 +48,7 @@ class EditorPaletteMixin:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver", "boss_station", "acoustic_chamber", "acoustic_console", "shade_plate", "companion_start", "companion_task", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field", "pressure_emitter", "pressure_relay"}
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "moving_platform", "current_zone", "echo_surface", "ecosystem_field", "kelp_field", "gravity_field", "predator_actor", "prey_actor", "predator_prey_refuge", "surface_profile", "surface_opening", "light_source", "light_mirror", "light_receiver", "boss_station", "acoustic_chamber", "acoustic_console", "shade_plate", "companion_start", "companion_task", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field", "pressure_emitter", "pressure_relay", "campaign_sequence", "campaign_fan", "campaign_deflector", "campaign_frost_zone", "campaign_phased_current", "campaign_pressure_pulse", "campaign_thermal_field", "campaign_root_weight", "campaign_anchor"}
             entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
