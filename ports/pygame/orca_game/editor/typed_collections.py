@@ -343,7 +343,7 @@ def _append_rect_list(specs: list, scope: str, path: str, label: str,
 def _append_predator_profile(editor: Any, specs: list) -> None:
     profile = editor.doc.get("predator_prey")
     if not isinstance(profile, dict):
-        _value_spec(specs, "ep7:profile:enabled", "Predator/prey profile enabled", False, "bool")
+        _value_spec(specs, "ep7:flag|profile|enabled", "Predator/prey profile enabled", False, "bool")
         return
     _readonly(specs, "ep7:readonly:predator_prey.schema_version",
               "Predator/prey schema", profile.get("schema_version", 1))
@@ -418,7 +418,7 @@ def _append_predator_profile(editor: Any, specs: list) -> None:
     _add_row(specs, "profile", "recovery_targets", "Add prey recovery target", prey_ids)
     if isinstance(targets, dict):
         for actor_id, target in targets.items():
-            _actions_row(specs, "profile", "recovery_targets", actor_id,
+            _actions_row(specs, "profile", f"recovery_targets/{actor_id}", 0,
                          f"Recovery target {actor_id}")
             if isinstance(target, dict):
                 for prop in ("x", "y"):
@@ -981,9 +981,10 @@ def install_typed_collection_inspector(Editor: type) -> None:
                     and str(item.get("field", "")).startswith("ep7:actions|")), None)
         if row is not None:
             _, scope, path, raw_index = row["field"].split("|")
-            if scope == "profile" and path == "recovery_targets":
+            if scope == "profile" and path.startswith("recovery_targets/"):
+                actor_id = path.split("/", 1)[1]
                 self.snapshot()
-                _apply_ep7_action(self, scope, path, raw_index, action)
+                _apply_ep7_action(self, scope, "recovery_targets", actor_id, action)
             else:
                 target_index = int(raw_index)
                 self.snapshot()
