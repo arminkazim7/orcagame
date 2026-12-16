@@ -53,8 +53,6 @@ def _path_set(root: Any, path: str, value: Any) -> bool:
             return False
     last = parts[-1]
     if isinstance(current, dict):
-        if last not in current:
-            return False
         current[last] = value
         return True
     if isinstance(current, list):
@@ -689,7 +687,9 @@ def _new_collection_item(self: Any, scope: str, path: str, option: str | None = 
         elif path == "roster":
             species = profile.get("species", [])
             species_id = next((entry.get("species_id") for entry in species
-                               if isinstance(entry, dict)), None)
+                               if isinstance(entry, dict) and entry.get("ecosystem_role") == "prey"),
+                              next((entry.get("species_id") for entry in species
+                                    if isinstance(entry, dict)), None))
             if not species_id:
                 return None
             record = {
