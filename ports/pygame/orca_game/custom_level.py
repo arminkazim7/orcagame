@@ -3680,6 +3680,109 @@ def validate_level(
                 issues.append(ValidationIssue(
                     "error", "complete_sequence timeout_seconds must be at least 0.1 seconds", "objective"
                 ))
+        school = objective.get("school")
+        if school is not None:
+            try:
+                school_data = _mapping(school, "objective.school")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                start = school_data.get("start", {"x": 430.0, "y": 320.0})
+                if isinstance(start, Mapping):
+                    _number(start.get("x"), "objective.school.start.x")
+                    _number(start.get("y"), "objective.school.start.y")
+                elif isinstance(start, (list, tuple)) and len(start) == 2:
+                    _number(start[0], "objective.school.start.x")
+                    _number(start[1], "objective.school.start.y")
+                else:
+                    issues.append(ValidationIssue("error", "school start must be a point with x and y", "objective.school.start"))
+                school_bounds = _sequence(school_data.get("bounds", [
+                    0.0, 0.0, width, height,
+                ]), "objective.school.bounds")
+                if len(school_bounds) != 4:
+                    issues.append(ValidationIssue("error", "school bounds must be [min_x,min_y,max_x,max_y]", "objective.school.bounds"))
+                else:
+                    min_x, min_y, max_x, max_y = (
+                        _number(value, f"objective.school.bounds[{index}]")
+                        for index, value in enumerate(school_bounds)
+                    )
+                    if min_x >= max_x or min_y >= max_y:
+                        issues.append(ValidationIssue("error", "school bounds must have positive width and height", "objective.school.bounds"))
+                    if min_x < 0 or min_y < 0 or max_x > width or max_y > height:
+                        issues.append(ValidationIssue("error", "school bounds must be contained in the level", "objective.school.bounds"))
+                speed = _number(school_data.get("speed", 145.0), "objective.school.speed", minimum=0.0, maximum=260.0)
+                call_radius = _number(school_data.get("call_radius", 900.0), "objective.school.call_radius", minimum=1.0, maximum=5000.0)
+                follow_seconds = _number(school_data.get("follow_seconds", 8.0), "objective.school.follow_seconds", minimum=0.0, maximum=600.0)
+                member_count = school_data.get("member_count", 5)
+                if type(member_count) is not int or not 1 <= member_count <= 12:
+                    issues.append(ValidationIssue("error", "school member_count must be an integer from 1 to 12", "objective.school.member_count"))
+                offsets = school_data.get("member_offsets", [])
+                if not isinstance(offsets, (list, tuple)) or not offsets:
+                    issues.append(ValidationIssue("error", "school member_offsets must contain at least one number", "objective.school.member_offsets"))
+                else:
+                    for index, offset in enumerate(offsets):
+                        _number(offset, f"objective.school.member_offsets[{index}]", minimum=-500.0, maximum=500.0)
+                tags = school_data.get("field_tags", [])
+                allowed_tags = {"attractible", "repellible", "lureable", "flee_light"}
+                if not isinstance(tags, list) or any(tag not in allowed_tags for tag in tags):
+                    issues.append(ValidationIssue("error", "school field_tags must use supported field-response tags", "objective.school.field_tags"))
+                route = _sequence(school_data.get("route", []), "objective.school.route")
+                if len(route) > 64:
+                    issues.append(ValidationIssue("error", "school route supports at most 64 waypoints", "objective.school.route"))
+                route_ids: set[str] = set()
+                for index, raw_waypoint in enumerate(route):
+                    waypoint = _mapping(raw_waypoint, f"objective.school.route[{index}]")
+                    waypoint_id = _required_text(waypoint, "id", f"objective.school.route[{index}].id")
+                    if waypoint_id in route_ids:
+                        issues.append(ValidationIssue("error", f"duplicate school waypoint id {waypoint_id!r}", waypoint_id))
+                    route_ids.add(waypoint_id)
+                    wx = _number(waypoint.get("x"), f"{waypoint_id}.x")
+                    wy = _number(waypoint.get("y"), f"{waypoint_id}.y")
+                    if not (min_x <= wx <= max_x and min_y <= wy <= max_y):
+                        issues.append(ValidationIssue("error", f"school waypoint {waypoint_id!r} is outside school bounds", waypoint_id))
+                    waypoint_device = waypoint.get("device_id")
+                    if waypoint_device is not None and waypoint_device not in device_ids:
+                        issues.append(ValidationIssue("error", f"school waypoint references missing device {waypoint_device!r}", waypoint_id))
+                    if type(waypoint.get("state", True)) not in (bool, int):
+                        issues.append(ValidationIssue("error", f"school waypoint {waypoint_id!r} state must be boolean or integer", waypoint_id))
+                lure = school_data.get("lure")
+                if lure is not None:
+                    lure_data = _mapping(lure, "objective.school.lure")
+                    lure_device = _required_text(lure_data, "device_id", "objective.school.lure.device_id")
+                    if lure_device not in device_ids:
+                        issues.append(ValidationIssue("error", f"school lure references missing device {lure_device!r}", lure_device))
+                    _number(lure_data.get("x"), "objective.school.lure.x")
+                    _number(lure_data.get("y"), "objective.school.lure.y")
+                    _number(lure_data.get("radius", 1050.0), "objective.school.lure.radius", minimum=1.0, maximum=5000.0)
+                    _number(lure_data.get("arrival_radius", 42.0), "objective.school.lure.arrival_radius", minimum=1.0, maximum=500.0)
+                plate = school_data.get("plate")
+                if plate is not None:
+                    plate_data = _mapping(plate, "objective.school.plate")
+                    for key in ("device_id", "cache_device_id"):
+                        plate_device = _required_text(plate_data, key, f"objective.school.plate.{key}")
+                        if plate_device not in device_ids:
+                            issues.append(ValidationIssue("error", f"school plate references missing device {plate_device!r}", plate_device))
+                    _number(plate_data.get("x"), "objective.school.plate.x")
+                    _number(plate_data.get("y"), "objective.school.plate.y")
+                    _number(plate_data.get("radius", 58.0), "objective.school.plate.radius", minimum=1.0, maximum=500.0)
+                    _number(plate_data.get("hold_seconds", 0.5), "objective.school.plate.hold_seconds", minimum=0.0, maximum=60.0)
+                entity_current = school_data.get("entity_current")
+                if entity_current is not None:
+                    current = _mapping(entity_current, "objective.school.entity_current")
+                    for key in ("x", "y", "w", "h", "flow_x", "flow_y"):
+                        _number(current.get(key), f"objective.school.entity_current.{key}")
+                    if _number(current.get("w"), "objective.school.entity_current.w") <= 0 or _number(current.get("h"), "objective.school.entity_current.h") <= 0:
+                        issues.append(ValidationIssue("error", "school entity-current width and height must be positive", "objective.school.entity_current"))
+                    current_device = current.get("device_id")
+                    if current_device is not None and current_device not in device_ids:
+                        issues.append(ValidationIssue("error", f"school entity current references missing device {current_device!r}", str(current_device)))
+                    if type(current.get("device_value", True)) not in (bool, int):
+                        issues.append(ValidationIssue("error", "school entity-current device_value must be boolean or integer", "objective.school.entity_current"))
+                    _number(current.get("max_speed", 260.0), "objective.school.entity_current.max_speed", minimum=0.0, maximum=1000.0)
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.school"))
+
         companion = objective.get("companion")
         if companion is not None:
             try:
@@ -3738,6 +3841,20 @@ def validate_level(
                                 issues.append(ValidationIssue("error", f"companion task {axis} must be a finite number", "objective.companion.task"))
                         if type(task.get("state", True)) not in (bool, int):
                             issues.append(ValidationIssue("error", "companion task state must be boolean or integer", "objective.companion.task.state"))
+                        prerequisites = _sequence(task.get("prerequisites", []), "objective.companion.task.prerequisites")
+                        if len(prerequisites) > 32:
+                            issues.append(ValidationIssue("error", "companion task supports at most 32 prerequisites", "objective.companion.task.prerequisites"))
+                        seen_prerequisites: set[str] = set()
+                        for prerequisite_index, raw_requirement in enumerate(prerequisites):
+                            requirement = _mapping(raw_requirement, f"objective.companion.task.prerequisites[{prerequisite_index}]")
+                            prerequisite_id = _required_text(requirement, "id", f"objective.companion.task.prerequisites[{prerequisite_index}].id")
+                            if prerequisite_id in seen_prerequisites:
+                                issues.append(ValidationIssue("error", f"duplicate companion prerequisite {prerequisite_id!r}", prerequisite_id))
+                            seen_prerequisites.add(prerequisite_id)
+                            if prerequisite_id not in device_ids:
+                                issues.append(ValidationIssue("error", f"companion prerequisite references missing puzzle device {prerequisite_id!r}", prerequisite_id))
+                            if type(requirement.get("state", True)) not in (bool, int):
+                                issues.append(ValidationIssue("error", f"companion prerequisite {prerequisite_id!r} state must be boolean or integer", prerequisite_id))
                 plates = config.get("plates", [])
                 if not isinstance(plates, list) or len(plates) > 32:
                     issues.append(ValidationIssue("error", "companion plates must be a list of at most 32 entries", "objective.companion.plates"))
