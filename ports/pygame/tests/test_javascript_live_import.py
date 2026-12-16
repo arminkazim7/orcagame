@@ -1,10 +1,13 @@
 import copy
+from dataclasses import asdict
 
 import pytest
 
+from orca_game.bonus_runtime import EchoEncounter
+from orca_game.game import Game
 from orca_game.javascript_live_import import convert_javascript_live_save
-from orca_game.save_data import default_save
 from orca_game.resume_data import validate_resume
+from orca_game.save_data import default_save
 
 
 def javascript_live_save():
@@ -76,7 +79,68 @@ def javascript_live_save():
     }
 
 
-def test_javascript_live_snapshot_converts_shared_player_state_only_when_puzzle_is_pristine():
+def _prime_puzzle_from_pygame(source, game):
+    puzzle = source["gameplayState"]["world"]["puzzle"]
+    puzzle["states"] = dict(game.puzzle.states)
+    puzzle["sequenceProgress"] = getattr(
+        game.puzzle, "sequence_index",
+        getattr(game.puzzle, "sequence_progress", 0),
+    )
+    puzzle["completed"] = bool(game.puzzle.completed)
+
+
+def _js_enemy(enemy):
+    aliases = {
+        "difficulty_key": "difficultyKey", "direction": "dir",
+        "width": "w", "height": "h", "patrol_min": "patrolMin",
+        "patrol_max": "patrolMax", "elapsed": "t",
+        "hit_flash": "hitFlash", "touch_cooldown": "touchCooldown",
+    }
+    result = {}
+    for key, value in asdict(enemy).items():
+        if key == "level":
+            continue
+        if key == "palette":
+            value = "#" + "".join(f"{channel:02x}" for channel in value)
+        result[aliases.get(key, key)] = value
+    return result
+
+
+def _js_campaign_boss(boss):
+    x, y, width, height = boss.arena
+    return {
+        "id": boss.id, "world": boss.definition.world,
+        "arena": {"x": x, "y": y, "w": width, "h": height},
+        "x": boss.x, "y": boss.y, "vx": boss.vx, "vy": 0.0,
+        "dir": boss.direction, "w": boss.w, "h": boss.h,
+        "health": boss.health, "maxHealth": boss.max_health,
+        "attackTimer": boss.attack_timer, "dashState": copy.deepcopy(boss.dash_state),
+        "teleportCooldown": 0.0, "minionsSpawned": boss.minions_spawned,
+        "phase": boss.phase, "defeated": boss.defeated,
+        "defeatTimer": boss.defeat_timer, "hitFlash": boss.hit_flash,
+        "difficultyKey": boss.difficulty, "defeatEventSent": boss.defeat_event_sent,
+        "attackCount": boss.attack_count, "bonus": None,
+    }
+
+
+def _js_echo_boss(stage, game):
+    encounter = EchoEncounter(stage, game.boss_arena, game.difficulty)
+    saved = encounter.resume_state()["boss"]
+    x, y, width, height = game.boss_arena
+    return {
+        "id": saved["id"], "world": saved["world"],
+        "arena": {"x": x, "y": y, "w": width, "h": height},
+        "x": saved["x"], "y": saved["y"], "vx": saved["vx"], "vy": saved["vy"],
+        "dir": saved["dir"], "w": saved["w"], "h": saved["h"],
+        "health": saved["health"], "maxHealth": saved["max_health"],
+        "attackTimer": saved["attack_timer"], "dashState": copy.deepcopy(saved["dash_state"]),
+        "phase": saved["phase"], "defeated": saved["defeated"],
+        "defeatTimer": saved["defeat_timer"], "hitFlash": saved["hit_flash"],
+        "bonus": copy.deepcopy(saved["bonus"]),
+    }
+
+
+def test_javascript_live_snapshot_converts_supported_player_and_puzzle_state():
     source = javascript_live_save()
     progress = default_save()
     progress["badges"] = [1]
@@ -137,38 +201,172 @@ def test_javascript_live_import_rejects_completed_or_inconsistent_world_safely()
     assert "completed stage" in note
 
 
-def test_javascript_live_import_rejects_coop_instead_of_downgrading_to_solo():
+def test_javascript_live_import_restores_coop_only_with_both_actor_snapshots():
     source = javascript_live_save()
+    source["gameplayState"]["playerCount"] = 2
     source["gameplayState"]["coop"] = True
+    source["gameplayState"]["partner"] = {
+        "x": 660.0, "y": 282.0, "vx": -12.0, "vy": 4.0,
+        "grounded": True, "facing": "right",
+        "characterType": "raccoon", "animationState": "swim",
+    }
 
     resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["coop"] is True
+    assert resume["player"]["character_type"] == "fox"
+    assert resume["partner"]["character_type"] == "raccoon"
+    assert resume["partner"]["x"] == 660.0
+    assert "Co-op stage 1 imported" in note
+
+
+def test_javascript_live_import_recreates_and_aligns_unsaved_source_coop_partner():
+    source = javascript_live_save()
+    source["gameplayState"]["playerCount"] = 2
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["coop"] is True
+    assert resume["partner"]["character_type"] == "raccoon"
+    assert resume["partner"]["x"] == pytest.approx(resume["player"]["x"] + 82.0)
+    assert resume["partner"]["y"] == pytest.approx(resume["player"]["y"])
+    assert "Co-op stage 1 imported" in note
+
+def test_javascript_live_import_rejects_malformed_active_entities():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["enemies"].append({"id": "reef-shark"})
+    with pytest.raises(ValueError, match="incomplete enemy"):
+        convert_javascript_live_save(source, default_save())
+
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["projectiles"].append({"x": 1, "y": 2})
+    with pytest.raises(ValueError, match="incomplete encounter projectile"):
+        convert_javascript_live_save(source, default_save())
+
+
+def test_javascript_live_import_restores_regular_enemy_entity_by_authored_type_and_state():
+    game = Game(level_number=1, difficulty="hard")
+    assert game.walkers.enemies
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["enemies"] = [
+        _js_enemy(game.walkers.enemies[0])
+    ]
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    saved = resume["encounters"]["walkers"]["enemies"]
+    assert len(saved) == 1
+    assert saved[0]["id"] == game.walkers.enemies[0].id
+    assert saved[0]["type"] == game.walkers.enemies[0].type
+    assert saved[0]["x"] == game.walkers.enemies[0].x
+    assert "validated encounter entities" in note
+
+
+def test_javascript_live_import_restores_player_and_enemy_projectiles():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["projectiles"] = [
+        {
+            "id": 81, "x": 450.0, "y": 240.0, "vx": 190.0, "vy": -25.0,
+            "owner": "player", "damage": 2, "radius": 5.0,
+            "gravity": 0.0, "color": "#ffe066", "ttl": 3.0,
+        },
+        {
+            "id": 82, "x": 620.0, "y": 260.0, "vx": -140.0, "vy": 25.0,
+            "owner": "enemy", "damage": 1, "radius": 6.0,
+            "gravity": 120.0, "color": "#ff6b6b", "ttl": 4.0,
+        },
+    ]
+
+    resume, _ = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert len(resume["projectiles"]) == 1
+    assert resume["projectiles"][0]["x"] == 450.0
+    assert len(resume["encounters"]["walkers"]["projectiles"]) == 1
+    assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 620.0
+
+
+def test_javascript_live_import_restores_regular_guardian_snapshot():
+    game = Game(level_number=3, difficulty="easy")
+    game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
+    source = javascript_live_save()
+    source["difficulty"] = "easy"
+    source["progression"]["unlockedLevels"] = [3]
+    source.pop("checkpoint", None)
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    _prime_puzzle_from_pygame(source, game)
+    world["encounter"]["bosses"] = [_js_campaign_boss(game.bosses.boss)]
+    world["encounter"]["activeBossId"] = game.bosses.boss.id
+
+    resume, _ = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["encounters"]["bosses"]["boss"]["id"] == game.world.boss_id
+    assert resume["encounters"]["boss_started"] is True
+
+
+@pytest.mark.parametrize(("save_version", "encounter_version"), [(1, 1), (2, 2)])
+def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):
+    game = Game(level_number=3, difficulty="easy")
+    game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
+    source = javascript_live_save()
+    source["version"] = save_version
+    source["difficulty"] = "easy"
+    source["progression"]["unlockedLevels"] = [3]
+    source.pop("checkpoint", None)
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    _prime_puzzle_from_pygame(source, game)
+    boss_state = _js_campaign_boss(game.bosses.boss)
+    boss_state["id"] = "boss-w1"
+    boss_state.pop("bonus", None)
+    encounter = world["encounter"]
+    encounter["schemaVersion"] = encounter_version
+    encounter["bosses"] = [boss_state]
+    encounter.pop("activeBossId", None)
+    encounter["activeBossWorld"] = 1
+
+    resume, _ = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["encounters"]["bosses"]["boss"]["id"] == "coral-warden"
+    assert resume["encounters"]["boss_started"] is True
+
+
+def test_javascript_live_import_falls_back_for_unknown_encounter_schema():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["schemaVersion"] = 4
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
     assert resume is None
-    assert "co-op" in note
+    assert "encounter schema is unsupported" in note
     assert "profile/progression imported only" in note
 
 
-@pytest.mark.parametrize("encounter_field,entry", [
-    ("enemies", {"id": "reef-shark"}),
-    ("projectiles", {"x": 1, "y": 2}),
-    ("bosses", {"id": "coral-warden"}),
-])
-def test_javascript_live_import_rejects_unmapped_active_encounters(encounter_field, entry):
-    source = javascript_live_save()
-    source["gameplayState"]["world"]["encounter"][encounter_field].append(entry)
-
-    resume, note = convert_javascript_live_save(source, default_save())
-    assert resume is None
-    assert "active enemies, projectiles, or a boss" in note
-
-
-def test_javascript_live_import_rejects_progressed_puzzle_instead_of_copying_by_type():
+def test_javascript_live_import_restores_progressed_puzzle_states_by_device_id():
     source = javascript_live_save()
     source["gameplayState"]["world"]["puzzle"]["states"]["outer-bud"] = True
 
-    resume, note = convert_javascript_live_save(source, default_save())
-    assert resume is None
-    assert "puzzle devices have progressed" in note
+    resume, _ = convert_javascript_live_save(source, default_save())
 
+    assert validate_resume(resume) == (True, "")
+    assert resume["puzzle_state"]["states"]["outer-bud"] is True
+
+
+def test_javascript_live_import_rejects_unknown_puzzle_device_ids():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["puzzle"]["states"]["unmapped-device"] = True
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "unmapped-device" in note
+    assert "profile/progression imported only" in note
 
 def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
     source = javascript_live_save()
@@ -177,6 +375,17 @@ def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
     resume, note = convert_javascript_live_save(source, default_save())
     assert resume is None
     assert "objects" in note
+
+
+def test_javascript_live_import_does_not_infer_second_actor_from_saved_local_coop_preference():
+    source = javascript_live_save()
+    source["gameplayState"].pop("playerCount")
+    source["settings"] = {"localCoopEnabled": True}
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "does not record whether this run was solo or local co-op" in note
 
 
 def test_javascript_live_import_refuses_unknown_player_count():
@@ -189,15 +398,18 @@ def test_javascript_live_import_refuses_unknown_player_count():
     assert "does not record whether this run was solo or local co-op" in note
 
 
-def test_javascript_live_import_refuses_explicit_two_player_count():
+def test_javascript_live_import_refuses_explicit_two_player_count_with_conflicting_solo_metadata():
     source = javascript_live_save()
     source["gameplayState"]["playerCount"] = 2
+    source["gameplayState"]["players"] = [
+        {"x": 400, "y": 260, "vx": 0, "vy": 0, "grounded": False, "facing": "right"},
+    ]
 
     resume, note = convert_javascript_live_save(source, default_save())
 
     assert resume is None
-    assert "co-op" in note
-
+    assert "conflicting solo/co-op metadata" in note
+    assert "profile/progression imported only" in note
 
 def test_javascript_live_import_rejects_mismatched_puzzle_identity():
     source = javascript_live_save()
@@ -206,7 +418,7 @@ def test_javascript_live_import_rejects_mismatched_puzzle_identity():
     resume, note = convert_javascript_live_save(source, default_save())
 
     assert resume is None
-    assert "puzzle ID does not match stage 1" in note
+    assert "puzzle identity" in note
 
 
 CAMPAIGN_PUZZLE_IDS = [
@@ -232,6 +444,8 @@ def test_campaign_stage_identity_mapping(level):
     world.pop("bonusIndex", None)
     world.pop("finalStage", None)
     world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[level - 1]
+    target_game = Game(level_number=level, difficulty="hard")
+    _prime_puzzle_from_pygame(source, target_game)
     source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
@@ -258,6 +472,8 @@ def test_echo_stage_identity_mapping(stage):
     world["bonusIndex"] = stage
     world.pop("finalStage", None)
     world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    target_game = Game(bonus_stage=stage, difficulty="hard")
+    _prime_puzzle_from_pygame(source, target_game)
     source.pop("checkpoint", None)
     progress = default_save()
     progress["badges"] = list(range(1, 22))
@@ -277,6 +493,8 @@ def test_convergence_finale_identity_mapping():
     world["finalStage"] = True
     world.pop("bonusIndex", None)
     world["puzzle"]["id"] = "final-convergence-heart"
+    target_game = Game(bonus_stage=8, difficulty="hard")
+    _prime_puzzle_from_pygame(source, target_game)
     source.pop("checkpoint", None)
     progress = default_save()
     progress["badges"] = list(range(1, 22))
@@ -289,3 +507,43 @@ def test_convergence_finale_identity_mapping():
 
     assert validate_resume(resume) == (True, "")
     assert resume["bonus_stage"] == 8
+
+
+
+@pytest.mark.parametrize("stage", range(1, 9))
+def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
+    game = Game(bonus_stage=stage, difficulty="hard")
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = stage * 3 if stage < 8 else 21
+    world["bonusIndex"] = stage if stage < 8 else None
+    if stage == 8:
+        world["finalStage"] = True
+        world.pop("bonusIndex", None)
+        source["progression"]["completedBonusLevels"] = list(range(1, 8))
+        source["progression"]["bonusCampaignUnlocked"] = True
+        source["progression"]["unlockedLevels"] = list(range(1, 22))
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+        progress["echo_cleared"] = list(range(1, 8))
+        source["player"]["badges"] = list(range(1, 22))
+    else:
+        world.pop("finalStage", None)
+        source["progression"]["bonusCampaignUnlocked"] = True
+        source["player"]["badges"] = list(range(1, 22))
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+    world["puzzle"]["id"] = (
+        "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
+    )
+    _prime_puzzle_from_pygame(source, game)
+    boss_state = _js_echo_boss(stage, game)
+    world["encounter"]["bosses"] = [boss_state]
+    world["encounter"]["activeBossId"] = boss_state["id"]
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["bonus_stage"] == stage
+    assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
+    assert "deterministic snapshot-derived seed" in note
