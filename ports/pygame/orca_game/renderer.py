@@ -2426,7 +2426,7 @@ class Renderer:
             if kind == "badge": pygame.draw.circle(screen, dark, centre, max(2,s//3), 1)
         elif kind in {"player", "easy"}:
             pygame.draw.circle(screen, colour, (x,y-s//2), max(2,s//3))
-            pygame.draw.rounded_rect(screen, colour, pygame.Rect(x-s//2,y,s,s), 3)
+            pygame.draw.rect(screen, colour, pygame.Rect(x-s//2,y,s,s), border_radius=3)
         elif kind == "hard":
             pygame.draw.line(screen, colour, (x-s,y+s), (x+s,y-s), w)
             pygame.draw.line(screen, colour, (x-s//2,y-s), (x+s//2,y+s), w)
