@@ -77,7 +77,8 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                  "steps": [{"device_id": item, "state": True} for item in sequence],
                  "requires": ([dict(raw["first_step_requires"])]
                               if isinstance(raw.get("first_step_requires"), Mapping)
-                              and raw.get("first_step_requires") else []),
+                              and raw.get("first_step_requires")
+                              else [{"id": "tide-receiver", "state": True}]),
                  "reset_on_wrong": True, "reset_state": False,
                  "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
                  "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
@@ -158,7 +159,8 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                 {"id": str(sequence["requires_device_id"]),
                  "state": sequence.get("requires_state", True)}
                 if isinstance(sequence.get("requires_device_id"), str)
-                and sequence.get("requires_device_id") else {}
+                and sequence.get("requires_device_id")
+                else {"id": "tide-receiver", "state": True}
             ),
             "deflector_device": deflector_id,
             "deflector_orientation": deflector_target,
