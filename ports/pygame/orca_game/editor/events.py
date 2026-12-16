@@ -149,7 +149,10 @@ class EditorEventMixin:
                             step_index + 1,
                         )
                         if row["options"]:
-                            self._open_inspector_popup("objective.steps.insert", row["options"], "enum")
+                            self._open_inspector_popup(
+                                "objective.steps.insert", row["options"], "enum",
+                                anchor_field=row["field"],
+                            )
                         else:
                             self.message = "Add a puzzle device before inserting a sequence step"
                     return
