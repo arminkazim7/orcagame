@@ -1073,16 +1073,6 @@ class EditorInspectorMixin:
             else:
                 self.message = f"Unknown light network property: {name}"
                 return
-        if not self.selected and field in {"breath_profile", "pressure_profile"}:
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = f"{field.replace('_', ' ').title()} must be valid JSON"
-                return
-            if not isinstance(parsed, dict):
-                self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
-                return
-            value = parsed or None
         if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
             if value in {"none", ""}:
                 value = None
@@ -1213,8 +1203,12 @@ class EditorInspectorMixin:
                     value = int(numeric) if numeric.is_integer() else numeric
             elif len(parts) == 4 and parts[2].isdigit() and parts[3] == "id":
                 value = str(value)
-                if not value.strip():
-                    self.message = "Sequence steps must reference a puzzle device"
+                device_ids = {
+                    str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                    if isinstance(device, dict) and isinstance(device.get("id"), str)
+                }
+                if value not in device_ids:
+                    self.message = "Sequence steps must reference an existing puzzle device"
                     return
         if not self.selected and field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
