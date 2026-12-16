@@ -3953,12 +3953,30 @@ def validate_level(
                 str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
                 if isinstance(item, Mapping)
             }
+            plate_ids: set[str] = set()
+            plate_device_ids: set[str] = set()
+            plate_roles: set[str] = set()
             for index, raw_plate in enumerate(diver_plates):
                 try:
                     plate = _mapping(raw_plate, f"objective.diver_plates[{index}]")
+                    plate_id = _required_text(plate, "id", f"objective.diver_plates[{index}].id")
+                    if plate_id in plate_ids:
+                        issues.append(ValidationIssue("error", f"duplicate diver plate id {plate_id!r}", plate_id))
+                    plate_ids.add(plate_id)
+                    role = plate.get("role")
+                    if role is not None:
+                        if role not in {"Dawn", "Dusk", "Diver plate"}:
+                            issues.append(ValidationIssue("error", f"invalid diver plate role {role!r}", plate_id))
+                        elif role in {"Dawn", "Dusk"}:
+                            if role in plate_roles:
+                                issues.append(ValidationIssue("error", f"duplicate duet role {role!r}", plate_id))
+                            plate_roles.add(role)
                     plate_device = _required_text(
                         plate, "device_id", f"objective.diver_plates[{index}].device_id"
                     )
+                    if plate_device in plate_device_ids:
+                        issues.append(ValidationIssue("error", f"multiple diver plates use device {plate_device!r}", plate_device))
+                    plate_device_ids.add(plate_device)
                     if plate_device not in device_ids:
                         issues.append(ValidationIssue(
                             "error", f"diver plate references missing puzzle device {plate_device!r}", plate_device
@@ -3985,11 +4003,11 @@ def validate_level(
                                 "error", f"diver plate {state_key} must be boolean or integer",
                                 f"objective.diver_plates[{index}]"
                             ))
-                    if "actor_index" in plate and (
+                    if "actor_index" in plate and plate["actor_index"] is not None and (
                         type(plate["actor_index"]) is not int or not 0 <= plate["actor_index"] <= 1
                     ):
                         issues.append(ValidationIssue(
-                            "error", "diver plate actor_index must be 0 or 1",
+                            "error", "diver plate actor_index must be null, 0 or 1",
                             f"objective.diver_plates[{index}]"
                         ))
                     if "center_test" in plate and type(plate["center_test"]) is not bool:
