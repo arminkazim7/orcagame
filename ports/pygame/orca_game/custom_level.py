@@ -175,50 +175,90 @@ _CAMPAIGN_LEVEL_MODULES = (
     "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
     "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty_one",
 )
-_SHARED_MECHANIC_MODULES = (
-    "environment.py", "light_beams.py", "movable_objects.py",
-    "ecosystem_fields.py", "school_runtime.py", "predator_prey.py", "surface.py",
-)
+
+# Source-behaviour coverage is deliberately explicit and reviewed alongside
+# the campaign importer. Each row maps the authored mechanic family to the
+# typed v1 document sections that now carry it.
+CAMPAIGN_MECHANIC_COVERAGE: dict[int, tuple[str, ...]] = {
+    1: ("puzzle devices/completion -> puzzle_devices + objective.required_states",
+        "legacy guardian station -> objective.boss_station"),
+    2: ("school route -> objective.school",
+        "ecosystem/current forces -> ecosystem_fields + current_zones",
+        "magnetic objects -> movable_objects + movable_fields"),
+    3: ("guardian weakness station -> objective.boss_station",
+        "puzzle interactions -> puzzle_devices + objective.required_states"),
+    4: ("optical network -> light_network",
+        "magnetic objects -> movable_objects + movable_fields"),
+    5: ("magnetic objects and gates -> movable_objects + movable_fields + puzzle_devices",
+        "current flow -> current_zones"),
+    6: ("ecosystem/current forces -> ecosystem_fields + current_zones",
+        "magnetic objects -> movable_objects + movable_fields",
+        "guardian weakness station -> objective.boss_station"),
+    7: ("echo surfaces/sonar -> echo_surfaces",
+        "acoustic recording and replay -> objective.acoustic_memory"),
+    8: ("echo surfaces/sonar -> echo_surfaces",
+        "current flow -> current_zones"),
+    9: ("echo surfaces/sonar -> echo_surfaces",
+        "guardian weakness station -> objective.boss_station"),
+    10: ("kelp growth and gates -> kelp_fields",
+         "companion tasks -> objective.companion"),
+    11: ("school route -> objective.school",
+         "companion tasks -> objective.companion",
+         "campaign sequence/fan controls -> objective.campaign_runtime",
+         "current flow -> current_zones"),
+    12: ("deflector/root-pillar sequence and optical effects -> objective.campaign_runtime + light_network",
+         "companion tasks -> objective.companion",
+         "guardian weakness station -> objective.boss_station",
+         "current flow -> current_zones"),
+    13: ("optical network -> light_network",
+         "surface openings -> surface_profile",
+         "underwater air zones -> breath_profile"),
+    14: ("moving ice floes -> moving_platforms",
+         "current flow -> current_zones",
+         "surface openings -> surface_profile"),
+    15: ("aurora sequence/prism/frost -> objective.campaign_runtime + light_network",
+         "surface openings -> surface_profile",
+         "guardian weakness station -> objective.boss_station"),
+    16: ("device-gated pressure fields -> pressure_profile + puzzle_devices"),
+    17: ("phased currents/pressure pulses/thermal fields -> objective.campaign_runtime"),
+    18: ("pressure emitters/relays/water volumes -> pressure_profile",
+         "guardian weakness station -> objective.boss_station"),
+    19: ("Shade recording/plates -> objective.shade",
+         "echo surfaces/sonar -> echo_surfaces",
+         "optical network -> light_network",
+         "player gravity/current -> gravity_fields + current_zones"),
+    20: ("root weights and gates -> objective.campaign_runtime",
+         "root objects/magnetic wells -> movable_objects + movable_fields + gravity_fields"),
+    21: ("Dawn/Dusk duet -> objective.duet",
+         "root anchor/cradle and gravity -> objective.campaign_runtime + movable_objects + movable_fields + gravity_fields",
+         "guardian weakness station -> objective.boss_station"),
+}
+
+# These authored behaviours are not yet represented by a campaign-imported
+# typed section. The validator reports them instead of implying full parity.
+CAMPAIGN_MECHANIC_SNAPSHOT_ONLY: dict[int, tuple[str, ...]] = {
+    2: ("source-authored predator/prey roster",),
+    6: ("source-authored predator/prey roster",),
+}
 
 
-
-def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
-    """Capture authored mechanic source as inert, checksummed text.
-
-    The editor must never execute these strings. They are a lossless preservation
-    envelope until the mechanic definitions have typed, editable JSON adapters.
-    """
+def _campaign_provenance(level_number: int) -> dict[str, Any]:
+    """Record a compact fingerprint without copying Python source into a level."""
     if not 1 <= level_number <= len(_CAMPAIGN_LEVEL_MODULES):
         return {}
     level_module = (
         "puzzle.py" if level_number <= 4
         else f"level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}.py"
     )
-    module_names = tuple(dict.fromkeys((level_module, *_SHARED_MECHANIC_MODULES)))
-    package_dir = Path(__file__).resolve().parent
-    modules = []
-    for module_name in module_names:
-        source_path = package_dir / module_name
-        if not source_path.is_file():
-            raise LevelFileError(
-                f"Cannot preserve campaign mechanics: source module {module_name!r} is missing"
-            )
-        source = source_path.read_text(encoding="utf-8")
-        modules.append({
-            "path": module_name,
-            "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
-            "source": source,
-        })
+    source_path = Path(__file__).resolve().parent / level_module
+    if not source_path.is_file():
+        raise LevelFileError(
+            f"Cannot record campaign provenance: source module {level_module!r} is missing"
+        )
     return {
         "schema_version": 1,
-        "source_kind": "inert-python-source-snapshot",
         "campaign_level": level_number,
-        "editable": False,
-        "notice": (
-            "Preserved authored mechanic source. This payload is not executed by the "
-            "custom-level runtime and is not yet exposed as editable mechanic objects."
-        ),
-        "source_modules": modules,
+        "level_module_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
     }
 
 
@@ -1938,6 +1978,49 @@ def _campaign_optical_network(kind: str) -> dict[str, Any] | None:
     return None
 
 
+def _validate_campaign_provenance(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate compact provenance and report source behaviours still snapshot-only."""
+    raw = data.get("campaign_provenance")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        provenance = _mapping(raw, "campaign_provenance")
+        if provenance.get("schema_version") != 1:
+            issues.append(ValidationIssue(
+                "error", "campaign_provenance.schema_version must be 1",
+                "campaign_provenance",
+            ))
+        level_number = provenance.get("campaign_level")
+        if type(level_number) is not int or not 1 <= level_number <= 21:
+            issues.append(ValidationIssue(
+                "error", "campaign_provenance.campaign_level must be between 1 and 21",
+                "campaign_provenance",
+            ))
+            return issues
+        digest = provenance.get("level_module_sha256")
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            issues.append(ValidationIssue(
+                "error", "campaign_provenance.level_module_sha256 must be a lowercase SHA-256 digest",
+                "campaign_provenance",
+            ))
+        if level_number not in CAMPAIGN_MECHANIC_COVERAGE:
+            issues.append(ValidationIssue(
+                "warning",
+                f"Campaign level {level_number} has no source-to-typed mechanic coverage row.",
+                "campaign_provenance",
+            ))
+        for behaviour in CAMPAIGN_MECHANIC_SNAPSHOT_ONLY.get(level_number, ()):
+            issues.append(ValidationIssue(
+                "warning",
+                f"Campaign level {level_number} behaviour remains represented only by the legacy authored inventory: {behaviour}.",
+                "campaign_provenance",
+            ))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "campaign_provenance"))
+    return issues
+
+
 def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate the integrity envelope without importing or executing its source."""
     raw = data.get("campaign_mechanics")
@@ -1991,6 +2074,11 @@ def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssu
                 "error", "campaign_mechanics must preserve at least one source module",
                 "campaign_mechanics",
             ))
+        issues.append(ValidationIssue(
+            "warning",
+            "Legacy campaign_mechanics source snapshot is retained for compatibility only; its Python text is never executed.",
+            "campaign_mechanics",
+        ))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
     return issues
@@ -4333,6 +4421,7 @@ def validate_level(
                         "surface_profile",
                     ))
         issues.extend(_validate_campaign_runtime(data))
+        issues.extend(_validate_campaign_provenance(data))
         issues.extend(_validate_campaign_mechanics(data))
         issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
@@ -4551,7 +4640,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
             "surface_drag": profile.surface_drag,
         }
     if 1 <= level.number <= 21:
-        document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+        document["campaign_provenance"] = _campaign_provenance(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
         if isinstance(authored_puzzle.get("breath_profile"), Mapping):
