@@ -7355,7 +7355,7 @@ def test_ep5_light_network_effects_enable_sources_set_mirror_and_gate_receivers(
             {"target": "source", "target_id": "lantern", "action": "enable",
              "when": [{"id": "valve", "state": True}]},
             {"target": "mirror", "target_id": "mirror", "action": "set_normal",
-             "normal": [0, 1], "when": [{"id": "mirror_aligned", "state": True}]},
+             "normal": [0.70710678, -0.70710678], "when": [{"id": "mirror_aligned", "state": True}]},
         ],
     }
     states = {"valve": False, "mirror": 0, "mirror_aligned": False, "archive_ready": False}
