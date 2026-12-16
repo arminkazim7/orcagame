@@ -474,6 +474,15 @@ class EditorEditingMixin:
         for key, index in targets:
             if key in {"light_sources", "light_mirrors", "light_receivers"}:
                 continue
+            if key in geometry.PROFILE_ARRAY_PATHS:
+                selected_item = geometry.profile_item(self.doc, key, index)
+                if isinstance(selected_item, dict):
+                    for field in ("id", "device_id", "requires_device_id", "receiver_id",
+                                  "object_id", "plate_id", "current_zone_id"):
+                        reference = selected_item.get(field)
+                        if isinstance(reference, str) and reference:
+                            ids.add(reference)
+                    continue
             items = self.doc.get(key)
             if isinstance(items, list) and 0 <= index < len(items):
                 object_id = items[index].get("id") if isinstance(items[index], dict) else None
@@ -488,9 +497,9 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id"}
-        list_reference_keys = {"object_ids"}
-        dependency_keys = {"requires"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id"}
+        list_reference_keys = {"object_ids", "steps"}
+        dependency_keys = {"requires", "gate"}
 
         def visit(value: object, path: str = "", parent_key: str = "") -> None:
             if isinstance(value, dict):
@@ -514,7 +523,7 @@ class EditorEditingMixin:
         for key, value in self.doc.items():
             if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
                            "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
-                           "ecosystem_fields", "light_network"}:
+                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields"}:
                 continue
             visit(value, key)
         network = self.doc.get("light_network", {})
@@ -586,6 +595,63 @@ class EditorEditingMixin:
                 item for item in network.get("obstacles", [])
                 if not isinstance(item, dict) or item.get("object_id") not in target_ids
             ]
+            network["sources"] = [
+                item for item in network.get("sources", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
+        runtime = self.doc.get("objective", {}).get("campaign_runtime", {})
+        if isinstance(runtime, dict) and runtime.get("schema_version") == 1:
+            for section in (
+                "ordered_sequences", "rotating_fans", "deflectors", "frost_zones",
+                "phased_currents", "pressure_pulses", "thermal_fields",
+                "root_weights", "anchors",
+            ):
+                records = runtime.get(section, [])
+                retained = []
+                for record in records if isinstance(records, list) else []:
+                    if not isinstance(record, dict):
+                        continue
+                    linked = {
+                        str(record.get(field)) for field in (
+                            "id", "device_id", "requires_device_id", "receiver_id",
+                            "object_id", "plate_id", "current_zone_id",
+                        ) if record.get(field) is not None
+                    }
+                    if linked & target_ids:
+                        continue
+                    if isinstance(record.get("steps"), list):
+                        record["steps"] = [
+                            step for step in record["steps"]
+                            if isinstance(step, str) and step not in target_ids
+                        ]
+                    for field in ("requires", "gate"):
+                        if isinstance(record.get(field), list):
+                            record[field] = [
+                                entry for entry in record[field]
+                                if not isinstance(entry, dict) or entry.get("id") not in target_ids
+                            ]
+                    if record.get("device_id") in target_ids:
+                        record["device_id"] = None
+                    retained.append(record)
+                runtime[section] = retained
+            runtime["mirror_requirements"] = [
+                entry for entry in runtime.get("mirror_requirements", [])
+                if not isinstance(entry, dict) or entry.get("id") not in target_ids
+            ]
+        self.doc["movable_objects"] = [
+            item for item in self.doc.get("movable_objects", [])
+            if not isinstance(item, dict) or item.get("id") not in target_ids
+        ]
+        self.doc["movable_fields"] = [
+            item for item in self.doc.get("movable_fields", [])
+            if not isinstance(item, dict)
+            or (item.get("controller_id") not in target_ids
+                and not (set(item.get("object_ids", [])) & target_ids))
+        ]
+        self.doc["puzzle_devices"] = [
+            item for item in self.doc.get("puzzle_devices", [])
+            if not isinstance(item, dict) or item.get("id") not in target_ids
+        ]
 
     def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
         removable = [(key, index) for key, index in targets
