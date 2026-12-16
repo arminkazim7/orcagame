@@ -748,6 +748,9 @@ class EditorRenderingMixin:
                              (centre[0], centre[1] - 8), (centre[0], centre[1] + 8), 2)
             if self.selected == ("boss_station", 0) or ("boss_station", 0) in self.selected_items:
                 pygame.draw.circle(self.screen, (255, 255, 255), centre, ring_radius + 5, 2)
+                radius_handle = pygame.Rect(centre[0] + ring_radius - 5, centre[1] - 5, 10, 10)
+                pygame.draw.rect(self.screen, (255, 232, 180), radius_handle)
+                pygame.draw.rect(self.screen, (112, 76, 43), radius_handle, 1)
             if self.show_overlays:
                 label = self.small.render("Boss station", True, (255, 226, 170))
                 self.screen.blit(label, (centre[0] + ring_radius + 4, centre[1] - 9))
