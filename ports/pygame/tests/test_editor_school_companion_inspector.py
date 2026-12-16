@@ -327,3 +327,75 @@ def test_companion_owned_plates_keep_immediate_occupancy_without_diver_delta_tim
     puzzle.companion_x, puzzle.companion_y = 100.0, 100.0
     puzzle._update_companion_plates()
     assert puzzle.states["companion-plate"] is True
+
+
+@pytest.mark.parametrize("level_number", [2, 11])
+def test_campaign_school_imports_have_stable_editable_waypoint_ids(level_number):
+    from orca_game.custom_level import dumps_level, from_campaign_level, loads_level, validate_level
+    from orca_game.world import create_campaign_level
+
+    document = from_campaign_level(create_campaign_level(level_number))
+    school = document["objective"]["school"]
+    assert isinstance(school["start"], dict)
+    assert school["route"]
+    waypoint_ids = [item["id"] for item in school["route"]]
+    assert len(waypoint_ids) == len(set(waypoint_ids))
+    assert all(item["device_id"] in {
+        device["id"] for device in document["puzzle_devices"]
+    } for item in school["route"])
+    restored = loads_level(dumps_level(document))
+    assert restored["objective"]["school"]["route"] == school["route"]
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+
+def test_campaign_level_21_duet_import_has_stable_role_and_device_records():
+    from orca_game.custom_level import dumps_level, from_campaign_level, loads_level, validate_level
+    from orca_game.world import create_campaign_level
+
+    document = from_campaign_level(create_campaign_level(21))
+    objective = document["objective"]
+    duet = objective["duet"]
+    plates = objective["diver_plates"]
+    assert {plate["role"] for plate in plates} == {"Dawn", "Dusk"}
+    assert {plate["actor_index"] for plate in plates} == {0, 1}
+    plate_ids = [plate["id"] for plate in plates]
+    assert len(plate_ids) == len(set(plate_ids))
+    device_ids = {device["id"] for device in document["puzzle_devices"]}
+    assert {duet["dawn_device"], duet["dusk_device"],
+            duet["solo_switch_device"], duet["cache_device"]} <= device_ids
+    assert {plate["device_id"] for plate in plates} <= device_ids
+    restored = loads_level(dumps_level(document))
+    assert restored["objective"]["duet"] == duet
+    assert restored["objective"]["diver_plates"] == plates
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+
+def test_diver_plate_validator_rejects_duplicate_ids_and_out_of_level_rectangles():
+    from orca_game.custom_level import validate_level
+
+    editor = _editor()
+    editor.doc["puzzle_devices"] = [
+        {"id": "plate-device-a", "x": 40.0, "y": 40.0, "initial_state": False},
+        {"id": "plate-device-b", "x": 80.0, "y": 40.0, "initial_state": False},
+    ]
+    editor.doc["objective"]["diver_plates"] = [
+        {"id": "duplicate", "device_id": "plate-device-a",
+         "x": -10.0, "y": 20.0, "w": 80.0, "h": 40.0,
+         "required_dwell_seconds": 1.0},
+        {"id": "duplicate", "device_id": "plate-device-b",
+         "x": 100.0, "y": 20.0, "w": 80.0, "h": 40.0,
+         "required_dwell_seconds": 61.0},
+    ]
+    errors = [
+        issue.message for issue in validate_level(editor.doc)
+        if issue.severity == "error"
+    ]
+    assert any("duplicate diver plate id" in message for message in errors)
+    assert any("contained in the level" in message for message in errors)
+    assert any("required_dwell_seconds" in message for message in errors)
