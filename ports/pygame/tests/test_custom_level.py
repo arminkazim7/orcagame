@@ -7423,3 +7423,32 @@ def test_ep5_level_twelve_deflector_and_root_pillars_use_data_driven_effects() -
     assert puzzle.states["spore-pillar-b"] is True
     assert puzzle._interact_campaign_mechanic("spore-pillar-c", "Third pillar") is True
     assert puzzle.campaign_sequence_index == 3
+
+
+def test_ep5_legacy_campaign_runtime_keeps_level_twelve_optics_and_sequences() -> None:
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "kind": "kelp_cathedral_sequence",
+            "sequence": ["spore-pillar-a", "spore-pillar-b", "spore-pillar-c"],
+            "first_step_requires": {"id": "tide-receiver", "state": True},
+            "deflector_device": "tide-deflector",
+            "deflector_orientation": 1,
+            "deflector_cycle": 4,
+            "base_light_segments": [{"from": [0, 0], "to": [10, 0], "source": "tide lantern"}],
+            "aligned_light_segments": [{"from": [10, 0], "to": [20, 0], "source": "tide deflector"}],
+        },
+    }, devices=[
+        {"id": "tide-valve", "x": 1, "y": 1, "initial_state": False},
+        {"id": "tide-deflector", "x": 2, "y": 1, "initial_state": 0},
+        {"id": "tide-receiver", "x": 3, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-a", "x": 4, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-b", "x": 5, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-c", "x": 6, "y": 1, "initial_state": False},
+    ])
+    assert puzzle.campaign_state_machines.definitions
+    assert puzzle.beam_segments == ()
+    puzzle._interact_campaign_mechanic("tide-valve", "Tide valve")
+    puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector")
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2
