@@ -186,6 +186,25 @@ def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver(
     assert puzzle.states["root-cradle"] is True
 
 
+def test_level_twelve_typed_runtime_keeps_gate_without_schema_marker() -> None:
+    document, _ = _campaign_puzzle(12)
+    runtime = dict(document["objective"]["campaign_runtime"])
+    runtime.pop("schema_version", None)
+    objective = dict(document["objective"])
+    objective["campaign_runtime"] = runtime
+
+    puzzle = CustomLevelPuzzle(
+        objective,
+        devices=document["puzzle_devices"],
+        light_network=document.get("light_network"),
+    )
+    root_machine = next(
+        item for item in puzzle.campaign_state_machines.definitions
+        if item.get("id") == "root-pillars"
+    )
+    assert root_machine["requires"] == [{"id": "tide-receiver", "state": True}]
+
+
 def test_custom_device_state_cycle_validation_rejects_invalid_ranges() -> None:
     document = from_campaign_level(create_campaign_level(19))
     mirror = next(
