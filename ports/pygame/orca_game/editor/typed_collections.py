@@ -298,9 +298,11 @@ def _append_selected_specs(editor: Any, specs: list, key: str, item: dict) -> No
             _value_spec(specs, "ep7:value|selected|direction.0", "Direction X", direction[0], "number")
             _value_spec(specs, "ep7:value|selected|direction.1", "Direction Y", direction[1], "number")
     elif key in {"puzzle_devices", "authored_puzzle_devices"}:
+        device_id = item.get("id")
+        device_options = tuple(value for value in _device_ids(editor) if value != device_id)
         _refs_row(specs, "selected", "requires", "Device prerequisites",
                   item.get("requires", []),
-                  (*_device_ids(editor), *(f"object:{value}" for value in _object_ids(editor))))
+                  (*device_options, *(f"object:{value}" for value in _object_ids(editor))))
         transitions = item.get("transitions", [])
         _add_row(specs, "selected", "transitions", "Add timed transition")
         for index, transition in enumerate(transitions if isinstance(transitions, list) else []):
@@ -596,7 +598,11 @@ def _selected_item(editor: Any) -> dict[str, Any] | None:
     if isinstance(item, dict):
         return item
     if key == "authored_puzzle_devices":
-        collection = editor.doc.get("authored_puzzle", {}).get("devices", [])
+        authored = editor.doc.get("authored_puzzle", {})
+        if not isinstance(authored, dict) or not isinstance(authored.get("devices"), list):
+            objective = editor.doc.get("objective", {})
+            authored = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+        collection = authored.get("devices", []) if isinstance(authored, dict) else []
     elif key in {"light_sources", "light_mirrors", "light_receivers"}:
         section = {"light_sources": "sources", "light_mirrors": "mirrors",
                    "light_receivers": "receivers"}[key]
