@@ -333,3 +333,202 @@ def test_companion_actor_can_be_placed_edited_and_saved_visually(tmp_path) -> No
         ]
     finally:
         editor.running = False
+
+
+
+def test_ep3_breath_and_pressure_profiles_use_only_typed_inspector_fields() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["breath_profile"] = {
+            "zone": [10.0, 20.0, 900.0, 600.0],
+            "pockets": [],
+            "max_air": 125.0,
+            "drain_per_second": 5.0,
+            "refill_per_second": 42.0,
+            "warning_at": 35.0,
+            "grace_seconds": 4.0,
+            "damage_interval_seconds": 2.0,
+        }
+        editor.doc["pressure_profile"] = {
+            "zone": [120.0, 80.0, 1400.0, 700.0],
+            "domes": [], "fields": [], "emitters": [], "relays": [],
+            "max_exposure": 90.0,
+            "exposure_per_second": 18.0,
+            "recovery_per_second": 30.0,
+            "warning_at": 55.0,
+            "grace_seconds": 2.5,
+            "damage_interval_seconds": 1.5,
+        }
+
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "breath_profile" not in specs
+        assert "pressure_profile" not in specs
+        assert "breath_profile.max_air" in specs
+        assert "breath_profile.zone.w" in specs
+        assert "pressure_profile.max_exposure" in specs
+        assert "pressure_profile.zone.h" in specs
+        assert all(specs[field][3] == "number" for field in (
+            "breath_profile.max_air", "breath_profile.zone.w",
+            "pressure_profile.max_exposure", "pressure_profile.zone.h",
+        ))
+
+        editor._apply_inspector_value("breath_profile.max_air", 140.0)
+        editor._apply_inspector_value("breath_profile.zone.w", 1000.0)
+        editor._apply_inspector_value("pressure_profile.max_exposure", 110.0)
+        editor._apply_inspector_value("pressure_profile.zone.h", 760.0)
+        assert editor.doc["breath_profile"]["max_air"] == 140.0
+        assert editor.doc["breath_profile"]["zone"][2] == 1000.0
+        assert editor.doc["pressure_profile"]["max_exposure"] == 110.0
+        assert editor.doc["pressure_profile"]["zone"][3] == 760.0
+    finally:
+        editor.running = False
+
+
+def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            _device("switch-a"), _device("switch-b", 240, 120),
+            _device("switch-c", 360, 120),
+        ]
+        editor.doc["objective"] = {
+            "type": "sequence_devices",
+            "steps": [
+                {"id": "switch-a", "state": True},
+                {"id": "switch-b", "state": 2},
+            ],
+            "timeout_seconds": 12.0,
+        }
+
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "objective.steps" not in specs
+        assert "objective.steps.0.id" in specs
+        assert specs["objective.steps.0.id"][3] == "enum"
+        assert specs["objective.steps.0.id"][4] == ("switch-a", "switch-b", "switch-c")
+        assert specs["objective.steps.0.state"][3] == "bool"
+        assert specs["objective.steps.1.state"][3] == "number"
+        assert specs["objective.steps.actions.0"][3] == "sequence_actions"
+        assert specs["objective.steps.add"][3] == "sequence_add"
+
+        editor._apply_inspector_value("objective.steps.add", "switch-c")
+        assert editor.doc["objective"]["steps"][-1] == {"id": "switch-c", "state": True}
+        editor._apply_inspector_value("objective.steps.0.id", "switch-b")
+        editor._apply_inspector_value("objective.steps.0.state", False)
+        assert editor.doc["objective"]["steps"][0] == {"id": "switch-b", "state": False}
+        editor._apply_inspector_value("objective.steps.0.id", "missing-device")
+        assert editor.doc["objective"]["steps"][0]["id"] == "switch-b"
+
+        editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        editor._draw_inspector()
+        action_row = next(
+            row for row in editor.inspector_rows
+            if row["field"] == "objective.steps.actions.0"
+        )
+        insert_button = action_row["actions"]["insert"]
+        assert editor._handle_inspector_click(insert_button.center)
+        assert editor.inspector_popup is not None
+        assert editor.inspector_popup["field"] == "objective.steps.insert"
+        assert editor.inspector_popup_rect is not None
+        editor._choose_inspector_popup(editor.inspector_popup["options"].index("switch-a"))
+        assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
+            "switch-b", "switch-a", "switch-b", "switch-c",
+        ]
+        assert editor._sequence_step_action(3, "up")
+        assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
+            "switch-b", "switch-a", "switch-c", "switch-b",
+        ]
+        assert editor._sequence_step_action(1, "remove")
+        assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
+            "switch-b", "switch-c", "switch-b",
+        ]
+        assert editor.doc["objective"]["timeout_seconds"] == 12.0
+
+        path = tmp_path / "typed-sequence.orcalevel.json"
+        save_level(path, editor.doc)
+        restored = load_level(path)
+        assert restored["objective"]["steps"] == editor.doc["objective"]["steps"]
+        assert not [
+            issue for issue in validate_level(restored)
+            if issue.severity == "error"
+        ]
+    finally:
+        editor.running = False
+
+
+def test_ep3_boss_station_has_typed_recovery_fields_and_radius_handle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [_device("station-switch")]
+        editor.doc["objective"] = {
+            "type": "defeat_boss",
+            "boss_station": {
+                "trigger": "device", "device_id": "station-switch",
+                "active_state": True, "requires_complete": True,
+                "window_seconds": 2.5, "cooldown_seconds": 3.0,
+                "x": 520.0, "y": 300.0, "radius": 72.0,
+                "min_safe_seconds": 4.0,
+                "requires_boss_recovery": True,
+                "min_boss_recovery_seconds": 5.0,
+                "safe_recovery_bounds": [100.0, 800.0, 120.0, 500.0],
+            },
+        }
+
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "objective.boss_station" not in specs
+        assert {
+            "objective.boss_station.trigger",
+            "objective.boss_station.device_id",
+            "objective.boss_station.active_state",
+            "objective.boss_station.requires_complete",
+            "objective.boss_station.window_seconds",
+            "objective.boss_station.cooldown_seconds",
+            "objective.boss_station.x", "objective.boss_station.y",
+            "objective.boss_station.radius",
+            "objective.boss_station.min_safe_seconds",
+            "objective.boss_station.requires_boss_recovery",
+            "objective.boss_station.min_boss_recovery_seconds",
+            "objective.boss_station.safe_recovery_bounds.0",
+            "objective.boss_station.safe_recovery_bounds.3",
+        }.issubset(specs)
+        assert specs["objective.boss_station.device_id"][3] == "enum"
+        assert specs["objective.boss_station.requires_boss_recovery"][3] == "bool"
+
+        editor._apply_inspector_value("objective.boss_station.min_safe_seconds", 6.0)
+        editor._apply_inspector_value("objective.boss_station.min_boss_recovery_seconds", 7.0)
+        editor._apply_inspector_value("objective.boss_station.safe_recovery_bounds.0", 140.0)
+        station = editor.doc["objective"]["boss_station"]
+        assert station["min_safe_seconds"] == 6.0
+        assert station["min_boss_recovery_seconds"] == 7.0
+        assert station["safe_recovery_bounds"][0] == 140.0
+
+        editor.selected = ("boss_station", 0)
+        selected_specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "safe_recovery_bounds.2" in selected_specs
+        editor._apply_inspector_value("safe_recovery_bounds.2", 150.0)
+        assert station["safe_recovery_bounds"][2] == 150.0
+
+        editor.selected_items = {("boss_station", 0)}
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        handle_position = (
+            round(SIDEBAR + station["x"] + station["radius"]),
+            round(42 + station["y"]),
+        )
+        assert editor.resize_handle_at(handle_position) == "radius"
+        bounds = editor.object_bounds("boss_station", 0)
+        editor.resize_state = (
+            ("boss_station", 0), "radius", bounds.copy(),
+            (station["x"] + station["radius"], station["y"]),
+        )
+        editor.resize_snapshotted = False
+        editor._apply_resize((station["x"] + 110.0, station["y"]))
+        assert station["radius"] == 110.0
+
+        editor._move_boss_station_by(20.0, -10.0)
+        assert station["x"] == 540.0
+        assert station["y"] == 290.0
+    finally:
+        editor.running = False

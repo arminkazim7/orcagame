@@ -2305,9 +2305,18 @@ class EditorEditingMixin:
         self.dirty = True
 
     def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
-        if not self.selected or self.selected[0] == "boss_station":
+        if not self.selected:
             return None
         key, index = self.selected
+        if key == "boss_station":
+            station = self.doc.get("objective", {}).get("boss_station")
+            if index != 0 or not isinstance(station, dict):
+                return None
+            radius = max(8.0, float(station.get("radius", 32.0)))
+            centre_x = SIDEBAR + (float(station.get("x", 0.0)) - self.camera_x) * self.zoom
+            centre_y = 42 + (float(station.get("y", 0.0)) - self.camera_y) * self.zoom
+            radius_handle = (round(centre_x + radius * self.zoom), round(centre_y))
+            return geometry.handle_at({"radius": radius_handle}, pos)
         bounds = self.object_bounds(key, index)
         if bounds is None or not (
             key == "exit" or key in {
@@ -2332,6 +2341,21 @@ class EditorEditingMixin:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
+        if key == "boss_station" and handle == "radius":
+            station = self.doc.get("objective", {}).get("boss_station")
+            if not isinstance(station, dict):
+                return
+            radius = math.hypot(
+                world[0] - float(station.get("x", 0.0)),
+                world[1] - float(station.get("y", 0.0)),
+            )
+            maximum = math.hypot(
+                float(self._required_doc_value("width")),
+                float(self._required_doc_value("height")),
+            )
+            station["radius"] = max(8.0, min(maximum, radius))
+            self.dirty = True
+            return
         if key == "predator_prey_refuges":
             item = self.doc.get("predator_prey", {}).get("refuges", [])[index]
         elif key == "surface_openings":

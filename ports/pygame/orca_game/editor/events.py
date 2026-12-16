@@ -135,6 +135,27 @@ class EditorEventMixin:
                 if event.key == pygame.K_ESCAPE: self.inspector_focus_index = None; return
                 if event.key == pygame.K_TAB:
                     self._move_inspector_focus(-1 if mods & pygame.KMOD_SHIFT else 1); return
+                if row and row["kind"] == "sequence_actions":
+                    step_index = int(row["value"])
+                    if event.key in (pygame.K_LEFT, pygame.K_UP):
+                        self._sequence_step_action(step_index, "up")
+                    elif event.key in (pygame.K_RIGHT, pygame.K_DOWN):
+                        self._sequence_step_action(step_index, "down")
+                    elif event.key in (pygame.K_DELETE, pygame.K_BACKSPACE):
+                        self._sequence_step_action(step_index, "remove")
+                    elif event.key == pygame.K_INSERT:
+                        self.sequence_insert_index = min(
+                            len(self.doc.get("objective", {}).get("steps", [])),
+                            step_index + 1,
+                        )
+                        if row["options"]:
+                            self._open_inspector_popup(
+                                "objective.steps.insert", row["options"], "enum",
+                                anchor_field=row["field"],
+                            )
+                        else:
+                            self.message = "Add a puzzle device before inserting a sequence step"
+                    return
                 if row and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
                     delta = -1 if event.key == pygame.K_LEFT else 1
                     if row["kind"] == "number": self._adjust_inspector_number(row["field"],delta*self._inspector_step(row["field"]))

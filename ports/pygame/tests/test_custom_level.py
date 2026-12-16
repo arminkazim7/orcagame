@@ -2769,11 +2769,25 @@ def test_boss_station_validation_and_editor_inspector_round_trip() -> None:
     editor.redo = []
     editor.dirty = False
     editor.message = ""
-    assert any(row[0] == "objective.boss_station" for row in editor._inspector_specs())
-    editor._apply_inspector_value(
-        "objective.boss_station",
-        '{"device_id":"station","active_state":true,"window_seconds":4,"cooldown_seconds":5}',
-    )
+    station_specs = {row[0]: row for row in editor._inspector_specs()}
+    assert "objective.boss_station" not in station_specs
+    assert {
+        "objective.boss_station.device_id",
+        "objective.boss_station.active_state",
+        "objective.boss_station.window_seconds",
+        "objective.boss_station.cooldown_seconds",
+        "objective.boss_station.x",
+        "objective.boss_station.y",
+        "objective.boss_station.radius",
+    }.issubset(station_specs)
+    editor.doc["puzzle_devices"] = [{
+        "id": "station", "label": "Boss station", "x": 4200, "y": 350,
+        "transitions": [],
+    }]
+    editor._apply_inspector_value("objective.boss_station.device_id", "station")
+    editor._apply_inspector_value("objective.boss_station.active_state", True)
+    editor._apply_inspector_value("objective.boss_station.window_seconds", 4.0)
+    editor._apply_inspector_value("objective.boss_station.cooldown_seconds", 5.0)
     assert editor.doc["objective"]["boss_station"]["device_id"] == "station"
 
     editor.doc["puzzle_devices"] = [{

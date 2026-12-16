@@ -232,7 +232,7 @@ class EditorInspectorMixin:
                         if isinstance(entry, dict) and isinstance(entry.get("id"), str)
                     ] if isinstance(value, list) else []
                 if key == "boss_station" and field == "safe_recovery_bounds":
-                    # The frost field is an imported runtime constraint, not the station marker.
+                    # Expanded into four numeric controls below.
                     continue
                 if key == "school_entity_current" and field in {"members", "exclusions"}:
                     continue
@@ -334,6 +334,17 @@ class EditorInspectorMixin:
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "boss_station":
+                recovery_bounds = item.get("safe_recovery_bounds")
+                if isinstance(recovery_bounds, (list, tuple)) and len(recovery_bounds) == 4:
+                    for part, label, value in zip(
+                        range(4), ("Safe region min X", "Safe region max X",
+                                   "Safe region min Y", "Safe region max Y"),
+                        recovery_bounds,
+                    ):
+                        specs.append((
+                            f"safe_recovery_bounds.{part}", label, value, "number", (),
+                        ))
             if key == "companion_task":
                 requirements = item.get("prerequisites", [])
                 for requirement in requirements if isinstance(requirements, list) else []:
@@ -516,8 +527,8 @@ class EditorInspectorMixin:
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
                 ))
-        for profile_key, label, numeric_fields in (
-            ("breath_profile", "Breath Profile (JSON)", (
+        for profile_key, numeric_fields in (
+            ("breath_profile", (
                 ("max_air", "Breath max air", 100.0),
                 ("drain_per_second", "Breath drain per second", 4.0),
                 ("refill_per_second", "Breath refill per second", 40.0),
@@ -525,7 +536,7 @@ class EditorInspectorMixin:
                 ("grace_seconds", "Breath grace seconds", 5.0),
                 ("damage_interval_seconds", "Breath damage interval", 2.5),
             )),
-            ("pressure_profile", "Pressure Profile (JSON)", (
+            ("pressure_profile", (
                 ("max_exposure", "Pressure max exposure", 100.0),
                 ("exposure_per_second", "Pressure exposure per second", 16.0),
                 ("recovery_per_second", "Pressure recovery per second", 32.0),
@@ -535,39 +546,64 @@ class EditorInspectorMixin:
             )),
         ):
             profile = self.doc.get(profile_key)
-            specs.append((
-                profile_key, label,
-                json.dumps(profile or {}, separators=(",", ":")), "text", (),
-            ))
-            if isinstance(profile, dict):
-                zone = profile.get("zone")
-                if isinstance(zone, list) and len(zone) == 4:
-                    for part, label_part, value in zip(
-                        ("x", "y", "w", "h"),
-                        ("X", "Y", "width", "height"), zone,
-                    ):
-                        specs.append((
-                            f"{profile_key}.zone.{part}", f"{profile_key.replace('_profile', '').title()} zone {label_part}",
-                            value, "number", (),
-                        ))
-                for field, field_label, default in numeric_fields:
+            if not isinstance(profile, dict):
+                continue
+            zone = profile.get("zone")
+            if isinstance(zone, list) and len(zone) == 4:
+                for part, label_part, value in zip(
+                    ("x", "y", "w", "h"),
+                    ("X", "Y", "width", "height"), zone,
+                ):
                     specs.append((
-                        f"{profile_key}.{field}", field_label,
-                        profile.get(field, default), "number", (),
+                        f"{profile_key}.zone.{part}",
+                        f"{profile_key.replace('_profile', '').title()} zone {label_part}",
+                        value, "number", (),
                     ))
+            for field, field_label, default in numeric_fields:
+                specs.append((
+                    f"{profile_key}.{field}", field_label,
+                    profile.get(field, default), "number", (),
+                ))
 
         if objective.get("type") in {"sequence_devices", "complete_sequence"}:
-            specs.extend([
-                ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
-                ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
-            ])
+            device_options = tuple(
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and isinstance(device.get("id"), str)
+            )
+            steps = objective.get("steps", [])
+            steps = steps if isinstance(steps, list) else []
+            for index, step in enumerate(steps):
+                if not isinstance(step, dict):
+                    continue
+                step_id = str(step.get("id", ""))
+                specs.append((
+                    f"objective.steps.{index}.id", f"Step {index + 1} device",
+                    step_id, "enum", device_options,
+                ))
+                state = step.get("state", True)
+                state_kind = "bool" if isinstance(state, bool) else (
+                    "number" if isinstance(state, (int, float)) else "text"
+                )
+                specs.append((
+                    f"objective.steps.{index}.state", f"Step {index + 1} target state",
+                    state, state_kind, (),
+                ))
+                specs.append((
+                    f"objective.steps.actions.{index}",
+                    f"Reorder, insert or remove step {index + 1}",
+                    index, "sequence_actions", device_options,
+                ))
+            specs.append((
+                "objective.steps.add", "Add sequence step",
+                "Choose a puzzle device…", "sequence_add", device_options,
+            ))
+            specs.append((
+                "objective.timeout_seconds", "Sequence timeout (seconds)",
+                objective.get("timeout_seconds", 0), "number", (),
+            ))
         if objective.get("boss_station") or objective.get("type") == "defeat_boss":
             station = objective.get("boss_station")
             station = station if isinstance(station, dict) else {}
-            specs.append((
-                "objective.boss_station", "Boss station (JSON)",
-                json.dumps(station, separators=(",", ":")), "text", (),
-            ))
             specs.extend([
                 ("objective.boss_station.trigger", "Boss station trigger",
                  station.get("trigger", "device"), "enum", ("device", "sonar")),
@@ -577,24 +613,47 @@ class EditorInspectorMixin:
                  station.get("window_seconds", 3.0), "number", ()),
                 ("objective.boss_station.cooldown_seconds", "Weakness cooldown (seconds)",
                  station.get("cooldown_seconds", 2.0), "number", ()),
+                ("objective.boss_station.x", "Boss station X",
+                 station.get("x", self.doc.get("start", {}).get("x", 160.0)), "number", ()),
+                ("objective.boss_station.y", "Boss station Y",
+                 station.get("y", self.doc.get("start", {}).get("y", 160.0)), "number", ()),
+                ("objective.boss_station.radius", "Boss station radius",
+                 station.get("radius", 32.0), "number", ()),
             ])
             if station.get("trigger", "device") == "device":
-                specs.append((
-                    "objective.boss_station.device_id", "Boss station device",
-                    station.get("device_id", ""), "enum",
-                    tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
-                          if isinstance(device, dict) and device.get("id")),
-                ))
-                specs.append((
-                    "objective.boss_station.active_state", "Boss station active state",
-                    station.get("active_state", True), "bool", (),
-                ))
-            for field in ("x", "y", "radius"):
+                specs.extend([
+                    ("objective.boss_station.device_id", "Boss station device",
+                     station.get("device_id", "none"), "enum",
+                     ("none", *(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                                if isinstance(device, dict) and device.get("id")))),
+                    ("objective.boss_station.active_state", "Boss station active state",
+                     station.get("active_state", True),
+                     "bool" if isinstance(station.get("active_state", True), bool) else "number", ()),
+                ])
+            for field, label, default in (
+                ("min_safe_seconds", "Minimum safe recovery (seconds)", 0.0),
+                ("min_boss_recovery_seconds", "Minimum boss recovery (seconds)", 0.0),
+            ):
                 if field in station:
                     specs.append((
-                        f"objective.boss_station.{field}",
-                        f"Boss station {field.upper()}",
-                        station[field], "number", (),
+                        f"objective.boss_station.{field}", label,
+                        station.get(field, default), "number", (),
+                    ))
+            if "requires_boss_recovery" in station:
+                specs.append((
+                    "objective.boss_station.requires_boss_recovery",
+                    "Require boss recovery", station.get("requires_boss_recovery", False),
+                    "bool", (),
+                ))
+            recovery_bounds = station.get("safe_recovery_bounds")
+            if isinstance(recovery_bounds, (list, tuple)) and len(recovery_bounds) == 4:
+                for index, label in enumerate((
+                    "Safe region min X", "Safe region max X",
+                    "Safe region min Y", "Safe region max Y",
+                )):
+                    specs.append((
+                        f"objective.boss_station.safe_recovery_bounds.{index}",
+                        label, recovery_bounds[index], "number", (),
                     ))
             if "hint" in station:
                 specs.append((
@@ -685,6 +744,17 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key == "boss_station" and field.startswith("safe_recovery_bounds."):
+                    try:
+                        index = int(field.rsplit(".", 1)[1])
+                        bounds = item.get("safe_recovery_bounds")
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Boss station safe-region bounds must be numeric"
+                        return
+                    if isinstance(bounds, list) and 0 <= index < 4 and math.isfinite(numeric):
+                        bounds[index] = numeric
+                    return
                 if key == "companion_start" and field.startswith("objective.companion."):
                     parts = field.split(".")[2:]
                     companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
@@ -875,8 +945,13 @@ class EditorInspectorMixin:
                 network[name] = int(value)
             elif name in {"sources", "mirrors", "receivers", "obstacles"}:
                 network[name] = value
-        elif field == "objective.steps":
-            self.doc.setdefault("objective", {})["steps"] = value
+        elif field.startswith("objective.steps.") and field != "objective.steps.add":
+            parts = field.split(".")
+            if len(parts) == 4 and parts[2].isdigit() and parts[3] in {"id", "state"}:
+                steps = self.doc.setdefault("objective", {}).setdefault("steps", [])
+                index = int(parts[2])
+                if 0 <= index < len(steps) and isinstance(steps[index], dict):
+                    steps[index][parts[3]] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
         elif field == "objective.campaign_runtime.aligned_orientation":
@@ -884,9 +959,14 @@ class EditorInspectorMixin:
             runtime["aligned_orientation"] = int(value)
         elif field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
-            self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
-        elif field == "objective.boss_station":
-            self.doc.setdefault("objective", {})["boss_station"] = value
+            station = self.doc.setdefault("objective", {}).setdefault("boss_station", {})
+            if name.startswith("safe_recovery_bounds."):
+                index = int(name.rsplit(".", 1)[1])
+                bounds = station.setdefault("safe_recovery_bounds", [0.0, 0.0, 0.0, 0.0])
+                if isinstance(bounds, list) and 0 <= index < 4:
+                    bounds[index] = float(value)
+            else:
+                station[name] = value
         elif field.startswith("objective.companion."):
             parts = field.split(".")[2:]
             companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
@@ -933,6 +1013,32 @@ class EditorInspectorMixin:
         else:
             self.doc[field] = value
 
+    def _sequence_step_action(self, index: int, action: str) -> bool:
+        objective = self.doc.get("objective", {})
+        steps = objective.get("steps", []) if isinstance(objective, dict) else []
+        if not isinstance(steps, list) or not 0 <= index < len(steps):
+            return False
+        destination = index
+        if action == "up":
+            destination = index - 1
+        elif action == "down":
+            destination = index + 1
+        elif action == "remove":
+            self.snapshot()
+            steps.pop(index)
+            self.dirty = True
+            self.message = f"Removed sequence step {index + 1}"
+            return True
+        else:
+            return False
+        if not 0 <= destination < len(steps):
+            return False
+        self.snapshot()
+        steps[index], steps[destination] = steps[destination], steps[index]
+        self.dirty = True
+        self.message = f"Moved sequence step to position {destination + 1}"
+        return True
+
     def _inspector_step(self, field: str) -> float:
         if field in {"width", "height", "x", "y", "w", "h"}: return 10.0
         if field == "angle": return math.radians(5)
@@ -967,16 +1073,6 @@ class EditorInspectorMixin:
             else:
                 self.message = f"Unknown light network property: {name}"
                 return
-        if not self.selected and field in {"breath_profile", "pressure_profile"}:
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = f"{field.replace('_', ' ').title()} must be valid JSON"
-                return
-            if not isinstance(parsed, dict):
-                self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
-                return
-            value = parsed or None
         if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
             if value in {"none", ""}:
                 value = None
@@ -1060,47 +1156,107 @@ class EditorInspectorMixin:
                     return
             elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
                 value = None if value == "none" else str(value)
-        if not self.selected and field == "objective.steps":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Sequence steps must be valid JSON"
+        if not self.selected and field in {"objective.steps.add", "objective.steps.insert"}:
+            device_id = str(value)
+            device_ids = {
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and isinstance(device.get("id"), str)
+            }
+            steps = self.doc.setdefault("objective", {}).setdefault("steps", [])
+            if device_id not in device_ids:
+                self.message = "Choose an existing puzzle device for the new sequence step"
                 return
-            if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
-                self.message = "Sequence steps must be a JSON array of objects"
+            if len(steps) >= 64:
+                self.message = "A sequence can contain at most 64 steps"
                 return
-            value = parsed
-        if not self.selected and field == "objective.boss_station":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Boss station must be valid JSON"
-                return
-            if not isinstance(parsed, dict):
-                self.message = "Boss station must be a JSON object"
-                return
-            objective = dict(self.doc.get("objective", {}))
-            objective["boss_station"] = parsed or None
             self.snapshot()
-            self.doc["objective"] = objective
+            if field == "objective.steps.insert":
+                insert_at = getattr(self, "sequence_insert_index", len(steps))
+                insert_at = max(0, min(len(steps), int(insert_at)))
+                steps.insert(insert_at, {"id": device_id, "state": True})
+                self.message = f"Inserted sequence step {insert_at + 1}"
+            else:
+                steps.append({"id": device_id, "state": True})
+                self.message = f"Added sequence step {len(steps)}"
             self.dirty = True
-            self.message = "Updated boss station"
             return
+        if not self.selected and field.startswith("objective.steps.") and field != "objective.steps.actions":
+            parts = field.split(".")
+            if len(parts) == 4 and parts[2].isdigit() and parts[3] == "state":
+                steps = self.doc.get("objective", {}).get("steps", [])
+                index = int(parts[2])
+                if not isinstance(steps, list) or not 0 <= index < len(steps):
+                    self.message = "Sequence step no longer exists"
+                    return
+                current = steps[index].get("state", True) if isinstance(steps[index], dict) else True
+                if isinstance(current, bool):
+                    value = bool(value)
+                else:
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Sequence target state must be boolean or numeric"
+                        return
+                    if not math.isfinite(numeric):
+                        self.message = "Sequence target state must be finite"
+                        return
+                    value = int(numeric) if numeric.is_integer() else numeric
+            elif len(parts) == 4 and parts[2].isdigit() and parts[3] == "id":
+                value = str(value)
+                device_ids = {
+                    str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                    if isinstance(device, dict) and isinstance(device.get("id"), str)
+                }
+                if value not in device_ids:
+                    self.message = "Sequence steps must reference an existing puzzle device"
+                    return
         if not self.selected and field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
-            if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:
+            if name.startswith("safe_recovery_bounds."):
+                try:
+                    index = int(name.rsplit(".", 1)[1])
+                    if index not in range(4):
+                        raise ValueError
+                    value = float(value)
+                    if not math.isfinite(value):
+                        raise ValueError
+                except (TypeError, ValueError):
+                    self.message = "Boss station safe-region bounds must be finite numbers"
+                    return
+            elif name in {
+                "window_seconds", "cooldown_seconds", "x", "y", "radius",
+                "min_safe_seconds", "min_boss_recovery_seconds",
+            }:
                 try:
                     value = float(value)
                 except (TypeError, ValueError):
                     self.message = f"Boss station {name.replace('_', ' ')} must be numeric"
                     return
-            elif name == "requires_complete":
+                if not math.isfinite(value):
+                    self.message = "Boss station numeric values must be finite"
+                    return
+                if name in {"radius", "window_seconds"} and value <= 0:
+                    self.message = f"Boss station {name.replace('_', ' ')} must be positive"
+                    return
+                if name in {"cooldown_seconds", "min_safe_seconds", "min_boss_recovery_seconds"} and value < 0:
+                    self.message = f"Boss station {name.replace('_', ' ')} cannot be negative"
+                    return
+            elif name in {"requires_complete", "requires_boss_recovery"}:
                 value = bool(value)
             elif name == "active_state":
                 if type(value) not in (bool, int):
-                    self.message = "Boss station active state must be boolean or integer"
-                    return
-            elif name in {"trigger", "device_id", "hint"}:
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Boss station active state must be boolean or integer"
+                        return
+                    if not math.isfinite(numeric) or not numeric.is_integer():
+                        self.message = "Boss station active state must be a boolean or integer"
+                        return
+                    value = int(numeric)
+            elif name == "device_id":
+                value = None if value == "none" else str(value)
+            elif name in {"trigger", "hint"}:
                 value = str(value)
             else:
                 self.message = f"Unknown boss-station property: {name}"
@@ -1302,11 +1458,17 @@ class EditorInspectorMixin:
         cast_value = int(round(value)) if isinstance(row["value"], int) else value
         self._apply_inspector_value(field, cast_value)
 
-    def _open_inspector_popup(self, field: str, options: tuple[str, ...], kind: str) -> None:
+    def _open_inspector_popup(
+        self, field: str, options: tuple[str, ...], kind: str, *,
+        anchor_field: str | None = None,
+    ) -> None:
         value = next((row["value"] for row in self.inspector_rows if row["field"] == field), None)
         self.inspector_popup = {"field": field, "options": options, "kind": kind,
                                 "index": options.index(str(value)) if str(value) in options else 0, "scroll": 0}
-        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        row = next((
+            item for item in self.inspector_rows
+            if item["field"] == (anchor_field or field)
+        ), None)
         if row:
             control = row["control"]
             self.inspector_popup_rect = pygame.Rect(control.x, control.bottom+2, max(120, control.width), min(180, max(1, len(options))*23+8))
@@ -1349,6 +1511,28 @@ class EditorInspectorMixin:
                     self._open_inspector_popup(field, row["options"], kind)
                 elif kind == "color":
                     self._open_inspector_popup(field, ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8"), "color")
+                elif kind == "sequence_add":
+                    if row["options"]:
+                        self._open_inspector_popup(field, row["options"], "enum")
+                    else:
+                        self.message = "Add a puzzle device before adding a sequence step"
+                elif kind == "sequence_actions":
+                    action = next((name for name, rect in row.get("actions", {}).items()
+                                   if rect.collidepoint(pos)), None)
+                    if action == "insert":
+                        if not row["options"]:
+                            self.message = "Add a puzzle device before inserting a sequence step"
+                        else:
+                            self.sequence_insert_index = min(
+                                len(self.doc.get("objective", {}).get("steps", [])),
+                                int(row["value"]) + 1,
+                            )
+                            self._open_inspector_popup(
+                                "objective.steps.insert", row["options"], "enum",
+                                anchor_field=row["field"],
+                            )
+                    elif action:
+                        self._sequence_step_action(int(row["value"]), action)
                 elif kind == "number":
                     if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
                     elif row["plus"].collidepoint(pos): self._adjust_inspector_number(field, self._inspector_step(field))
@@ -1365,6 +1549,13 @@ class EditorInspectorMixin:
         row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
         if row is None: return
         if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
+        elif row["kind"] == "sequence_actions":
+            self.message = "Use Up/Down to reorder, Insert to add after this step, or Delete to remove it"
+        elif row["kind"] == "sequence_add":
+            if row["options"]:
+                self._open_inspector_popup(row["field"], row["options"], "enum")
+            else:
+                self.message = "Add a puzzle device before adding a sequence step"
         elif row["kind"] in {"enum", "color", "refs"}:
             options = row["options"] if row["kind"] in {"enum", "refs"} else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
             self._open_inspector_popup(row["field"], options, row["kind"])
@@ -1497,6 +1688,7 @@ class EditorInspectorMixin:
                 self.screen.blit(self.small.render(label[:13], True, (210, 221, 229)), (x+5, y+4))
                 minus = pygame.Rect(control.x, control.y, 18, 18)
                 plus = pygame.Rect(control.right-18, control.y, 18, 18)
+                action_rects = {}
                 if kind == "number":
                     pygame.draw.rect(self.screen, (62, 91, 112), minus, border_radius=3)
                     pygame.draw.rect(self.screen, (62, 91, 112), plus, border_radius=3)
@@ -1519,12 +1711,34 @@ class EditorInspectorMixin:
                     except ValueError: pygame.draw.rect(self.screen, (120,120,120), colour_rect)
                     pygame.draw.rect(self.screen, (220,230,235), colour_rect, 1)
                     self.screen.blit(self.small.render(str(value)[:9], True, (235,240,245)), (colour_rect.right+5, control.y+2))
+                elif kind == "sequence_actions":
+                    action_rects = {}
+                    button_width = min(38, max(25, (control.width - 9) // 4))
+                    total_width = button_width * 4 + 9
+                    action_x = control.right - total_width
+                    for action, glyph in (("up", "↑"), ("down", "↓"), ("insert", "+"), ("remove", "×")):
+                        action_rect = pygame.Rect(action_x, control.y, button_width, 18)
+                        pygame.draw.rect(
+                            self.screen, (132, 67, 69) if action == "remove" else (62, 91, 112),
+                            action_rect, border_radius=3,
+                        )
+                        glyph_surface = self.small.render(glyph, True, (248, 248, 248))
+                        self.screen.blit(glyph_surface, glyph_surface.get_rect(center=action_rect.center))
+                        action_rects[action] = action_rect
+                        action_x += button_width + 3
+                elif kind == "sequence_add":
+                    action_rects = {}
+                    pygame.draw.rect(self.screen, (46, 104, 91), control, border_radius=3)
+                    self.screen.blit(self.small.render("＋ Add step", True, (225, 250, 237)),
+                                     (control.x+6, control.y+2))
                 else:
+                    action_rects = {}
                     pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
                     self.screen.blit(self.small.render(str(value)[:13], True, (245, 235, 190)), (control.x+5, control.y+2))
                 self.inspector_rows.append({"rect": rect, "control": control, "minus": minus,
                                             "plus": plus, "field": field, "label": label,
                                             "kind": kind, "options": options, "value": value,
+                                            "actions": action_rects,
                                             "index": n})
                 if selected:
                     pygame.draw.rect(self.screen, (255, 220, 135), rect, 1, border_radius=3)
