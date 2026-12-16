@@ -550,9 +550,8 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
         or set(dash) - {"phase", "timer", "auto"}
     ):
         raise ValueError("JavaScript live save has invalid guardian dash state.")
-    if "auto" in dash if isinstance(dash, dict) else False:
-        if type(dash["auto"]) is not bool:
-            raise ValueError("JavaScript live save has invalid guardian dash state.")
+    if isinstance(dash, dict) and "auto" in dash and type(dash["auto"]) is not bool:
+        raise ValueError("JavaScript live save has invalid guardian dash state.")
     expected = BOSS_DEFINITIONS[boss_id]
     if numeric["w"] != expected.width or numeric["h"] != expected.height:
         return "JavaScript guardian dimensions do not match the Pygame guardian; profile/progression imported only."
