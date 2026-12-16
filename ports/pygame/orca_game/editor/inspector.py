@@ -744,6 +744,17 @@ class EditorInspectorMixin:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
+                if key == "boss_station" and field.startswith("safe_recovery_bounds."):
+                    try:
+                        index = int(field.rsplit(".", 1)[1])
+                        bounds = item.get("safe_recovery_bounds")
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Boss station safe-region bounds must be numeric"
+                        return
+                    if isinstance(bounds, list) and 0 <= index < 4 and math.isfinite(numeric):
+                        bounds[index] = numeric
+                    return
                 if key == "companion_start" and field.startswith("objective.companion."):
                     parts = field.split(".")[2:]
                     companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
