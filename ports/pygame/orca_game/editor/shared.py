@@ -17,7 +17,8 @@ import pygame
 from ..bosses import BOSS_DEFINITIONS
 from ..light_beams import trace_light_network
 from ..custom_level import (
-    BOSS_IDS, ENEMY_TYPES, from_campaign_level, load_level, normalize_document, save_level, to_campaign_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, LevelFileError, from_campaign_level, load_level, loads_level,
+    normalize_document, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
 from .icons import make_icon

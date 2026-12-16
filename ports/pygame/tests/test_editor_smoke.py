@@ -81,6 +81,11 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
 
     no_op_tools = {"pan", "erase", "select"}
     for index, (_, tool) in enumerate(PALETTE):
+        # Campaign runtime kinds are mutually exclusive typed contracts. Test
+        # each campaign palette tool from a clean runtime section rather than
+        # carrying the previous tool's kind into an unrelated placement.
+        if tool.startswith("campaign_"):
+            editor.doc.setdefault("objective", {}).pop("campaign_runtime", None)
         before = dumps_level(editor.doc)
         editor.tool = tool
         if tool in {"breath_zone", "pressure_zone", "pressure_dome", "pressure_field"}:
