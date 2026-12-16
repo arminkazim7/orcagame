@@ -89,6 +89,14 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
             "deflector_device": deflector.get("device_id", "tide-deflector"),
             "deflector_orientation": int(deflector.get("orientation", 1)),
             "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
+            "base_light_segments": [
+                dict(item) for item in raw.get("base_light_segments", ())
+                if isinstance(item, Mapping)
+            ],
+            "aligned_light_segments": [
+                dict(item) for item in raw.get("aligned_light_segments", ())
+                if isinstance(item, Mapping)
+            ],
         })
     elif output["kind"] == "aurora_vault":
         sequence = sequence_by_id.get("aurora-beacons", {})
@@ -113,6 +121,14 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                 "control_activate_at": float(frost.get("control_activate_at", -30.0)),
                 "control_release_at": float(frost.get("control_release_at", -20.0)),
             },
+            "base_light_segments": [
+                dict(item) for item in raw.get("base_light_segments", ())
+                if isinstance(item, Mapping)
+            ],
+            "aligned_light_segments": [
+                dict(item) for item in raw.get("aligned_light_segments", ())
+                if isinstance(item, Mapping)
+            ],
         })
     elif output["kind"] == "smoker_fields":
         currents = [dict(item) for item in raw.get("phased_currents", ()) if isinstance(item, Mapping)]
@@ -2630,6 +2646,20 @@ class CustomLevelPuzzle:
             and y + half_height > top and y - half_height < bottom
         )
 
+    @staticmethod
+    def _campaign_light_segment(item: Mapping[str, Any]) -> dict[str, Any]:
+        """Convert an editable light segment record into world-space beam data."""
+        start = item.get("from", (0.0, 0.0))
+        end = item.get("to", (0.0, 0.0))
+        return {
+            "from": (float(start[0]), float(start[1])),
+            "to": (float(end[0]), float(end[1])),
+            "colour": str(item.get("colour", "#ffffff")),
+            "width": float(item.get("width", 6.0)),
+            "harmful": False,
+            "source": str(item.get("source", "Campaign light")),
+        }
+
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
         campaign_sources = {
@@ -2645,11 +2675,26 @@ class CustomLevelPuzzle:
         )
         if kind == "kelp_cathedral_sequence":
             valve_open = self.states.get("tide-valve") is True
-            # Optical receiver state is authored and evaluated by light_network.
-            # Do not synthesize a receiver activation from mirror orientation alone.
-            _ = valve_open
+            deflector_aligned = (
+                valve_open
+                and self.states.get("tide-deflector")
+                == int(self.campaign_runtime.get("deflector_orientation", 1))
+            )
+            # Level 12's campaign light is a two-stage, authored path rather
+            # than a LightNetwork graph. Keep receiver state and visible beams
+            # derived from the same live controls in imported/custom play.
+            self.states["tide-receiver"] = bool(deflector_aligned)
+            if valve_open:
+                self.beam_segments = (*self.beam_segments, *(
+                    self._campaign_light_segment(item)
+                    for item in self.campaign_runtime.get("base_light_segments", ())
+                ))
+            if deflector_aligned:
+                self.beam_segments = (*self.beam_segments, *(
+                    self._campaign_light_segment(item)
+                    for item in self.campaign_runtime.get("aligned_light_segments", ())
+                ))
         elif kind == "aurora_vault":
-
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             self.campaign_sequence_index = 0
             while (
@@ -2657,8 +2702,21 @@ class CustomLevelPuzzle:
                 and self.states.get(sequence[self.campaign_sequence_index]) is True
             ):
                 self.campaign_sequence_index += 1
-            # Prism and archive receiver states are published by the light graph.
-            # Orientation alone must not make either receiver appear illuminated.
+            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+            prism_aligned = self.states.get("prism-wheel") == orientation
+            # The source vault lantern is continuously visible; the wheel
+            # routes its light into both prisms only at the authored setting.
+            self.states["aurora-prism"] = bool(prism_aligned)
+            self.states["aurora-ice-prism"] = bool(prism_aligned)
+            self.beam_segments = (*self.beam_segments, *(
+                self._campaign_light_segment(item)
+                for item in self.campaign_runtime.get("base_light_segments", ())
+            ))
+            if prism_aligned:
+                self.beam_segments = (*self.beam_segments, *(
+                    self._campaign_light_segment(item)
+                    for item in self.campaign_runtime.get("aligned_light_segments", ())
+                ))
         elif kind == "world_tree_roots":
             roots = self.campaign_root_objects
             west_root, east_root = roots.get("west"), roots.get("east")
