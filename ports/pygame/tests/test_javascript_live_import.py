@@ -221,16 +221,18 @@ def test_javascript_live_import_restores_coop_only_with_both_actor_snapshots():
     assert "Co-op stage 1 imported" in note
 
 
-def test_javascript_live_import_keeps_profile_only_when_coop_partner_is_missing():
+def test_javascript_live_import_recreates_and_aligns_unsaved_source_coop_partner():
     source = javascript_live_save()
     source["gameplayState"]["playerCount"] = 2
-    source["gameplayState"]["coop"] = True
 
     resume, note = convert_javascript_live_save(source, default_save())
 
-    assert resume is None
-    assert "partner snapshot" in note
-    assert "profile/progression imported only" in note
+    assert validate_resume(resume) == (True, "")
+    assert resume["coop"] is True
+    assert resume["partner"]["character_type"] == "raccoon"
+    assert resume["partner"]["x"] == pytest.approx(resume["player"]["x"] + 82.0)
+    assert resume["partner"]["y"] == pytest.approx(resume["player"]["y"])
+    assert "Co-op stage 1 imported" in note
 
 def test_javascript_live_import_rejects_malformed_active_entities():
     source = javascript_live_save()
@@ -396,15 +398,18 @@ def test_javascript_live_import_refuses_unknown_player_count():
     assert "does not record whether this run was solo or local co-op" in note
 
 
-def test_javascript_live_import_refuses_explicit_two_player_count_without_partner():
+def test_javascript_live_import_refuses_explicit_two_player_count_with_conflicting_solo_metadata():
     source = javascript_live_save()
     source["gameplayState"]["playerCount"] = 2
+    source["gameplayState"]["players"] = [
+        {"x": 400, "y": 260, "vx": 0, "vy": 0, "grounded": False, "facing": "right"},
+    ]
 
     resume, note = convert_javascript_live_save(source, default_save())
 
     assert resume is None
-    assert "co-op" in note
-    assert "partner snapshot" in note
+    assert "conflicting solo/co-op metadata" in note
+    assert "profile/progression imported only" in note
 
 def test_javascript_live_import_rejects_mismatched_puzzle_identity():
     source = javascript_live_save()
