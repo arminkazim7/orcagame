@@ -525,6 +525,9 @@ def test_custom_hadal_station_window_is_interrupted_when_recovery_ends():
     boss.attack_timer = 0.6
     puzzle.update_boss_station(0.0, boss)
     assert not puzzle.is_boss_vulnerable()
+    # The interrupted window does not erase the authored total station lockout.
+    assert not puzzle.boss_station_ready
+    puzzle.update_boss_station(3.0, boss)
     assert puzzle.boss_station_ready
 
     boss.defeated = True
