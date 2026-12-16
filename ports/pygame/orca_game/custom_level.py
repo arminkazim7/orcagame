@@ -2013,7 +2013,7 @@ def _validate_campaign_provenance(data: Mapping[str, Any]) -> list[ValidationIss
         for behaviour in CAMPAIGN_MECHANIC_SNAPSHOT_ONLY.get(level_number, ()):
             issues.append(ValidationIssue(
                 "warning",
-                f"Campaign level {level_number} behaviour remains represented only by the legacy authored inventory: {behaviour}.",
+                f"Campaign level {level_number} has source-authored behaviour with no typed section: {behaviour}. The legacy source snapshot is not included in new imports.",
                 "campaign_provenance",
             ))
     except (LevelFileError, TypeError, KeyError) as exc:
