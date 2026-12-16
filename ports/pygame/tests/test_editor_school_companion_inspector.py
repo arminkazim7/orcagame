@@ -423,14 +423,16 @@ def test_deleting_school_and_companion_devices_removes_invalid_dependent_records
 
     editor = _editor()
     editor.doc["puzzle_devices"] = [
-        {"id": "lure-device", "x": 400.0, "y": 200.0, "initial_state": False},
-        {"id": "task-device", "x": 500.0, "y": 200.0, "initial_state": False},
-        {"id": "prerequisite-device", "x": 600.0, "y": 200.0, "initial_state": False},
+        {"id": "lure-device", "label": "School lure", "x": 400.0, "y": 200.0, "initial_state": False},
+        {"id": "task-device", "label": "Companion task", "x": 500.0, "y": 200.0, "initial_state": False},
+        {"id": "prerequisite-device", "label": "Prerequisite", "x": 600.0, "y": 200.0, "initial_state": False},
     ]
     editor.doc["objective"].update({
         "school": {
             "start": {"x": 100.0, "y": 100.0},
             "bounds": [0.0, 0.0, 4800.0, 840.0],
+            "member_count": 5,
+            "member_offsets": [-18.0, -9.0, 0.0, 9.0, 18.0],
             "lure": {
                 "device_id": "lure-device", "x": 400.0, "y": 200.0,
                 "radius": 500.0, "arrival_radius": 40.0,
@@ -459,10 +461,10 @@ def test_deleting_a_duet_role_device_removes_the_incomplete_duet_profile():
 
     editor = _editor()
     editor.doc["puzzle_devices"] = [
-        {"id": "dawn", "x": 100.0, "y": 100.0, "initial_state": False},
-        {"id": "dusk", "x": 300.0, "y": 100.0, "initial_state": False},
-        {"id": "solo", "x": 500.0, "y": 100.0, "initial_state": False},
-        {"id": "cache", "x": 700.0, "y": 100.0, "initial_state": False},
+        {"id": "dawn", "label": "Dawn role", "x": 100.0, "y": 100.0, "initial_state": False},
+        {"id": "dusk", "label": "Dusk role", "x": 300.0, "y": 100.0, "initial_state": False},
+        {"id": "solo", "label": "Solo release", "x": 500.0, "y": 100.0, "initial_state": False},
+        {"id": "cache", "label": "Duet cache", "x": 700.0, "y": 100.0, "initial_state": False},
     ]
     editor.doc["objective"].update({
         "duet": {
