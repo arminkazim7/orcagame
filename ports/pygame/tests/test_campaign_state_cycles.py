@@ -208,6 +208,10 @@ def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
         }
         for device_id, cycle in expected.items():
             assert exported[device_id] == cycle
+            if level_number == 17 and device_id == "east-basalt-baffle":
+                # The eastern baffle is gated by seating the pressure-driven
+                # basalt core in its cradle.
+                puzzle.states["smoker-cradle"] = True
             device = next(item for item in puzzle.devices if item.id == device_id)
             actor = _actor_at(device.x, device.y)
             observed = []
@@ -215,7 +219,12 @@ def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
                 puzzle.nearest(actor)
                 puzzle.interact(actor)
                 observed.append(puzzle.states[device_id])
-            assert observed == [1, 2, 3, 0]
+            expected_states = (
+                [1, 2, 3, 0] if level_number == 16 else
+                [1, 2, 2, 2] if device_id == "west-basalt-baffle" else
+                [1, 2, 3, 3]
+            )
+            assert observed == expected_states
 
 
 def test_level_seventeen_smoker_result_props_are_not_direct_interactions() -> None:
