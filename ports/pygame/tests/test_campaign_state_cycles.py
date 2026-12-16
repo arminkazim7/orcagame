@@ -147,6 +147,8 @@ def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver(
     assert sequence["steps"] == [
         "spore-pillar-a", "spore-pillar-b", "spore-pillar-c"
     ]
+    assert sequence["requires_device_id"] == "tide-receiver"
+    assert sequence["requires_state"] is True
 
     blocked = _interact_device(puzzle, "spore-pillar-a")
     assert "Focus the tide deflector" in blocked
