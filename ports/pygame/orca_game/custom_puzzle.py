@@ -2621,12 +2621,15 @@ class CustomLevelPuzzle:
                 field_active_seconds = max(0.0, min(
                     field_period, float(field.get("phase_active_seconds", active_seconds))
                 ))
-                active = (
+                phase_active = (
                     (self.smoker_phase_elapsed % field_period) < field_active_seconds
-                    if field.get("phase_gated") else
+                    if field.get("phase_gated") else True
+                )
+                device_active = (
                     self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
                     if field.get("device_id") else True
                 )
+                active = phase_active and device_active
                 if not active:
                     self.smoker_thermal_exposure[key] = 0.0
                     self.smoker_thermal_warned.discard(key)
