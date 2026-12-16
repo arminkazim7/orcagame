@@ -215,8 +215,17 @@ class EditorRenderingMixin:
                                                 radius * 2, radius))
                 if selected("school_start"):
                     pygame.draw.circle(self.screen, (255, 255, 255), start_point, radius + 6, 2)
+                call_radius = max(6, round(min(number(school.get("call_radius", 900.0)), 1400.0) * self.zoom))
+                pygame.draw.circle(self.screen, (95, 194, 169), start_point, call_radius, 1)
+                offsets = school.get("member_offsets", (-18.0, -9.0, 0.0, 9.0, 18.0))
+                member_count = max(1, min(12, int(school.get("member_count", len(offsets) or 5))))
+                for member_index in range(member_count):
+                    offset = number(offsets[member_index % len(offsets)]) if isinstance(offsets, (list, tuple)) and offsets else (member_index - (member_count - 1) / 2.0) * 9.0
+                    dot = screen_rect(number(start.get("x", 0.0)) + offset - 3.0,
+                                      number(start.get("y", 0.0)) - 3.0, 6.0, 6.0).center
+                    pygame.draw.circle(self.screen, (216, 249, 235), dot, max(2, round(3 * self.zoom)))
                 if self.show_overlays:
-                    self.screen.blit(self.small.render("School start", True, (135, 245, 205)),
+                    self.screen.blit(self.small.render("School start / call radius", True, (135, 245, 205)),
                                      (start_point[0] + radius + 4, start_point[1] - 8))
             bounds = school.get("bounds")
             if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
