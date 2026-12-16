@@ -52,8 +52,15 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     back to the document.
     """
     raw = dict(runtime)
-    if raw.get("schema_version") != 1:
-        kind = raw.get("kind")
+    kind = raw.get("kind")
+    # A partially migrated Level 12 document may retain typed sequence sections
+    # while losing only the schema marker. Do not send that payload through the
+    # legacy flat-schema adapter, which cannot see ordered_sequences prerequisites.
+    has_typed_kelp_sequence = (
+        kind == "kelp_cathedral_sequence"
+        and isinstance(raw.get("ordered_sequences"), (list, tuple))
+    )
+    if raw.get("schema_version") != 1 and not has_typed_kelp_sequence:
         if kind == "kelp_cathedral_sequence":
             sequence = [str(item) for item in raw.get("sequence", ())]
             deflector_id = str(raw.get("deflector_device", "tide-deflector"))
