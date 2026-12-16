@@ -3689,17 +3689,19 @@ def validate_level(
                     if isinstance(item, Mapping)
                 }
                 start = school_data.get("start", {"x": 430.0, "y": 320.0})
+                start_x = start_y = None
                 if isinstance(start, Mapping):
-                    _number(start.get("x"), "objective.school.start.x")
-                    _number(start.get("y"), "objective.school.start.y")
+                    start_x = _number(start.get("x"), "objective.school.start.x")
+                    start_y = _number(start.get("y"), "objective.school.start.y")
                 elif isinstance(start, (list, tuple)) and len(start) == 2:
-                    _number(start[0], "objective.school.start.x")
-                    _number(start[1], "objective.school.start.y")
+                    start_x = _number(start[0], "objective.school.start.x")
+                    start_y = _number(start[1], "objective.school.start.y")
                 else:
                     issues.append(ValidationIssue("error", "school start must be a point with x and y", "objective.school.start"))
                 school_bounds = _sequence(school_data.get("bounds", [
                     0.0, 0.0, width, height,
                 ]), "objective.school.bounds")
+                min_x, min_y, max_x, max_y = 0.0, 0.0, width, height
                 if len(school_bounds) != 4:
                     issues.append(ValidationIssue("error", "school bounds must be [min_x,min_y,max_x,max_y]", "objective.school.bounds"))
                 else:
@@ -3707,11 +3709,19 @@ def validate_level(
                         _number(value, f"objective.school.bounds[{index}]")
                         for index, value in enumerate(school_bounds)
                     )
+                if start_x is not None and start_y is not None and not (
+                    min_x <= start_x <= max_x and min_y <= start_y <= max_y
+                ):
+                    issues.append(ValidationIssue("error", "school start must be inside school bounds", "objective.school.start"))
+                
                     if min_x >= max_x or min_y >= max_y:
                         issues.append(ValidationIssue("error", "school bounds must have positive width and height", "objective.school.bounds"))
                     if min_x < 0 or min_y < 0 or max_x > width or max_y > height:
                         issues.append(ValidationIssue("error", "school bounds must be contained in the level", "objective.school.bounds"))
                 speed = _number(school_data.get("speed", 145.0), "objective.school.speed", minimum=0.0, maximum=260.0)
+                _number(school_data.get("scatter_speed", 92.0), "objective.school.scatter_speed", minimum=0.0, maximum=260.0)
+                _number(school_data.get("scatter_seconds", 1.5), "objective.school.scatter_seconds", minimum=0.0, maximum=10.0)
+                _number(school_data.get("reform_seconds", 1.0), "objective.school.reform_seconds", minimum=0.0, maximum=10.0)
                 call_radius = _number(school_data.get("call_radius", 900.0), "objective.school.call_radius", minimum=1.0, maximum=5000.0)
                 follow_seconds = _number(school_data.get("follow_seconds", 8.0), "objective.school.follow_seconds", minimum=0.0, maximum=600.0)
                 member_count = school_data.get("member_count", 5)
