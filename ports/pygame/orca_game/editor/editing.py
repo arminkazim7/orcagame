@@ -511,7 +511,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
         list_reference_keys = {"object_ids", "steps"}
         dependency_keys = {"requires", "gate"}
 
@@ -626,12 +626,20 @@ class EditorEditingMixin:
                     if not isinstance(item, dict)
                     or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
                 ]
-            for name in ("lure", "plate", "entity_current"):
-                item = school.get(name)
-                if isinstance(item, dict):
-                    for field in ("device_id", "cache_device_id"):
-                        if item.get(field) in target_ids:
-                            item[field] = None
+            lure = school.get("lure")
+            if isinstance(lure, dict) and lure.get("device_id") in target_ids:
+                school.pop("lure", None)
+            plate = school.get("plate")
+            if isinstance(plate, dict) and (
+                plate.get("device_id") in target_ids
+                or plate.get("cache_device_id") in target_ids
+            ):
+                school.pop("plate", None)
+            current = school.get("entity_current")
+            if isinstance(current, dict) and current.get("device_id") in target_ids:
+                # The current remains usable as an ungated field after its
+                # optional controller is deleted.
+                current["device_id"] = None
         diver_plates = objective.get("diver_plates", []) if isinstance(objective, dict) else []
         if isinstance(diver_plates, list):
             objective["diver_plates"] = [
@@ -640,19 +648,23 @@ class EditorEditingMixin:
                 or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
             ]
         duet = objective.get("duet", {}) if isinstance(objective, dict) else {}
-        if isinstance(duet, dict):
-            for field in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device"):
-                if duet.get(field) in target_ids:
-                    duet[field] = ""
-            if duet.get("cache_device") == "" and isinstance(duet.get("cache_marker"), dict):
-                duet.pop("cache_marker", None)
+        if isinstance(duet, dict) and any(
+            duet.get(field) in target_ids
+            for field in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device")
+        ):
+            # A duet is a four-device contract. Do not retain a partially
+            # configured duet after one of its required devices is deleted.
+            objective.pop("duet", None)
         companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
         task = companion.get("task", {}) if isinstance(companion, dict) else {}
-        if isinstance(task, dict) and isinstance(task.get("prerequisites"), list):
-            task["prerequisites"] = [
-                item for item in task["prerequisites"]
-                if not isinstance(item, dict) or item.get("id") not in target_ids
-            ]
+        if isinstance(task, dict):
+            if task.get("device_id") in target_ids:
+                companion.pop("task", None)
+            elif isinstance(task.get("prerequisites"), list):
+                task["prerequisites"] = [
+                    item for item in task["prerequisites"]
+                    if not isinstance(item, dict) or item.get("id") not in target_ids
+                ]
 
         runtime = self.doc.get("objective", {}).get("campaign_runtime", {})
         if isinstance(runtime, dict) and runtime.get("schema_version") == 1:
