@@ -149,6 +149,11 @@ def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver(
     ]
     assert sequence["requires_device_id"] == "tide-receiver"
     assert sequence["requires_state"] is True
+    root_machine = next(
+        item for item in puzzle.campaign_state_machines.definitions
+        if item.get("id") == "root-pillars"
+    )
+    assert root_machine["requires"] == [{"id": "tide-receiver", "state": True}]
 
     blocked = _interact_device(puzzle, "spore-pillar-a")
     assert "Focus the tide deflector" in blocked
