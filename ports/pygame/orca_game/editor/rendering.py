@@ -601,6 +601,26 @@ class EditorRenderingMixin:
                     label = item.get("deviceId", item.get("id", key))
                     self.screen.blit(self.small.render(str(label)[:18], True, colour),
                                      (centre[0] + radius + 3, centre[1] - 8))
+        for i, prism in enumerate(network.get("prisms", [])):
+            centre = screen_rect(float(prism.get("x", 0)) - 4,
+                                 float(prism.get("y", 0)) - 4, 8, 8).center
+            radius = max(7, round(float(prism.get("radius", 22.0)) * self.zoom))
+            points = [
+                (centre[0], centre[1] - radius),
+                (centre[0] + radius, centre[1]),
+                (centre[0], centre[1] + radius),
+                (centre[0] - radius, centre[1]),
+            ]
+            pygame.draw.polygon(self.screen, (228, 163, 255), points, 2)
+            pygame.draw.line(self.screen, (130, 224, 255),
+                             (centre[0] - radius // 2, centre[1] + radius // 2),
+                             (centre[0] + radius // 2, centre[1] - radius // 2), 2)
+            if ("light_prisms", i) in self.selected_items or self.selected == ("light_prisms", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, radius + 5, 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(prism.get("id", "prism"))[:18], True,
+                                                    (235, 205, 255)),
+                                 (centre[0] + radius + 3, centre[1] - 8))
         station = self.doc.get("objective", {}).get("boss_station")
         if isinstance(station, dict):
             sx, sy = float(station.get("x", 0.0)), float(station.get("y", 0.0))
