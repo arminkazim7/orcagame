@@ -893,8 +893,43 @@ class Presentation:
         muted = (220, 230, 238) if high else (161, 197, 211)
 
         def centred(value: str, y: int, chosen_font: pygame.font.Font = font, colour=primary) -> None:
-            image = chosen_font.render(value, True, colour)
-            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+            """Center menu copy and draw navigation arrows as portable vector icons."""
+            arrow_marks = {"←": "left", "→": "right", "↑": "up", "↓": "down", "▶": "right"}
+            icon_size = max(12, round(chosen_font.get_height() * 0.68))
+            parts = []
+            cursor = 0
+            total_width = 0
+            while cursor < len(value):
+                mark = value[cursor]
+                if mark in arrow_marks:
+                    parts.append(("icon", arrow_marks[mark], total_width))
+                    total_width += icon_size + 3
+                    cursor += 1
+                    continue
+                end = cursor + 1
+                while end < len(value) and value[end] not in arrow_marks:
+                    end += 1
+                image = chosen_font.render(value[cursor:end], True, colour)
+                parts.append(("text", image, total_width))
+                total_width += image.get_width()
+                cursor = end
+            x = width // 2 - total_width // 2
+            for kind, item, offset in parts:
+                if kind == "text":
+                    screen.blit(item, (x + offset, y))
+                    continue
+                cx = x + offset + icon_size // 2
+                cy = y + chosen_font.get_height() // 2
+                half = max(4, icon_size // 2 - 2)
+                if item == "left":
+                    points = [(cx + half, cy - half), (cx - half, cy), (cx + half, cy + half)]
+                elif item == "right":
+                    points = [(cx - half, cy - half), (cx + half, cy), (cx - half, cy + half)]
+                elif item == "up":
+                    points = [(cx - half, cy + half), (cx, cy - half), (cx + half, cy + half)]
+                else:
+                    points = [(cx - half, cy - half), (cx, cy + half), (cx + half, cy - half)]
+                pygame.draw.lines(screen, colour, False, points, max(2, icon_size // 7))
 
         if self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
@@ -957,7 +992,7 @@ class Presentation:
             centred(self.character.upper(), 215, font, accent)
             centred("← / →  CHANGE CHARACTER", 255, small)
             name_colour = accent if self.editing_name else muted
-            name_label = f"Player name: {self.profile_name}{'▏' if self.editing_name else ''}"
+            name_label = f"Player name: {self.profile_name}{'|' if self.editing_name else ''}"
             centred(name_label, 315, font, name_colour)
             centred("TYPE TO EDIT  ·  CTRL+A CLEAR  ·  ENTER DONE" if self.editing_name else "CLICK NAME OR PRESS N TO EDIT", 340, small, accent if self.editing_name else muted)
             centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 370, small, muted)
@@ -1462,7 +1497,7 @@ class Presentation:
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
-        labels = {"left": "◀", "right": "▶", "down": "▼", "up": "▲", "shoot": "SH", "interact": "IN", "sonar": "SO"}
+        labels = {"shoot": "SH", "interact": "IN", "sonar": "SO"}
         layouts = (self.touch_layout, self.touch_layout_player2) if self.options["local_coop"] else (self.touch_layout,)
         colours = ((235, 250, 255, 85), (90, 190, 255, 85))
         outlines = ((255, 255, 255, 190), (120, 220, 255, 220))
@@ -1473,6 +1508,18 @@ class Presentation:
                 y = round(layout[name][1] * height)
                 pygame.draw.circle(layer, colours[player_index], (x, y), radius)
                 pygame.draw.circle(layer, outlines[player_index], (x, y), radius, 2)
-                image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(labels[name], True, (255, 255, 255))
-                layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
+                if name in {"left", "right", "up", "down"}:
+                    arm = max(8, round(radius * 0.48))
+                    if name == "left":
+                        points = [(x + arm // 2, y - arm), (x - arm // 2, y), (x + arm // 2, y + arm)]
+                    elif name == "right":
+                        points = [(x - arm // 2, y - arm), (x + arm // 2, y), (x - arm // 2, y + arm)]
+                    elif name == "up":
+                        points = [(x - arm, y + arm // 2), (x, y - arm // 2), (x + arm, y + arm // 2)]
+                    else:
+                        points = [(x - arm, y - arm // 2), (x, y + arm // 2), (x + arm, y - arm // 2)]
+                    pygame.draw.lines(layer, (255, 255, 255), False, points, max(3, radius // 7))
+                else:
+                    image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(labels[name], True, (255, 255, 255))
+                    layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
         screen.blit(layer, (0, 0))
