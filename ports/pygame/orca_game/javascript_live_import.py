@@ -511,7 +511,7 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
         "id", "world", "arena", "x", "y", "vx", "vy", "dir", "w", "h",
         "health", "maxHealth", "attackTimer", "dashState", "teleportCooldown",
         "minionsSpawned", "phase", "defeated", "defeatTimer", "hitFlash",
-        "difficultyKey", "defeatEventSent", "attackCount",
+        "difficultyKey",
     }
     if not required.issubset(source):
         return "JavaScript boss snapshot is incomplete; profile/progression imported only."
@@ -530,11 +530,14 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
         return "JavaScript guardian has a teleport cooldown not represented by the Pygame boss adapter; profile/progression imported only."
     if source["difficultyKey"] not in ("easy", "hard"):
         raise ValueError("JavaScript live save has an invalid boss difficulty.")
-    integer_fields = ("world", "health", "maxHealth", "dir", "minionsSpawned", "phase", "attackCount")
+    integer_fields = ("world", "health", "maxHealth", "dir", "minionsSpawned", "phase")
     if any(type(source[key]) is not int for key in integer_fields):
         raise ValueError("JavaScript live save has invalid guardian counters.")
-    boolean_fields = ("defeated", "defeatEventSent")
-    if any(type(source[key]) is not bool for key in boolean_fields):
+    attack_count = source.get("attackCount", 0)
+    if type(attack_count) is not int or attack_count < 0:
+        raise ValueError("JavaScript live save has invalid guardian counters.")
+    defeat_event_sent = source.get("defeatEventSent", False)
+    if type(source["defeated"]) is not bool or type(defeat_event_sent) is not bool:
         raise ValueError("JavaScript live save has invalid guardian flags.")
     numeric_fields = ("x", "y", "vx", "vy", "w", "h", "attackTimer", "defeatTimer", "hitFlash")
     numeric = {key: _finite_number(source[key], f"boss {key}") for key in numeric_fields}
@@ -561,13 +564,13 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
     boss.vx = numeric["vx"]
     boss.direction = source["dir"]
     boss.phase = source["phase"]
-    boss.attack_count = source["attackCount"]
+    boss.attack_count = attack_count
     boss.dash_state = deepcopy(dash)
     boss.hit_flash = numeric["hitFlash"]
     boss.animation_time = 0.0
     boss.defeated = source["defeated"]
     boss.defeat_timer = numeric["defeatTimer"]
-    boss.defeat_event_sent = source["defeatEventSent"]
+    boss.defeat_event_sent = defeat_event_sent
     boss.minions_spawned = source["minionsSpawned"]
 
     boss_projectiles = [
@@ -686,6 +689,85 @@ def _restore_echo_boss(game: Game, stage: int, source: Any, projectiles: list[di
     game.boss_started = True
     return None
 
+
+
+_LEGACY_ENCOUNTER_FIELDS: dict[str, tuple[str, ...]] = {
+    "enemies": (
+        "id", "type", "x", "y", "vx", "vy", "dead", "hitFlash", "touchCooldown",
+        "t", "difficultyKey", "palette", "w", "h", "hp", "speed", "dir",
+        "patrolMin", "patrolMax", "hoverAmp", "hoverFreq", "fireCooldown", "fireTimer",
+        "range", "dashTimer", "dashing", "dashDuration", "lungeCooldown", "lungeTimer",
+        "lungeState", "lungeVx", "lungeVy", "lungeRange", "lungeTargetX", "lungeTargetY",
+        "burstCooldown", "burstTimer", "burstRange", "blinkCooldown", "blinkTimer",
+        "blinkState", "blinkRange", "shardTimer", "zigzagTimer", "biteCooldown", "biteState",
+        "biteTimer", "biteVx", "biteVy", "chargeCooldown", "chargeState", "chargeTimer",
+        "chargeVx", "chargeVy", "chargeRange", "chargeTargetX", "chargeTargetY",
+        "spineCooldown", "spineTimer", "spineRange", "lureCooldown", "lureTimer",
+        "lureRange", "chaseCooldown", "chaseState", "chaseTimer", "chaseVx", "chaseVy",
+        "chaseRange", "chaseTargetX", "chaseTargetY", "pressureStunMs", "pressureVx",
+        "pressureVy",
+    ),
+    "projectiles": (
+        "id", "x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl",
+    ),
+    "particles": ("x", "y", "vx", "vy", "life", "maxLife", "size", "color"),
+    "bosses": (
+        "id", "world", "arena", "x", "y", "vx", "vy", "dir", "w", "h", "health",
+        "maxHealth", "attackTimer", "dashState", "teleportCooldown", "minionsSpawned",
+        "phase", "defeated", "defeatTimer", "hitFlash", "difficultyKey",
+        "defeatEventSent", "attackCount",
+    ),
+}
+_LEGACY_BOSS_IDS = {
+    f"boss-w{index}": boss_id for index, boss_id in enumerate(
+        ("coral-warden", "ruin-colossus", "abyss-emperor", "kelp-guardian", "ice-leviathan"),
+        start=1,
+    )
+}
+
+
+def _normalize_legacy_encounter(source: Any) -> tuple[dict[str, Any] | None, str | None]:
+    """Mirror SaveManager's v1/v2 encounter projection without mutating its input."""
+    if not isinstance(source, dict):
+        return None, "JavaScript live save has no encounter snapshot; profile/progression imported only."
+    if source.get("schemaVersion") == 3:
+        return source, None
+    if source.get("schemaVersion") not in (None, 1, 2):
+        return None, "JavaScript encounter schema is unsupported; profile/progression imported only."
+    normalized = deepcopy(source)
+    for field, allowed in _LEGACY_ENCOUNTER_FIELDS.items():
+        raw_items = normalized.get(field, [])
+        if not isinstance(raw_items, list):
+            return None, f"Legacy JavaScript encounter field '{field}' is malformed; profile/progression imported only."
+        if len(raw_items) > {"enemies": 250, "projectiles": 500, "particles": 1000, "bosses": 1}[field]:
+            return None, f"Legacy JavaScript encounter field '{field}' exceeds its entity limit; profile/progression imported only."
+        projected: list[dict[str, Any]] = []
+        for raw in raw_items:
+            if not isinstance(raw, dict):
+                raise ValueError(f"Legacy JavaScript encounter contains a malformed {field[:-1]} record.")
+            item = {key: raw[key] for key in allowed if key in raw}
+            if field == "bosses":
+                boss_id = item.get("id")
+                if not isinstance(boss_id, str) and type(item.get("world")) is int:
+                    boss_id = f"boss-w{item['world']}"
+                if isinstance(boss_id, str):
+                    item["id"] = _LEGACY_BOSS_IDS.get(boss_id, boss_id)
+                if "attackCount" not in item:
+                    item["attackCount"] = 0
+                if "defeatEventSent" not in item:
+                    item["defeatEventSent"] = False
+            projected.append(item)
+        normalized[field] = projected
+    active_boss_id = normalized.get("activeBossId")
+    if active_boss_id is None and type(normalized.get("activeBossWorld")) is int:
+        active_boss_id = f"boss-w{normalized['activeBossWorld']}"
+    if isinstance(active_boss_id, str):
+        normalized["activeBossId"] = _LEGACY_BOSS_IDS.get(active_boss_id, active_boss_id)
+    else:
+        normalized["activeBossId"] = None
+    normalized.pop("activeBossWorld", None)
+    normalized["schemaVersion"] = 3
+    return normalized, None
 
 def _restore_encounters(game: Game, encounter: Any) -> str | None:
     if not isinstance(encounter, dict):
@@ -968,7 +1050,12 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         player.protection_hits = protection_hits
         player.double_shot = power_up == "double-shot"
 
-        encounter_error = _restore_encounters(game, world.get("encounter"))
+        normalized_encounter, normalization_error = _normalize_legacy_encounter(
+            world.get("encounter")
+        )
+        if normalization_error:
+            return None, normalization_error
+        encounter_error = _restore_encounters(game, normalized_encounter)
         if encounter_error:
             return None, encounter_error
         puzzle_error = _map_puzzle_state(game, world.get("puzzle"))
