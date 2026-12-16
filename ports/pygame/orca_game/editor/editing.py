@@ -482,10 +482,12 @@ class EditorEditingMixin:
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
                     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
-                               "school_route", "school_lure", "school_plate", "school_entity_current"}:
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates"}:
                         owned_fields.append("device_id")
                     if key == "school_plate":
                         owned_fields.append("cache_device_id")
+                    if key == "duet_cache":
+                        owned_fields.append("cache_device")
                     if key in {"campaign_deflectors"}:
                         owned_fields.append("receiver_id")
                     if key in {"campaign_root_weights", "campaign_anchors"}:
@@ -1245,6 +1247,9 @@ class EditorEditingMixin:
             float(self.doc.get("height", 840)),
         ])
         school.setdefault("speed", 145.0)
+        school.setdefault("scatter_speed", 92.0)
+        school.setdefault("scatter_seconds", 1.5)
+        school.setdefault("reform_seconds", 1.0)
         school.setdefault("member_count", 5)
         school.setdefault("member_offsets", [-18.0, -9.0, 0.0, 9.0, 18.0])
         school.setdefault("call_radius", 900.0)
@@ -1485,6 +1490,38 @@ class EditorEditingMixin:
                                if isinstance(entry, dict) and entry.get("deviceId") == device_id), None)
                 if mirror is not None:
                     mirror["x"], mirror["y"] = item["x"], item["y"]
+        elif key in {"school_route", "school_lure"}:
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
+        elif key == "school_plate":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
+        elif key == "school_entity_current":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
+                device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
+        elif key == "diver_plates":
+            device_id = item.get("device_id")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
+                device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
+        elif key == "duet_cache":
+            device_id = self.doc.get("objective", {}).get("duet", {}).get("cache_device")
+            device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                           if isinstance(entry, dict) and entry.get("id") == device_id), None)
+            if device is not None:
+                device["x"], device["y"] = item["x"], item["y"]
         return True
 
     def _remove_profile_canvas_object(self, key: str, index: int) -> bool:
