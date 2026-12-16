@@ -70,12 +70,18 @@ Typed, validated, round-tripped and editable in the editor: puzzle devices and o
 **Acceptance still outstanding.** This implementation branch does not claim native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance. Those are platform/user tryouts and remain tracked in the acceptance section. Do not treat the code implementation as proof of hands-on campaign playthrough or visual parity.
 
 ### Package EP-2 — Structured actors: school, companion prerequisites, duet, diver plates
-**Gap.** These are edited only as raw JSON text fields in the inspector (`objective.school`, `objective.duet`, `objective.diver_plates`, companion prerequisites). The school route, member offsets, call radius, follow time and entity current (Levels 2 and 11) are not editable on the canvas at all (`route`, `member_offsets`, `call_radius`, `follow_seconds`, `entity_current` have no editor references).
-1. School object: place/select a school, drag route waypoints, set member count and offsets (preview ring), speed, bounds, call radius, follow seconds, lure and field tags, and scatter behaviour as the runtime (`school_runtime.py`) defines it.
-2. Duet: role plates (dawn/dusk/cache) as placeable devices with a "solo release" link and `min_players`; remove the JSON field.
-3. Diver plates: placeable plates with id, bounds, required player index and required dwell; canvas drawing and validation (reachable, unique ids).
-4. Companion task prerequisites: pick devices from a list; no free-text JSON.
-Done when no `(JSON)` field remains for these four blocks and every field round-trips through the typed form.
+
+**Status: implementation present on `feature/editor-ep2-structured-actors`; PR/CI verification pending.** The branch contains the structured editor and custom-runtime support described below. This status is based on code and regression-test inspection; it is not a claim that the tests or desktop/browser acceptance have passed in this session.
+
+**School authoring.** The palette provides school start, route waypoint, lure, school plate and entity-current tools. Route waypoints have stable IDs and linked puzzle-device references; their canvas geometry supports selection and movement, keeping linked device coordinates synchronized. The canvas renders the route, call-radius preview, member-offset preview, lure radius, school plate and entity-current bounds/flow. Typed inspector properties cover start/route records, member count and offsets, speed/scatter/reform timing, bounds, call radius, follow duration, field tags, lure/device references and entity-current settings.
+
+**Duet and diver plates.** The duet-role tool creates the Dawn and Dusk plates, solo-release switch and cache marker with linked device IDs and the authored minimum-player setting. Diver plates are placeable/selectable canvas rectangles with stable IDs, device links, actor-slot selection and required dwell duration. Validation checks duplicate IDs, device references, dimensions/level bounds, actor selection and dwell limits. The custom puzzle runtime applies dwell gating, resets elapsed dwell when a plate is unoccupied, preserves immediate activation for zero-dwell campaign plates, and snapshots/restores elapsed dwell state with a legacy default.
+
+**Companion prerequisites.** Companion task prerequisites are edited through puzzle-device reference choices and per-device required-state controls; they are not exposed as a raw JSON editor field. Reference-aware deletion removes or detaches dependent records rather than leaving dangling references.
+
+**Regression coverage present.** `tests/test_editor_school_companion_inspector.py` covers typed inspector properties, palette placement and selection, duet device links, actor/device movement synchronization, diver-plate actor/dwell editing, legacy normalization, dwell runtime/snapshot behaviour, Level 2/11 school import round-trips, Level 21 duet import round-trips, validation and reference deletion. These tests still require a green PR workflow result before this package can be called verified.
+
+**Acceptance still outstanding.** Native desktop, Pygbag/browser, physical HiDPI and assistive-technology acceptance remain separate platform/user tryouts.
 
 ### Package EP-3 — Remove remaining raw-JSON editing
 The inspector still exposes `Breath Profile (JSON)`, `Pressure Profile (JSON)`, `Sequence steps (JSON)` and `Boss station (JSON)`. Replace each with typed forms (numbers, enums, device pickers, region handles on the canvas) that show validation inline. Boss station needs on-canvas radius/position handles and a picker for `trigger`, `requires_complete`, `window_seconds`, `cooldown_seconds` and, for the Level 15/18 forms, `min_safe_seconds` and `requires_boss_recovery` (only `safe_recovery_bounds` currently has an inspector reference). Sequence steps need an ordered list editor with insert, reorder and delete that keeps device references valid.
