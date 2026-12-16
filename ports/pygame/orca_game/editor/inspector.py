@@ -590,8 +590,8 @@ class EditorInspectorMixin:
                 ))
                 specs.append((
                     f"objective.steps.actions.{index}",
-                    f"Reorder or remove step {index + 1}",
-                    index, "sequence_actions", (),
+                    f"Reorder, insert or remove step {index + 1}",
+                    index, "sequence_actions", device_options,
                 ))
             specs.append((
                 "objective.steps.add", "Add sequence step",
@@ -1166,7 +1166,7 @@ class EditorInspectorMixin:
                     return
             elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
                 value = None if value == "none" else str(value)
-        if not self.selected and field == "objective.steps.add":
+        if not self.selected and field in {"objective.steps.add", "objective.steps.insert"}:
             device_id = str(value)
             device_ids = {
                 str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
@@ -1180,9 +1180,15 @@ class EditorInspectorMixin:
                 self.message = "A sequence can contain at most 64 steps"
                 return
             self.snapshot()
-            steps.append({"id": device_id, "state": True})
+            if field == "objective.steps.insert":
+                insert_at = getattr(self, "sequence_insert_index", len(steps))
+                insert_at = max(0, min(len(steps), int(insert_at)))
+                steps.insert(insert_at, {"id": device_id, "state": True})
+                self.message = f"Inserted sequence step {insert_at + 1}"
+            else:
+                steps.append({"id": device_id, "state": True})
+                self.message = f"Added sequence step {len(steps)}"
             self.dirty = True
-            self.message = f"Added sequence step {len(steps)}"
             return
         if not self.selected and field.startswith("objective.steps.") and field != "objective.steps.actions":
             parts = field.split(".")
@@ -1504,7 +1510,13 @@ class EditorInspectorMixin:
                 elif kind == "sequence_actions":
                     action = next((name for name, rect in row.get("actions", {}).items()
                                    if rect.collidepoint(pos)), None)
-                    if action:
+                    if action == "insert":
+                        self.sequence_insert_index = min(
+                            len(self.doc.get("objective", {}).get("steps", [])),
+                            int(row["value"]) + 1,
+                        )
+                        self._open_inspector_popup("objective.steps.insert", row["options"], "enum")
+                    elif action:
                         self._sequence_step_action(int(row["value"]), action)
                 elif kind == "number":
                     if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
@@ -1522,6 +1534,8 @@ class EditorInspectorMixin:
         row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
         if row is None: return
         if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
+        elif row["kind"] == "sequence_actions":
+            self.message = "Use Up/Down to reorder, Insert to add after this step, or Delete to remove it"
         elif row["kind"] == "sequence_add":
             if row["options"]:
                 self._open_inspector_popup(row["field"], row["options"], "enum")
