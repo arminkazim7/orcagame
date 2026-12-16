@@ -1697,10 +1697,10 @@ class EditorInspectorMixin:
                     self.screen.blit(self.small.render(str(value)[:9], True, (235,240,245)), (colour_rect.right+5, control.y+2))
                 elif kind == "sequence_actions":
                     action_rects = {}
-                    button_width = min(42, max(28, (control.width - 8) // 3))
-                    total_width = button_width * 3 + 6
+                    button_width = min(38, max(25, (control.width - 9) // 4))
+                    total_width = button_width * 4 + 9
                     action_x = control.right - total_width
-                    for action, glyph in (("up", "↑"), ("down", "↓"), ("remove", "×")):
+                    for action, glyph in (("up", "↑"), ("down", "↓"), ("insert", "+"), ("remove", "×")):
                         action_rect = pygame.Rect(action_x, control.y, button_width, 18)
                         pygame.draw.rect(
                             self.screen, (132, 67, 69) if action == "remove" else (62, 91, 112),
