@@ -126,7 +126,8 @@ def test_import_picker_lists_campaign_levels_and_uses_keyboard_selection(make_ed
         editor.finish_dialog()
         assert editor.doc["name"] == summaries[1]["name"]
         assert editor.doc["realm"] == summaries[1]["realm"]
-        assert "campaign_mechanics" in editor.doc
+        assert "campaign_provenance" in editor.doc
+        assert "campaign_mechanics" not in editor.doc
     finally:
         editor.running = False
 
