@@ -341,3 +341,43 @@ def test_typed_collection_rows_round_trip_without_changing_orca_level_v1(tmp_pat
         assert restored["light_network"]["sources"] == []
     finally:
         editor.running = False
+
+
+
+def test_imported_authored_devices_are_available_to_typed_prerequisite_pickers():
+    editor = _editor()
+    try:
+        editor.doc["objective"]["authored_puzzle"] = {
+            "schema_version": 1,
+            "devices": [
+                {"id": "imported-switch", "label": "Imported switch",
+                 "x": 240.0, "y": 220.0, "requires": [], "transitions": []},
+            ],
+            "initial_states": {"imported-switch": False},
+            "required_states": [], "settings": {}, "module_constants": {},
+        }
+        editor.doc["puzzle_devices"][0]["requires"] = []
+        editor.selected = ("puzzle_devices", 0)
+        rows = _rows(editor)
+        assert "imported-switch" in rows["ep7:refs|selected|requires"][4]
+
+        editor.selected = ("authored_puzzle_devices", 0)
+        rows = _rows(editor)
+        assert "gate-a" in rows["ep7:refs|selected|requires"][4]
+    finally:
+        editor.running = False
+
+
+def test_timed_transition_limit_keeps_specific_inline_validation_message():
+    editor = _editor()
+    try:
+        editor.doc["puzzle_devices"][0]["transitions"] = [
+            {"from_state": False, "to_state": True, "after_seconds": 1.0}
+            for _ in range(16)
+        ]
+        editor.selected = ("puzzle_devices", 0)
+        editor._apply_inspector_value("ep7:add|selected|transitions", None)
+        assert len(editor.doc["puzzle_devices"][0]["transitions"]) == 16
+        assert "supported limit" in editor.message
+    finally:
+        editor.running = False

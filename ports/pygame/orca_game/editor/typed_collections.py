@@ -65,10 +65,25 @@ def _path_set(root: Any, path: str, value: Any) -> bool:
 
 
 def _device_ids(editor: Any) -> tuple[str, ...]:
-    return tuple(
-        str(item["id"]) for item in editor.doc.get("puzzle_devices", [])
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    )
+    """Return every authored puzzle-device ID exposed by the inspector.
+
+    Imported campaign puzzle devices live under objective.authored_puzzle,
+    rather than in the top-level custom-device collection. They remain valid
+    targets for prerequisites and gate pickers.
+    """
+    values = []
+    collections = [editor.doc.get("puzzle_devices", [])]
+    objective = editor.doc.get("objective", {})
+    authored = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+    if isinstance(authored, dict):
+        collections.append(authored.get("devices", []))
+    for collection in collections:
+        if not isinstance(collection, list):
+            continue
+        for item in collection:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                values.append(item["id"])
+    return tuple(dict.fromkeys(values))
 
 
 def _object_ids(editor: Any) -> tuple[str, ...]:
@@ -783,7 +798,10 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 _, scope, path = parts
                 created = _new_collection_item(self, scope, path, str(value) if value is not None else None)
                 if created is None:
-                    self.message = "Add the required species, device or object before adding this item"
+                    # Preserve a specific reason from the collection factory,
+                    # such as the supported collection-size limit.
+                    if not self.message:
+                        self.message = "Add the required species, device or object before adding this item"
                     return
             elif field.startswith("ep7:value|"):
                 _, scope, path = parts
