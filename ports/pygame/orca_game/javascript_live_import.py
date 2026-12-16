@@ -1,9 +1,9 @@
 """Convert compatible JavaScript SaveManager live snapshots to Pygame resume DTOs.
 
-The runtimes have different entity and puzzle implementations. This bridge
-restores only shared player/world fields when the source explicitly identifies
-a solo run and all unsupported simulation systems are pristine. Otherwise it
-imports profile/progression only rather than silently losing gameplay state.
+The source and target runtimes have different entity implementations. This
+bridge maps state by authored IDs, validates each target resume DTO, and falls
+back to profile/progression-only import whenever a live state is ambiguous or
+has no one-to-one Pygame adapter. It never writes resume data itself.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from typing import Any
 
 from .bonus_runtime import BonusProjectile, EchoEncounter
 from .bosses import BOSS_DEFINITIONS, Boss, BossProjectile
-from .enemies import ENEMY_PALETTES, EnemyProjectile, Walker
+from .enemies import ENEMY_PALETTES, Walker
 from .game import Game
 from .models import Projectile
 from .resume_data import snapshot_game, validate_resume
@@ -157,15 +157,12 @@ def _position_mappings(game: Game) -> list[dict[str, Any]]:
         getattr(puzzle, "object_positions", None),
         getattr(puzzle, "shell_positions", None),
         getattr(puzzle, "floe_motion", None),
+        getattr(puzzle, "movable_objects", None),
         getattr(game, "movable_objects", None),
     ]
     nested = getattr(puzzle, "objects", None)
     if isinstance(getattr(nested, "positions", None), dict):
         raw_candidates.append(nested.positions)
-    if isinstance(getattr(game, "movable_objects", None), object):
-        movable = getattr(game, "movable_objects", None)
-        if isinstance(getattr(movable, "positions", None), dict):
-            raw_candidates.append(movable.positions)
     for candidate in raw_candidates:
         if isinstance(getattr(candidate, "positions", None), dict):
             candidate = candidate.positions
@@ -394,6 +391,15 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
         "hitFlash": "hit_flash", "touchCooldown": "touch_cooldown",
     }
     known = {item.name for item in fields(Walker)}
+    unknown_fields = {
+        source_key for source_key in source
+        if aliases.get(source_key, source_key) not in known
+    }
+    if unknown_fields:
+        raise ValueError(
+            "JavaScript live save has enemy fields without a Pygame adapter: "
+            + ", ".join(sorted(unknown_fields))
+        )
     kwargs: dict[str, Any] = {
         "id": source["id"], "type": source["type"],
         "x": _finite_number(source["x"], "enemy x"),
@@ -427,11 +433,15 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
 def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str]:
     if not isinstance(source, dict):
         raise ValueError(f"JavaScript live save contains a malformed {label} projectile.")
-    required = {"x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl"}
+    required = {"id", "x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl"}
     if not required.issubset(source):
         raise ValueError(f"JavaScript live save has an incomplete {label} projectile.")
     if source["owner"] not in {"player", "enemy"}:
         raise ValueError("JavaScript live save has an unsupported projectile owner.")
+    if type(source["id"]) is not int or source["id"] < 0:
+        raise ValueError("JavaScript live save has an invalid projectile ID.")
+    if set(source) - required:
+        raise ValueError("JavaScript live save has unknown encounter projectile fields.")
     values = {
         key: _finite_number(source[key], f"{label} projectile {key}")
         for key in ("x", "y", "vx", "vy", "radius", "gravity", "ttl")
@@ -469,7 +479,7 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
         "id", "world", "arena", "x", "y", "vx", "vy", "dir", "w", "h",
         "health", "maxHealth", "attackTimer", "dashState", "teleportCooldown",
         "minionsSpawned", "phase", "defeated", "defeatTimer", "hitFlash",
-        "difficultyKey", "defeatEventSent", "attackCount", "bonus",
+        "difficultyKey", "defeatEventSent", "attackCount",
     }
     if not required.issubset(source):
         return "JavaScript boss snapshot is incomplete; profile/progression imported only."
@@ -481,8 +491,8 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
     arena = _boss_arena_matches(game, source["arena"])
     if arena is None:
         return "JavaScript guardian arena does not match the Pygame campaign arena; profile/progression imported only."
-    if source["bonus"] is not None:
-        return "JavaScript campaign guardian contains an unsupported bonus-rule payload; profile/progression imported only."
+    if source.get("bonus") is not None:
+        return "JavaScript campaign guardian contains bonus-rule state without a Pygame campaign adapter; profile/progression imported only."
     teleport_cooldown = _finite_number(source["teleportCooldown"], "boss teleport cooldown", minimum=0)
     if teleport_cooldown > 0:
         return "JavaScript guardian has a teleport cooldown not represented by the Pygame boss adapter; profile/progression imported only."
@@ -496,6 +506,8 @@ def _restore_regular_boss(game: Game, source: Any, projectiles: list[dict[str, A
         raise ValueError("JavaScript live save has invalid guardian flags.")
     numeric_fields = ("x", "y", "vx", "vy", "w", "h", "attackTimer", "defeatTimer", "hitFlash")
     numeric = {key: _finite_number(source[key], f"boss {key}") for key in numeric_fields}
+    if numeric["vy"] != 0:
+        return "JavaScript guardian has vertical motion not represented by the Pygame campaign boss adapter; profile/progression imported only."
     dash = source["dashState"]
     if dash is not None and (
         not isinstance(dash, dict) or not isinstance(dash.get("phase"), str)
@@ -602,13 +614,9 @@ def _restore_echo_boss(game: Game, stage: int, source: Any, projectiles: list[di
         raise ValueError("JavaScript live save has invalid Echo guardian dash state.")
     if source["bonus"] is not None and not isinstance(source["bonus"], dict):
         raise ValueError("JavaScript live save has invalid Echo guardian rule state.")
-    if source["bonus"] is None:
-        # The Convergence guardian has no bonus-rule DTO in the JS save format.
-        # Keep the Pygame stage's authored default state; all serialised combat
-        # fields above are still restored.
-        bonus_state = deepcopy(echo.boss.bonus)
-    else:
-        bonus_state = deepcopy(source["bonus"])
+    if not isinstance(source["bonus"], dict):
+        return "JavaScript Echo guardian is missing its stage-specific rule state; profile/progression imported only."
+    bonus_state = deepcopy(source["bonus"])
     boss_state = {
         "id": source["id"], "x": numeric["x"], "y": numeric["y"],
         "w": numeric["w"], "h": numeric["h"], "health": numeric["health"],
@@ -675,7 +683,9 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         else:
             hostile_source.append(mapped)
     for particle in encounter["particles"]:
-        if not isinstance(particle, dict):
+        if not isinstance(particle, dict) or set(particle) != {
+            "x", "y", "vx", "vy", "life", "maxLife", "size", "color"
+        }:
             raise ValueError("JavaScript live save contains a malformed encounter particle.")
         for key in ("x", "y", "vx", "vy", "life", "maxLife", "size"):
             _finite_number(particle.get(key), f"encounter particle {key}")
@@ -683,6 +693,8 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     game.projectiles = player_projectiles
 
     bosses = encounter["bosses"]
+    if any(not isinstance(item, dict) for item in bosses):
+        raise ValueError("JavaScript live save contains a malformed guardian record.")
     if active_boss_id is not None and not bosses:
         return "JavaScript encounter references an active guardian but contains no guardian state; profile/progression imported only."
     if bosses and active_boss_id != bosses[0].get("id"):
@@ -783,6 +795,11 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     player_count = gameplay.get("playerCount", world.get("playerCount", data.get("playerCount")))
     if player_count is not None and (type(player_count) is not int or player_count not in (1, 2)):
         raise ValueError("JavaScript live save has an invalid player count.")
+    for key in ("coop", "coopActive"):
+        if key in gameplay and type(gameplay[key]) is not bool:
+            raise ValueError(f"JavaScript live save has an invalid {key} flag.")
+    if "coop" in data and type(data["coop"]) is not bool:
+        raise ValueError("JavaScript live save has an invalid co-op flag.")
     raw_players = gameplay.get("players")
     if raw_players is not None and (
         not isinstance(raw_players, list) or len(raw_players) not in (1, 2)
@@ -833,6 +850,8 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
             return None, "JavaScript primary-player snapshots conflict; profile/progression imported only."
         player_state = first_player
 
+    if data.get("difficulty") not in ("easy", "hard"):
+        raise ValueError("JavaScript live save has an invalid difficulty.")
     level = world.get("level")
     bonus_index = world.get("bonusIndex")
     final_stage = world.get("finalStage") is True
@@ -978,10 +997,11 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         if not valid:
             raise ValueError("Converted JavaScript live state is not a valid Pygame resume: " + reason)
         note = (
-            f"{'Co-op' if coop else 'Solo'} stage {level} imported with both actor states where applicable, "
-            "ID-mapped puzzle progress, validated encounter entities, counters and collectible IDs. "
-            "JavaScript Math.random state is not saved by the source format, so Pygame encounter RNG "
-            "continues from a deterministic snapshot-derived seed. Visual particles are intentionally discarded."
+            f"{'Co-op' if coop else 'Solo'} stage {level} imported with all saved actor states, "
+            "ID-mapped puzzle progress, validated enemy/guardian state, counters and collectible IDs. "
+            "The source does not persist Math.random state, so Pygame encounter RNG continues from "
+            "a deterministic snapshot-derived seed rather than the original JavaScript RNG stream. "
+            "Transient visual particles are discarded."
         )
         return snapshot, note
     except Exception:
