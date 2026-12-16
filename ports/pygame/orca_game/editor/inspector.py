@@ -251,6 +251,9 @@ class EditorInspectorMixin:
                     kind, options = "enum", ("west", "east")
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
+                if key == "diver_plates" and field == "actor_index":
+                    value = "any" if value is None else "player 1" if value == 0 else "player 2"
+                    kind, options = "enum", ("any", "player 1", "player 2")
                 elif key == "predator_prey_roster" and field == "species_id":
                     profile = self.doc.get("predator_prey", {})
                     kind, options = "enum", tuple(
