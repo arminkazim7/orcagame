@@ -651,7 +651,7 @@ class EditorEventMixin:
                         elif key in {"acoustic_chamber", "acoustic_console", "shade_plates",
                                      "companion_start", "companion_task", "breath_zone",
                                      "breath_pockets", "pressure_zone", "pressure_domes",
-                                     "pressure_fields", "pressure_emitters", "pressure_relays", "campaign_sequences", "campaign_fans", "campaign_deflectors", "campaign_frost_zones", "campaign_phased_currents", "campaign_pressure_pulses", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors"}:
+                                     "pressure_fields", "pressure_emitters", "pressure_relays", "campaign_sequences", "campaign_fans", "campaign_deflectors", "campaign_frost_zones", "campaign_phased_currents", "campaign_pressure_pulses", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "light_prisms"}:
                             self._translate_profile_canvas_object(key, index, dx, dy)
                         elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
                             items = self.doc.get(key, [])
