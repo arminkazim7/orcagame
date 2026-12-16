@@ -7037,3 +7037,150 @@ def test_custom_level_fifteen_frost_profile_tracks_exposure_recovery_and_damage_
     for _ in range(4):
         restored.update_environment((exposed, safe), 0.1)
     assert restored.boss_station_safe_seconds_by_player[0] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    ("number", "kind", "section"),
+    [
+        (11, "spore_garden_sequence", "rotating_fans"),
+        (12, "kelp_cathedral_sequence", "deflectors"),
+        (15, "aurora_vault", "frost_zones"),
+        (17, "smoker_fields", "phased_currents"),
+        (20, "world_tree_roots", "root_weights"),
+        (21, "ragnarok_sanctum", "anchors"),
+    ],
+)
+def test_ep1_campaign_runtime_imports_typed_editable_sections(
+    number: int, kind: str, section: str,
+) -> None:
+    document = from_campaign_level(create_campaign_level(number))
+    runtime = document["objective"]["campaign_runtime"]
+    assert runtime["schema_version"] == 1
+    assert runtime["kind"] == kind
+    assert runtime[section]
+    assert runtime["ordered_sequences"] or kind in {"smoker_fields", "world_tree_roots", "ragnarok_sanctum"}
+    assert not [
+        issue for issue in validate_level(loads_level(dumps_level(document)))
+        if issue.severity == "error"
+    ]
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    assert imported.number == number
+    if number in {20, 21}:
+        authored_objects = runtime["root_weights"] if number == 20 else runtime["anchors"]
+        object_ids = {item["id"] for item in document["movable_objects"]}
+        assert all(item["object_id"] in object_ids for item in authored_objects)
+
+
+def test_ep1_legacy_campaign_runtime_payload_remains_readable() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    legacy = {
+        "kind": "spore_garden_sequence",
+        "sequence": ["teal-spore-bell", "violet-spore-bell"],
+        "fan_device": "crosswind-fan",
+        "fan_orientation": 1,
+        "fan_cycle": 4,
+    }
+    puzzle = CustomLevelPuzzle({"type": "reach_exit", "campaign_runtime": legacy})
+    assert puzzle.campaign_runtime["sequence"] == legacy["sequence"]
+    assert puzzle.campaign_runtime["fan_device"] == "crosswind-fan"
+
+
+def test_ep1_light_source_device_gates_control_receiver_activation() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=[{"id": "lantern-valve", "x": 20, "y": 20, "initial_state": False}],
+        light_network={
+            "maxBounces": 0,
+            "maxSegments": 8,
+            "sources": [{
+                "id": "gated-lantern", "x": 0, "y": 20, "direction": [1, 0],
+                "maxDistance": 200, "color": "#ffffff",
+                "requires": [{"id": "lantern-valve", "state": True}],
+            }],
+            "mirrors": [], "prisms": [],
+            "receivers": [{"id": "lantern-receiver", "x": 120, "y": 20, "radius": 14}],
+            "obstacles": [],
+        },
+    )
+    puzzle.update_light_network()
+    assert puzzle.states["lantern-receiver"] is False
+    puzzle.states["lantern-valve"] = True
+    puzzle.update_light_network()
+    assert puzzle.states["lantern-receiver"] is True
+
+
+@pytest.mark.parametrize(
+    ("tool", "section"),
+    [
+        ("campaign_fan", "rotating_fans"),
+        ("campaign_deflector", "deflectors"),
+        ("campaign_frost_zone", "frost_zones"),
+        ("campaign_phased_current", "phased_currents"),
+        ("campaign_thermal_field", "thermal_fields"),
+        ("campaign_pressure_pulse", "pressure_pulses"),
+        ("campaign_root_weight", "root_weights"),
+        ("campaign_anchor", "anchors"),
+    ],
+)
+def test_ep1_editor_palette_creates_valid_typed_campaign_objects(
+    tool: str, section: str,
+) -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.tool = tool
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.place((520.0, 300.0))
+    runtime = editor.doc["objective"]["campaign_runtime"]
+    assert runtime["schema_version"] == 1
+    assert runtime[section]
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error"
+    ]
+    assert editor.selected is not None
+    assert editor.undo
+
+
+def test_ep1_campaign_runtime_validation_rejects_broken_device_and_object_refs() -> None:
+    document = sample_level()
+    document["objective"]["campaign_runtime"] = {
+        "schema_version": 1,
+        "kind": "world_tree_roots",
+        "ordered_sequences": [{
+            "id": "root-sequence", "steps": ["missing-step"],
+        }],
+        "rotating_fans": [],
+        "deflectors": [],
+        "frost_zones": [],
+        "phased_currents": [],
+        "pressure_pulses": [],
+        "thermal_fields": [],
+        "root_weights": [{
+            "id": "west-root", "position_key": "west",
+            "object_id": "missing-object", "plate_id": "missing-plate",
+            "x": 10, "y": 10, "w": 52, "h": 42,
+            "start_x": 36, "start_y": 31, "target_x": 100, "target_y": 31,
+            "min_x": 0, "max_x": 200, "min_y": 0, "max_y": 100,
+            "plate_x": 80, "plate_y": 10, "plate_w": 60, "plate_h": 40,
+            "movement_speed": 300, "gate": [{"id": "missing-valve", "state": True}],
+        }],
+        "anchors": [],
+        "mirror_requirements": [],
+    }
+    messages = [
+        issue.message for issue in validate_level(document)
+        if issue.severity == "error"
+    ]
+    assert any("references missing device" in message for message in messages)
+    assert any("references missing movable object" in message for message in messages)
+    assert any("gate references missing device" in message for message in messages)
+
