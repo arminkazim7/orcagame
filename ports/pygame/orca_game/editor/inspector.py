@@ -66,10 +66,35 @@ class EditorInspectorMixin:
                          if isinstance(item, dict) and item.get("id"))
         if key == "puzzle_devices" and field == "requires":
             return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
+        if key in {
+            "campaign_sequences", "campaign_fans", "campaign_deflectors",
+            "campaign_frost_zones", "campaign_phased_currents",
+            "campaign_pressure_pulses", "campaign_thermal_fields",
+            "campaign_root_weights", "campaign_anchors",
+        }:
+            if field in {"steps", "requires", "gate", "device_id", "requires_device_id", "receiver_id", "plate_id"}:
+                return devices
+            if field == "object_id":
+                return objects
         return ()
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
         if not self.selected:
+            if field == "objective.campaign_runtime.mirror_requirements":
+                objective = self.doc.setdefault("objective", {})
+                runtime = objective.setdefault("campaign_runtime", {})
+                current = runtime.setdefault("mirror_requirements", [])
+                updated = [dict(entry) for entry in current if isinstance(entry, dict)] if isinstance(current, list) else []
+                existing = next((entry for entry in updated if entry.get("id") == option), None)
+                if existing is not None:
+                    updated.remove(existing)
+                else:
+                    updated.append({"id": option, "state": 2})
+                self.snapshot()
+                runtime["mirror_requirements"] = updated
+                self.dirty = True
+                self.message = "Updated campaign mirror gate"
+                return
             if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids"}:
                 if field == "objective.shade.interactions":
                     section = self.doc.setdefault("objective", {}).setdefault("shade", {})
@@ -95,7 +120,7 @@ class EditorInspectorMixin:
         current = item.get(field, [])
         if not isinstance(current, list):
             current = []
-        if field == "object_ids":
+        if field in {"object_ids", "steps"}:
             updated = [value for value in current if isinstance(value, str)]
             if option in updated:
                 updated.remove(option)
@@ -183,8 +208,12 @@ class EditorInspectorMixin:
                     continue
                 kind, options = "text", ()
                 reference_options = self._reference_options(key, field)
-                if reference_options and field in {"object_ids", "requires"}:
+                if reference_options and field in {"object_ids", "requires", "gate", "steps"}:
                     kind, options = "refs", reference_options
+                elif reference_options and key.startswith("campaign_") and field in {"device_id", "requires_device_id", "receiver_id", "plate_id", "object_id"}:
+                    kind, options = "enum", ("none", *reference_options) if field in {"requires_device_id", "receiver_id"} else reference_options
+                elif key == "campaign_root_weights" and field == "position_key":
+                    kind, options = "enum", ("west", "east")
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
                 elif key == "predator_prey_roster" and field == "species_id":
@@ -350,6 +379,17 @@ class EditorInspectorMixin:
                 "objective.shade.interactions", "Norn's Shade interactions",
                 json.dumps(shade.get("interactions", []), separators=(",", ":")),
                 "refs", shade_devices,
+            ))
+        campaign_runtime = objective.get("campaign_runtime") if isinstance(objective, dict) else None
+        if isinstance(campaign_runtime, dict) and campaign_runtime.get("schema_version") == 1:
+            mirror_requirements = campaign_runtime.get("mirror_requirements", [])
+            specs.append((
+                "objective.campaign_runtime.mirror_requirements",
+                "Campaign mirror gate",
+                list(mirror_requirements) if isinstance(mirror_requirements, list) else [],
+                "refs",
+                tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                      if isinstance(device, dict) and device.get("id")),
             ))
         light_network = self.doc.get("light_network")
         if isinstance(light_network, dict):
