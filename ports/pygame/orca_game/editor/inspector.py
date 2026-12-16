@@ -226,6 +226,11 @@ class EditorInspectorMixin:
                 return specs
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
+                if key == "companion_task" and field == "prerequisites":
+                    value = [
+                        str(entry.get("id")) for entry in value
+                        if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+                    ] if isinstance(value, list) else []
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
                     continue
