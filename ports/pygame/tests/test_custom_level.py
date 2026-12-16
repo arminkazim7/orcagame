@@ -7124,6 +7124,7 @@ def test_ep1_light_source_device_gates_control_receiver_activation() -> None:
         ("campaign_pressure_pulse", "pressure_pulses"),
         ("campaign_root_weight", "root_weights"),
         ("campaign_anchor", "anchors"),
+        ("campaign_sequence", "ordered_sequences"),
     ],
 )
 def test_ep1_editor_palette_creates_valid_typed_campaign_objects(
@@ -7183,4 +7184,34 @@ def test_ep1_campaign_runtime_validation_rejects_broken_device_and_object_refs()
     assert any("references missing device" in message for message in messages)
     assert any("references missing movable object" in message for message in messages)
     assert any("gate references missing device" in message for message in messages)
+
+
+
+def test_ep1_level15_light_prism_is_selectable_and_inspectable() -> None:
+    from orca_game.editor.geometry import hit_test
+
+    document = from_campaign_level(create_campaign_level(15))
+    editor = Editor(create_window=False)
+    editor.doc = document
+    prisms = document["light_network"]["prisms"]
+    assert prisms
+    prism = prisms[0]
+    assert editor._selection_item("light_prisms", 0) is prism
+    assert editor.object_bounds("light_prisms", 0) is not None
+    assert hit_test(document, (float(prism["x"]), float(prism["y"]))) == ("light_prisms", 0)
+
+
+def test_ep1_light_prism_palette_tool_creates_a_selectable_prism() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.tool = "light_prism"
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.place((520.0, 300.0))
+    assert editor.doc["light_network"]["prisms"]
+    assert editor.selected == ("light_prisms", 0)
+    assert editor._property_item() is editor.doc["light_network"]["prisms"][0]
+    assert editor.undo
 
