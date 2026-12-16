@@ -80,7 +80,12 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
         deflector = first("deflectors")
         output.update({
             "sequence": list(sequence.get("steps", ())),
-            "first_step_requires": dict(sequence.get("requires", {})),
+            "first_step_requires": (
+                {"id": str(sequence["requires_device_id"]),
+                 "state": sequence.get("requires_state", True)}
+                if isinstance(sequence.get("requires_device_id"), str)
+                and sequence.get("requires_device_id") else {}
+            ),
             "deflector_device": deflector.get("device_id", "tide-deflector"),
             "deflector_orientation": int(deflector.get("orientation", 1)),
             "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
