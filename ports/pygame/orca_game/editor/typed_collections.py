@@ -550,15 +550,18 @@ def _install_specs(Editor: type) -> None:
                 }
             ]
             _append_predator_profile(self, specs)
-            _append_companion_profile(self, specs)
             _append_light_network(self, specs)
         # Unknown nested legacy values remain round-trippable but are not
         # exposed as editable JSON text.
         converted = []
         for field, label, value, kind, options in specs:
-            if kind == "text" and isinstance(value, (dict, list, tuple)):
+            is_snapshot_json = (
+                field.startswith(("authored_puzzle.settings.", "authored_puzzle.module_constants."))
+                and isinstance(value, str) and value.lstrip().startswith(("{", "["))
+            )
+            if (kind == "text" and isinstance(value, (dict, list, tuple))) or is_snapshot_json:
                 converted.append((
-                    field, label, "Structured data preserved; edit using the typed controls",
+                    field, label, "Structured snapshot preserved; not an editable JSON field",
                     "readonly", (),
                 ))
             else:
@@ -787,13 +790,20 @@ def install_typed_collection_inspector(Editor: type) -> None:
                         value = None
                     else:
                         try:
-                            value = float(value)
+                            numeric = float(value)
                         except (TypeError, ValueError):
                             self.message = "Optional numeric field must be empty or numeric"
                             return
-                        if not math.isfinite(value):
+                        if not math.isfinite(numeric):
                             self.message = "Optional numeric field must be finite"
                             return
+                        if path.endswith("max_active_hunts"):
+                            if not numeric.is_integer() or numeric < 1:
+                                self.message = "Maximum active hunts must be a positive integer"
+                                return
+                            value = int(numeric)
+                        else:
+                            value = numeric
                 elif (path.endswith("device_id") or path.endswith("valve_device")) and value == "none":
                     value = None
                 if scope == "selected":
@@ -893,7 +903,8 @@ def install_typed_collection_inspector(Editor: type) -> None:
                     optional_path = path[:-len(".enabled")]
                     current_optional = _path_get(root, optional_path)
                     if current_optional is None:
-                        _path_set(root, optional_path, 0.0 if enabled else None)
+                        default_value = 1 if optional_path.endswith("max_active_hunts") else 0.0
+                        _path_set(root, optional_path, default_value if enabled else None)
                     elif not enabled:
                         _path_set(root, optional_path, None)
                 elif scope == "profile" and path == "enabled":
