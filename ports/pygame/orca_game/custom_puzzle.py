@@ -454,6 +454,9 @@ class CustomLevelPuzzle:
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
         self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.frost_zone_exposure_by_player = [{}, {}]
+        self.frost_zone_recovery_by_player = [{}, {}]
+        self.frost_zone_damage_cooldown_by_player = [{}, {}]
         self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.frost_control_active = False
         self.frost_exposure_seconds = 0.0
@@ -1580,6 +1583,15 @@ class CustomLevelPuzzle:
                 "frost_exposure_by_player": list(self.frost_exposure_by_player),
                 "frost_recovery_by_player": list(self.frost_recovery_by_player),
                 "frost_damage_cooldown_by_player": list(self.frost_damage_cooldown_by_player),
+                "frost_zone_exposure_by_player": [
+                    dict(sorted(values.items())) for values in self.frost_zone_exposure_by_player
+                ],
+                "frost_zone_recovery_by_player": [
+                    dict(sorted(values.items())) for values in self.frost_zone_recovery_by_player
+                ],
+                "frost_zone_damage_cooldown_by_player": [
+                    dict(sorted(values.items())) for values in self.frost_zone_damage_cooldown_by_player
+                ],
                 "boss_station_safe_seconds_by_player": list(self.boss_station_safe_seconds_by_player),
                 "frost_control_active": self.frost_control_active,
             },
@@ -1666,6 +1678,74 @@ class CustomLevelPuzzle:
         candidate_frost_recovery = player_pair("frost_recovery_by_player", "frost recovery")
         candidate_frost_cooldown = player_pair("frost_damage_cooldown_by_player", "frost damage cooldown")
         candidate_station_safe = player_pair("boss_station_safe_seconds_by_player", "boss station recovery")
+
+        # The scalar frost values above are retained for existing HUD/save
+        # consumers. Zone maps are authoritative for independent hazards and
+        # must also round-trip or a resumed diver can incorrectly skip recovery.
+        frost_zones = self.frost_zones or (
+            ({
+                "id": "vault-frost-zone",
+                "max_exposure_seconds": self.frost_profile.get("max_exposure_seconds", 9.0),
+                "recovery_seconds": self.frost_profile.get("recovery_seconds", 5.0),
+                "damage_interval_seconds": self.frost_profile.get("damage_interval_seconds", 2.5),
+            },) if self.frost_profile else ()
+        )
+        frost_zone_limits = {}
+        for index, zone in enumerate(frost_zones):
+            zone_id = str(zone.get("id") or f"frost-zone-{index + 1}")
+            frost_zone_limits[zone_id] = {
+                "exposure": max(0.01, float(zone.get(
+                    "max_exposure_seconds", self.frost_profile.get("max_exposure_seconds", 9.0)
+                ))),
+                "recovery": max(0.001, float(zone.get(
+                    "recovery_seconds", self.frost_profile.get("recovery_seconds", 5.0)
+                ))),
+                "cooldown": max(0.0, float(zone.get(
+                    "damage_interval_seconds", self.frost_profile.get("damage_interval_seconds", 2.5)
+                ))),
+            }
+
+        def frost_zone_pair(key: str, legacy: list[float], value_kind: str) -> list[dict[str, float]]:
+            saved = saved_campaign_environment.get(key)
+            if saved is None:
+                # Schema-1 checkpoints created before zone-specific fields
+                # existed only kept the aggregate values. Preserve those values
+                # in the first authored zone rather than silently granting a
+                # fresh exposure/recovery window.
+                restored = [{}, {}]
+                if frost_zone_limits:
+                    first_zone_id = next(iter(frost_zone_limits))
+                    maximum = frost_zone_limits[first_zone_id][value_kind]
+                    for player_index, value in enumerate(legacy):
+                        if value > 0.0:
+                            restored[player_index][first_zone_id] = min(value, maximum)
+                return restored
+            if not isinstance(saved, (tuple, list)) or len(saved) != 2:
+                raise ValueError(f"custom ecosystem snapshot has invalid {key}")
+            restored = []
+            for player_index, player_values in enumerate(saved):
+                if not isinstance(player_values, Mapping):
+                    raise ValueError(f"custom ecosystem snapshot has invalid {key}")
+                current = {}
+                for zone_id, raw_value in player_values.items():
+                    if not isinstance(zone_id, str) or zone_id not in frost_zone_limits:
+                        raise ValueError(f"custom ecosystem snapshot has an unknown frost zone in {key}")
+                    current[zone_id] = number(
+                        raw_value, f"{key} for player {player_index + 1}",
+                        frost_zone_limits[zone_id][value_kind],
+                    )
+                restored.append(current)
+            return restored
+
+        candidate_frost_zone_exposure = frost_zone_pair(
+            "frost_zone_exposure_by_player", candidate_frost_exposure, "exposure",
+        )
+        candidate_frost_zone_recovery = frost_zone_pair(
+            "frost_zone_recovery_by_player", candidate_frost_recovery, "recovery",
+        )
+        candidate_frost_zone_cooldown = frost_zone_pair(
+            "frost_zone_damage_cooldown_by_player", candidate_frost_cooldown, "cooldown",
+        )
         saved_frost_control = saved_campaign_environment.get("frost_control_active", False)
         if type(saved_frost_control) is not bool:
             raise ValueError("custom ecosystem snapshot has invalid frost control state")
@@ -1824,6 +1904,9 @@ class CustomLevelPuzzle:
         self.frost_exposure_by_player = candidate_frost_exposure
         self.frost_recovery_by_player = candidate_frost_recovery
         self.frost_damage_cooldown_by_player = candidate_frost_cooldown
+        self.frost_zone_exposure_by_player = candidate_frost_zone_exposure
+        self.frost_zone_recovery_by_player = candidate_frost_zone_recovery
+        self.frost_zone_damage_cooldown_by_player = candidate_frost_zone_cooldown
         self.boss_station_safe_seconds_by_player = candidate_station_safe
         self.frost_control_active = saved_frost_control
         self.frost_exposure_seconds = candidate_frost_exposure[0]
