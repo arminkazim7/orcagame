@@ -475,13 +475,18 @@ class EditorEditingMixin:
         for key, index in targets:
             if key in {"light_sources", "light_mirrors", "light_receivers"}:
                 continue
-            if key in geometry.PROFILE_ARRAY_PATHS:
+            if key in geometry.PROFILE_ARRAY_PATHS or key in {
+                "school_lure", "school_plate", "school_entity_current",
+            }:
                 selected_item = geometry.profile_item(self.doc, key, index)
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
-                    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses"}:
+                    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
+                               "school_route", "school_lure", "school_plate", "school_entity_current"}:
                         owned_fields.append("device_id")
-                    if key == "campaign_deflectors":
+                    if key == "school_plate":
+                        owned_fields.append("cache_device_id")
+                    if key in {"campaign_deflectors"}:
                         owned_fields.append("receiver_id")
                     if key in {"campaign_root_weights", "campaign_anchors"}:
                         owned_fields.extend(("object_id", "plate_id"))
@@ -610,6 +615,41 @@ class EditorEditingMixin:
                 item for item in network.get("sources", [])
                 if not isinstance(item, dict) or item.get("id") not in target_ids
             ]
+        objective = self.doc.get("objective", {})
+        school = objective.get("school", {}) if isinstance(objective, dict) else {}
+        if isinstance(school, dict):
+            if isinstance(school.get("route"), list):
+                school["route"] = [
+                    item for item in school["route"]
+                    if not isinstance(item, dict)
+                    or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+                ]
+            for name in ("lure", "plate", "entity_current"):
+                item = school.get(name)
+                if isinstance(item, dict):
+                    for field in ("device_id", "cache_device_id"):
+                        if item.get(field) in target_ids:
+                            item[field] = None
+        diver_plates = objective.get("diver_plates", []) if isinstance(objective, dict) else []
+        if isinstance(diver_plates, list):
+            objective["diver_plates"] = [
+                item for item in diver_plates
+                if not isinstance(item, dict)
+                or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+            ]
+        duet = objective.get("duet", {}) if isinstance(objective, dict) else {}
+        if isinstance(duet, dict):
+            for field in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device"):
+                if duet.get(field) in target_ids:
+                    duet[field] = ""
+        companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
+        task = companion.get("task", {}) if isinstance(companion, dict) else {}
+        if isinstance(task, dict) and isinstance(task.get("prerequisites"), list):
+            task["prerequisites"] = [
+                item for item in task["prerequisites"]
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
+
         runtime = self.doc.get("objective", {}).get("campaign_runtime", {})
         if isinstance(runtime, dict) and runtime.get("schema_version") == 1:
             for section in (
@@ -1010,6 +1050,8 @@ class EditorEditingMixin:
                 "campaign_frost_zones", "campaign_phased_currents",
                 "campaign_pressure_pulses", "campaign_thermal_fields",
                 "campaign_root_weights", "campaign_anchors", "light_prisms",
+                "school_start", "school_route", "school_lure", "school_plate",
+                "school_entity_current", "diver_plates", "duet_cache",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
