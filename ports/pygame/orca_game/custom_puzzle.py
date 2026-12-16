@@ -148,6 +148,11 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                  "steps": [{"device_id": str(item), "state": True} for item in beacon_steps],
                  "reset_on_wrong": False,
                  "wrong_hint": "Restore the aurora beacons in order.",
+                 "wrong_hints": {
+                     "low-beacon": "Begin with the low aurora beacon.",
+                     "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                     "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                 },
                  "step_hint": "Aurora beacon restored in sequence."},
                 {"id": "prism-wheel", "mode": "cycle", "device_id": "prism-wheel",
                  "states": [0, 1, 2, 3], "target_state": aligned_orientation,
