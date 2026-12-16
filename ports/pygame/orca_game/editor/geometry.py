@@ -162,7 +162,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         item = profile_item(document, key, index)
         if item is None:
             return None
-        if key in {"acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route", "duet_cache", "duet_cache", "pressure_emitters", "pressure_relays"}:
+        if key in {"acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route", "duet_cache", "pressure_emitters", "pressure_relays"}:
             radius = float(item.get("radius", 12.0)) if key == "acoustic_console" else 14.0
             x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
             return pygame.Rect(round(x - radius), round(y - radius),
@@ -291,7 +291,7 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
     # Small profile anchors take precedence over their enclosing profile zones.
     for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
-                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "school_route", "diver_plates", "school_entity_current", "shade_plates",
+                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "school_route", "duet_cache", "diver_plates", "school_entity_current", "shade_plates",
                 "breath_pockets", "pressure_domes", "pressure_fields",
                 "acoustic_chamber"):
         items = profile_collection(document, key)
