@@ -384,6 +384,38 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
         raise ValueError("JavaScript live save has an unsupported enemy type.")
     if source["difficultyKey"] != game.difficulty:
         raise ValueError("JavaScript enemy difficulty does not match the active stage.")
+    type_requirements = {
+        "flyer": {"hoverAmp", "hoverFreq"},
+        "shooter": {"fireCooldown", "fireTimer", "range"},
+        "razorfin": {"hoverAmp", "hoverFreq", "dashTimer"},
+        "electricRay": {"hoverAmp", "hoverFreq", "fireCooldown", "fireTimer", "range"},
+        "undertowEel": {"hoverAmp", "hoverFreq", "lungeCooldown", "lungeTimer", "lungeVx", "lungeVy", "lungeRange", "lungeState"},
+        "bubbleMine": {"hoverAmp", "hoverFreq", "burstCooldown", "burstRange"},
+        "frostWisp": {"hoverAmp", "hoverFreq", "blinkCooldown", "blinkRange", "blinkState"},
+        "angelfish": {"hoverAmp", "hoverFreq"},
+        "clownfish": {"hoverAmp", "hoverFreq", "zigzagTimer"},
+        "piranha": {"hoverAmp", "hoverFreq", "biteCooldown", "biteTimer", "biteVx", "biteVy", "biteState"},
+        "swordfish": {"hoverAmp", "hoverFreq", "chargeCooldown", "chargeTimer", "chargeVx", "chargeVy", "chargeRange", "chargeState"},
+        "lionfish": {"hoverAmp", "hoverFreq", "spineCooldown", "spineTimer", "spineRange"},
+        "lanternfish": {"hoverAmp", "hoverFreq", "lureCooldown", "lureTimer", "lureRange"},
+        "barracuda": {"hoverAmp", "hoverFreq", "chaseCooldown", "chaseTimer", "chaseVx", "chaseVy", "chaseRange", "chaseState"},
+    }
+    missing_type_state = type_requirements.get(source["type"], set()) - set(source)
+    if missing_type_state:
+        raise ValueError(
+            f"JavaScript {source['type']} snapshot is missing required AI state: "
+            + ", ".join(sorted(missing_type_state))
+        )
+    state_vocabularies = {
+        "lungeState": {"cruise", "windup", "lunge"},
+        "blinkState": {"drift", "vanish"},
+        "biteState": {"patrol", "bite"},
+        "chargeState": {"cruise", "windup", "charge"},
+        "chaseState": {"patrol", "windup", "dash"},
+    }
+    for key, values in state_vocabularies.items():
+        if key in source and source[key] not in values:
+            raise ValueError(f"JavaScript enemy {source['type']} has an invalid {key}.")
     aliases = {
         "dir": "direction", "w": "width", "h": "height",
         "patrolMin": "patrol_min", "patrolMax": "patrol_max",
@@ -673,8 +705,14 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     mapped_projectiles: list[dict[str, Any]] = []
     player_projectiles: list[Projectile] = []
     hostile_source: list[dict[str, Any]] = []
+    source_entity_ids = {enemy.id for enemy in mapped_enemies}
     for raw in encounter["projectiles"]:
         mapped, owner = _map_js_projectile(raw, "encounter")
+        source_id = raw["id"]
+        if source_id in source_entity_ids:
+            raise ValueError("JavaScript encounter entity IDs are not unique.")
+        source_entity_ids.add(source_id)
+        mapped_projectiles.append(mapped)
         if owner == "player":
             player_projectiles.append(Projectile(
                 mapped["x"], mapped["y"], mapped["vx"], mapped["vy"],
