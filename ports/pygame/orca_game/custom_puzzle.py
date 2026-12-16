@@ -2596,12 +2596,15 @@ class CustomLevelPuzzle:
             region_active_seconds = max(0.0, min(
                 region_period, float(region.get("phase_active_seconds", active_seconds))
             ))
-            active = (
+            phase_active = (
                 (self.smoker_phase_elapsed % region_period) < region_active_seconds
-                if region.get("phase_gated") else
+                if region.get("phase_gated") else True
+            )
+            device_active = (
                 self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
                 if region.get("device_id") else True
             )
+            active = phase_active and device_active
             if not active:
                 continue
             x, y = float(region["x"]), float(region["y"])
