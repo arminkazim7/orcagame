@@ -476,7 +476,7 @@ class EditorEditingMixin:
             if key in {"light_sources", "light_mirrors", "light_receivers"}:
                 continue
             if key in geometry.PROFILE_ARRAY_PATHS or key in {
-                "school_lure", "school_plate", "school_entity_current",
+                "school_lure", "school_plate", "school_entity_current", "duet_cache",
             }:
                 selected_item = geometry.profile_item(self.doc, key, index)
                 if isinstance(selected_item, dict):
@@ -644,6 +644,8 @@ class EditorEditingMixin:
             for field in ("dawn_device", "dusk_device", "solo_switch_device", "cache_device"):
                 if duet.get(field) in target_ids:
                     duet[field] = ""
+            if duet.get("cache_device") == "" and isinstance(duet.get("cache_marker"), dict):
+                duet.pop("cache_marker", None)
         companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
         task = companion.get("task", {}) if isinstance(companion, dict) else {}
         if isinstance(task, dict) and isinstance(task.get("prerequisites"), list):
