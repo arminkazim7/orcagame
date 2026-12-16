@@ -1395,8 +1395,11 @@ class EditorEditingMixin:
             runtime = self._ensure_campaign_runtime("spore_garden_sequence")
             if runtime is None: return False
             device_id = self._ensure_campaign_device(
-                self._unique_id("campaign-fan-device"), "Rotating current fan", x, y,
+                "crosswind-fan", "Rotating current fan", x, y,
                 state_cycle=4, initial_state=1,
+            )
+            teal_id = self._ensure_campaign_device(
+                "teal-spore-bell", "Teal spore bell", x - 180.0, y + 100.0,
             )
             runtime["rotating_fans"].append({
                 "id": self._unique_id("campaign-fan"), "device_id": device_id,
@@ -1404,9 +1407,9 @@ class EditorEditingMixin:
                 "range": 560.0, "half_angle": 0.55,
                 "current_zone_id": self._unique_id("campaign-fan-current"),
             })
-            if not runtime["ordered_sequences"]:
+            if not any(item.get("id") == "spore-bells" for item in runtime["ordered_sequences"] if isinstance(item, dict)):
                 runtime["ordered_sequences"].append({
-                    "id": "spore-bells", "steps": [device_id],
+                    "id": "spore-bells", "steps": [teal_id],
                     "x": left, "y": top, "w": w, "h": h,
                 })
             self.selected = ("campaign_fans", len(runtime["rotating_fans"]) - 1)
@@ -1414,22 +1417,25 @@ class EditorEditingMixin:
             runtime = self._ensure_campaign_runtime("kelp_cathedral_sequence")
             if runtime is None: return False
             device_id = self._ensure_campaign_device(
-                self._unique_id("campaign-deflector-device"), "Campaign deflector", x, y,
+                "tide-deflector", "Tide deflector", x, y,
                 state_cycle=4, initial_state=1,
             )
+            valve_id = self._ensure_campaign_device(
+                "tide-valve", "Tide valve", x - 180.0, y,
+            )
             receiver_id = self._ensure_campaign_device(
-                self._unique_id("campaign-deflector-receiver"), "Deflector light receiver",
-                x + 340.0, y,
+                "tide-receiver", "Tide light receiver", x + 340.0, y,
             )
             runtime["deflectors"].append({
                 "id": self._unique_id("campaign-deflector"), "device_id": device_id,
                 "x": x, "y": y, "radius": 28.0,
                 "orientation": 1, "orientation_cycle": 4,
-                "requires_device_id": None, "receiver_id": receiver_id,
+                "requires_device_id": valve_id, "receiver_id": receiver_id,
             })
-            if not runtime["ordered_sequences"]:
+            if not any(item.get("id") == "root-pillars" for item in runtime["ordered_sequences"] if isinstance(item, dict)):
                 runtime["ordered_sequences"].append({
                     "id": "root-pillars", "steps": [receiver_id],
+                    "requires": {"id": receiver_id, "state": True},
                     "x": left, "y": top, "w": w, "h": h,
                 })
             network = self.doc.setdefault("light_network", {
@@ -1445,7 +1451,7 @@ class EditorEditingMixin:
                 "id": self._unique_id("deflector-source"),
                 "x": x - 320.0, "y": y - 95.0,
                 "direction": [320.0, 95.0], "maxDistance": 1800.0,
-                "color": "#a7f2ce", "requires": [],
+                "color": "#a7f2ce", "requires": [{"id": valve_id, "state": True}],
             })
             network["mirrors"].append({
                 "deviceId": device_id, "x": x, "y": y, "radius": 28.0,
@@ -1516,7 +1522,7 @@ class EditorEditingMixin:
             )
             object_id = self._unique_id(f"{position_key}-root-weight-object")
             plate_id = self._ensure_campaign_device(
-                self._unique_id(f"{position_key}-root-plate"), f"{position_key.title()} root cradle",
+                f"{position_key}-root-plate", f"{position_key.title()} root cradle",
                 x + 240.0, y,
             )
             target_x = x + 220.0
@@ -1537,7 +1543,7 @@ class EditorEditingMixin:
             runtime["root_weights"].append({
                 "id": self._unique_id(f"{position_key}-root-weight"),
                 "position_key": position_key, "object_id": object_id, "plate_id": plate_id,
-                "x": x, "y": y, "w": 52.0, "h": 42.0,
+                "x": x - 26.0, "y": y - 21.0, "w": 52.0, "h": 42.0,
                 "start_x": x, "start_y": y, "target_x": target_x, "target_y": y,
                 "min_x": bounds[0], "max_x": bounds[1],
                 "min_y": bounds[2], "max_y": bounds[3],
@@ -1550,7 +1556,7 @@ class EditorEditingMixin:
             if not runtime["mirror_requirements"]:
                 mirror_id = self._ensure_campaign_device(
                     "world-tree-mirror", "World Tree mirror", x + 420.0, y,
-                    state_cycle=3, initial_state=0,
+                    state_cycle=4, initial_state=0,
                 )
                 runtime["mirror_requirements"].append({"id": mirror_id, "state": 2})
             self.selected = ("campaign_root_weights", len(runtime["root_weights"]) - 1)
@@ -1565,6 +1571,17 @@ class EditorEditingMixin:
                 initial_state=False,
             )
             object_id = self._unique_id("root-anchor-object")
+            for rune_id, rune_x in (("fjord-rune-a", x - 280.0),
+                                    ("fjord-rune-b", x - 220.0),
+                                    ("fjord-rune-c", x - 160.0)):
+                self._ensure_campaign_device(
+                    rune_id, rune_id.replace("-", " ").title(), rune_x, y,
+                    initial_state=True,
+                )
+            self._ensure_campaign_device(
+                "sanctum-wheel", "Sanctum wheel", x + 420.0, y,
+                state_cycle=4, initial_state=0,
+            )
             plate_id = self._ensure_campaign_device(
                 "root-cradle", "Sanctum root cradle", x + 230.0, y,
             )
@@ -1585,7 +1602,7 @@ class EditorEditingMixin:
             })
             runtime["anchors"].append({
                 "id": self._unique_id("campaign-anchor"), "object_id": object_id,
-                "plate_id": plate_id, "x": x, "y": y, "w": 56.0, "h": 46.0,
+                "plate_id": plate_id, "x": x - 28.0, "y": y - 23.0, "w": 56.0, "h": 46.0,
                 "start_x": x, "start_y": y, "target_x": target_x, "target_y": y,
                 "min_x": bounds[0], "max_x": bounds[1],
                 "min_y": bounds[2], "max_y": bounds[3],
@@ -2079,7 +2096,7 @@ class EditorEditingMixin:
             item.update({"x": left, "y": top, "w": width, "h": height})
             if key in {"campaign_root_weights", "campaign_anchors"}:
                 item["start_x"], item["start_y"] = left + width / 2, top + height / 2
-                item["x"], item["y"] = left + width / 2, top + height / 2
+                item["x"], item["y"] = left, top
                 movable = next((entry for entry in self.doc.get("movable_objects", [])
                                 if isinstance(entry, dict) and entry.get("id") == item.get("object_id")), None)
                 if movable is not None:
