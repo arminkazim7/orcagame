@@ -65,18 +65,18 @@ def _path_set(root: Any, path: str, value: Any) -> bool:
 
 
 def _device_ids(editor: Any) -> tuple[str, ...]:
-    """Return every authored puzzle-device ID exposed by the inspector.
-
-    Imported campaign puzzle devices live under objective.authored_puzzle,
-    rather than in the top-level custom-device collection. They remain valid
-    targets for prerequisites and gate pickers.
-    """
+    """Return custom and imported authored puzzle-device IDs."""
     values = []
     collections = [editor.doc.get("puzzle_devices", [])]
-    objective = editor.doc.get("objective", {})
-    authored = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+    # Campaign imports currently use the top-level authored_puzzle container;
+    # custom objectives may also carry an authored_puzzle sub-record.
+    authored = editor.doc.get("authored_puzzle", {})
     if isinstance(authored, dict):
         collections.append(authored.get("devices", []))
+    objective = editor.doc.get("objective", {})
+    nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+    if isinstance(nested, dict):
+        collections.append(nested.get("devices", []))
     for collection in collections:
         if not isinstance(collection, list):
             continue
@@ -550,7 +550,7 @@ def _install_specs(Editor: type) -> None:
             "kelp_fields", "ecosystem_fields", "pressure_emitters", "pressure_relays",
             "puzzle_devices", "authored_puzzle_devices", "light_sources", "light_mirrors",
         }:
-            item = self._property_item()
+            item = _selected_item(self)
             if isinstance(item, dict):
                 _append_selected_specs(self, specs, selected_key, item)
         # The old profile plugin adds JSON text rows at the level-properties
@@ -586,9 +586,36 @@ def _install_specs(Editor: type) -> None:
     Editor._inspector_specs = inspector_specs
 
 
+def _selected_item(editor: Any) -> dict[str, Any] | None:
+    """Resolve selected records even when a legacy document uses an alternate container."""
+    selected = getattr(editor, "selected", None)
+    if not selected:
+        return None
+    key, index = selected
+    item = editor._property_item()
+    if isinstance(item, dict):
+        return item
+    if key == "authored_puzzle_devices":
+        collection = editor.doc.get("authored_puzzle", {}).get("devices", [])
+    elif key in {"light_sources", "light_mirrors", "light_receivers"}:
+        section = {"light_sources": "sources", "light_mirrors": "mirrors",
+                   "light_receivers": "receivers"}[key]
+        collection = editor.doc.get("light_network", {}).get(section, [])
+    elif key in {"pressure_emitters", "pressure_relays", "pressure_domes", "pressure_fields"}:
+        section = {"pressure_emitters": "emitters", "pressure_relays": "relays",
+                   "pressure_domes": "domes", "pressure_fields": "fields"}[key]
+        collection = editor.doc.get("pressure_profile", {}).get(section, [])
+    else:
+        collection = editor.doc.get(key, [])
+    if isinstance(collection, list) and 0 <= index < len(collection):
+        value = collection[index]
+        return value if isinstance(value, dict) else None
+    return None
+
+
 def _root_for(self: Any, scope: str) -> Any:
     if scope == "selected":
-        return self._property_item()
+        return _selected_item(self)
     if scope == "profile":
         return self.doc.get("predator_prey")
     if scope == "network":
@@ -849,7 +876,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 elif (path.endswith("device_id") or path.endswith("valve_device")) and value == "none":
                     value = None
                 if scope == "selected":
-                    item = self._property_item()
+                    item = _selected_item(self)
                     key = self.selected[0] if self.selected else ""
                     if key == "pressure_emitters" or key == "pressure_relays":
                         if path.startswith("direction."):
@@ -1056,7 +1083,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 _apply_ep7_action(self, scope, path, target_index, action)
             self.dirty = True
             return
-        original_actions(self, index, action)
+        return original_actions(self, index, action)
 
     def handle_inspector_click(self, pos):
         for index, row in enumerate(self.inspector_rows):
