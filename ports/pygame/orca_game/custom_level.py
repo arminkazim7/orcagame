@@ -95,6 +95,19 @@ def normalize_document(document: Mapping[str, Any]) -> dict[str, Any]:
     normalized = dict(document)
     for key in _OPTIONAL_LIST_KEYS:
         normalized.setdefault(key, [])
+    objective = normalized.get("objective")
+    if isinstance(objective, dict):
+        school = objective.get("school")
+        if isinstance(school, dict):
+            start = school.get("start")
+            if isinstance(start, (list, tuple)) and len(start) == 2:
+                # The editor uses a point object for canvas selection/dragging;
+                # the custom runtime accepts both this and legacy [x, y] pairs.
+                school = dict(school)
+                school["start"] = {"x": start[0], "y": start[1]}
+                objective = dict(objective)
+                objective["school"] = school
+                normalized["objective"] = objective
     return normalized
 
 
@@ -4333,7 +4346,11 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         if authored_puzzle.get("companion"):
             document["objective"]["companion"] = dict(authored_puzzle["companion"])
         if authored_puzzle.get("school"):
-            document["objective"]["school"] = dict(authored_puzzle["school"])
+            school = dict(authored_puzzle["school"])
+            start = school.get("start")
+            if isinstance(start, (list, tuple)) and len(start) == 2:
+                school["start"] = {"x": float(start[0]), "y": float(start[1])}
+            document["objective"]["school"] = school
         if authored_puzzle.get("diver_plates"):
             document["objective"]["diver_plates"] = [
                 dict(item) for item in authored_puzzle["diver_plates"]
