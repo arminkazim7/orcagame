@@ -68,7 +68,15 @@ class EditorRecoveryMixin:
             return False
         self.recovery_index = max(0, min(self.recovery_index, len(candidates) - 1))
         candidate = candidates[self.recovery_index]
-        recovered = load_level(candidate)
+        try:
+            # Recovery must restore the exact saved document. load_level()
+            # normalizes optional keys and can silently alter an otherwise
+            # untouched source document; parse the validated JSON without
+            # applying editor defaults here.
+            recovered = loads_level(candidate.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, LevelFileError) as exc:
+            self.message = f"Could not recover {candidate.name}: {exc}"
+            return False
         metadata = recovered.pop("__editor_recovery__", {})
         if isinstance(metadata, dict):
             snapshot = metadata.get("optional_mechanics_snapshot")
