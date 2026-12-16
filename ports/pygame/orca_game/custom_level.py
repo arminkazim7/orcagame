@@ -236,10 +236,7 @@ CAMPAIGN_MECHANIC_COVERAGE: dict[int, tuple[str, ...]] = {
 
 # These authored behaviours are not yet represented by a campaign-imported
 # typed section. The validator reports them instead of implying full parity.
-CAMPAIGN_MECHANIC_SNAPSHOT_ONLY: dict[int, tuple[str, ...]] = {
-    2: ("source-authored predator/prey roster",),
-    6: ("source-authored predator/prey roster",),
-}
+CAMPAIGN_MECHANIC_SNAPSHOT_ONLY: dict[int, tuple[str, ...]] = {}
 
 
 def _campaign_provenance(level_number: int) -> dict[str, Any]:
