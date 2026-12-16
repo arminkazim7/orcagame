@@ -298,13 +298,14 @@ def test_javascript_live_import_restores_regular_guardian_snapshot():
     source.pop("checkpoint", None)
     world = source["gameplayState"]["world"]
     world["level"] = 3
+    world["puzzle"]["id"] = "heart-of-the-reef"
     _prime_puzzle_from_pygame(source, game)
     world["encounter"]["bosses"] = [_js_campaign_boss(game.bosses.boss)]
     world["encounter"]["activeBossId"] = game.bosses.boss.id
 
-    resume, _ = convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["encounters"]["bosses"]["boss"]["id"] == game.world.boss_id
     assert resume["encounters"]["boss_started"] is True
 
@@ -320,6 +321,7 @@ def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_v
     source.pop("checkpoint", None)
     world = source["gameplayState"]["world"]
     world["level"] = 3
+    world["puzzle"]["id"] = "heart-of-the-reef"
     _prime_puzzle_from_pygame(source, game)
     boss_state = _js_campaign_boss(game.bosses.boss)
     boss_state["id"] = "boss-w1"
@@ -330,9 +332,9 @@ def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_v
     encounter.pop("activeBossId", None)
     encounter["activeBossWorld"] = 1
 
-    resume, _ = convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["encounters"]["bosses"]["boss"]["id"] == "coral-warden"
     assert resume["encounters"]["boss_started"] is True
 
@@ -516,6 +518,9 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = stage * 3 if stage < 8 else 21
+    # The fixture starts at campaign level 1; an Echo snapshot must not carry
+    # its level-1 checkpoint into a different stage.
+    source.pop("checkpoint", None)
     world["bonusIndex"] = stage if stage < 8 else None
     if stage == 8:
         world["finalStage"] = True
@@ -543,7 +548,7 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
 
     resume, note = convert_javascript_live_save(source, progress)
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["bonus_stage"] == stage
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note

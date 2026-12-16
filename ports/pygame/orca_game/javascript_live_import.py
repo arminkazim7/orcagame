@@ -284,7 +284,7 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
         ]
         if len(matches) != 1:
             return (
-                f"JavaScript movable object '{object_id}' does not resolve to exactly one Pygame object; "
+                f"JavaScript puzzle objects entry '{object_id}' does not resolve to exactly one Pygame object; "
                 "profile/progression imported only."
             )
         if not (0 <= x <= game.world.width and 0 <= y <= game.world.height):
@@ -1141,7 +1141,7 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
             raise ValueError("Converted JavaScript live state is not a valid Pygame resume: " + reason)
         note = (
             f"{'Co-op' if coop else 'Solo'} stage {level} imported with all saved actor states, "
-            "ID-mapped puzzle progress, validated enemy/guardian state, counters and collectible IDs. "
+            "ID-mapped puzzle progress, validated encounter entities, counters and collectible IDs. "
             "The source does not persist Math.random state, so Pygame encounter RNG continues from "
             "a deterministic snapshot-derived seed rather than the original JavaScript RNG stream. "
             "Transient visual particles are discarded."
