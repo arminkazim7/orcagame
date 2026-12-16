@@ -428,6 +428,12 @@ class CustomLevelPuzzle:
         self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
         self.light_network = dict(light_network) if isinstance(light_network, Mapping) else None
+        # A receiver is a runtime state even when a minimal custom document does
+        # not also declare it as an interactive puzzle device.
+        if self.light_network is not None:
+            for receiver in self.light_network.get("receivers", ()):
+                if isinstance(receiver, Mapping) and isinstance(receiver.get("id"), str):
+                    self.states.setdefault(receiver["id"], bool(receiver.get("active", False)))
         self.light_obstacles: tuple[Any, ...] = ()
         self.beam_segments: tuple[Any, ...] = ()
         self.thermal_warning = False
@@ -1094,6 +1100,16 @@ class CustomLevelPuzzle:
                     and actor.x < x + width and actor.x + actor.width > x
                     and actor.y < y + height and actor.y + actor.height > y
                 )
+                # Do not materialize zero-valued state for zones this diver has
+                # never entered. This keeps per-zone save data sparse and lets
+                # callers distinguish untouched zones from recovered exposure.
+                if (
+                    not inside
+                    and zone_id not in exposure_by_zone
+                    and zone_id not in recovery_by_zone
+                    and zone_id not in cooldown_by_zone
+                ):
+                    continue
                 exposure = exposure_by_zone.get(zone_id, 0.0)
                 recovery_remaining = recovery_by_zone.get(zone_id, 0.0)
                 cooldown = max(0.0, cooldown_by_zone.get(zone_id, 0.0) - dt)
@@ -1196,9 +1212,11 @@ class CustomLevelPuzzle:
 
         contacts: set[str] = set()
         for actor in actors:
-            if actor.current_flow_x or actor.current_flow_y:
-                actor.vx = max(-300.0, min(300.0, actor.vx + actor.current_flow_x * dt))
-                actor.vy = max(-260.0, min(260.0, actor.vy + actor.current_flow_y * dt))
+            flow_x = float(getattr(actor, "current_flow_x", 0.0))
+            flow_y = float(getattr(actor, "current_flow_y", 0.0))
+            if flow_x or flow_y:
+                actor.vx = max(-300.0, min(300.0, actor.vx + flow_x * dt))
+                actor.vy = max(-260.0, min(260.0, actor.vy + flow_y * dt))
             for field in self.kelp_fields:
                 field_id = str(field["id"])
                 growth = self.kelp_growth.get(field_id, 0.0)
