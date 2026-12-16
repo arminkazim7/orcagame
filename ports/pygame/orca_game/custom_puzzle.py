@@ -1490,6 +1490,9 @@ class CustomLevelPuzzle:
                 bounds=self.predator_prey_runtime.bounds,
                 anchor={"x": sum(item["x"] for item in members) / len(members),
                         "y": sum(item["y"] for item in members) / len(members)},
+                speed=float(self.school_config.get("scatter_speed", 92.0)),
+                scatter_seconds=float(self.school_config.get("scatter_seconds", 1.5)),
+                reform_seconds=float(self.school_config.get("reform_seconds", 1.0)),
             )
             predator = min(
                 (item for item in self.predator_prey_runtime.roster
