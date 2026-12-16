@@ -105,6 +105,14 @@ def profile_collection(document: dict[str, Any], key: str) -> list[dict[str, Any
 
 
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key == "school_route":
+        item = profile_item(document, key, index)
+        if item is None:
+            return None
+        radius = 12.0
+        x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
+        return pygame.Rect(round(x - radius), round(y - radius),
+                           round(radius * 2), round(radius * 2))
     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses"}:
         item = profile_item(document, key, index)
         if item is None:
@@ -153,7 +161,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         item = profile_item(document, key, index)
         if item is None:
             return None
-        if key in {"acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "pressure_emitters", "pressure_relays"}:
+        if key in {"acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route", "pressure_emitters", "pressure_relays"}:
             radius = float(item.get("radius", 12.0)) if key == "acoustic_console" else 14.0
             x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
             return pygame.Rect(round(x - radius), round(y - radius),
@@ -280,7 +288,7 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
                       y - float(station.get("y", 0.0))) <= radius:
             return "boss_station", 0
     # Small profile anchors take precedence over their enclosing profile zones.
-    for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate",
+    for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
                 "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "school_route", "diver_plates", "school_entity_current", "shade_plates",
                 "breath_pockets", "pressure_domes", "pressure_fields",
