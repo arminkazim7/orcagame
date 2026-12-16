@@ -478,8 +478,14 @@ class EditorEditingMixin:
             if key in geometry.PROFILE_ARRAY_PATHS:
                 selected_item = geometry.profile_item(self.doc, key, index)
                 if isinstance(selected_item, dict):
-                    for field in ("id", "device_id", "requires_device_id", "receiver_id",
-                                  "object_id", "plate_id", "current_zone_id"):
+                    owned_fields = ["id"]
+                    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses"}:
+                        owned_fields.append("device_id")
+                    if key == "campaign_deflectors":
+                        owned_fields.append("receiver_id")
+                    if key in {"campaign_root_weights", "campaign_anchors"}:
+                        owned_fields.extend(("object_id", "plate_id"))
+                    for field in owned_fields:
                         reference = selected_item.get(field)
                         if isinstance(reference, str) and reference:
                             ids.add(reference)
@@ -618,12 +624,13 @@ class EditorEditingMixin:
                         continue
                     linked = {
                         str(record.get(field)) for field in (
-                            "id", "device_id", "requires_device_id", "receiver_id",
-                            "object_id", "plate_id", "current_zone_id",
+                            "id", "device_id", "receiver_id", "object_id", "plate_id",
                         ) if record.get(field) is not None
                     }
                     if linked & target_ids:
                         continue
+                    if record.get("requires_device_id") in target_ids:
+                        record["requires_device_id"] = None
                     if isinstance(record.get("steps"), list):
                         record["steps"] = [
                             step for step in record["steps"]
