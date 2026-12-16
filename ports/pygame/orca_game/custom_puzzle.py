@@ -153,15 +153,18 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
         sequence_steps = list(sequence.get("steps", ()))
         deflector_id = str(deflector.get("device_id", "tide-deflector"))
         deflector_target = int(deflector.get("orientation", 1))
+        # Compute the gate first: the dict literal passed to ``update`` is built
+        # before the update runs, so it cannot read the value it is about to set.
+        first_step_requires = (
+            {"id": str(sequence["requires_device_id"]),
+             "state": sequence.get("requires_state", True)}
+            if isinstance(sequence.get("requires_device_id"), str)
+            and sequence.get("requires_device_id")
+            else {"id": "tide-receiver", "state": True}
+        )
         output.update({
             "sequence": sequence_steps,
-            "first_step_requires": (
-                {"id": str(sequence["requires_device_id"]),
-                 "state": sequence.get("requires_state", True)}
-                if isinstance(sequence.get("requires_device_id"), str)
-                and sequence.get("requires_device_id")
-                else {"id": "tide-receiver", "state": True}
-            ),
+            "first_step_requires": first_step_requires,
             "deflector_device": deflector_id,
             "deflector_orientation": deflector_target,
             "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
@@ -175,7 +178,7 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                  "step_hint": "Tide deflector orientation {state}; align it to the receiver."},
                 {"id": "root-pillars", "mode": "ordered",
                  "steps": [{"device_id": str(item), "state": True} for item in sequence_steps],
-                 "requires": ([dict(output["first_step_requires"])] if output.get("first_step_requires") else []),
+                 "requires": [dict(first_step_requires)],
                  "reset_on_wrong": True, "reset_state": False,
                  "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
                  "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
