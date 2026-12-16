@@ -2510,6 +2510,31 @@ class CustomLevelPuzzle:
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
         """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
+        if kind == "kelp_cathedral_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            first_requirement = self.campaign_runtime.get("first_step_requires", {})
+            if (
+                sequence and device_id == sequence[0]
+                and isinstance(first_requirement, Mapping)
+                and first_requirement
+            ):
+                receiver_id = str(first_requirement.get("id", ""))
+                receiver_state = first_requirement.get("state", True)
+                deflector_id = str(self.campaign_runtime.get("deflector_device", "tide-deflector"))
+                deflector_target = int(self.campaign_runtime.get("deflector_orientation", 1))
+                # The receiver is a derived optical state. Require the authored
+                # valve and deflector configuration as well, so a stale or
+                # prematurely-derived receiver flag cannot unlock the pillars.
+                optical_path_ready = (
+                    self.states.get(receiver_id) == receiver_state
+                    and self.states.get("tide-valve") is True
+                    and self.states.get(deflector_id) == deflector_target
+                )
+                if not optical_path_ready:
+                    self.last_hint = (
+                        "Focus the tide deflector until its beam lights the receiver."
+                    )
+                    return True
         handled, machine_hint = self.campaign_state_machines.interact(device_id, self.states)
         if handled:
             sequence = (
