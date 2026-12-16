@@ -595,6 +595,10 @@ class EditorEditingMixin:
                 item for item in network.get("obstacles", [])
                 if not isinstance(item, dict) or item.get("object_id") not in target_ids
             ]
+            network["prisms"] = [
+                item for item in network.get("prisms", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
             network["sources"] = [
                 item for item in network.get("sources", [])
                 if not isinstance(item, dict) or item.get("id") not in target_ids
@@ -1719,14 +1723,24 @@ class EditorEditingMixin:
             station = objective["boss_station"]
             station["x"], station["y"] = float(x), float(y)
             self.selected = ("boss_station", 0)
-        elif tool in {"light_source", "light_mirror", "light_receiver"}:
+        elif tool in {"light_source", "light_mirror", "light_receiver", "light_prism"}:
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
                 "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
             })
-            for section in ("sources", "mirrors", "receivers", "obstacles"):
+            for section in ("sources", "mirrors", "receivers", "prisms", "obstacles"):
                 network.setdefault(section, [])
-            if tool == "light_source":
+            if tool == "light_prism":
+                prism_id = self._unique_id("light-prism")
+                network["prisms"].append({
+                    "id": prism_id, "x": x, "y": y, "radius": 22.0,
+                    "outputs": [
+                        {"angle": -0.18, "color": "#62e7ff", "intensity": 0.5},
+                        {"angle": 0.18, "color": "#ffb45e", "intensity": 0.5},
+                    ],
+                })
+                self.selected = ("light_prisms", len(network["prisms"]) - 1)
+            elif tool == "light_source":
                 network["sources"].append({
                     "id": self._unique_id("light-source"), "x": x, "y": y,
                     "direction": [1.0, 0.0], "maxDistance": 520.0,
