@@ -48,7 +48,7 @@ Typed, validated, round-tripped and editable in the editor: puzzle devices and o
 
 ### Package EP-1 — Structured level-specific runtime blocks (`authored_puzzle.campaign_runtime`)
 
-<badge>Implemented on branch `feature/editor-ep1-structured-campaign-runtime`</badge>
+**Status: implemented on branch `feature/editor-ep1-structured-campaign-runtime`; PR verification pending.**
 
 **Implementation completed in this branch.** The campaign-runtime payload is now converted during campaign import to one versioned, typed schema (`schema_version: 1`) stored on `objective.campaign_runtime`. The existing level-document format remains v1. Older flat campaign-runtime payloads remain readable through the compatibility adapter in `custom_puzzle.py`; new documents use the typed sections below rather than opaque level-specific JSON.
 
