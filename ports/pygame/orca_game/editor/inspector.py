@@ -1224,8 +1224,10 @@ class EditorInspectorMixin:
                     if index not in range(4):
                         raise ValueError
                     value = float(value)
+                    if not math.isfinite(value):
+                        raise ValueError
                 except (TypeError, ValueError):
-                    self.message = "Boss station safe-region bounds must be numeric"
+                    self.message = "Boss station safe-region bounds must be finite numbers"
                     return
             elif name in {
                 "window_seconds", "cooldown_seconds", "x", "y", "radius",
