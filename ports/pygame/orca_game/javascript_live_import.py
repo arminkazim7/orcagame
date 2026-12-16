@@ -877,6 +877,7 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
             return None, "JavaScript campaign stage is not present in the unlocked-level list; profile/progression imported only."
         game = Game(level_number=level, difficulty=data.get("difficulty", "easy"), coop=coop)
 
+    player = game.player
     try:
         elapsed = _finite_number(world.get("elapsed"), "elapsed time", minimum=0)
         # Pygame derives camera position from the restored diver rather than
