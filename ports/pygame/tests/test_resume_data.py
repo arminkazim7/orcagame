@@ -662,3 +662,37 @@ def test_custom_pressure_depth_resume_keeps_older_snapshots_compatible():
     snapshot.pop("pressure_depth", None)
     restored = _custom_resume_game(coop=False)
     restore_custom_game(restored, snapshot, level_id)
+
+
+def test_score_milestone_crossing_survives_resume_without_extra_saved_state():
+    source = Game(1)
+    source.score = 9_999
+    snapshot = snapshot_game(source)
+
+    restored = Game(1)
+    restore_game(restored, snapshot)
+    assert restored.add_score(1) == (10_000,)
+    assert restored.lives == 4
+
+    # A second resume after the award derives the next boundary from score.
+    after_award = snapshot_game(restored)
+    resumed_again = Game(1)
+    restore_game(resumed_again, after_award)
+    assert resumed_again.add_score(1) == ()
+    assert resumed_again.lives == 4
+
+
+def test_pre_feature_resume_at_a_milestone_does_not_grant_a_retroactive_life():
+    # This is the shape of an older resume: it has score/lives but no separate
+    # milestone bookkeeping because the threshold rule did not exist yet.
+    old_snapshot = snapshot_game(Game(1))
+    old_snapshot["score"] = 10_000
+    old_snapshot["lives"] = 3
+
+    restored = Game(1)
+    restore_game(restored, old_snapshot)
+
+    assert restored.add_score(1) == ()
+    assert restored.lives == 3
+    assert restored.add_score(9_999) == (20_000,)
+    assert restored.lives == 4
