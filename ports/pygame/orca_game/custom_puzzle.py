@@ -88,9 +88,14 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     elif output["kind"] == "aurora_vault":
         sequence = sequence_by_id.get("aurora-beacons", {})
         frost = first("frost_zones")
+        frost_zones = [
+            dict(item) for item in raw.get("frost_zones", ())
+            if isinstance(item, Mapping)
+        ]
         output.update({
             "beacon_sequence": list(sequence.get("steps", ())),
-            "aligned_orientation": 2,
+            "aligned_orientation": int(raw.get("aligned_orientation", 2)),
+            "frost_zones": frost_zones,
             "frost_profile": {
                 "bounds": [
                     float(frost.get("x", 2760.0)), float(frost.get("y", 250.0)),
@@ -223,6 +228,10 @@ class CustomLevelPuzzle:
         self.campaign_runtime = _campaign_runtime_view(runtime) if isinstance(runtime, Mapping) else {}
         frost_profile = self.campaign_runtime.get("frost_profile")
         self.frost_profile = dict(frost_profile) if isinstance(frost_profile, Mapping) else {}
+        self.frost_zones = tuple(
+            dict(item) for item in self.campaign_runtime.get("frost_zones", ())
+            if isinstance(item, Mapping)
+        )
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
         self.frost_damage_cooldown_by_player = [0.0, 0.0]
@@ -1016,10 +1025,27 @@ class CustomLevelPuzzle:
         bounds = profile.get("bounds", ())
         if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
             return False
-        x, y, width, height = (float(value) for value in bounds)
-        maximum = max(0.0, float(profile.get("max_exposure_seconds", 9.0)))
-        recovery_seconds = max(0.001, float(profile.get("recovery_seconds", 5.0)))
-        damage_interval = max(0.0, float(profile.get("damage_interval_seconds", 2.5)))
+        frost_zones = self.frost_zones or ({
+            "id": "vault-frost-zone",
+            "x": float(bounds[0]), "y": float(bounds[1]),
+            "w": float(bounds[2]), "h": float(bounds[3]),
+            **{key: profile.get(key) for key in (
+                "max_exposure_seconds", "recovery_seconds", "damage_interval_seconds",
+                "temperature", "control_activate_at", "control_release_at",
+            )},
+        },)
+        maximum = min(
+            max(0.0, float(zone.get("max_exposure_seconds", profile.get("max_exposure_seconds", 9.0))))
+            for zone in frost_zones
+        )
+        recovery_seconds = max(0.001, max(
+            float(zone.get("recovery_seconds", profile.get("recovery_seconds", 5.0)))
+            for zone in frost_zones
+        ))
+        damage_interval = max(0.0, min(
+            float(zone.get("damage_interval_seconds", profile.get("damage_interval_seconds", 2.5)))
+            for zone in frost_zones
+        ))
         if self.states.get("vault-frost-relay"):
             temperature = float(profile.get("temperature", -42.0))
             activate_at = float(profile.get("control_activate_at", -30.0))
@@ -1034,10 +1060,12 @@ class CustomLevelPuzzle:
             actor = actors[player_index] if player_index < len(actors) else None
             if actor is None:
                 continue
-            inside = (
-                self.states.get("vault-beacon") is True
-                and actor.x < x + width and actor.x + actor.width > x
-                and actor.y < y + height and actor.y + actor.height > y
+            inside = self.states.get("vault-beacon") is True and any(
+                actor.x < float(zone.get("x", 0.0)) + float(zone.get("w", 0.0))
+                and actor.x + actor.width > float(zone.get("x", 0.0))
+                and actor.y < float(zone.get("y", 0.0)) + float(zone.get("h", 0.0))
+                and actor.y + actor.height > float(zone.get("y", 0.0))
+                for zone in frost_zones
             )
             self.frost_damage_cooldown_by_player[player_index] = max(
                 0.0, self.frost_damage_cooldown_by_player[player_index] - dt
@@ -2540,8 +2568,8 @@ class CustomLevelPuzzle:
             return
         period = max(0.01, float(config.get("phase_period_seconds", 4.2)))
         active_seconds = max(0.0, min(period, float(config.get("phase_active_seconds", 1.8))))
-        self.smoker_phase_elapsed = (self.smoker_phase_elapsed + dt) % period
-        self.smoker_phase_active = self.smoker_phase_elapsed < active_seconds
+        self.smoker_phase_elapsed += dt
+        self.smoker_phase_active = (self.smoker_phase_elapsed % period) < active_seconds
         self.smoker_pressure_cooldown = max(0.0, self.smoker_pressure_cooldown - dt)
         self.smoker_pressure_pulse = max(0.0, self.smoker_pressure_pulse - dt)
 
@@ -2564,7 +2592,13 @@ class CustomLevelPuzzle:
                 self.last_hint = "SMOKER PRESSURE BURST — clear the pulse lane."
 
         for region in config.get("current_regions", ()):
-            active = self.smoker_phase_active if region.get("phase_gated") else (
+            region_period = max(0.01, float(region.get("phase_period_seconds", period)))
+            region_active_seconds = max(0.0, min(
+                region_period, float(region.get("phase_active_seconds", active_seconds))
+            ))
+            active = (
+                (self.smoker_phase_elapsed % region_period) < region_active_seconds
+                if region.get("phase_gated") else
                 self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
                 if region.get("device_id") else True
             )
@@ -2583,7 +2617,13 @@ class CustomLevelPuzzle:
             for field in config.get("thermal_fields", ()):
                 field_id = str(field["id"])
                 key = field_id if actor_index == 0 else f"player{actor_index + 1}:{field_id}"
-                active = self.smoker_phase_active if field.get("phase_gated") else (
+                field_period = max(0.01, float(field.get("phase_period_seconds", period)))
+                field_active_seconds = max(0.0, min(
+                    field_period, float(field.get("phase_active_seconds", active_seconds))
+                ))
+                active = (
+                    (self.smoker_phase_elapsed % field_period) < field_active_seconds
+                    if field.get("phase_gated") else
                     self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
                     if field.get("device_id") else True
                 )
