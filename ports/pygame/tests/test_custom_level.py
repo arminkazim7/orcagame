@@ -437,7 +437,7 @@ def test_campaign_validator_does_not_warn_for_fully_mapped_imports() -> None:
     document = from_campaign_level(create_campaign_level(1))
     assert not [
         issue for issue in validate_level(document)
-        if issue.severity == "warning" and "represented only" in issue.message
+        if issue.severity == "warning" and "no typed section" in issue.message
     ]
 
 
