@@ -307,6 +307,45 @@ def test_javascript_live_import_restores_regular_guardian_snapshot():
     assert resume["encounters"]["boss_started"] is True
 
 
+@pytest.mark.parametrize(("save_version", "encounter_version"), [(1, 1), (2, 2)])
+def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):
+    game = Game(level_number=3, difficulty="easy")
+    game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
+    source = javascript_live_save()
+    source["version"] = save_version
+    source["difficulty"] = "easy"
+    source["progression"]["unlockedLevels"] = [3]
+    source.pop("checkpoint", None)
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    _prime_puzzle_from_pygame(source, game)
+    boss_state = _js_campaign_boss(game.bosses.boss)
+    boss_state["id"] = "boss-w1"
+    boss_state.pop("bonus", None)
+    encounter = world["encounter"]
+    encounter["schemaVersion"] = encounter_version
+    encounter["bosses"] = [boss_state]
+    encounter.pop("activeBossId", None)
+    encounter["activeBossWorld"] = 1
+
+    resume, _ = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["encounters"]["bosses"]["boss"]["id"] == "coral-warden"
+    assert resume["encounters"]["boss_started"] is True
+
+
+def test_javascript_live_import_falls_back_for_unknown_encounter_schema():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["schemaVersion"] = 4
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "encounter schema is unsupported" in note
+    assert "profile/progression imported only" in note
+
+
 def test_javascript_live_import_restores_progressed_puzzle_states_by_device_id():
     source = javascript_live_save()
     source["gameplayState"]["world"]["puzzle"]["states"]["outer-bud"] = True
