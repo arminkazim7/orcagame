@@ -366,7 +366,10 @@ class EditorInspectorMixin:
         school = objective.get("school")
         if isinstance(school, dict):
             for field, label, default in (
-                ("speed", "School speed", 145.0),
+                ("speed", "School route speed", 145.0),
+                ("scatter_speed", "School scatter speed", 92.0),
+                ("scatter_seconds", "School scatter duration", 1.5),
+                ("reform_seconds", "School reform duration", 1.0),
                 ("member_count", "School member count", 5),
                 ("call_radius", "School call radius", 900.0),
                 ("follow_seconds", "School follow duration", 8.0),
@@ -960,7 +963,7 @@ class EditorInspectorMixin:
             try:
                 if name == ["member_count"]:
                     value = int(value)
-                elif name and name[0] in {"speed", "call_radius", "follow_seconds"}:
+                elif name and name[0] in {"speed", "scatter_speed", "scatter_seconds", "reform_seconds", "call_radius", "follow_seconds"}:
                     value = float(value)
                 elif len(name) == 2 and name[0] in {"bounds", "member_offsets"}:
                     value = float(value)
