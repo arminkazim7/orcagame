@@ -391,3 +391,35 @@ def test_lure_and_flee_light_combine_with_response_tags_and_occlusion():
         (lure, light), (not_following,), source_states=source_states,
     )
     assert inactive_lure["fish"] == pytest.approx((50.0, 0.0))
+
+
+def test_tagged_movable_object_combines_attraction_and_occluded_flee_light():
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    core = ObjectSpec(
+        "field-core", 30, 24, (40, 340, 70, 130), ((260, 100),),
+        field_response_tags=frozenset({"attractible", "flee_light"}),
+    )
+    attractor = field(
+        "core-attractor", type="attract", center=[100, 100],
+        radius=300, strength=180, targets=["attractible"],
+    )
+    light = field(
+        "core-light", type="flee_light", center=[100, 100],
+        radius=300, strength=180, targets=["flee_light"],
+        source_id="core-lamp", occlusion="solid_geometry",
+    )
+    source_states = {"core-lamp": True}
+
+    exposed = MovableObjectSet((core,))
+    exposed.apply_ecosystem_fields(
+        0.05, (attractor, light), source_states,
+    )
+    assert exposed.x("field-core") == pytest.approx(260.0)
+
+    shadowed = MovableObjectSet((core,))
+    shadowed.apply_ecosystem_fields(
+        0.05, (attractor, light), source_states,
+        solids=((180, 60, 24, 80, False),),
+    )
+    assert shadowed.x("field-core") < 260.0
