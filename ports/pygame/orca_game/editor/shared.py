@@ -70,6 +70,11 @@ PALETTE = [
     ("Pressure zone", "pressure_zone"), ("Pressure safety dome", "pressure_dome"),
     ("Directional pressure field", "pressure_field"),
     ("Pressure emitter", "pressure_emitter"), ("Pressure relay", "pressure_relay"),
+    ("Campaign sequence", "campaign_sequence"),
+    ("Rotating campaign fan", "campaign_fan"), ("Campaign deflector", "campaign_deflector"),
+    ("Frost zone", "campaign_frost_zone"), ("Phased current", "campaign_phased_current"),
+    ("Directional pressure pulse", "campaign_pressure_pulse"), ("Thermal field", "campaign_thermal_field"),
+    ("Campaign root weight", "campaign_root_weight"), ("Campaign root anchor", "campaign_anchor"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
