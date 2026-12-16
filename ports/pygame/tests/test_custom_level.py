@@ -426,10 +426,10 @@ def test_campaign_validator_warns_for_source_behaviour_not_yet_typed(number: int
     document = from_campaign_level(create_campaign_level(number))
     warnings = [
         issue.message for issue in validate_level(document)
-        if issue.severity == "warning" and "represented only" in issue.message
+        if issue.severity == "warning" and "no typed section" in issue.message
     ]
     assert warnings == [
-        f"Campaign level {number} behaviour remains represented only by the legacy authored inventory: source-authored predator/prey roster."
+        f"Campaign level {number} has source-authored behaviour with no typed section: source-authored predator/prey roster. The legacy source snapshot is not included in new imports."
     ]
 
 
