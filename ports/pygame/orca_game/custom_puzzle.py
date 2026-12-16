@@ -40,6 +40,164 @@ class CustomEchoSurface:
     material: str
 
 
+
+
+def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
+    """Project the versioned editor schema onto the runtime's stable mechanic contract.
+
+    Older v1 files with the original flat campaign payload remain readable.
+    New files store only typed, editor-owned sections; this adapter supplies the
+    compact lookup view used by the shared runtime without writing legacy fields
+    back to the document.
+    """
+    raw = dict(runtime)
+    if raw.get("schema_version") != 1:
+        return raw
+
+    def first(section: str) -> dict[str, Any]:
+        values = raw.get(section, ())
+        return dict(values[0]) if isinstance(values, (list, tuple)) and values and isinstance(values[0], Mapping) else {}
+
+    sequences = raw.get("ordered_sequences", ())
+    sequence_by_id = {
+        str(item.get("id")): dict(item)
+        for item in sequences if isinstance(item, Mapping)
+    } if isinstance(sequences, (list, tuple)) else {}
+    output: dict[str, Any] = {"kind": raw.get("kind", "")}
+
+    if output["kind"] == "spore_garden_sequence":
+        sequence = sequence_by_id.get("spore-bells", {})
+        fan = first("rotating_fans")
+        output.update({
+            "sequence": list(sequence.get("steps", ())),
+            "fan_device": fan.get("device_id", "crosswind-fan"),
+            "fan_orientation": int(fan.get("orientation", 1)),
+            "fan_cycle": int(fan.get("orientation_cycle", 4)),
+            "rotating_fan": dict(fan),
+        })
+    elif output["kind"] == "kelp_cathedral_sequence":
+        sequence = sequence_by_id.get("root-pillars", {})
+        deflector = first("deflectors")
+        output.update({
+            "sequence": list(sequence.get("steps", ())),
+            "first_step_requires": (
+                {"id": str(sequence["requires_device_id"]),
+                 "state": sequence.get("requires_state", True)}
+                if isinstance(sequence.get("requires_device_id"), str)
+                and sequence.get("requires_device_id") else {}
+            ),
+            "deflector_device": deflector.get("device_id", "tide-deflector"),
+            "deflector_orientation": int(deflector.get("orientation", 1)),
+            "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
+        })
+    elif output["kind"] == "aurora_vault":
+        sequence = sequence_by_id.get("aurora-beacons", {})
+        frost = first("frost_zones")
+        frost_zones = [
+            dict(item) for item in raw.get("frost_zones", ())
+            if isinstance(item, Mapping)
+        ]
+        output.update({
+            "beacon_sequence": list(sequence.get("steps", ())),
+            "aligned_orientation": int(raw.get("aligned_orientation", 2)),
+            "frost_zones": frost_zones,
+            "frost_profile": {
+                "bounds": [
+                    float(frost.get("x", 2760.0)), float(frost.get("y", 250.0)),
+                    float(frost.get("w", 520.0)), float(frost.get("h", 205.0)),
+                ],
+                "max_exposure_seconds": float(frost.get("max_exposure_seconds", 9.0)),
+                "recovery_seconds": float(frost.get("recovery_seconds", 5.0)),
+                "damage_interval_seconds": float(frost.get("damage_interval_seconds", 2.5)),
+                "temperature": float(frost.get("temperature", -42.0)),
+                "control_activate_at": float(frost.get("control_activate_at", -30.0)),
+                "control_release_at": float(frost.get("control_release_at", -20.0)),
+            },
+        })
+    elif output["kind"] == "smoker_fields":
+        currents = [dict(item) for item in raw.get("phased_currents", ()) if isinstance(item, Mapping)]
+        pulse = first("pressure_pulses")
+        first_current = currents[0] if currents else {}
+        output.update({
+            "phase_period_seconds": float(first_current.get("phase_period_seconds", 4.2)),
+            "phase_active_seconds": float(first_current.get("phase_active_seconds", 1.8)),
+            "pressure_warning_seconds": float(pulse.get("warning_seconds", 0.35)),
+            "pressure_cooldown_seconds": float(pulse.get("cooldown_seconds", 1.8)),
+            "pressure_device_id": pulse.get("device_id", "smoker-burst-valve"),
+            "pulse_seconds": float(pulse.get("pulse_seconds", 0.26)),
+            "pressure_origin": [float(pulse.get("x", 2180.0)), float(pulse.get("y", 345.0))],
+            "pressure_range": float(pulse.get("range", 720.0)),
+            "pressure_half_angle": float(pulse.get("half_angle", 0.42)),
+            "pressure_impulse": float(pulse.get("impulse", 320.0)),
+            "current_regions": currents,
+            "thermal_fields": [
+                dict(item) for item in raw.get("thermal_fields", ()) if isinstance(item, Mapping)
+            ],
+        })
+    elif output["kind"] == "world_tree_roots":
+        roots: dict[str, dict[str, Any]] = {}
+        weights = [dict(item) for item in raw.get("root_weights", ()) if isinstance(item, Mapping)]
+        for item in weights:
+            key = str(item.get("position_key", ""))
+            start = [float(item.get("start_x", item.get("x", 0.0))),
+                     float(item.get("start_y", item.get("y", 0.0)))]
+            target = [float(item.get("target_x", start[0])),
+                      float(item.get("target_y", start[1]))]
+            roots[key] = {
+                "id": str(item.get("object_id", "")),
+                "plate_id": str(item.get("plate_id", "")),
+                "start": start, "stops": [start, target],
+                "target_stop": int(item.get("target_stop", 1)),
+                "snap_radius": float(item.get("snap_radius", 34.0)),
+                "bounds": [float(item.get("min_x", 0.0)), float(item.get("max_x", 1.0)),
+                           float(item.get("min_y", 0.0)), float(item.get("max_y", 1.0))],
+                "object_size": [float(item.get("w", 52.0)), float(item.get("h", 42.0))],
+                "plate_bounds": [float(item.get("plate_x", 0.0)), float(item.get("plate_y", 0.0)),
+                                 float(item.get("plate_w", 1.0)), float(item.get("plate_h", 1.0))],
+                "movement_speed": float(item.get("movement_speed", 220.0)),
+                "gate": [dict(value) for value in item.get("gate", ()) if isinstance(value, Mapping)],
+            }
+        output.update({
+            "root_objects": roots,
+            "west_weight_start": list(roots.get("west", {}).get("start", (850.0, 345.0))),
+            "west_weight_target": list(roots.get("west", {}).get("stops", [(1200.0, 345.0), (1200.0, 345.0)])[-1]),
+            "east_weight_start": list(roots.get("east", {}).get("start", (3300.0, 345.0))),
+            "east_weight_target": list(roots.get("east", {}).get("stops", [(3600.0, 345.0), (3600.0, 345.0)])[-1]),
+            "weight_speed": max((float(item.get("movement_speed", 220.0)) for item in weights), default=220.0),
+            "west_weight_gate": roots.get("west", {}).get("gate", []),
+            "east_weight_gate": roots.get("east", {}).get("gate", []),
+            "mirror_gate": [dict(item) for item in raw.get("mirror_requirements", ()) if isinstance(item, Mapping)],
+        })
+    elif output["kind"] == "ragnarok_sanctum":
+        anchor = first("anchors")
+        start = [float(anchor.get("start_x", anchor.get("x", 3000.0))),
+                 float(anchor.get("start_y", anchor.get("y", 345.0)))]
+        target = [float(anchor.get("target_x", 3400.0)),
+                  float(anchor.get("target_y", start[1]))]
+        output.update({
+            "anchor_start": start,
+            "anchor_target_x": target[0],
+            "anchor_speed": float(anchor.get("movement_speed", 220.0)),
+            "root_objects": {
+                "anchor": {
+                    "id": str(anchor.get("object_id", "root-anchor")),
+                    "plate_id": str(anchor.get("plate_id", "root-cradle")),
+                    "start": start, "stops": [start, target],
+                    "target_stop": int(anchor.get("target_stop", 1)),
+                    "snap_radius": float(anchor.get("snap_radius", 34.0)),
+                    "bounds": [float(anchor.get("min_x", 0.0)), float(anchor.get("max_x", 1.0)),
+                               float(anchor.get("min_y", 0.0)), float(anchor.get("max_y", 1.0))],
+                    "object_size": [float(anchor.get("w", 56.0)), float(anchor.get("h", 46.0))],
+                    "plate_bounds": [float(anchor.get("plate_x", 0.0)), float(anchor.get("plate_y", 0.0)),
+                                     float(anchor.get("plate_w", 1.0)), float(anchor.get("plate_h", 1.0))],
+                    "movement_speed": float(anchor.get("movement_speed", 220.0)),
+                    "gate": [dict(value) for value in anchor.get("gate", ()) if isinstance(value, Mapping)],
+                }
+            },
+        })
+    return output
+
+
 def _segment_hits_rect(start, end, rect) -> bool:
     """Bounded segment/rectangle collision for school movement obstacles."""
     x, y, width, height = rect
@@ -72,12 +230,19 @@ class CustomLevelPuzzle:
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
-        self.campaign_runtime = dict(runtime) if isinstance(runtime, Mapping) else {}
+        self.campaign_runtime = _campaign_runtime_view(runtime) if isinstance(runtime, Mapping) else {}
         frost_profile = self.campaign_runtime.get("frost_profile")
         self.frost_profile = dict(frost_profile) if isinstance(frost_profile, Mapping) else {}
+        self.frost_zones = tuple(
+            dict(item) for item in self.campaign_runtime.get("frost_zones", ())
+            if isinstance(item, Mapping)
+        )
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
         self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.frost_zone_exposure_by_player: list[dict[str, float]] = [{}, {}]
+        self.frost_zone_recovery_by_player: list[dict[str, float]] = [{}, {}]
+        self.frost_zone_damage_cooldown_by_player: list[dict[str, float]] = [{}, {}]
         self.frost_control_active = False
         self.frost_exposure_seconds = 0.0
         self.frost_recovery_remaining = 0.0
@@ -861,72 +1026,94 @@ class CustomLevelPuzzle:
         return False
 
     def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
-        """Advance Level 15 per-diver frost exposure and safe-recovery state."""
+        """Advance independently timed frost zones and each diver's exposure state."""
         profile = self.frost_profile
         if not profile:
             return None
         bounds = profile.get("bounds", ())
         if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
             return False
-        x, y, width, height = (float(value) for value in bounds)
-        maximum = max(0.0, float(profile.get("max_exposure_seconds", 9.0)))
-        recovery_seconds = max(0.001, float(profile.get("recovery_seconds", 5.0)))
-        damage_interval = max(0.0, float(profile.get("damage_interval_seconds", 2.5)))
+        frost_zones = self.frost_zones or ({
+            "id": "vault-frost-zone",
+            "x": float(bounds[0]), "y": float(bounds[1]),
+            "w": float(bounds[2]), "h": float(bounds[3]),
+            **{key: profile.get(key) for key in (
+                "max_exposure_seconds", "recovery_seconds", "damage_interval_seconds",
+                "temperature", "control_activate_at", "control_release_at",
+            )},
+        },)
         if self.states.get("vault-frost-relay"):
-            temperature = float(profile.get("temperature", -42.0))
-            activate_at = float(profile.get("control_activate_at", -30.0))
-            release_at = float(profile.get("control_release_at", -20.0))
-            if not self.frost_control_active and temperature <= activate_at:
+            temperatures = [float(zone.get("temperature", profile.get("temperature", -42.0)))
+                            for zone in frost_zones]
+            activate_at = min(float(zone.get("control_activate_at", profile.get("control_activate_at", -30.0)))
+                              for zone in frost_zones)
+            release_at = max(float(zone.get("control_release_at", profile.get("control_release_at", -20.0)))
+                             for zone in frost_zones)
+            if not self.frost_control_active and min(temperatures) <= activate_at:
                 self.frost_control_active = True
-            elif self.frost_control_active and temperature >= release_at:
+            elif self.frost_control_active and max(temperatures) >= release_at:
                 self.frost_control_active = False
 
         damaged: list[Any] = []
+        beacon_active = self.states.get("vault-beacon") is True
         for player_index in range(2):
             actor = actors[player_index] if player_index < len(actors) else None
             if actor is None:
                 continue
-            inside = (
-                self.states.get("vault-beacon") is True
-                and actor.x < x + width and actor.x + actor.width > x
-                and actor.y < y + height and actor.y + actor.height > y
-            )
-            self.frost_damage_cooldown_by_player[player_index] = max(
-                0.0, self.frost_damage_cooldown_by_player[player_index] - dt
-            )
-            if inside:
-                self.frost_exposure_by_player[player_index] = min(
-                    maximum,
-                    round(self.frost_exposure_by_player[player_index] + dt, 10),
+            exposure_by_zone = self.frost_zone_exposure_by_player[player_index]
+            recovery_by_zone = self.frost_zone_recovery_by_player[player_index]
+            cooldown_by_zone = self.frost_zone_damage_cooldown_by_player[player_index]
+            for zone_index, zone in enumerate(frost_zones):
+                zone_id = str(zone.get("id") or f"frost-zone-{zone_index + 1}")
+                maximum = max(0.01, float(zone.get(
+                    "max_exposure_seconds", profile.get("max_exposure_seconds", 9.0)
+                )))
+                recovery_seconds = max(0.001, float(zone.get(
+                    "recovery_seconds", profile.get("recovery_seconds", 5.0)
+                )))
+                damage_interval = max(0.0, float(zone.get(
+                    "damage_interval_seconds", profile.get("damage_interval_seconds", 2.5)
+                )))
+                x, y = float(zone.get("x", 0.0)), float(zone.get("y", 0.0))
+                width, height = float(zone.get("w", 0.0)), float(zone.get("h", 0.0))
+                inside = (
+                    beacon_active
+                    and actor.x < x + width and actor.x + actor.width > x
+                    and actor.y < y + height and actor.y + actor.height > y
                 )
-                self.frost_recovery_by_player[player_index] = recovery_seconds
-                if (
-                    self.frost_exposure_by_player[player_index] >= maximum
-                    and self.frost_damage_cooldown_by_player[player_index] <= 0.0
-                ):
-                    damaged.append(actor)
-                    self.frost_damage_cooldown_by_player[player_index] = damage_interval
-                self.boss_station_safe_seconds_by_player[player_index] = 0.0
-            else:
-                recovery_remaining = self.frost_recovery_by_player[player_index] - dt
-                self.frost_recovery_by_player[player_index] = (
-                    0.0 if recovery_remaining <= 1e-9 else recovery_remaining
-                )
-                recovery_rate = maximum / recovery_seconds
-                exposure_remaining = round(
-                    self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10
-                )
-                self.frost_exposure_by_player[player_index] = (
-                    0.0 if exposure_remaining <= 1e-9 else exposure_remaining
-                )
-                recovering = (
-                    self.frost_exposure_by_player[player_index] > 0.0
-                    or self.frost_recovery_by_player[player_index] > 0.0
-                )
-                if recovering:
+                exposure = exposure_by_zone.get(zone_id, 0.0)
+                recovery_remaining = recovery_by_zone.get(zone_id, 0.0)
+                cooldown = max(0.0, cooldown_by_zone.get(zone_id, 0.0) - dt)
+                if inside:
+                    exposure = min(maximum, round(exposure + dt, 10))
+                    recovery_remaining = recovery_seconds
+                    if exposure >= maximum and cooldown <= 1e-9 and actor not in damaged:
+                        damaged.append(actor)
+                        cooldown = damage_interval
                     self.boss_station_safe_seconds_by_player[player_index] = 0.0
                 else:
-                    self.boss_station_safe_seconds_by_player[player_index] += dt
+                    recovery_remaining = max(0.0, recovery_remaining - dt)
+                    if recovery_remaining <= 1e-9:
+                        exposure = max(0.0, round(
+                            exposure - (maximum / recovery_seconds) * dt, 10
+                        ))
+                exposure_by_zone[zone_id] = 0.0 if exposure <= 1e-9 else exposure
+                recovery_by_zone[zone_id] = recovery_remaining
+                cooldown_by_zone[zone_id] = cooldown
+
+            # Legacy status fields report the most severe active zone while
+            # independent per-zone values remain authoritative for simulation.
+            self.frost_exposure_by_player[player_index] = max(exposure_by_zone.values(), default=0.0)
+            self.frost_recovery_by_player[player_index] = max(recovery_by_zone.values(), default=0.0)
+            self.frost_damage_cooldown_by_player[player_index] = max(cooldown_by_zone.values(), default=0.0)
+            recovering = (
+                self.frost_exposure_by_player[player_index] > 0.0
+                or self.frost_recovery_by_player[player_index] > 0.0
+            )
+            if recovering:
+                self.boss_station_safe_seconds_by_player[player_index] = 0.0
+            else:
+                self.boss_station_safe_seconds_by_player[player_index] += dt
 
         self.frost_exposure_seconds = self.frost_exposure_by_player[0]
         self.frost_recovery_remaining = self.frost_recovery_by_player[0]
@@ -2003,7 +2190,9 @@ class CustomLevelPuzzle:
             if device.state_cycle > 1 else int(current) + 1
         )
         self.states[device_id] = next_state
-        if self.smoker_config and device_id == "smoker-burst-valve":
+        if self.smoker_config and device_id == str(
+            self.smoker_config.get("pressure_device_id") or "smoker-burst-valve"
+        ):
             if next_state:
                 if self.smoker_pressure_cooldown <= 1e-9:
                     self.smoker_pressure_warning = float(
@@ -2054,8 +2243,9 @@ class CustomLevelPuzzle:
         if kind == "spore_garden_sequence":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
             if device_id in sequence:
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
                 if (device_id == "violet-spore-bell"
-                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                        and not ready((fan_id, int(self.campaign_runtime.get("fan_orientation", 1))))):
                     self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
                     return True
                 expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
@@ -2068,7 +2258,8 @@ class CustomLevelPuzzle:
                 self.states[device_id] = True
                 self.campaign_sequence_index += 1
                 self.last_hint = f"{label} rings in the garden sequence."
-            elif device_id == "crosswind-fan":
+            elif device_id == str(self.campaign_runtime.get("fan_device", "crosswind-fan")):
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
                 if not ready(("teal-spore-bell", True)):
                     self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
                     return True
@@ -2082,7 +2273,7 @@ class CustomLevelPuzzle:
                 )
             elif device_id == "mooncap-frond":
                 if not (self.campaign_sequence_index >= len(sequence)
-                        and ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                        and ready((str(self.campaign_runtime.get("fan_device", "crosswind-fan")), int(self.campaign_runtime.get("fan_orientation", 1))))):
                     self.last_hint = "Restore all three spore bells and align the crosswind fan first."
                     return True
                 self.states[device_id] = not bool(self.states.get(device_id, False))
@@ -2304,16 +2495,9 @@ class CustomLevelPuzzle:
         )
         if kind == "kelp_cathedral_sequence":
             valve_open = self.states.get("tide-valve") is True
-            aligned = (
-                valve_open
-                and self.states.get("tide-deflector")
-                == int(self.campaign_runtime.get("deflector_orientation", 1))
-            )
-            self.states["tide-receiver"] = bool(aligned)
-            segments = list(self.campaign_runtime.get("base_light_segments", ())) if valve_open else []
-            if aligned:
-                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
-            self.beam_segments = (*self.beam_segments, *segments)
+            # Optical receiver state is authored and evaluated by light_network.
+            # Do not synthesize a receiver activation from mirror orientation alone.
+            _ = valve_open
         elif kind == "aurora_vault":
 
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
@@ -2323,14 +2507,8 @@ class CustomLevelPuzzle:
                 and self.states.get(sequence[self.campaign_sequence_index]) is True
             ):
                 self.campaign_sequence_index += 1
-            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
-            aligned = self.states.get("prism-wheel") == orientation
-            self.states["aurora-prism"] = bool(aligned)
-            self.states["aurora-ice-prism"] = bool(aligned)
-            segments = list(self.campaign_runtime.get("base_light_segments", ()))
-            if aligned:
-                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
-            self.beam_segments = (*self.beam_segments, *segments)
+            # Prism and archive receiver states are published by the light graph.
+            # Orientation alone must not make either receiver appear illuminated.
         elif kind == "world_tree_roots":
             roots = self.campaign_root_objects
             west_root, east_root = roots.get("west"), roots.get("east")
@@ -2356,12 +2534,21 @@ class CustomLevelPuzzle:
                 self.states["east-root-weight"] = int(east)
                 self.states["west-root-plate"] = west
                 self.states["east-root-plate"] = east
+            mirror_requirements = self.campaign_runtime.get("mirror_requirements", ())
+            mirror_aligned = (
+                all(
+                    self.states.get(str(requirement.get("id"))) == requirement.get("state", True)
+                    for requirement in mirror_requirements
+                    if isinstance(requirement, Mapping)
+                )
+                if mirror_requirements else self.states.get("world-tree-mirror") == 2
+            )
             self.states["world-root-prism"] = bool(
-                self.states.get("world-tree-mirror") == 2
+                mirror_aligned
                 and self.states.get("west-root-plate") is True
                 and self.states.get("east-root-plate") is True
             )
-            if self.states.get("world-tree-mirror") == 2:
+            if mirror_aligned:
                 self.beam_segments = (*self.beam_segments,
                     {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern", "colour": "#e8fbff"},
                     {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror", "colour": "#d9c7ff"})
@@ -2392,14 +2579,15 @@ class CustomLevelPuzzle:
             return
         period = max(0.01, float(config.get("phase_period_seconds", 4.2)))
         active_seconds = max(0.0, min(period, float(config.get("phase_active_seconds", 1.8))))
-        self.smoker_phase_elapsed = (self.smoker_phase_elapsed + dt) % period
-        self.smoker_phase_active = self.smoker_phase_elapsed < active_seconds
+        self.smoker_phase_elapsed += dt
+        self.smoker_phase_active = (self.smoker_phase_elapsed % period) < active_seconds
         self.smoker_pressure_cooldown = max(0.0, self.smoker_pressure_cooldown - dt)
         self.smoker_pressure_pulse = max(0.0, self.smoker_pressure_pulse - dt)
 
         if self.smoker_pressure_warning > 0.0:
             self.smoker_pressure_warning = max(0.0, self.smoker_pressure_warning - dt)
-            if self.smoker_pressure_warning <= 1e-9 and self.states.get("smoker-burst-valve"):
+            pressure_device_id = self.smoker_config.get("pressure_device_id") or "smoker-burst-valve"
+            if self.smoker_pressure_warning <= 1e-9 and self.states.get(str(pressure_device_id)):
                 origin = config.get("pressure_origin", (2180.0, 345.0))
                 ox, oy = float(origin[0]), float(origin[1])
                 radius = float(config.get("pressure_range", 720.0))
@@ -2415,10 +2603,19 @@ class CustomLevelPuzzle:
                 self.last_hint = "SMOKER PRESSURE BURST — clear the pulse lane."
 
         for region in config.get("current_regions", ()):
-            active = self.smoker_phase_active if region.get("phase_gated") else (
+            region_period = max(0.01, float(region.get("phase_period_seconds", period)))
+            region_active_seconds = max(0.0, min(
+                region_period, float(region.get("phase_active_seconds", active_seconds))
+            ))
+            phase_active = (
+                (self.smoker_phase_elapsed % region_period) < region_active_seconds
+                if region.get("phase_gated") else True
+            )
+            device_active = (
                 self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
                 if region.get("device_id") else True
             )
+            active = phase_active and device_active
             if not active:
                 continue
             x, y = float(region["x"]), float(region["y"])
@@ -2434,10 +2631,19 @@ class CustomLevelPuzzle:
             for field in config.get("thermal_fields", ()):
                 field_id = str(field["id"])
                 key = field_id if actor_index == 0 else f"player{actor_index + 1}:{field_id}"
-                active = self.smoker_phase_active if field.get("phase_gated") else (
+                field_period = max(0.01, float(field.get("phase_period_seconds", period)))
+                field_active_seconds = max(0.0, min(
+                    field_period, float(field.get("phase_active_seconds", active_seconds))
+                ))
+                phase_active = (
+                    (self.smoker_phase_elapsed % field_period) < field_active_seconds
+                    if field.get("phase_gated") else True
+                )
+                device_active = (
                     self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
                     if field.get("device_id") else True
                 )
+                active = phase_active and device_active
                 if not active:
                     self.smoker_thermal_exposure[key] = 0.0
                     self.smoker_thermal_warned.discard(key)
@@ -2471,6 +2677,26 @@ class CustomLevelPuzzle:
         set_movable_object_stops(), which keeps collision, gates and checkpoints
         consistent with the physical objects shown on the canvas.
         """
+        fan = self.campaign_runtime.get("rotating_fan")
+        if isinstance(fan, Mapping):
+            device_id = str(fan.get("device_id", self.campaign_runtime.get("fan_device", "crosswind-fan")))
+            cycle = max(2, int(fan.get("orientation_cycle", self.campaign_runtime.get("fan_cycle", 4))))
+            orientation = int(self.states.get(device_id, self.campaign_runtime.get("fan_orientation", 1))) % cycle
+            target_orientation = int(self.campaign_runtime.get("fan_orientation", 1)) % cycle
+            angle = (orientation - target_orientation) * (2.0 * math.pi / cycle)
+            direction_x, direction_y = math.cos(angle), math.sin(angle)
+            radius = max(1.0, float(fan.get("range", 560.0)))
+            half_angle = max(0.01, min(math.pi, float(fan.get("half_angle", 0.55))))
+            acceleration = max(0.0, float(fan.get("acceleration", 155.0)))
+            threshold = math.cos(half_angle)
+            for actor in actors:
+                ax = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                ay = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                dx, dy = ax - float(fan.get("x", 0.0)), ay - float(fan.get("y", 0.0))
+                distance = math.hypot(dx, dy)
+                if distance <= radius and (distance <= 1.0 or (dx * direction_x + dy * direction_y) / distance >= threshold):
+                    actor.vx = max(-360.0, min(360.0, float(actor.vx) + direction_x * acceleration * dt))
+                    actor.vy = max(-300.0, min(300.0, float(actor.vy) + direction_y * acceleration * dt))
         if self.campaign_runtime.get("kind") in {
             "aurora_vault", "world_tree_roots", "ragnarok_sanctum",
             "spore_garden_sequence", "kelp_cathedral_sequence",

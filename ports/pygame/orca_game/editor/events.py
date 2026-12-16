@@ -452,7 +452,7 @@ class EditorEventMixin:
                         self.selected = target
                         self.selected_items = {target} if target else set()
                         self.delete_selection()
-                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge", "acoustic_chamber", "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field"}:
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge", "acoustic_chamber", "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field", "campaign_sequence", "campaign_frost_zone", "campaign_phased_current", "campaign_thermal_field"}:
                         self.placement_start = world
                         self.placement_end = world
                     elif self.tool == "select":
@@ -606,6 +606,7 @@ class EditorEventMixin:
                         ("light_sources", "sources"),
                         ("light_mirrors", "mirrors"),
                         ("light_receivers", "receivers"),
+                        ("light_prisms", "prisms"),
                     ):
                         for index, _ in enumerate(network.get(section, [])):
                             bounds = self.object_bounds(key, index)
@@ -651,7 +652,7 @@ class EditorEventMixin:
                         elif key in {"acoustic_chamber", "acoustic_console", "shade_plates",
                                      "companion_start", "companion_task", "breath_zone",
                                      "breath_pockets", "pressure_zone", "pressure_domes",
-                                     "pressure_fields", "pressure_emitters", "pressure_relays"}:
+                                     "pressure_fields", "pressure_emitters", "pressure_relays", "campaign_sequences", "campaign_fans", "campaign_deflectors", "campaign_frost_zones", "campaign_phased_currents", "campaign_pressure_pulses", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "light_prisms"}:
                             self._translate_profile_canvas_object(key, index, dx, dy)
                         elif key in {"movable_fields", "ecosystem_fields", "gravity_fields"}:
                             items = self.doc.get(key, [])

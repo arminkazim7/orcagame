@@ -43,6 +43,16 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
         document.get("pressure_profile", {}).get("fields", []),
         document.get("pressure_profile", {}).get("emitters", []),
         document.get("pressure_profile", {}).get("relays", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("ordered_sequences", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("rotating_fans", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("deflectors", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("frost_zones", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("phased_currents", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("pressure_pulses", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("thermal_fields", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("root_weights", []),
+        document.get("objective", {}).get("campaign_runtime", {}).get("anchors", []),
+        document.get("light_network", {}).get("prisms", []),
     )
     for items in collections:
         if isinstance(items, list):

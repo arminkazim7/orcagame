@@ -275,6 +275,100 @@ class EditorRenderingMixin:
                         self.screen.blit(self.small.render(label, True, colour),
                                          (centre[0] + radius + 3, centre[1] - 8))
 
+        campaign_runtime = objective.get("campaign_runtime", {}) if isinstance(objective, dict) else {}
+        if isinstance(campaign_runtime, dict) and campaign_runtime.get("schema_version") == 1:
+            sequences = campaign_runtime.get("ordered_sequences", [])
+            for index, sequence in enumerate(sequences if isinstance(sequences, list) else []):
+                if isinstance(sequence, dict):
+                    draw_rect("campaign_sequences", index, sequence, (235, 206, 132),
+                              f"Sequence · {sequence.get('id', '')}")
+            for key, section, colour, label in (
+                ("campaign_frost_zones", "frost_zones", (122, 194, 255), "Frost zone"),
+                ("campaign_phased_currents", "phased_currents", (92, 190, 235), "Phased current"),
+                ("campaign_thermal_fields", "thermal_fields", (255, 158, 102), "Thermal field"),
+                ("campaign_root_weights", "root_weights", (190, 148, 236), "Root weight"),
+                ("campaign_anchors", "anchors", (214, 174, 255), "Root anchor"),
+            ):
+                items = campaign_runtime.get(section, [])
+                for index, item in enumerate(items if isinstance(items, list) else []):
+                    if isinstance(item, dict):
+                        draw_rect(key, index, item, colour, f"{label} · {item.get('id', '')}")
+                        if key in {"campaign_root_weights", "campaign_anchors"}:
+                            start = (number(item.get("start_x", item.get("x", 0))) + number(item.get("w", 0)) / 2,
+                                     number(item.get("start_y", item.get("y", 0))) + number(item.get("h", 0)) / 2)
+                            target = (number(item.get("target_x", start[0])),
+                                      number(item.get("target_y", start[1])))
+                            start_screen = screen_rect(start[0] - 2, start[1] - 2, 4, 4).center
+                            target_screen = screen_rect(target[0] - 5, target[1] - 5, 10, 10).center
+                            pygame.draw.line(self.screen, colour, start_screen, target_screen, 2)
+                            pygame.draw.circle(self.screen, colour, target_screen, max(4, round(5 * self.zoom)), 2)
+                            plate = screen_rect(
+                                number(item.get("plate_x", target[0] - 48)),
+                                number(item.get("plate_y", target[1] - 24)),
+                                number(item.get("plate_w", 96)),
+                                number(item.get("plate_h", 48)),
+                            )
+                            pygame.draw.rect(self.screen, colour, plate, 1)
+            for key, section, colour, label in (
+                ("campaign_fans", "rotating_fans", (248, 216, 112), "Fan"),
+                ("campaign_deflectors", "deflectors", (120, 224, 192), "Deflector"),
+                ("campaign_pressure_pulses", "pressure_pulses", (255, 138, 128), "Pressure pulse"),
+            ):
+                items = campaign_runtime.get(section, [])
+                for index, item in enumerate(items if isinstance(items, list) else []):
+                    if not isinstance(item, dict):
+                        continue
+                    cx, cy = screen_rect(number(item.get("x", 0)) - 1,
+                                         number(item.get("y", 0)) - 1, 2, 2).center
+                    radius = max(7, round(number(item.get("radius", 28.0)) * self.zoom))
+                    if key == "campaign_fans":
+                        radius = max(10, round(number(item.get("range", 560.0)) * self.zoom))
+                        device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                       if isinstance(entry, dict) and entry.get("id") == item.get("device_id")), {})
+                        cycle = max(2, int(item.get("orientation_cycle", 4)))
+                        state = device.get("initial_state", item.get("orientation", 0))
+                        state = state if type(state) is int else int(item.get("orientation", 0))
+                        angle = (state % cycle) * (2 * math.pi / cycle)
+                        half_angle = max(0.01, min(math.pi, number(item.get("half_angle", 0.55))))
+                        arc_rect = pygame.Rect(cx - radius, cy - radius, radius * 2, radius * 2)
+                        pygame.draw.arc(self.screen, colour, arc_rect, angle - half_angle, angle + half_angle, 2)
+                        for edge_angle in (angle - half_angle, angle + half_angle):
+                            endpoint = (round(cx + math.cos(edge_angle) * radius),
+                                        round(cy + math.sin(edge_angle) * radius))
+                            pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 2)
+                        endpoint = (round(cx + math.cos(angle) * radius),
+                                    round(cy + math.sin(angle) * radius))
+                        pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 3)
+                    elif key == "campaign_deflectors":
+                        device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                       if isinstance(entry, dict) and entry.get("id") == item.get("device_id")), {})
+                        cycle = max(2, int(item.get("orientation_cycle", 4)))
+                        state = device.get("initial_state", item.get("orientation", 0))
+                        state = state if type(state) is int else int(item.get("orientation", 0))
+                        angle = (state % cycle) * (2 * math.pi / cycle)
+                        dx, dy = math.cos(angle) * radius, math.sin(angle) * radius
+                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 1)
+                        pygame.draw.line(self.screen, colour,
+                                         (round(cx - dx), round(cy - dy)),
+                                         (round(cx + dx), round(cy + dy)), 3)
+                    else:
+                        range_radius = max(12, round(number(item.get("range", 720.0)) * self.zoom))
+                        half_angle = max(0.01, min(math.pi, number(item.get("half_angle", 0.42))))
+                        arc_rect = pygame.Rect(cx - range_radius, cy - range_radius,
+                                               range_radius * 2, range_radius * 2)
+                        pygame.draw.arc(self.screen, colour, arc_rect, -half_angle, half_angle, 2)
+                        for edge_angle in (-half_angle, half_angle):
+                            endpoint = (round(cx + math.cos(edge_angle) * range_radius),
+                                        round(cy + math.sin(edge_angle) * range_radius))
+                            pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 2)
+                        pygame.draw.circle(self.screen, colour, (cx, cy), 5, 2)
+                    if selected(key, index):
+                        pygame.draw.circle(self.screen, (255, 255, 255), (cx, cy), radius + 6, 2)
+                    if self.show_overlays:
+                        self.screen.blit(self.small.render(
+                            f"{label} · {item.get('id', '')}"[:25], True, colour),
+                            (cx + radius + 3, cy - 8))
+
     def _draw_world(self, canvas: pygame.Rect) -> None:
         top = pygame.Color(self._required_doc_value("background")["top"])
         bottom = pygame.Color(self._required_doc_value("background")["bottom"])
@@ -507,6 +601,26 @@ class EditorRenderingMixin:
                     label = item.get("deviceId", item.get("id", key))
                     self.screen.blit(self.small.render(str(label)[:18], True, colour),
                                      (centre[0] + radius + 3, centre[1] - 8))
+        for i, prism in enumerate(network.get("prisms", [])):
+            centre = screen_rect(float(prism.get("x", 0)) - 4,
+                                 float(prism.get("y", 0)) - 4, 8, 8).center
+            radius = max(7, round(float(prism.get("radius", 22.0)) * self.zoom))
+            points = [
+                (centre[0], centre[1] - radius),
+                (centre[0] + radius, centre[1]),
+                (centre[0], centre[1] + radius),
+                (centre[0] - radius, centre[1]),
+            ]
+            pygame.draw.polygon(self.screen, (228, 163, 255), points, 2)
+            pygame.draw.line(self.screen, (130, 224, 255),
+                             (centre[0] - radius // 2, centre[1] + radius // 2),
+                             (centre[0] + radius // 2, centre[1] - radius // 2), 2)
+            if ("light_prisms", i) in self.selected_items or self.selected == ("light_prisms", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, radius + 5, 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(prism.get("id", "prism"))[:18], True,
+                                                    (235, 205, 255)),
+                                 (centre[0] + radius + 3, centre[1] - 8))
         station = self.doc.get("objective", {}).get("boss_station")
         if isinstance(station, dict):
             sx, sy = float(station.get("x", 0.0)), float(station.get("y", 0.0))

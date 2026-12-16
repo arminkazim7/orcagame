@@ -178,6 +178,13 @@ def trace_light_network(
     pending: list[dict[str, Any]] = []
     raw_sources = network.get("sources", ())
     for source in raw_sources if isinstance(raw_sources, (list, tuple)) else ():
+        requirements = _value(source, "requires", ())
+        if isinstance(requirements, (list, tuple)) and any(
+            not isinstance(requirement, Mapping)
+            or states.get(str(_value(requirement, "id", ""))) != _value(requirement, "state", True)
+            for requirement in requirements
+        ):
+            continue
         direction = _normalize(_value(source, "direction"))
         remaining = _value(source, "maxDistance", network.get("maxDistance", 5000.0))
         sx, sy = _value(source, "x"), _value(source, "y")
