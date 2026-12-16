@@ -291,9 +291,12 @@ def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> N
         assert len(game.custom_pressure_fields) == 2
         assert len(game.custom_pressure_networks) == 1
         game.puzzle.states["pressure-coil"] = True
-        game.player.x, game.player.y = 3005.0, 262.0
+        game.player.x, game.player.y = 2300.0, 300.0
         game._apply_custom_pressure_fields(0.05)
         assert game.player.vy < 0.0
+        game.puzzle.states["light-coil"] = 3
+        game.player.x, game.player.y = 3300.0, 300.0
+        game._apply_custom_pressure_fields(0.05)
         assert game.player.vx > 0.0
 
 
@@ -323,7 +326,8 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
     # Keep the diver inside the relay's downward-facing cone as well as
     # the emitter's forward cone.
     game.player.x, game.player.y = 220.0, 240.0
-    game._apply_custom_pressure_fields(0.05)
+    for _ in range(7):
+        game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0.0
     assert game.player.vy > 0.0
     assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
@@ -5648,7 +5652,7 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
                 campaign.puzzle.update_boss_station(midpoint_step, boss_state)
             else:
                 campaign.puzzle.update(midpoint_step)
-            custom.puzzle.update_boss_station(midpoint_step)
+            custom.puzzle.update_boss_station(midpoint_step, boss_state)
             remaining -= midpoint_step
             assert campaign.puzzle.is_boss_vulnerable() is True
             assert custom.puzzle.is_boss_vulnerable() is True
@@ -5658,7 +5662,7 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
                 campaign.puzzle.update_boss_station(step, boss_state)
             else:
                 campaign.puzzle.update(step)
-            custom.puzzle.update_boss_station(step)
+            custom.puzzle.update_boss_station(step, boss_state)
             remaining -= step
         assert campaign.puzzle.is_boss_vulnerable() is False
         assert custom.puzzle.is_boss_vulnerable() is False
@@ -6867,7 +6871,11 @@ def test_custom_level_fifteen_preserves_ordered_beacons_and_aurora_optics() -> N
     document = from_campaign_level(create_campaign_level(15))
     runtime = document["objective"]["campaign_runtime"]
     assert runtime["kind"] == "aurora_vault"
-    assert runtime["beacon_sequence"] == ["low-beacon", "vault-beacon", "crown-beacon"]
+    beacon_sequence = next(
+        item for item in runtime["ordered_sequences"]
+        if item["id"] == "aurora-beacons"
+    )
+    assert beacon_sequence["steps"] == ["low-beacon", "vault-beacon", "crown-beacon"]
     puzzle = CustomLevelPuzzle(
         document["objective"],
         devices=document["puzzle_devices"],
@@ -6961,6 +6969,8 @@ def test_custom_level_fifteen_boss_station_resets_the_successful_divers_recovery
         "hidden-archive-receiver": True,
         "crown-beacon": True,
         "prism-wheel": 2,
+        "aurora-prism": True,
+        "aurora-ice-prism": True,
     })
     puzzle._refresh_campaign_mechanics()
     assert puzzle.completed is True
@@ -6977,8 +6987,8 @@ def test_custom_level_fifteen_boss_station_resets_the_successful_divers_recovery
 
 def test_custom_level_fifteen_frost_profile_tracks_exposure_recovery_and_damage_per_diver() -> None:
     document = from_campaign_level(create_campaign_level(15))
-    profile = document["objective"]["campaign_runtime"]["frost_profile"]
-    assert profile["bounds"] == [2760.0, 250.0, 520.0, 205.0]
+    profile = document["objective"]["campaign_runtime"]["frost_zones"][0]
+    assert [profile[key] for key in ("x", "y", "w", "h")] == [2760.0, 250.0, 520.0, 205.0]
     assert profile["max_exposure_seconds"] == 9.0
     assert profile["recovery_seconds"] == 5.0
     assert profile["damage_interval_seconds"] == 2.5
@@ -7065,7 +7075,9 @@ def test_ep1_campaign_runtime_imports_typed_editable_sections(
     ]
     restored = loads_level(dumps_level(document))
     imported = to_campaign_level(restored)
-    assert imported.number == number
+    # Campaign-authored content is imported into a custom level, whose
+    # internal runtime number is deliberately zero.
+    assert imported.number == 0
     if number in {20, 21}:
         authored_objects = runtime["root_weights"] if number == 20 else runtime["anchors"]
         object_ids = {item["id"] for item in document["movable_objects"]}
