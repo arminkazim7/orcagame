@@ -1680,6 +1680,7 @@ class EditorInspectorMixin:
                 self.screen.blit(self.small.render(label[:13], True, (210, 221, 229)), (x+5, y+4))
                 minus = pygame.Rect(control.x, control.y, 18, 18)
                 plus = pygame.Rect(control.right-18, control.y, 18, 18)
+                action_rects = {}
                 if kind == "number":
                     pygame.draw.rect(self.screen, (62, 91, 112), minus, border_radius=3)
                     pygame.draw.rect(self.screen, (62, 91, 112), plus, border_radius=3)
