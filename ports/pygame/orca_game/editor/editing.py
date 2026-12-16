@@ -546,7 +546,7 @@ class EditorEditingMixin:
                 references.append(f"light_network.receivers[{index}].id")
         return sorted(set(references))
 
-    def _detach_references(self, target_ids: set[str]) -> None:
+    def _detach_references(self, target_ids: set[str], *, preserve_selected: bool = False) -> None:
         platforms = self.doc.get("platforms", [])
         fallback = next((item.get("id") for item in platforms
                          if isinstance(item, dict) and item.get("id") not in target_ids), "")
@@ -706,10 +706,18 @@ class EditorEditingMixin:
                 entry for entry in runtime.get("mirror_requirements", [])
                 if not isinstance(entry, dict) or entry.get("id") not in target_ids
             ]
-        # Selected entities are removed exactly once by
-        # _delete_selection_now using the original selected indices. This
-        # method only detaches/rebinds dependants; filtering selected entities
-        # here would shift those indices and delete adjacent objects as well.
+        if not preserve_selected:
+            # Keep the helper's direct-use contract: detach dependants and
+            # remove the referenced entities. The interactive delete path opts
+            # out so it can remove its original selections by stable indices.
+            self.doc["movable_objects"] = [
+                item for item in self.doc.get("movable_objects", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
+            self.doc["puzzle_devices"] = [
+                item for item in self.doc.get("puzzle_devices", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
 
     def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
         removable = [(key, index) for key, index in targets
@@ -747,7 +755,7 @@ class EditorEditingMixin:
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
         if detach:
-            self._detach_references(target_ids)
+            self._detach_references(target_ids, preserve_selected=True)
         if remove_boss:
             self.doc["boss"] = None
         if remove_station:

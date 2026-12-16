@@ -1141,6 +1141,8 @@ class CustomLevelPuzzle:
                     self.boss_station_safe_seconds_by_player[player_index] = 0.0
                 else:
                     recovery_remaining = max(0.0, recovery_remaining - dt)
+                    if recovery_remaining <= 1e-9:
+                        recovery_remaining = 0.0
                     # The source frost system recovers exposure concurrently
                     # with its recovery timer. Waiting for the timer to expire
                     # before reducing exposure doubles the recovery duration
