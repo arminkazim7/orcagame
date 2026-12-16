@@ -193,9 +193,8 @@ def _append_selected_specs(editor: Any, specs: list, key: str, item: dict) -> No
                           f"Stop {index + 1}", "Malformed legacy stop; preserved")
         _refs_row(specs, "selected", "field_response_tags", "Field response tags",
                   item.get("field_response_tags", []), _tag_options())
-        if isinstance(item.get("requires"), list):
-            _refs_row(specs, "selected", "requires", "Movement prerequisites",
-                      item.get("requires", []), _device_ids(editor))
+        _refs_row(specs, "selected", "requires", "Movement prerequisites",
+                  item.get("requires", []), _device_ids(editor))
     elif key == "movable_fields":
         _refs_row(specs, "selected", "object_ids", "Affected movable objects",
                   item.get("object_ids", []), _object_ids(editor))
@@ -285,7 +284,8 @@ def _append_selected_specs(editor: Any, specs: list, key: str, item: dict) -> No
             _value_spec(specs, "ep7:value|selected|direction.1", "Direction Y", direction[1], "number")
     elif key in {"puzzle_devices", "authored_puzzle_devices"}:
         _refs_row(specs, "selected", "requires", "Device prerequisites",
-                  item.get("requires", []), _device_ids(editor))
+                  item.get("requires", []),
+                  (*_device_ids(editor), *(f"object:{value}" for value in _object_ids(editor))))
         transitions = item.get("transitions", [])
         _add_row(specs, "selected", "transitions", "Add timed transition")
         for index, transition in enumerate(transitions if isinstance(transitions, list) else []):
@@ -605,7 +605,28 @@ def _default_species() -> dict[str, Any]:
     }
 
 
+def _collection_limit(scope: str, path: str) -> int:
+    limits = {
+        ("selected", "stops"): 64,
+        ("selected", "exclusions"): 32,
+        ("selected", "transitions"): 16,
+        ("selected", "normals"): 8,
+        ("profile", "species"): 64,
+        ("profile", "relationships"): 128,
+        ("profile", "roster"): 128,
+        ("profile", "refuges"): 64,
+        ("profile", "occluders"): 64,
+        ("profile", "recovery_targets"): 128,
+        ("network", "obstacles"): 64,
+    }
+    return limits.get((scope, path), 128)
+
+
 def _new_collection_item(self: Any, scope: str, path: str, option: str | None = None) -> Any:
+    existing = _collection_for(self, scope, path)
+    if isinstance(existing, list) and len(existing) >= _collection_limit(scope, path):
+        self.message = f"{path.replace('_', ' ')} is at its supported limit"
+        return None
     if scope == "selected":
         item = self._property_item()
         key = self.selected[0] if self.selected else ""
@@ -722,6 +743,9 @@ def _apply_ep7_action(self: Any, scope: str, path: str, index: int, action: str)
         return
     values = _collection_for(self, scope, path)
     if not isinstance(values, list) or not 0 <= index < len(values):
+        return
+    if action == "insert" and len(values) >= _collection_limit(scope, path):
+        self.message = f"{path.replace('_', ' ')} is at its supported limit"
         return
     if action == "remove":
         values.pop(index)
@@ -964,6 +988,10 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 if option in values:
                     values.remove(option)
                 else:
+                    if option == "field_immune":
+                        values = []
+                    else:
+                        values = [tag for tag in values if tag != "field_immune"]
                     values.append(option)
             self.snapshot()
             _path_set(root, path, values)
@@ -979,6 +1007,10 @@ def install_typed_collection_inspector(Editor: type) -> None:
                     if option in values:
                         values.remove(option)
                     else:
+                        if option == "field_immune":
+                            values = []
+                        else:
+                            values = [tag for tag in values if tag != "field_immune"]
                         values.append(option)
                     self.snapshot()
                     item[field] = values
