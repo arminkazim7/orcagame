@@ -702,7 +702,6 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
 
     rng_state = _derived_rng_state(encounter)
     mapped_enemies = [_map_js_enemy(game, item) for item in encounter["enemies"]]
-    mapped_projectiles: list[dict[str, Any]] = []
     player_projectiles: list[Projectile] = []
     hostile_source: list[dict[str, Any]] = []
     source_entity_ids = {enemy.id for enemy in mapped_enemies}
@@ -712,7 +711,6 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         if source_id in source_entity_ids:
             raise ValueError("JavaScript encounter entity IDs are not unique.")
         source_entity_ids.add(source_id)
-        mapped_projectiles.append(mapped)
         if owner == "player":
             player_projectiles.append(Projectile(
                 mapped["x"], mapped["y"], mapped["vx"], mapped["vy"],
