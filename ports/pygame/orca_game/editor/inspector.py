@@ -334,6 +334,19 @@ class EditorInspectorMixin:
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "companion_task":
+                requirements = item.get("prerequisites", [])
+                for requirement in requirements if isinstance(requirements, list) else []:
+                    if not isinstance(requirement, dict) or not isinstance(requirement.get("id"), str):
+                        continue
+                    expected = requirement.get("state", True)
+                    specs.append((
+                        "prerequisite_state." + requirement["id"],
+                        f"Requires {requirement['id']} state",
+                        expected,
+                        "bool" if isinstance(expected, bool) else "number",
+                        (),
+                    ))
             if key == "kelp_fields":
                 gate = item.get("gate")
                 gate_values = (
@@ -705,6 +718,23 @@ class EditorInspectorMixin:
                         return
                 if key == "companion_task" and field == "device_id":
                     item[field] = None if value == "none" else str(value)
+                    return
+                if key == "companion_task" and field.startswith("prerequisite_state."):
+                    device_id = field[len("prerequisite_state."):]
+                    prerequisites = item.get("prerequisites", [])
+                    requirement = next((entry for entry in prerequisites
+                                        if isinstance(entry, dict) and entry.get("id") == device_id), None)
+                    if requirement is not None:
+                        if type(value) is not bool:
+                            try:
+                                numeric = float(value)
+                                value = int(numeric) if numeric.is_integer() else numeric
+                            except (TypeError, ValueError):
+                                self.message = "Companion prerequisite state must be boolean or numeric"
+                                return
+                        self.snapshot()
+                        requirement["state"] = value
+                        self.message = f"Updated companion prerequisite {device_id}"
                     return
                 if key in geometry.PROFILE_ZONE_KEYS and field.startswith("zone."):
                     zone = item.get("zone")
