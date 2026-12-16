@@ -14,9 +14,9 @@ class EditorDialogsMixin:
             document = from_campaign_level(create_campaign_level(number))
             authored = document.get("authored_puzzle", {})
             devices = authored.get("devices", []) if isinstance(authored, dict) else []
-            source = document.get("campaign_mechanics", {})
-            source_modules = source.get("source_modules", []) if isinstance(source, dict) else []
-            preserved = f"{len(devices)} authored puzzle devices; {len(source_modules)} inert source modules (not executed)"
+            provenance = document.get("campaign_provenance", {})
+            fingerprint = "source fingerprint recorded" if provenance.get("level_module_sha256") else "no source fingerprint"
+            preserved = f"{len(devices)} authored puzzle devices; typed campaign data; {fingerprint}"
             editable = (
                 f"{len(document.get('platforms', []))} platforms, "
                 f"{len(document.get('enemies', []))} enemies, "

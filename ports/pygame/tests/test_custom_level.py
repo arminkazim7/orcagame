@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ from orca_game.custom_puzzle import CustomLevelPuzzle
 from orca_game.save_data import default_save
 from orca_game.editor.app import Editor
 from orca_game.custom_level import (
+    CAMPAIGN_MECHANIC_COVERAGE,
+    CAMPAIGN_MECHANIC_SNAPSHOT_ONLY,
     LevelFileError,
     dumps_level,
     load_level,
@@ -205,11 +208,16 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert imported.hazards == authored.hazards
     assert imported.collectibles == authored.collectibles
     assert imported.surface_profile == authored.surface_profile
-    mechanics = document["campaign_mechanics"]
-    assert mechanics["campaign_level"] == number
-    assert mechanics["editable"] is False
-    assert mechanics["source_kind"] == "inert-python-source-snapshot"
-    assert len(mechanics["source_modules"]) == 8
+    provenance = document["campaign_provenance"]
+    assert provenance["schema_version"] == 1
+    assert provenance["campaign_level"] == number
+    assert len(provenance["level_module_sha256"]) == 64
+    assert set(provenance) == {"schema_version", "campaign_level", "level_module_sha256"}
+    assert "campaign_mechanics" not in document
+    assert number in CAMPAIGN_MECHANIC_COVERAGE
+    serialized = dumps_level(document)
+    assert "source_modules" not in serialized
+    assert "inert-python-source-snapshot" not in serialized
     authored_puzzle = document["authored_puzzle"]
     assert authored_puzzle["campaign_level"] == number
     assert authored_puzzle["source_kind"] == "instantiated-authored-puzzle-inventory"
@@ -217,8 +225,9 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert isinstance(authored_puzzle["devices"], list)
     assert isinstance(authored_puzzle["initial_states"], dict)
     assert isinstance(authored_puzzle["required_states"], list)
-    restored = loads_level(dumps_level(document))
-    assert restored["campaign_mechanics"] == mechanics
+    restored = loads_level(serialized)
+    assert restored["campaign_provenance"] == provenance
+    assert "campaign_mechanics" not in restored
     assert restored["authored_puzzle"] == authored_puzzle
     assert not [
         issue for issue in validate_level(restored)
@@ -384,16 +393,53 @@ def test_surface_profile_validation_rejects_duplicate_opening_ids() -> None:
     )
 
 
-def test_campaign_mechanics_snapshot_checksum_detects_tampering() -> None:
-    document = from_campaign_level(create_campaign_level(1))
-    source = document["campaign_mechanics"]["source_modules"][0]
-    source["source"] += "\n# altered after import\n"
-    issues = validate_level(document)
+def test_legacy_campaign_mechanics_snapshot_is_preserved_and_checksum_checked() -> None:
+    document = sample_level()
+    source_text = "# legacy source snapshot; must remain inert\\n"
+    document["campaign_mechanics"] = {
+        "schema_version": 1,
+        "source_kind": "inert-python-source-snapshot",
+        "campaign_level": 1,
+        "editable": False,
+        "notice": "Legacy data is preserved, never executed.",
+        "source_modules": [{
+            "path": "puzzle.py",
+            "sha256": hashlib.sha256(source_text.encode("utf-8")).hexdigest(),
+            "source": source_text,
+        }],
+    }
+    restored = loads_level(dumps_level(document))
+    assert restored["campaign_mechanics"] == document["campaign_mechanics"]
+    assert any(
+        issue.severity == "warning" and "never executed" in issue.message
+        for issue in validate_level(restored)
+    )
+    restored["campaign_mechanics"]["source_modules"][0]["source"] += "# altered\\n"
+    issues = validate_level(restored)
     assert any(
         issue.severity == "error" and "checksum mismatch" in issue.message
         for issue in issues
     )
 
+
+def test_campaign_validator_warns_for_behaviour_marked_snapshot_only(monkeypatch) -> None:
+    monkeypatch.setitem(CAMPAIGN_MECHANIC_SNAPSHOT_ONLY, 1, ("unported authored callback",))
+    document = from_campaign_level(create_campaign_level(1))
+    warnings = [
+        issue.message for issue in validate_level(document)
+        if issue.severity == "warning" and "no typed section" in issue.message
+    ]
+    assert warnings == [
+        "Campaign level 1 has source-authored behaviour with no typed section: unported authored callback. The legacy source snapshot is not included in new imports."
+    ]
+
+
+def test_campaign_validator_does_not_warn_for_fully_mapped_imports() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    assert not [
+        issue for issue in validate_level(document)
+        if issue.severity == "warning" and "no typed section" in issue.message
+    ]
 
 
 @pytest.mark.parametrize(

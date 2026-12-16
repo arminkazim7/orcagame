@@ -95,15 +95,45 @@ Typed, validated, round-tripped and editable in the editor: puzzle devices and o
 - Regression tests cover the four retired raw rows, typed breath/pressure fields, sequence append/insert/reorder/remove/save-load, and boss-station recovery properties, position and radius editing. They have been added to the branch but have not yet been executed in this authoring session. PR CI or a fresh uploaded report is the verification gate.
 
 ### Package EP-4 — Retire the inert source snapshot (`campaign_mechanics`)
-**Gap.** Every imported level also carries `campaign_mechanics`: an *inert* copy of the Python source modules (`puzzle.py` or `level_*.py`, `environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`, with hashes). Its own notice states that it is not executed and not editable; it only keeps authored behaviour from disappearing silently, and it makes each saved file large.
-1. After EP-1…EP-3, build a per-level coverage table (source behaviour → typed section) and add a validator warning for any level whose behaviour is still represented only by the snapshot.
-2. Stop embedding shared-module source (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) in every document; keep, at most, the level-module hash and campaign level number for provenance.
-3. Keep the loader tolerant of old files that contain the snapshot (read, preserve on save, never execute).
-Done when importing any campaign level produces a document with no source text, and nothing a level does is unrepresented.
+
+**Status: implementation added on branch `feature/pygame-editor-ep4-campaign-provenance`; focused regression coverage added; PR CI verification pending.**
+
+New campaign imports no longer embed Python source. They store only `campaign_provenance`: schema version, campaign level number and SHA-256 of that level's puzzle module. The seven shared modules (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) are no longer copied into each level document. Existing `campaign_mechanics` source snapshots remain accepted as unknown/legacy data, are validated as inert text, and round-trip unchanged; no loader or runtime executes them.
+
+The source-to-typed-section review is recorded in `CAMPAIGN_MECHANIC_COVERAGE` in `custom_level.py` and summarized below. Validation reports source behaviours that still have no typed campaign section instead of treating the old inventory as runtime support.
+
+| Level | Authored behaviour | Typed document section |
+|---:|---|---|
+| 1 | Puzzle-device completion; legacy guardian station | `puzzle_devices`, `objective.required_states`, `objective.boss_station` |
+| 2 | School route; ecosystem/current and magnetic forces | `objective.school`, `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields` |
+| 3 | Guardian weakness station; puzzle interactions | `objective.boss_station`, `puzzle_devices`, `objective.required_states` |
+| 4 | Optical network; magnetic objects | `light_network`, `movable_objects`, `movable_fields` |
+| 5 | Magnetic objects/gates; current flow | `movable_objects`, `movable_fields`, `puzzle_devices`, `current_zones` |
+| 6 | Ecosystem/current and magnetic forces; guardian station | `ecosystem_fields`, `current_zones`, `movable_objects`, `movable_fields`, `objective.boss_station` |
+| 7 | Echo surfaces/sonar; acoustic recording and replay | `echo_surfaces`, `objective.acoustic_memory` |
+| 8 | Echo surfaces/sonar; current flow | `echo_surfaces`, `current_zones` |
+| 9 | Echo surfaces/sonar; guardian station | `echo_surfaces`, `objective.boss_station` |
+| 10 | Kelp growth/gates; companion tasks | `kelp_fields`, `objective.companion` |
+| 11 | School route; companion tasks; sequence/fan controls; currents | `objective.school`, `objective.companion`, `objective.campaign_runtime`, `current_zones` |
+| 12 | Deflector/root-pillar sequence and optical effects; companion; guardian; currents | `objective.campaign_runtime`, `light_network`, `objective.companion`, `objective.boss_station`, `current_zones` |
+| 13 | Optical network; surface openings; underwater air zones | `light_network`, `surface_profile`, `breath_profile` |
+| 14 | Moving ice floes; current flow; surface openings | `moving_platforms`, `current_zones`, `surface_profile` |
+| 15 | Aurora sequence/prism/frost; surface openings; guardian station | `objective.campaign_runtime`, `light_network`, `surface_profile`, `objective.boss_station` |
+| 16 | Device-gated pressure fields | `pressure_profile`, `puzzle_devices` |
+| 17 | Phased currents, pressure pulses and thermal fields | `objective.campaign_runtime` |
+| 18 | Pressure emitters/relays/water volumes; guardian station | `pressure_profile`, `objective.boss_station` |
+| 19 | Shade recording/plates; echo/sonar; optical network; player gravity/current | `objective.shade`, `echo_surfaces`, `light_network`, `gravity_fields`, `current_zones` |
+| 20 | Root weights/gates; root objects and magnetic wells | `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields` |
+| 21 | Dawn/Dusk duet; root anchor/cradle and gravity; guardian station | `objective.duet`, `objective.campaign_runtime`, `movable_objects`, `movable_fields`, `gravity_fields`, `objective.boss_station` |
+
+**Source-only behaviour review:** No level-specific source behaviour was identified as snapshot-only after the typed-section review. In particular, Levels 2 and 6 use school/ecosystem fields but do not define a campaign predator/prey roster; predator/prey remains an optional custom-profile feature. `CAMPAIGN_MECHANIC_SNAPSHOT_ONLY` is the explicit registry for any future source-only finding, and `validate_level` emits a warning for every registered behaviour. The regression test injects a representative gap to verify that warning path.
+
+**Compatibility and verification:** `orca-level` remains v1. The loader preserves legacy `campaign_mechanics` keys verbatim and continues checksum/path validation without importing or executing source. Regression tests cover all 21 source-free imports, compact provenance round-trip, the Level 2/6 coverage warnings, and preservation/checksum validation of a legacy snapshot. Focused and full-suite execution are still required in PR CI; desktop/browser acceptance remains separate.
+
 
 ### Package EP-5 — Campaign-specific optical and ordered-completion effects
 
-**Status: implementation added on branch `feature/pygame-editor-ep5-campaign-effects`; focused regressions added; PR CI verification pending.**
+**Status: merged in PR #227 on 2026-12-16; focused regressions added; test execution is not yet recorded.**
 
 - Added `campaign_state_machines.py`, a reusable data-driven runtime for ordered device sequences and cyclic device states. Machines support prerequisites, per-step prerequisites/effects, wrong-order blocking or reset, recovery effects and target-state feedback. Progress is derived from the existing device-state map, so save/resume continues to use the current checkpoint schema and `orca-level` remains v1.
 - The typed campaign adapter now projects the Level 12 deflector/root-pillar and Level 15 aurora-beacon/prism-wheel authoring records into those generic machines. The custom runtime no longer implements those sequence/cycle transitions in per-level interaction branches. Legacy flat campaign payloads are adapted too.
@@ -862,15 +892,15 @@ The following is a source review of the implementation plus the RW-5 follow-up c
 | Family | Imported for | Editor | Custom runtime | Remaining gap |
 |---|---|---|---|---|
 | Base geometry, enemies, collectibles, boss id | 1–21 | yes | yes | — |
-| Completion rule `complete_devices` | 1–21 | inspector | yes | Authored ordered sequences and bespoke side effects are not comprehensively imported. |
-| Puzzle devices and timed transitions | 1–21 | palette + inspector | generic switch/dependency model | Bespoke device types and level-specific transition logic. |
+| Completion rule `complete_devices` | 1–21 | inspector + typed sequence authoring | yes; EP-5 adds reusable ordered/cyclic device state machines for Levels 12 and 15 | Any further source-specific transition found by the coverage review must be added to the typed adapter and its coverage row. |
+| Puzzle devices and timed transitions | 1–21 | palette + inspector | generic switch/dependency model plus EP-5 ordered/cyclic state machines | Add a typed adapter only where the source-to-typed coverage review identifies an actual unrepresented transition. |
 | Movable objects + magnetic fields | L2, L4–L6, L20–L21 | object/stop/field tools; campaign import adds the two Yggdrasil weights and Ragnarok root anchor with one-to-one cradles | shared push physics, bounds/collision checks, source-gated per-object attract/repel wells and saved physical positions | Fresh runtime report plus desktop/browser interaction acceptance. |
-| Ecosystem fields | L2, L6 | tool + inspector | attract/flee/lure field evaluation | No source-authored predator/prey roster is wired into the Pygame campaign; school-route parity is covered for the authored L2/L11 school profiles. |
+| Ecosystem fields | L2, L6 | tool + inspector | attract/flee/lure field evaluation | The campaign defines no predator/prey roster; optional custom-profile predator/prey support is separate. School-route parity is covered for the authored L2/L11 profiles. |
 | Kelp fields | L10 | palette + linked-device inspector + canvas overlay/resize + native gate enabled/X/Y/width/height/threshold controls | growth, current response, thresholded gate platform and entanglement | The relevant editor/import regressions pass in the 2026-12-15 full-suite report; desktop/browser acceptance remains. |
 | Current zones | L1–L3, L5–L6, L8, L10–L12, L14, L19–L21 | tool + inspector + rectangle resize | centre/overlap tests, device gates and surface multipliers | New parity matrix covers all 13 levels with imported diver-current zones plus all eight levels without such zones. For each zone it compares campaign/custom flow and surf multiplier with gates enabled/disabled, diver-centre vs body-overlap boundaries and exact edge-touch. Level 8 is centre-tested; L10–L12 and L14 use body overlap. Level 11's school/companion exclusion is not a diver-current exclusion. Tests are added but not yet run on this branch; desktop/browser acceptance remains. |
 | Echo surfaces / sonar | L7–L9, L19 | tool + material inspector + canvas resize | material-labelled sonar returns and hidden-device reveal | Existing material-return cases cover each imported surface in L8, L9 and L19. The added Level 7 matrix checks four origins across the absorbing wall, stone and hollow surfaces, including unobstructed, occluded and cross-surface attenuated returns against the campaign recorder. Tests are added but not yet run on this branch; timed acoustic recording/replay remains a separate mechanic. |
 | Level 7 acoustic memory | L7 | Acoustic chamber/console canvas tools, typed profile inspector and echo-surface multi-select | bounded pulse recording, spaced-origin validation, timed replay and cache reveal | Native desktop/browser visual and assistive-technology acceptance. |
-| Light network | L4, L13, L19 | inspector + canvas source/mirror/receiver tools, ray preview and normal handles | typed ray tracing, blockers and receiver states | Campaign-specific optical effects beyond the graph. |
+| Light network | L4, L12–L13, L15, L19 | inspector + canvas source/mirror/receiver/prism tools, ray preview and normal handles | typed ray tracing, blockers, receiver states and EP-5 state-driven campaign optical effects | Desktop/browser visual comparison and light-range tuning. |
 | Surface profile | L13–L15 | Surface profile/opening tools + inspector | SurfaceSystem and derived breath behaviour | Import/schema/editor regressions pass in the 2026-12-15 full-suite report; desktop/browser acceptance remains. |
 | Breath / pressure profiles | L13, L16, L18 | Typed profile inspector; canvas zones, refill pockets, safety domes, directional fields, emitters and relays | shared breath, pressure, field and emitter/relay systems; imported Level 13 runtime derives its breath-zone boundary from the surface-profile waterline while preserving the original exported breath-profile zone | Campaign-specific parity and desktop/browser light-range/visual tuning. |
 | Boss station | L3, L6, L9, L12, L15, L18, L21 (all seven guardians); legacy L1 profile retained | Boss/Mechanics palette: dedicated station marker, range ring, hit-test, drag, delete, copy/paste and typed inspector | sonar- or device-triggered weakness windows; imported guardian completion, station-radius, cooldown and recovery gates | Regression matrix compares campaign/custom activation, mid-window exposure and expiry for all seven guardian levels; it checks source constants for L15/L18/L21, L15 frost recovery, L18 rejection while dashing/defeated/below its recovery threshold, and cooldown lockout. Legacy L1 import has a round-trip regression. Canvas test covers place/select/hit-test/configure/move/save-reload/delete. Current-branch test execution and desktop/browser visual acceptance remain pending. |
@@ -879,14 +909,14 @@ The following is a source review of the implementation plus the RW-5 follow-up c
 | Gravity fields | L19–L21 (player wells); L20–L21 (root-object wells) | gravity tool + inspector + overlay; campaign import exports separate player and allowlisted root-object wells | gated attract/repel forces for active divers and the specifically linked root weights/anchor; object polarity, prerequisite gates and physical positions remain separate from player gravity | Fresh runtime report plus desktop/browser interaction acceptance. |
 | School / entity group | L2, L11 | objective school profile + entity-group runtime | route/lure/plate dwell, obstacles and gated mass/drag currents | Campaign/custom scripted parity covers the authored L2 and L11 school progression. |
 | Companion / co-op | L10–L12; L21 role occupancy | Companion start/task canvas markers, drag/nudge, typed position and behaviour inspector; advanced profile JSON retained | follow/wait/assist tasks, per-level recovery policies, slot-specific plates and solo-release cache; the generic imported Level 21 adapter reveals the sanctum cache on duet readiness but activates it only through the solo fallback | Campaign/custom automated regressions pass in the 2026-12-15 report; manual co-op and native visual acceptance remain. |
-| Authored puzzle snapshot (`authored_puzzle`) | 1–21 | read-only markers, settings inspector, "convert to editable device" | no | Reference data only; it is not executed. |
-| Raw source preservation (`campaign_mechanics`) | 1–21 | none | no | Inert UTF-8 source + SHA-256, never executed. |
+| Authored puzzle inventory (`authored_puzzle`) | 1–21 | read-only markers, settings inspector, "convert to editable device" | typed sections are authoritative; inventory is not executed | Retained as data-only reference/legacy editing support; source-only behaviour is called out by validator warnings. |
+| Campaign provenance (`campaign_provenance`) | 1–21 | read-only metadata | no runtime behaviour | Campaign number plus level-module SHA-256 only; no Python source text. Legacy `campaign_mechanics` snapshots are load/save compatible but never executed. |
 
 ### C5. Implemented slices (condensed log of the former parity document)
 
 | Slice | What it added | Limits stated at the time |
 |---|---|---|
-| Preservation bridge | `campaign_mechanics` envelope: puzzle module + shared mechanic modules as inert UTF-8 source with SHA-256, validated on load, never executed; typed `surface_profile` (waterline, identified openings, breach speed, air gravity, airtime, spyhop, drag). | Source text, not typed objects; not editable. |
+| Campaign source provenance | Compact `campaign_provenance`: campaign number and level-module SHA-256 only; legacy `campaign_mechanics` source snapshots remain inert and round-trip unchanged; typed `surface_profile` (waterline, identified openings, breach speed, air gravity, airtime, spyhop, drag). | No embedded source text; provenance is read-only. Legacy snapshots are retained inertly for compatibility. |
 | Device graph | `puzzle_devices`: id, label, position, initial state (bool/int), required flag, interaction radius, `requires` as `{"id","state"}` objects, hidden/shootable flags, up to 16 timed transitions (`from_state`, `to_state`, `after_seconds` 0.1–600). Validation of duplicates, self/missing references, bounds. Palette tool, inspector, runtime with dependency gating. `object:<movable-id>` references a movable object's stop index. | Generic switch behaviour only. |
 | Authored inventory | `authored_puzzle` snapshot from instantiating the campaign puzzle class: devices (ids, labels, positions, states, flags, dependencies), initial states, required-state requirements, public settings and module constants. Amber markers, hit-testing, settings/constants inspector, convert-to-editable. | Read-only reference; cannot infer completion logic that is not declarative. |
 | Movable objects | `movable_objects` (position, size, bounds, stops, snap radius, response tags and device prerequisites) with the shared `MovableObjectSet` push simulation, nearest-stop tracking (`Game.movable_object_stops`), renderer (bodies, routes, stops), and exact object-position checkpoints. | Campaign-specific object families still need source-by-source parity review. |
