@@ -382,6 +382,12 @@ class EditorInspectorMixin:
             ))
         campaign_runtime = objective.get("campaign_runtime") if isinstance(objective, dict) else None
         if isinstance(campaign_runtime, dict) and campaign_runtime.get("schema_version") == 1:
+            if campaign_runtime.get("kind") == "aurora_vault":
+                specs.append((
+                    "objective.campaign_runtime.aligned_orientation",
+                    "Aurora prism alignment", campaign_runtime.get("aligned_orientation", 2),
+                    "number", (),
+                ))
             mirror_requirements = campaign_runtime.get("mirror_requirements", [])
             specs.append((
                 "objective.campaign_runtime.mirror_requirements",
@@ -738,6 +744,9 @@ class EditorInspectorMixin:
             self.doc.setdefault("objective", {})["steps"] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field == "objective.campaign_runtime.aligned_orientation":
+            runtime = self.doc.setdefault("objective", {}).setdefault("campaign_runtime", {})
+            runtime["aligned_orientation"] = int(value)
         elif field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
             self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
@@ -833,6 +842,15 @@ class EditorInspectorMixin:
                 self.message = f"{field.replace('_', ' ').title()} must be a JSON object"
                 return
             value = parsed or None
+        if not self.selected and field == "objective.campaign_runtime.aligned_orientation":
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                self.message = "Aurora prism alignment must be an integer from 0 to 3"
+                return
+            if value not in range(4):
+                self.message = "Aurora prism alignment must be an integer from 0 to 3"
+                return
         if not self.selected and field == "objective.shade.interactions":
             try:
                 parsed = value if isinstance(value, list) else json.loads(str(value))
