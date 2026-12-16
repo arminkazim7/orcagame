@@ -606,6 +606,7 @@ class EditorEventMixin:
                         ("light_sources", "sources"),
                         ("light_mirrors", "mirrors"),
                         ("light_receivers", "receivers"),
+                        ("light_prisms", "prisms"),
                     ):
                         for index, _ in enumerate(network.get(section, [])):
                             bounds = self.object_bounds(key, index)
