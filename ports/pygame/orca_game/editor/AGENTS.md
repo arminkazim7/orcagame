@@ -64,18 +64,22 @@ The coverage table in Part C (C4) lists each mechanic family with its editor and
 
 Desktop/browser acceptance remains separate from automated verification.
 
-### Package EP-7 — Replace the remaining JSON-text inspector fields
-Whole-object JSON rows are gone, but the inspector still shows these collections as JSON text that the author must type (`inspector.py`, the `json.dumps` / `json.loads` rows). Give each a typed control (numeric fields, device/object/surface pickers, list editors with add/remove/reorder, canvas handles where a geometry exists) and drop the text parsing:
-- `movable_objects`: `bounds`, `stops`, `field_response_tags`; `movable_fields`: `object_ids`, `requires`.
-- `current_zones`: `requires`, `exclusions`; `moving_platforms`: `water`, `current`; `kelp_fields`: `gate`.
-- `ecosystem_fields`: `center`, `targets`, `when`.
-- `pressure_emitters` and `pressure_relays`: `direction` (an `[x, y]` vector; use an angle or canvas handle).
-- `puzzle_devices` (and imported `authored_puzzle_devices`): `requires` and timed `transitions` (up to 16, `from_state`, `to_state`, `after_seconds`).
-- `light_network`: `sources`, `mirrors`, `receivers`, `obstacles` text rows (the canvas tools already create them; the typed rows must edit the same records).
-- Level-properties fields: the **Predator/prey profile (JSON)** (species, hunt relationships, roster, refuges, occluders, tags) and the companion advanced profile JSON.
-Done when no inspector row requires typing JSON, every field above round-trips through its typed control with inline validation, and existing documents load unchanged (`orca-level` stays v1).
+### Package EP-7 — Typed collection inspector
 
-There are no other known implementation gaps in the editor. A new gap found later is added here with its evidence.
+**Status: implementation complete in this branch; focused regression coverage added. PR CI and interactive desktop acceptance remain to be recorded.**
+
+The remaining structured inspector fields now use typed numeric/boolean/text controls, device/object/species pickers, and bounded add/remove/reorder collection actions. This covers:
+- `movable_objects`: bounds, movement stops, field-response tags and prerequisites; `movable_fields`: object references and prerequisites.
+- `current_zones`: prerequisites and excluded rectangles; `moving_platforms`: optional water-basin and current-lane profiles; `kelp_fields`: optional gate rectangle.
+- `ecosystem_fields`: center, response-tag targets and optional device condition.
+- `pressure_emitters` and `pressure_relays`: editable non-zero direction vectors.
+- `puzzle_devices` and imported `authored_puzzle_devices`: prerequisite references and timed transitions (maximum 16, with typed from/to state and delay fields). Device pickers include both custom and imported authored puzzle devices.
+- `light_network`: typed source, mirror, receiver and obstacle records, including direction vectors, mirror normals and movable-object references.
+- Level properties: Predator/prey species, hunt relationships, roster, refuges, occluders, recovery targets and tags; companion advanced settings and task prerequisites.
+
+The editor continues to read and write `orca-level` v1. Unknown legacy structured values remain preserved and read-only rather than being coerced into editable JSON text. Numeric values receive finite/integer checks where applicable, direction vectors reject zero length, and bounded collection failures retain their specific inline message. Focused tests cover typed editing, imported-device references, the 16-transition limit and save/reload round-tripping.
+
+**Verification:** the `editor-acceptance.yml` pull-request job now includes `tests/test_editor_typed_collection_inspector.py`. Results must be recorded from the PR run; headless CI does not replace manual desktop, browser/Pygbag or assistive-technology acceptance.
 
 ## User guide and control reference
 
