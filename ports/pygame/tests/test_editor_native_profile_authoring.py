@@ -416,6 +416,8 @@ def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> 
         editor._apply_inspector_value("objective.steps.0.id", "switch-b")
         editor._apply_inspector_value("objective.steps.0.state", False)
         assert editor.doc["objective"]["steps"][0] == {"id": "switch-b", "state": False}
+        editor._apply_inspector_value("objective.steps.0.id", "missing-device")
+        assert editor.doc["objective"]["steps"][0]["id"] == "switch-b"
 
         editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)
         editor._draw_inspector()
