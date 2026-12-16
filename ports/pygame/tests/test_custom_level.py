@@ -7278,3 +7278,177 @@ def test_ep1_frost_zones_keep_their_own_exposure_limits() -> None:
     assert "short-frost" not in puzzle.frost_zone_exposure_by_player[0]
 
 
+
+
+def test_ep5_ordered_state_machine_transitions_requirements_and_recovery() -> None:
+    from orca_game.campaign_state_machines import DeviceStateMachines
+
+    states = {"valve": False, "first": False, "second": False, "output": False}
+    machines = DeviceStateMachines([{
+        "id": "ordered-route", "mode": "ordered",
+        "requires": [{"id": "valve", "state": True}],
+        "steps": [
+            {"device_id": "first", "state": True,
+             "effects": [{"device_id": "output", "state": True}]},
+            {"device_id": "second", "state": True},
+        ],
+        "reset_on_wrong": True, "reset_state": False,
+        "blocked_hint": "Open valve first.", "wrong_hint": "Sequence reset.",
+        "recovery_effects": [{"device_id": "output", "state": False}],
+    }])
+
+    handled, hint = machines.interact("first", states)
+    assert handled and hint == "Open valve first."
+    assert states["first"] is False
+    states["valve"] = True
+    handled, _ = machines.interact("first", states)
+    assert handled and states["first"] is True and states["output"] is True
+    handled, hint = machines.interact("first", states)
+    assert handled and hint == "Sequence reset."
+    assert states["first"] is False and states["second"] is False
+    assert states["output"] is False
+    handled, _ = machines.interact("first", states)
+    assert handled and states["first"] is True
+    handled, _ = machines.interact("second", states)
+    assert handled and states["second"] is True
+
+
+def test_ep5_cycle_state_machine_wraps_and_blocks_until_prerequisite() -> None:
+    from orca_game.campaign_state_machines import DeviceStateMachines
+
+    states = {"valve": False, "deflector": 0}
+    machines = DeviceStateMachines([{
+        "id": "deflector", "mode": "cycle", "device_id": "deflector",
+        "states": [0, 1, 2, 3], "target_state": 1,
+        "requires": [{"id": "valve", "state": True}],
+        "blocked_hint": "Valve closed.", "aligned_hint": "Aligned.",
+    }])
+    handled, hint = machines.interact("deflector", states)
+    assert handled and hint == "Valve closed." and states["deflector"] == 0
+    states["valve"] = True
+    hints = [machines.interact("deflector", states)[1] for _ in range(4)]
+    assert states["deflector"] == 0
+    assert hints[0] == "Aligned."
+
+
+def test_ep5_light_network_effects_enable_sources_set_mirror_and_gate_receivers() -> None:
+    from orca_game.light_beams import trace_light_network
+
+    network = {
+        "maxBounces": 3,
+        "maxSegments": 12,
+        "sources": [{
+            "id": "lantern", "x": 0, "y": 50, "direction": [1, 0],
+            "maxDistance": 300, "color": "#ffffff", "enabled": False,
+        }],
+        "mirrors": [{
+            "deviceId": "mirror", "x": 100, "y": 50, "radius": 15,
+            "normals": [[1, 0], [0, 1]],
+        }],
+        "prisms": [],
+        "receivers": [{
+            "id": "receiver", "x": 100, "y": 150, "radius": 15,
+            "requires": [{"id": "archive_ready", "state": True}],
+        }],
+        "obstacles": [],
+        "effects": [
+            {"target": "source", "target_id": "lantern", "action": "enable",
+             "when": [{"id": "valve", "state": True}]},
+            {"target": "mirror", "target_id": "mirror", "action": "set_normal",
+             "normal": [0.70710678, -0.70710678], "when": [{"id": "mirror_aligned", "state": True}]},
+        ],
+    }
+    states = {"valve": False, "mirror": 0, "mirror_aligned": False, "archive_ready": False}
+    result = trace_light_network(network, states)
+    assert result["segments"] == []
+    states["valve"] = True
+    states["mirror_aligned"] = True
+    result = trace_light_network(network, states)
+    assert result["segments"]
+    assert result["receivers"][0]["active"] is False
+    states["archive_ready"] = True
+    result = trace_light_network(network, states)
+    assert result["receivers"][0]["active"] is True
+
+
+def test_ep5_campaign_import_builds_reusable_level_12_and_15_machines() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    for number, expected_ids in (
+        (12, {"tide-deflector", "spore-pillar-a", "spore-pillar-b", "spore-pillar-c"}),
+        (15, {"low-beacon", "vault-beacon", "crown-beacon", "prism-wheel"}),
+    ):
+        document = from_campaign_level(create_campaign_level(number))
+        puzzle = CustomLevelPuzzle(
+            document["objective"], devices=document["puzzle_devices"],
+            sonar_range=document["sonar_range"],
+            light_network=document.get("light_network"),
+        )
+        machine_ids = {
+            machine["device_id"] for machine in puzzle.campaign_state_machines.definitions
+            if machine.get("mode") == "cycle"
+        } | {
+            step["device_id"] for machine in puzzle.campaign_state_machines.definitions
+            if machine.get("mode") == "ordered"
+            for step in machine.get("steps", ())
+        }
+        assert expected_ids <= machine_ids
+        assert puzzle.campaign_state_machines.definitions
+
+
+def test_ep5_level_twelve_deflector_and_root_pillars_use_data_driven_effects() -> None:
+    document = from_campaign_level(create_campaign_level(12))
+    puzzle = CustomLevelPuzzle(
+        document["objective"], devices=document["puzzle_devices"],
+        sonar_range=document["sonar_range"],
+        light_network=document.get("light_network"),
+    )
+    assert puzzle.states["tide-receiver"] is False
+    assert puzzle.beam_segments == ()
+
+    assert puzzle._interact_campaign_mechanic("tide-valve", "Tide valve") is True
+    assert puzzle.states["tide-receiver"] is False
+    assert len(puzzle.beam_segments) == 1
+    assert puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector") is True
+    assert puzzle.states["tide-deflector"] == 1
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2
+
+    assert puzzle._interact_campaign_mechanic("spore-pillar-b", "Second pillar") is True
+    assert puzzle.states["spore-pillar-a"] is False
+    assert puzzle.states["spore-pillar-b"] is False
+    assert puzzle._interact_campaign_mechanic("spore-pillar-a", "First pillar") is True
+    assert puzzle.states["spore-pillar-a"] is True
+    assert puzzle._interact_campaign_mechanic("spore-pillar-b", "Second pillar") is True
+    assert puzzle.states["spore-pillar-b"] is True
+    assert puzzle._interact_campaign_mechanic("spore-pillar-c", "Third pillar") is True
+    assert puzzle.campaign_sequence_index == 3
+
+
+def test_ep5_legacy_campaign_runtime_keeps_level_twelve_optics_and_sequences() -> None:
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "kind": "kelp_cathedral_sequence",
+            "sequence": ["spore-pillar-a", "spore-pillar-b", "spore-pillar-c"],
+            "first_step_requires": {"id": "tide-receiver", "state": True},
+            "deflector_device": "tide-deflector",
+            "deflector_orientation": 1,
+            "deflector_cycle": 4,
+            "base_light_segments": [{"from": [0, 0], "to": [10, 0], "source": "tide lantern"}],
+            "aligned_light_segments": [{"from": [10, 0], "to": [20, 0], "source": "tide deflector"}],
+        },
+    }, devices=[
+        {"id": "tide-valve", "x": 1, "y": 1, "initial_state": False},
+        {"id": "tide-deflector", "x": 2, "y": 1, "initial_state": 0},
+        {"id": "tide-receiver", "x": 3, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-a", "x": 4, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-b", "x": 5, "y": 1, "initial_state": False},
+        {"id": "spore-pillar-c", "x": 6, "y": 1, "initial_state": False},
+    ])
+    assert puzzle.campaign_state_machines.definitions
+    assert puzzle.beam_segments == ()
+    puzzle._interact_campaign_mechanic("tide-valve", "Tide valve")
+    puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector")
+    assert puzzle.states["tide-receiver"] is True
+    assert len(puzzle.beam_segments) == 2

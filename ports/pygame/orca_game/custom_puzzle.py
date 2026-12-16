@@ -6,6 +6,7 @@ import math
 from typing import Any, Mapping
 
 from .light_beams import trace_light_network
+from .campaign_state_machines import DeviceStateMachines
 from .predator_prey_runtime import PredatorPreyRuntime
 from .school_runtime import SchoolMemberRuntime
 
@@ -52,6 +53,69 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     """
     raw = dict(runtime)
     if raw.get("schema_version") != 1:
+        kind = raw.get("kind")
+        if kind == "kelp_cathedral_sequence":
+            sequence = [str(item) for item in raw.get("sequence", ())]
+            deflector_id = str(raw.get("deflector_device", "tide-deflector"))
+            target = int(raw.get("deflector_orientation", 1))
+            cycle = max(2, int(raw.get("deflector_cycle", 4)))
+            raw["device_state_machines"] = [
+                {"id": "tide-deflector", "mode": "cycle", "device_id": deflector_id,
+                 "states": list(range(cycle)), "target_state": target,
+                 "requires": [{"id": "tide-valve", "state": True}],
+                 "blocked_hint": "Open the tide valve before adjusting the deflector.",
+                 "aligned_hint": "The tide deflector aligns with the receiver.",
+                 "step_hint": "Tide deflector orientation {state}; align it to the receiver."},
+                {"id": "root-pillars", "mode": "ordered",
+                 "steps": [{"device_id": item, "state": True} for item in sequence],
+                 "requires": ([dict(raw["first_step_requires"])]
+                              if isinstance(raw.get("first_step_requires"), Mapping)
+                              and raw.get("first_step_requires") else []),
+                 "reset_on_wrong": True, "reset_state": False,
+                 "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
+                 "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
+                 "step_hint": "Root pillar restored in sequence."},
+            ]
+            aligned_gate = [
+                {"id": "tide-valve", "state": True},
+                {"id": deflector_id, "state": target},
+            ]
+            raw["light_effects"] = [
+                {"action": "append_segments", "when": [{"id": "tide-valve", "state": True}],
+                 "segments": list(raw.get("base_light_segments", ()))},
+                {"action": "append_segments", "when": aligned_gate,
+                 "segments": list(raw.get("aligned_light_segments", ()))},
+                {"action": "derive_state", "device_id": "tide-receiver", "when": aligned_gate},
+            ]
+        elif kind == "aurora_vault":
+            sequence = [str(item) for item in raw.get("beacon_sequence", ())]
+            target = int(raw.get("aligned_orientation", 2))
+            wheel_gate = [{"id": "prism-wheel", "state": target}]
+            raw["device_state_machines"] = [
+                {"id": "aurora-beacons", "mode": "ordered",
+                 "steps": [{"device_id": item, "state": True} for item in sequence],
+                 "reset_on_wrong": False,
+                 "wrong_hints": {
+                     "low-beacon": "Begin with the low aurora beacon.",
+                     "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                     "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                 },
+                 "wrong_hint": "Restore the aurora beacons in order.",
+                 "step_hint": "Aurora beacon restored in sequence."},
+                {"id": "prism-wheel", "mode": "cycle", "device_id": "prism-wheel",
+                 "states": [0, 1, 2, 3], "target_state": target,
+                 "requires": [{"id": "crown-beacon", "state": True}],
+                 "blocked_hint": "Restore all three aurora beacons before turning the prism wheel.",
+                 "aligned_hint": "The prism wheel focuses the aurora route.",
+                 "step_hint": "Prism wheel orientation {state}; align it to the aurora route."},
+            ]
+            raw["light_effects"] = [
+                {"action": "append_segments", "segments": list(raw.get("base_light_segments", ()))},
+                {"action": "append_segments", "when": wheel_gate,
+                 "segments": list(raw.get("aligned_light_segments", ()))},
+                {"action": "derive_state", "device_id": "aurora-prism", "when": wheel_gate},
+                {"action": "derive_state", "device_id": "aurora-ice-prism", "when": wheel_gate},
+            ]
         return raw
 
     def first(section: str) -> dict[str, Any]:
@@ -78,17 +142,36 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     elif output["kind"] == "kelp_cathedral_sequence":
         sequence = sequence_by_id.get("root-pillars", {})
         deflector = first("deflectors")
+        sequence_steps = list(sequence.get("steps", ()))
+        deflector_id = str(deflector.get("device_id", "tide-deflector"))
+        deflector_target = int(deflector.get("orientation", 1))
         output.update({
-            "sequence": list(sequence.get("steps", ())),
+            "sequence": sequence_steps,
             "first_step_requires": (
                 {"id": str(sequence["requires_device_id"]),
                  "state": sequence.get("requires_state", True)}
                 if isinstance(sequence.get("requires_device_id"), str)
                 and sequence.get("requires_device_id") else {}
             ),
-            "deflector_device": deflector.get("device_id", "tide-deflector"),
-            "deflector_orientation": int(deflector.get("orientation", 1)),
+            "deflector_device": deflector_id,
+            "deflector_orientation": deflector_target,
             "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
+            "device_state_machines": [
+                {"id": "tide-deflector", "mode": "cycle", "device_id": deflector_id,
+                 "states": list(range(max(2, int(deflector.get("orientation_cycle", 4))))),
+                 "target_state": deflector_target,
+                 "requires": [{"id": "tide-valve", "state": True}],
+                 "blocked_hint": "Open the tide valve before adjusting the deflector.",
+                 "aligned_hint": "The tide deflector aligns with the receiver.",
+                 "step_hint": "Tide deflector orientation {state}; align it to the receiver."},
+                {"id": "root-pillars", "mode": "ordered",
+                 "steps": [{"device_id": str(item), "state": True} for item in sequence_steps],
+                 "requires": ([dict(output["first_step_requires"])] if output.get("first_step_requires") else []),
+                 "reset_on_wrong": True, "reset_state": False,
+                 "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
+                 "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
+                 "step_hint": "Root pillar restored in sequence."},
+            ],
             "base_light_segments": [
                 dict(item) for item in raw.get("base_light_segments", ())
                 if isinstance(item, Mapping)
@@ -98,6 +181,17 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                 if isinstance(item, Mapping)
             ],
         })
+        aligned_gate = [
+            {"id": "tide-valve", "state": True},
+            {"id": deflector_id, "state": deflector_target},
+        ]
+        output["light_effects"] = [
+            {"action": "append_segments", "when": [{"id": "tide-valve", "state": True}],
+             "segments": output["base_light_segments"]},
+            {"action": "append_segments", "when": aligned_gate,
+             "segments": output["aligned_light_segments"]},
+            {"action": "derive_state", "device_id": "tide-receiver", "when": aligned_gate},
+        ]
     elif output["kind"] == "aurora_vault":
         sequence = sequence_by_id.get("aurora-beacons", {})
         frost = first("frost_zones")
@@ -105,9 +199,29 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
             dict(item) for item in raw.get("frost_zones", ())
             if isinstance(item, Mapping)
         ]
+        beacon_steps = list(sequence.get("steps", ()))
+        aligned_orientation = int(raw.get("aligned_orientation", 2))
         output.update({
-            "beacon_sequence": list(sequence.get("steps", ())),
-            "aligned_orientation": int(raw.get("aligned_orientation", 2)),
+            "beacon_sequence": beacon_steps,
+            "aligned_orientation": aligned_orientation,
+            "device_state_machines": [
+                {"id": "aurora-beacons", "mode": "ordered",
+                 "steps": [{"device_id": str(item), "state": True} for item in beacon_steps],
+                 "reset_on_wrong": False,
+                 "wrong_hint": "Restore the aurora beacons in order.",
+                 "wrong_hints": {
+                     "low-beacon": "Begin with the low aurora beacon.",
+                     "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                     "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                 },
+                 "step_hint": "Aurora beacon restored in sequence."},
+                {"id": "prism-wheel", "mode": "cycle", "device_id": "prism-wheel",
+                 "states": [0, 1, 2, 3], "target_state": aligned_orientation,
+                 "requires": [{"id": "crown-beacon", "state": True}],
+                 "blocked_hint": "Restore all three aurora beacons before turning the prism wheel.",
+                 "aligned_hint": "The prism wheel focuses the aurora route.",
+                 "step_hint": "Prism wheel orientation {state}; align it to the aurora route."},
+            ],
             "frost_zones": frost_zones,
             "frost_profile": {
                 "bounds": [
@@ -130,6 +244,14 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                 if isinstance(item, Mapping)
             ],
         })
+        wheel_gate = [{"id": "prism-wheel", "state": aligned_orientation}]
+        output["light_effects"] = [
+            {"action": "append_segments", "segments": output["base_light_segments"]},
+            {"action": "append_segments", "when": wheel_gate,
+             "segments": output["aligned_light_segments"]},
+            {"action": "derive_state", "device_id": "aurora-prism", "when": wheel_gate},
+            {"action": "derive_state", "device_id": "aurora-ice-prism", "when": wheel_gate},
+        ]
     elif output["kind"] == "smoker_fields":
         currents = [dict(item) for item in raw.get("phased_currents", ()) if isinstance(item, Mapping)]
         pulse = first("pressure_pulses")
@@ -247,6 +369,9 @@ class CustomLevelPuzzle:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
         self.campaign_runtime = _campaign_runtime_view(runtime) if isinstance(runtime, Mapping) else {}
+        self.campaign_state_machines = DeviceStateMachines(
+            self.campaign_runtime.get("device_state_machines", ())
+        )
         frost_profile = self.campaign_runtime.get("frost_profile")
         self.frost_profile = dict(frost_profile) if isinstance(frost_profile, Mapping) else {}
         self.frost_zones = tuple(
@@ -466,6 +591,7 @@ class CustomLevelPuzzle:
         state and are recomputed from live actors on the next game step.
         """
         self.states = dict(self.initial_states)
+        self.campaign_state_machines.reset(self.states)
         self.campaign_sequence_index = 0
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
@@ -2384,6 +2510,26 @@ class CustomLevelPuzzle:
     def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
         """Preserve bespoke ordered interactions from adapted campaign levels."""
         kind = self.campaign_runtime.get("kind")
+        handled, machine_hint = self.campaign_state_machines.interact(device_id, self.states)
+        if handled:
+            sequence = (
+                self.campaign_runtime.get("sequence", ())
+                if kind == "kelp_cathedral_sequence"
+                else self.campaign_runtime.get("beacon_sequence", ())
+                if kind == "aurora_vault" else ()
+            )
+            self.campaign_sequence_index = 0
+            while (
+                self.campaign_sequence_index < len(sequence)
+                and self.states.get(str(sequence[self.campaign_sequence_index])) is True
+            ):
+                self.campaign_sequence_index += 1
+            if "{state}" in machine_hint:
+                machine_hint = machine_hint.replace("{state}", str(self.states.get(device_id, 0)))
+            self.last_hint = machine_hint
+            self._refresh_campaign_mechanics()
+            self._refresh_completion()
+            return True
         if kind == "smoker_fields":
             if device_id == "smoker-core":
                 self.last_hint = (
@@ -2665,6 +2811,32 @@ class CustomLevelPuzzle:
             "source": str(item.get("source", "Campaign light")),
         }
 
+    def _apply_campaign_light_effects(self) -> None:
+        """Evaluate authored state-driven optical effects without level branches."""
+        effects = self.campaign_runtime.get("light_effects", ())
+        for effect in effects if isinstance(effects, (list, tuple)) else ():
+            if not isinstance(effect, Mapping):
+                continue
+            requirements = effect.get("when", ())
+            ready = all(
+                isinstance(requirement, Mapping)
+                and self.states.get(str(requirement.get("id", "")))
+                    == requirement.get("state", True)
+                for requirement in requirements
+            ) if isinstance(requirements, (list, tuple)) else True
+            action = effect.get("action")
+            if action == "derive_state":
+                device_id = effect.get("device_id")
+                if isinstance(device_id, str) and device_id in self.states:
+                    self.states[device_id] = bool(ready)
+            elif action == "append_segments" and ready:
+                segments = effect.get("segments", ())
+                if isinstance(segments, (list, tuple)):
+                    self.beam_segments = (*self.beam_segments, *(
+                        self._campaign_light_segment(item)
+                        for item in segments if isinstance(item, Mapping)
+                    ))
+
     def _refresh_campaign_mechanics(self) -> None:
         kind = self.campaign_runtime.get("kind")
         campaign_sources = {
@@ -2678,28 +2850,8 @@ class CustomLevelPuzzle:
             item for item in self.beam_segments
             if item.get("source") not in campaign_sources
         )
-        if kind == "kelp_cathedral_sequence":
-            valve_open = self.states.get("tide-valve") is True
-            deflector_aligned = (
-                valve_open
-                and self.states.get("tide-deflector")
-                == int(self.campaign_runtime.get("deflector_orientation", 1))
-            )
-            # Level 12's campaign light is a two-stage, authored path rather
-            # than a LightNetwork graph. Keep receiver state and visible beams
-            # derived from the same live controls in imported/custom play.
-            self.states["tide-receiver"] = bool(deflector_aligned)
-            if valve_open:
-                self.beam_segments = (*self.beam_segments, *(
-                    self._campaign_light_segment(item)
-                    for item in self.campaign_runtime.get("base_light_segments", ())
-                ))
-            if deflector_aligned:
-                self.beam_segments = (*self.beam_segments, *(
-                    self._campaign_light_segment(item)
-                    for item in self.campaign_runtime.get("aligned_light_segments", ())
-                ))
-        elif kind == "aurora_vault":
+        self._apply_campaign_light_effects()
+        if kind == "aurora_vault":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
             self.campaign_sequence_index = 0
             while (
@@ -2707,21 +2859,6 @@ class CustomLevelPuzzle:
                 and self.states.get(sequence[self.campaign_sequence_index]) is True
             ):
                 self.campaign_sequence_index += 1
-            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
-            prism_aligned = self.states.get("prism-wheel") == orientation
-            # The source vault lantern is continuously visible; the wheel
-            # routes its light into both prisms only at the authored setting.
-            self.states["aurora-prism"] = bool(prism_aligned)
-            self.states["aurora-ice-prism"] = bool(prism_aligned)
-            self.beam_segments = (*self.beam_segments, *(
-                self._campaign_light_segment(item)
-                for item in self.campaign_runtime.get("base_light_segments", ())
-            ))
-            if prism_aligned:
-                self.beam_segments = (*self.beam_segments, *(
-                    self._campaign_light_segment(item)
-                    for item in self.campaign_runtime.get("aligned_light_segments", ())
-                ))
         elif kind == "world_tree_roots":
             roots = self.campaign_root_objects
             west_root, east_root = roots.get("west"), roots.get("east")
