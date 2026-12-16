@@ -235,6 +235,9 @@ class CustomLevelPuzzle:
         self.frost_exposure_by_player = [0.0, 0.0]
         self.frost_recovery_by_player = [0.0, 0.0]
         self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.frost_zone_exposure_by_player: list[dict[str, float]] = [{}, {}]
+        self.frost_zone_recovery_by_player: list[dict[str, float]] = [{}, {}]
+        self.frost_zone_damage_cooldown_by_player: list[dict[str, float]] = [{}, {}]
         self.frost_control_active = False
         self.frost_exposure_seconds = 0.0
         self.frost_recovery_remaining = 0.0
@@ -1018,7 +1021,7 @@ class CustomLevelPuzzle:
         return False
 
     def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
-        """Advance Level 15 per-diver frost exposure and safe-recovery state."""
+        """Advance independently timed frost zones and each diver's exposure state."""
         profile = self.frost_profile
         if not profile:
             return None
@@ -1034,75 +1037,78 @@ class CustomLevelPuzzle:
                 "temperature", "control_activate_at", "control_release_at",
             )},
         },)
-        maximum = min(
-            max(0.0, float(zone.get("max_exposure_seconds", profile.get("max_exposure_seconds", 9.0))))
-            for zone in frost_zones
-        )
-        recovery_seconds = max(0.001, max(
-            float(zone.get("recovery_seconds", profile.get("recovery_seconds", 5.0)))
-            for zone in frost_zones
-        ))
-        damage_interval = max(0.0, min(
-            float(zone.get("damage_interval_seconds", profile.get("damage_interval_seconds", 2.5)))
-            for zone in frost_zones
-        ))
         if self.states.get("vault-frost-relay"):
-            temperature = float(profile.get("temperature", -42.0))
-            activate_at = float(profile.get("control_activate_at", -30.0))
-            release_at = float(profile.get("control_release_at", -20.0))
-            if not self.frost_control_active and temperature <= activate_at:
+            temperatures = [float(zone.get("temperature", profile.get("temperature", -42.0)))
+                            for zone in frost_zones]
+            activate_at = min(float(zone.get("control_activate_at", profile.get("control_activate_at", -30.0)))
+                              for zone in frost_zones)
+            release_at = max(float(zone.get("control_release_at", profile.get("control_release_at", -20.0)))
+                             for zone in frost_zones)
+            if not self.frost_control_active and min(temperatures) <= activate_at:
                 self.frost_control_active = True
-            elif self.frost_control_active and temperature >= release_at:
+            elif self.frost_control_active and max(temperatures) >= release_at:
                 self.frost_control_active = False
 
         damaged: list[Any] = []
+        beacon_active = self.states.get("vault-beacon") is True
         for player_index in range(2):
             actor = actors[player_index] if player_index < len(actors) else None
             if actor is None:
                 continue
-            inside = self.states.get("vault-beacon") is True and any(
-                actor.x < float(zone.get("x", 0.0)) + float(zone.get("w", 0.0))
-                and actor.x + actor.width > float(zone.get("x", 0.0))
-                and actor.y < float(zone.get("y", 0.0)) + float(zone.get("h", 0.0))
-                and actor.y + actor.height > float(zone.get("y", 0.0))
-                for zone in frost_zones
-            )
-            self.frost_damage_cooldown_by_player[player_index] = max(
-                0.0, self.frost_damage_cooldown_by_player[player_index] - dt
-            )
-            if inside:
-                self.frost_exposure_by_player[player_index] = min(
-                    maximum,
-                    round(self.frost_exposure_by_player[player_index] + dt, 10),
+            exposure_by_zone = self.frost_zone_exposure_by_player[player_index]
+            recovery_by_zone = self.frost_zone_recovery_by_player[player_index]
+            cooldown_by_zone = self.frost_zone_damage_cooldown_by_player[player_index]
+            for zone_index, zone in enumerate(frost_zones):
+                zone_id = str(zone.get("id") or f"frost-zone-{zone_index + 1}")
+                maximum = max(0.01, float(zone.get(
+                    "max_exposure_seconds", profile.get("max_exposure_seconds", 9.0)
+                )))
+                recovery_seconds = max(0.001, float(zone.get(
+                    "recovery_seconds", profile.get("recovery_seconds", 5.0)
+                )))
+                damage_interval = max(0.0, float(zone.get(
+                    "damage_interval_seconds", profile.get("damage_interval_seconds", 2.5)
+                )))
+                x, y = float(zone.get("x", 0.0)), float(zone.get("y", 0.0))
+                width, height = float(zone.get("w", 0.0)), float(zone.get("h", 0.0))
+                inside = (
+                    beacon_active
+                    and actor.x < x + width and actor.x + actor.width > x
+                    and actor.y < y + height and actor.y + actor.height > y
                 )
-                self.frost_recovery_by_player[player_index] = recovery_seconds
-                if (
-                    self.frost_exposure_by_player[player_index] >= maximum
-                    and self.frost_damage_cooldown_by_player[player_index] <= 0.0
-                ):
-                    damaged.append(actor)
-                    self.frost_damage_cooldown_by_player[player_index] = damage_interval
-                self.boss_station_safe_seconds_by_player[player_index] = 0.0
-            else:
-                recovery_remaining = self.frost_recovery_by_player[player_index] - dt
-                self.frost_recovery_by_player[player_index] = (
-                    0.0 if recovery_remaining <= 1e-9 else recovery_remaining
-                )
-                recovery_rate = maximum / recovery_seconds
-                exposure_remaining = round(
-                    self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10
-                )
-                self.frost_exposure_by_player[player_index] = (
-                    0.0 if exposure_remaining <= 1e-9 else exposure_remaining
-                )
-                recovering = (
-                    self.frost_exposure_by_player[player_index] > 0.0
-                    or self.frost_recovery_by_player[player_index] > 0.0
-                )
-                if recovering:
+                exposure = exposure_by_zone.get(zone_id, 0.0)
+                recovery_remaining = recovery_by_zone.get(zone_id, 0.0)
+                cooldown = max(0.0, cooldown_by_zone.get(zone_id, 0.0) - dt)
+                if inside:
+                    exposure = min(maximum, round(exposure + dt, 10))
+                    recovery_remaining = recovery_seconds
+                    if exposure >= maximum and cooldown <= 1e-9 and actor not in damaged:
+                        damaged.append(actor)
+                        cooldown = damage_interval
                     self.boss_station_safe_seconds_by_player[player_index] = 0.0
                 else:
-                    self.boss_station_safe_seconds_by_player[player_index] += dt
+                    recovery_remaining = max(0.0, recovery_remaining - dt)
+                    if recovery_remaining <= 1e-9:
+                        exposure = max(0.0, round(
+                            exposure - (maximum / recovery_seconds) * dt, 10
+                        ))
+                exposure_by_zone[zone_id] = 0.0 if exposure <= 1e-9 else exposure
+                recovery_by_zone[zone_id] = recovery_remaining
+                cooldown_by_zone[zone_id] = cooldown
+
+            # Legacy status fields report the most severe active zone while
+            # independent per-zone values remain authoritative for simulation.
+            self.frost_exposure_by_player[player_index] = max(exposure_by_zone.values(), default=0.0)
+            self.frost_recovery_by_player[player_index] = max(recovery_by_zone.values(), default=0.0)
+            self.frost_damage_cooldown_by_player[player_index] = max(cooldown_by_zone.values(), default=0.0)
+            recovering = (
+                self.frost_exposure_by_player[player_index] > 0.0
+                or self.frost_recovery_by_player[player_index] > 0.0
+            )
+            if recovering:
+                self.boss_station_safe_seconds_by_player[player_index] = 0.0
+            else:
+                self.boss_station_safe_seconds_by_player[player_index] += dt
 
         self.frost_exposure_seconds = self.frost_exposure_by_player[0]
         self.frost_recovery_remaining = self.frost_recovery_by_player[0]
