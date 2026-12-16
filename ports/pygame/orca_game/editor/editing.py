@@ -710,12 +710,9 @@ class EditorEditingMixin:
             item for item in self.doc.get("movable_objects", [])
             if not isinstance(item, dict) or item.get("id") not in target_ids
         ]
-        self.doc["movable_fields"] = [
-            item for item in self.doc.get("movable_fields", [])
-            if not isinstance(item, dict)
-            or (item.get("controller_id") not in target_ids
-                and not (set(item.get("object_ids", [])) & target_ids))
-        ]
+        # The retained_fields pass above has already detached deleted objects
+        # and rebound deleted controllers. Do not filter the repaired records
+        # a second time against their original references.
         self.doc["puzzle_devices"] = [
             item for item in self.doc.get("puzzle_devices", [])
             if not isinstance(item, dict) or item.get("id") not in target_ids
@@ -1287,7 +1284,12 @@ class EditorEditingMixin:
 
     def _place_school_object(self, tool: str, x: float, y: float,
                              width: float | None = None, height: float | None = None) -> bool:
-        school = self._ensure_school_profile(x, y)
+        # When a profile is first created by placing a route, lure, plate or
+        # current, keep the implicit start marker away from that same point so
+        # the newly placed object remains independently selectable.
+        start_x = x if tool == "school_start" else max(0.0, x - 160.0)
+        start_y = y if tool == "school_start" else max(0.0, y - 80.0)
+        school = self._ensure_school_profile(start_x, start_y)
         if tool == "school_start":
             school["start"] = {"x": float(x), "y": float(y)}
             self.selected = ("school_start", 0)
