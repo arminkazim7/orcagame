@@ -1,14 +1,14 @@
 {
-  "generated": "2026-12-16T11:34:15+00:00",
+  "generated": "2026-12-16T11:47:55+00:00",
   "commit": {
-    "sha": "cf5ce50f48138a75eed6ffd6ed2bf685830789e5",
-    "short_sha": "cf5ce50f4813",
+    "sha": "ce41bd81751fedede0dbe4af3c27a3bc41c2fed8",
+    "short_sha": "ce41bd81751f",
     "branch": "main",
-    "subject": "Merge pull request #228 from testuserforme123777-byte/feature/pygame-editor-ep4-campaign-provenance"
+    "subject": "Merge pull request #229 from testuserforme123777-byte/fix/pygame-test-report-2026-12-16"
   },
   "total": 1495,
-  "passed": 1492,
-  "failed": 3,
+  "passed": 1494,
+  "failed": 1,
   "error": 0,
   "skipped": 0,
   "cases": [
@@ -54,7 +54,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -65,7 +65,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -76,7 +76,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.067
     },
     {
       "wrapper": false,
@@ -87,7 +87,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -98,7 +98,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -131,7 +131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.069
     },
     {
       "wrapper": false,
@@ -142,7 +142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -153,7 +153,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -164,7 +164,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -175,7 +175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.104
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -186,7 +186,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -197,7 +197,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -208,7 +208,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -219,7 +219,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.044
+      "time": 0.054
     },
     {
       "wrapper": false,
@@ -230,7 +230,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -241,7 +241,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -252,7 +252,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -263,7 +263,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -274,7 +274,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -296,7 +296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.05
+      "time": 0.058
     },
     {
       "wrapper": false,
@@ -318,7 +318,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -329,7 +329,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.013
     },
     {
       "wrapper": false,
@@ -340,7 +340,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -351,7 +351,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -395,7 +395,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -417,7 +417,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -439,7 +439,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -461,7 +461,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.035
+      "time": 0.04
     },
     {
       "wrapper": false,
@@ -483,7 +483,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -494,7 +494,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -505,7 +505,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -527,7 +527,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -538,7 +538,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -560,7 +560,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.046
     },
     {
       "wrapper": false,
@@ -582,7 +582,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -593,7 +593,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -637,7 +637,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.609
+      "time": 0.693
     },
     {
       "wrapper": false,
@@ -648,7 +648,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.449
+      "time": 0.506
     },
     {
       "wrapper": false,
@@ -659,7 +659,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.348
+      "time": 0.379
     },
     {
       "wrapper": false,
@@ -670,7 +670,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.347
+      "time": 0.363
     },
     {
       "wrapper": false,
@@ -681,7 +681,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.368
+      "time": 0.406
     },
     {
       "wrapper": false,
@@ -692,7 +692,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.349
+      "time": 0.412
     },
     {
       "wrapper": false,
@@ -703,7 +703,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.358
+      "time": 0.389
     },
     {
       "wrapper": false,
@@ -714,7 +714,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.421
+      "time": 0.467
     },
     {
       "wrapper": false,
@@ -725,7 +725,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.036
+      "time": 0.039
     },
     {
       "wrapper": false,
@@ -1165,7 +1165,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1550,7 +1550,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1561,7 +1561,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1869,7 +1869,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -1924,7 +1924,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2001,7 +2001,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2056,7 +2056,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2078,7 +2078,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2089,7 +2089,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2100,7 +2100,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2110,8 +2110,8 @@
       "file": "tests.test_campaign_state_cycles",
       "status": "failed",
       "message": "AssertionError: assert 'Focus the tide deflector' in 'Root pillar restored in sequence.'",
-      "detail": "def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver() -> None:\n        document, puzzle = _campaign_puzzle(12)\n        sequence = next(\n            item for item in document[\"objective\"][\"campaign_runtime\"][\"ordered_sequences\"]\n            if item[\"id\"] == \"root-pillars\"\n        )\n        assert sequence[\"steps\"] == [\n            \"spore-pillar-a\", \"spore-pillar-b\", \"spore-pillar-c\"\n        ]\n    \n        blocked = _interact_device(puzzle, \"spore-pillar-a\")\n>       assert \"Focus the tide deflector\" in blocked\nE       AssertionError: assert 'Focus the tide deflector' in 'Root pillar restored in sequence.'\n\ntests/test_campaign_state_cycles.py:152: AssertionError",
-      "time": 0.001
+      "detail": "def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver() -> None:\n        document, puzzle = _campaign_puzzle(12)\n        sequence = next(\n            item for item in document[\"objective\"][\"campaign_runtime\"][\"ordered_sequences\"]\n            if item[\"id\"] == \"root-pillars\"\n        )\n        assert sequence[\"steps\"] == [\n            \"spore-pillar-a\", \"spore-pillar-b\", \"spore-pillar-c\"\n        ]\n        assert sequence[\"requires_device_id\"] == \"tide-receiver\"\n        assert sequence[\"requires_state\"] is True\n    \n        blocked = _interact_device(puzzle, \"spore-pillar-a\")\n>       assert \"Focus the tide deflector\" in blocked\nE       AssertionError: assert 'Focus the tide deflector' in 'Root pillar restored in sequence.'\n\ntests/test_campaign_state_cycles.py:154: AssertionError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2133,7 +2133,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2144,7 +2144,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2254,7 +2254,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.175
+      "time": 0.195
     },
     {
       "wrapper": false,
@@ -2265,7 +2265,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.181
+      "time": 0.212
     },
     {
       "wrapper": false,
@@ -2276,7 +2276,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.227
+      "time": 0.264
     },
     {
       "wrapper": false,
@@ -2287,7 +2287,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.163
+      "time": 0.186
     },
     {
       "wrapper": false,
@@ -2298,7 +2298,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.761
+      "time": 0.897
     },
     {
       "wrapper": false,
@@ -2408,7 +2408,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2419,7 +2419,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.069
     },
     {
       "wrapper": false,
@@ -2430,7 +2430,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2441,7 +2441,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2485,7 +2485,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2529,7 +2529,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2562,7 +2562,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -2606,7 +2606,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -2650,7 +2650,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2658,9 +2658,9 @@
       "suite": "tests.test_custom_environment",
       "name": "test_editor_inspector_authors_custom_breath_and_pressure_profiles",
       "file": "tests.test_custom_environment",
-      "status": "failed",
-      "message": "AssertionError: assert {'breath_profile', 'pressure_profile'} <= {'author', 'background.bottom', 'background.top', 'boss', 'breath_profile.damage_interval_seconds', 'breath_profile.drain_per_second', ...}",
-      "detail": "def test_editor_inspector_authors_custom_breath_and_pressure_profiles() -> None:\n        editor = Editor.__new__(Editor)\n        editor.doc = environment_level()\n        editor.selected = None\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n        fields = {row[0] for row in editor._inspector_specs()}\n>       assert {\"breath_profile\", \"pressure_profile\"} <= fields\nE       AssertionError: assert {'breath_profile', 'pressure_profile'} <= {'author', 'background.bottom', 'background.top', 'boss', 'breath_profile.damage_interval_seconds', 'breath_profile.drain_per_second', ...}\n\ntests/test_custom_environment.py:138: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.0
     },
     {
@@ -2672,7 +2672,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2782,7 +2782,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -2804,7 +2804,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2848,7 +2848,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2870,7 +2870,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.02
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2925,7 +2925,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2969,7 +2969,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2980,7 +2980,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3013,7 +3013,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3057,7 +3057,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3068,7 +3068,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3079,7 +3079,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3101,7 +3101,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3134,7 +3134,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3310,7 +3310,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3321,7 +3321,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 4.039
+      "time": 4.548
     },
     {
       "wrapper": false,
@@ -3332,7 +3332,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3365,7 +3365,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3376,7 +3376,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.072
     },
     {
       "wrapper": false,
@@ -3398,7 +3398,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -3409,7 +3409,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.092
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -3420,7 +3420,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3431,7 +3431,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -3442,7 +3442,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -3453,7 +3453,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -3464,7 +3464,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3486,7 +3486,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3508,7 +3508,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3519,7 +3519,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3530,7 +3530,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3541,7 +3541,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3552,7 +3552,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.217
+      "time": 0.242
     },
     {
       "wrapper": false,
@@ -3563,7 +3563,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -3574,7 +3574,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -3596,7 +3596,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3728,7 +3728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3783,7 +3783,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3794,7 +3794,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3816,7 +3816,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3882,7 +3882,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3893,7 +3893,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3926,7 +3926,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4036,7 +4036,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4080,7 +4080,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4223,7 +4223,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4256,7 +4256,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4311,7 +4311,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4333,7 +4333,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4366,7 +4366,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4388,7 +4388,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4432,7 +4432,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4443,7 +4443,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -4476,7 +4476,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.222
+      "time": 0.245
     },
     {
       "wrapper": false,
@@ -4487,7 +4487,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -4498,7 +4498,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4531,7 +4531,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -4542,7 +4542,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4597,7 +4597,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4608,7 +4608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4784,7 +4784,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4795,7 +4795,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4850,7 +4850,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5026,7 +5026,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5092,7 +5092,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5158,7 +5158,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5191,7 +5191,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5202,7 +5202,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5213,7 +5213,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5268,7 +5268,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5290,7 +5290,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5312,7 +5312,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5356,7 +5356,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5367,7 +5367,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5433,7 +5433,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5455,7 +5455,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5477,7 +5477,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5488,7 +5488,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5510,7 +5510,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5554,7 +5554,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5565,7 +5565,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5620,7 +5620,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5631,7 +5631,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -5653,7 +5653,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5664,7 +5664,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5675,7 +5675,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5741,7 +5741,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5763,7 +5763,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5774,7 +5774,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5818,7 +5818,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5829,7 +5829,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -5840,7 +5840,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -5851,7 +5851,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5862,7 +5862,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5873,7 +5873,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5917,7 +5917,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5939,7 +5939,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5950,7 +5950,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5961,7 +5961,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5972,7 +5972,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6005,7 +6005,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6049,7 +6049,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6060,7 +6060,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6181,7 +6181,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6214,7 +6214,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6258,7 +6258,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6269,7 +6269,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6280,7 +6280,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6313,7 +6313,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6324,7 +6324,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6335,7 +6335,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6346,7 +6346,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6357,7 +6357,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6390,7 +6390,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6500,7 +6500,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6566,7 +6566,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6610,7 +6610,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6665,7 +6665,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6676,7 +6676,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6687,7 +6687,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6709,7 +6709,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -6742,7 +6742,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6753,7 +6753,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -6797,7 +6797,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6896,7 +6896,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6973,7 +6973,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -7028,7 +7028,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.07
     },
     {
       "wrapper": false,
@@ -7039,7 +7039,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -7050,7 +7050,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -7061,7 +7061,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -7072,7 +7072,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -7083,7 +7083,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -7094,7 +7094,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.072
     },
     {
       "wrapper": false,
@@ -7105,7 +7105,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -7116,7 +7116,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -7270,7 +7270,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7424,7 +7424,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7435,7 +7435,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -7446,7 +7446,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7457,7 +7457,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.1
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -7468,7 +7468,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -7490,7 +7490,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -7501,7 +7501,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.067
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -7512,7 +7512,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -7523,7 +7523,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.111
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -7534,7 +7534,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7545,7 +7545,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.067
     },
     {
       "wrapper": false,
@@ -7589,7 +7589,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7611,7 +7611,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -7622,7 +7622,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -7644,7 +7644,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.178
+      "time": 0.189
     },
     {
       "wrapper": false,
@@ -7677,7 +7677,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 1.653
+      "time": 1.809
     },
     {
       "wrapper": false,
@@ -7688,7 +7688,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.177
+      "time": 0.189
     },
     {
       "wrapper": false,
@@ -7710,7 +7710,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.181
+      "time": 0.188
     },
     {
       "wrapper": false,
@@ -7721,7 +7721,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.19
+      "time": 0.178
     },
     {
       "wrapper": false,
@@ -7732,7 +7732,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -7743,7 +7743,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -7828,10 +7828,10 @@
       "suite": "tests.test_editor_native_profile_authoring",
       "name": "test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps",
       "file": "tests.test_editor_native_profile_authoring",
-      "status": "failed",
-      "message": "TypeError: EditorInspectorMixin._draw_inspector() missing 2 required positional arguments: 'sw' and 'sh'",
-      "detail": "tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-5/test_ep3_sequence_editor_adds_0')\n\n    def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> None:\n        editor = Editor(create_window=False)\n        try:\n            editor.doc = new_document()\n            editor.doc[\"puzzle_devices\"] = [\n                _device(\"switch-a\"), _device(\"switch-b\", 240, 120),\n                _device(\"switch-c\", 360, 120),\n            ]\n            editor.doc[\"objective\"] = {\n                \"type\": \"sequence_devices\",\n                \"steps\": [\n                    {\"id\": \"switch-a\", \"state\": True},\n                    {\"id\": \"switch-b\", \"state\": 2},\n                ],\n                \"timeout_seconds\": 12.0,\n            }\n    \n            specs = {row[0]: row for row in editor._inspector_specs()}\n            assert \"objective.steps\" not in specs\n            assert \"objective.steps.0.id\" in specs\n            assert specs[\"objective.steps.0.id\"][3] == \"enum\"\n            assert specs[\"objective.steps.0.id\"][4] == (\"switch-a\", \"switch-b\", \"switch-c\")\n            assert specs[\"objective.steps.0.state\"][3] == \"bool\"\n            assert specs[\"objective.steps.1.state\"][3] == \"number\"\n            assert specs[\"objective.steps.actions.0\"][3] == \"sequence_actions\"\n            assert specs[\"objective.steps.add\"][3] == \"sequence_add\"\n    \n            editor._apply_inspector_value(\"objective.steps.add\", \"switch-c\")\n            assert editor.doc[\"objective\"][\"steps\"][-1] == {\"id\": \"switch-c\", \"state\": True}\n            editor._apply_inspector_value(\"objective.steps.0.id\", \"switch-b\")\n            editor._apply_inspector_value(\"objective.steps.0.state\", False)\n            assert editor.doc[\"objective\"][\"steps\"][0] == {\"id\": \"switch-b\", \"state\": False}\n            editor._apply_inspector_value(\"objective.steps.0.id\", \"missing-device\")\n            assert editor.doc[\"objective\"][\"steps\"][0][\"id\"] == \"switch-b\"\n    \n            editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)\n>           editor._draw_inspector()\nE           TypeError: EditorInspectorMixin._draw_inspector() missing 2 required positional arguments: 'sw' and 'sh'\n\ntests/test_editor_native_profile_authoring.py:423: TypeError",
-      "time": 0.003
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -7842,7 +7842,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -7897,7 +7897,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7908,7 +7908,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.067
     },
     {
       "wrapper": false,
@@ -7919,7 +7919,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -7930,7 +7930,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -7952,7 +7952,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -8051,7 +8051,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8073,7 +8073,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -8106,7 +8106,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8205,7 +8205,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.488
+      "time": 2.564
     },
     {
       "wrapper": false,
@@ -8216,7 +8216,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 3.175
+      "time": 3.307
     },
     {
       "wrapper": false,
@@ -8227,7 +8227,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.233
+      "time": 0.222
     },
     {
       "wrapper": false,
@@ -8238,7 +8238,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -8249,7 +8249,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.59
+      "time": 2.531
     },
     {
       "wrapper": false,
@@ -8260,7 +8260,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -8282,7 +8282,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.071
     },
     {
       "wrapper": false,
@@ -8293,7 +8293,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8315,7 +8315,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -8590,7 +8590,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8623,7 +8623,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8832,7 +8832,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8898,7 +8898,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8909,7 +8909,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8931,7 +8931,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9019,7 +9019,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9052,7 +9052,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9096,7 +9096,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9107,7 +9107,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9140,7 +9140,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9250,7 +9250,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9294,7 +9294,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.134
+      "time": 0.139
     },
     {
       "wrapper": false,
@@ -9305,7 +9305,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.097
+      "time": 0.1
     },
     {
       "wrapper": false,
@@ -9316,7 +9316,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.113
     },
     {
       "wrapper": false,
@@ -9327,7 +9327,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.091
     },
     {
       "wrapper": false,
@@ -9338,7 +9338,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -9349,7 +9349,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -9371,7 +9371,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -9382,7 +9382,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.096
     },
     {
       "wrapper": false,
@@ -9393,7 +9393,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.141
+      "time": 0.142
     },
     {
       "wrapper": false,
@@ -9404,7 +9404,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.097
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -9415,7 +9415,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -9426,7 +9426,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.081
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -9437,7 +9437,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.125
+      "time": 0.129
     },
     {
       "wrapper": false,
@@ -9448,7 +9448,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.093
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -9459,7 +9459,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.122
+      "time": 0.128
     },
     {
       "wrapper": false,
@@ -9470,7 +9470,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.107
+      "time": 0.11
     },
     {
       "wrapper": false,
@@ -9481,7 +9481,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.117
+      "time": 0.123
     },
     {
       "wrapper": false,
@@ -9492,7 +9492,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.1
+      "time": 0.105
     },
     {
       "wrapper": false,
@@ -9503,7 +9503,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.102
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -9514,7 +9514,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.099
+      "time": 0.105
     },
     {
       "wrapper": false,
@@ -9525,7 +9525,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.093
+      "time": 0.096
     },
     {
       "wrapper": false,
@@ -9536,7 +9536,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.096
+      "time": 0.101
     },
     {
       "wrapper": false,
@@ -9547,7 +9547,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.103
+      "time": 0.105
     },
     {
       "wrapper": false,
@@ -9558,7 +9558,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.146
+      "time": 0.152
     },
     {
       "wrapper": false,
@@ -9569,7 +9569,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.109
+      "time": 0.112
     },
     {
       "wrapper": false,
@@ -9580,7 +9580,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.098
     },
     {
       "wrapper": false,
@@ -9591,7 +9591,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.1
     },
     {
       "wrapper": false,
@@ -9602,7 +9602,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.134
+      "time": 0.141
     },
     {
       "wrapper": false,
@@ -9613,7 +9613,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.15
+      "time": 0.152
     },
     {
       "wrapper": false,
@@ -9624,7 +9624,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -9635,7 +9635,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.021
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -9668,7 +9668,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.021
+      "time": 0.022
     },
     {
       "wrapper": false,
@@ -9943,7 +9943,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9954,7 +9954,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9965,7 +9965,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9998,7 +9998,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.064
     },
     {
       "wrapper": false,
@@ -10031,7 +10031,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10042,7 +10042,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -10053,7 +10053,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10152,7 +10152,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10163,7 +10163,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -10174,7 +10174,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10207,7 +10207,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10361,7 +10361,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10383,7 +10383,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10394,7 +10394,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10427,7 +10427,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10438,7 +10438,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10614,7 +10614,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10625,7 +10625,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -10669,7 +10669,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10691,7 +10691,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10702,7 +10702,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -10713,7 +10713,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10724,7 +10724,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10735,7 +10735,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -10790,7 +10790,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10801,7 +10801,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10856,7 +10856,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -10878,7 +10878,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -10889,7 +10889,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -11164,7 +11164,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11175,7 +11175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11296,7 +11296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11428,7 +11428,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11538,7 +11538,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11549,7 +11549,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11560,7 +11560,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11571,7 +11571,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11582,7 +11582,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11648,7 +11648,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11692,7 +11692,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11714,7 +11714,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.018
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -11725,7 +11725,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.02
     },
     {
       "wrapper": false,
@@ -11758,7 +11758,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11780,7 +11780,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -11813,7 +11813,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11879,7 +11879,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11923,7 +11923,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12033,7 +12033,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.069
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -12044,7 +12044,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.069
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -12055,7 +12055,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -12165,7 +12165,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12187,7 +12187,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12209,7 +12209,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -12275,7 +12275,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12297,7 +12297,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -12319,7 +12319,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12374,7 +12374,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12572,7 +12572,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12594,7 +12594,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12605,7 +12605,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -12682,7 +12682,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -12737,7 +12737,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -12748,7 +12748,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -12759,7 +12759,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -12770,7 +12770,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12891,7 +12891,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -12913,7 +12913,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12957,7 +12957,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12990,7 +12990,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.023
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13067,7 +13067,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13078,7 +13078,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13133,7 +13133,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13254,7 +13254,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13276,7 +13276,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13364,7 +13364,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13496,7 +13496,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13551,7 +13551,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13562,7 +13562,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13573,7 +13573,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13584,7 +13584,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13980,7 +13980,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14211,7 +14211,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -14376,7 +14376,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -14442,7 +14442,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14453,7 +14453,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -14464,7 +14464,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -14475,7 +14475,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.072
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -14486,7 +14486,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -14497,7 +14497,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -14508,7 +14508,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -14519,7 +14519,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14530,7 +14530,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -14541,7 +14541,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -14552,7 +14552,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -14563,7 +14563,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -14574,7 +14574,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -14585,7 +14585,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -14596,7 +14596,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14607,7 +14607,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14618,7 +14618,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.07
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -14640,7 +14640,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.765
+      "time": 0.797
     },
     {
       "wrapper": false,
@@ -14673,7 +14673,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.06
+      "time": 0.059
     },
     {
       "wrapper": false,
@@ -14684,7 +14684,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -14695,7 +14695,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -14706,7 +14706,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -14717,7 +14717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14728,7 +14728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14739,7 +14739,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.072
     },
     {
       "wrapper": false,
@@ -14750,7 +14750,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -14761,7 +14761,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -14772,7 +14772,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.071
     },
     {
       "wrapper": false,
@@ -14783,7 +14783,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -14794,7 +14794,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.633
+      "time": 0.657
     },
     {
       "wrapper": false,
@@ -15069,7 +15069,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -15091,7 +15091,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -15102,7 +15102,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -15113,7 +15113,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -15124,7 +15124,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -15135,7 +15135,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.104
+      "time": 0.111
     },
     {
       "wrapper": false,
@@ -15212,7 +15212,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -15278,7 +15278,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -15465,7 +15465,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -15542,7 +15542,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15553,7 +15553,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15564,7 +15564,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15619,7 +15619,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -15685,7 +15685,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -15696,7 +15696,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15806,7 +15806,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -15817,7 +15817,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -15828,7 +15828,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15993,7 +15993,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -16037,7 +16037,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -16048,7 +16048,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.015
     },
     {
       "wrapper": false,
@@ -16070,7 +16070,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16081,7 +16081,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -16092,7 +16092,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16147,7 +16147,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16323,7 +16323,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.031
+      "time": 0.034
     },
     {
       "wrapper": false,
@@ -16334,7 +16334,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.17
+      "time": 0.181
     },
     {
       "wrapper": false,
@@ -16345,7 +16345,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.121
+      "time": 0.132
     },
     {
       "wrapper": false,
@@ -16389,7 +16389,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16400,7 +16400,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16411,7 +16411,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16422,7 +16422,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.095
     },
     {
       "wrapper": false,
@@ -16433,7 +16433,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16444,7 +16444,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -16455,7 +16455,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     }
   ]
 }
