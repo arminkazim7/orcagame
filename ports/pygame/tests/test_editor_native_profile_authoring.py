@@ -417,8 +417,18 @@ def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> 
         editor._apply_inspector_value("objective.steps.0.state", False)
         assert editor.doc["objective"]["steps"][0] == {"id": "switch-b", "state": False}
 
-        editor.sequence_insert_index = 1
-        editor._apply_inspector_value("objective.steps.insert", "switch-a")
+        editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)
+        editor._draw_inspector()
+        action_row = next(
+            row for row in editor.inspector_rows
+            if row["field"] == "objective.steps.actions.0"
+        )
+        insert_button = action_row["actions"]["insert"]
+        assert editor._handle_inspector_click(insert_button.center)
+        assert editor.inspector_popup is not None
+        assert editor.inspector_popup["field"] == "objective.steps.insert"
+        assert editor.inspector_popup_rect is not None
+        editor._choose_inspector_popup(editor.inspector_popup["options"].index("switch-a"))
         assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
             "switch-b", "switch-a", "switch-b", "switch-c",
         ]
