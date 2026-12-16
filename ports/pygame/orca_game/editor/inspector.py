@@ -76,6 +76,13 @@ class EditorInspectorMixin:
                 return devices
             if field == "object_id":
                 return objects
+        if key in {"school_route", "school_lure", "school_plate",
+                   "school_entity_current", "diver_plates"} and field in {"device_id", "cache_device_id"}:
+            return devices
+        if key == "companion_task" and field == "prerequisites":
+            return devices
+        if key == "school_route" and field == "state":
+            return ()
         return ()
 
     def _toggle_reference_option(self, field: str, option: str) -> None:
@@ -95,13 +102,17 @@ class EditorInspectorMixin:
                 self.dirty = True
                 self.message = "Updated campaign mirror gate"
                 return
-            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids"}:
+            if field in {"objective.shade.interactions", "objective.acoustic_memory.required_surface_ids",
+                         "objective.school.field_tags"}:
                 if field == "objective.shade.interactions":
                     section = self.doc.setdefault("objective", {}).setdefault("shade", {})
                     collection = "interactions"
-                else:
+                elif field == "objective.acoustic_memory.required_surface_ids":
                     section = self.doc.setdefault("objective", {}).setdefault("acoustic_memory", {})
                     collection = "required_surface_ids"
+                else:
+                    section = self.doc.setdefault("objective", {}).setdefault("school", {})
+                    collection = "field_tags"
                 current = section.get(collection, [])
                 updated = [value for value in current if isinstance(value, str)] if isinstance(current, list) else []
                 if option in updated:
@@ -112,6 +123,21 @@ class EditorInspectorMixin:
                 section[collection] = updated
                 self.dirty = True
                 self.message = f"Updated {collection.replace('_', ' ')}"
+                return
+            if field == "objective.companion.task.prerequisites":
+                task = self.doc.setdefault("objective", {}).setdefault("companion", {}).setdefault("task", {})
+                current = task.get("prerequisites", [])
+                updated = [dict(value) for value in current if isinstance(value, dict)] if isinstance(current, list) else []
+                existing = next((value for value in updated if value.get("id") == option), None)
+                if existing is not None:
+                    updated.remove(existing)
+                else:
+                    updated.append({"id": option, "state": True})
+                self.snapshot()
+                task["prerequisites"] = updated
+                self.dirty = True
+                self.message = "Updated companion prerequisite devices"
+                return
             return
         key, _ = self.selected
         item = self._property_item()
@@ -203,13 +229,22 @@ class EditorInspectorMixin:
                 if key == "boss_station" and field == "safe_recovery_bounds":
                     # The frost field is an imported runtime constraint, not the station marker.
                     continue
+                if key == "school_entity_current" and field in {"members", "exclusions"}:
+                    continue
                 if key == "surface_profile" and field in {"schema_version", "holes"}:
                     # Schema metadata is implicit; openings are edited on-canvas.
                     continue
                 kind, options = "text", ()
                 reference_options = self._reference_options(key, field)
-                if reference_options and field in {"object_ids", "requires", "gate", "steps"}:
+                if reference_options and field in {"object_ids", "requires", "gate", "steps", "prerequisites"}:
                     kind, options = "refs", reference_options
+                elif reference_options and field in {"device_id", "cache_device_id"} and key in {
+                    "school_route", "school_lure", "school_plate", "school_entity_current",
+                    "diver_plates", "companion_task",
+                }:
+                    kind, options = "enum", reference_options
+                elif key == "diver_plates" and field == "actor_index":
+                    kind, options = "enum", ("any", "player 1", "player 2")
                 elif reference_options and key.startswith("campaign_") and field in {"device_id", "requires_device_id", "receiver_id", "plate_id", "object_id"}:
                     kind, options = "enum", ("none", *reference_options) if field in {"requires_device_id", "receiver_id"} else reference_options
                 elif key == "campaign_root_weights" and field == "position_key":
@@ -284,8 +319,6 @@ class EditorInspectorMixin:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"pressure_emitters", "pressure_relays"} and field == "direction":
                     value = json.dumps(value, separators=(",", ":"))
-                if key == "companion_task" and field == "prerequisites":
-                    value = json.dumps(value, separators=(",", ":"))
                 if key == "pressure_fields" and field in {"device_id"} and value is None:
                     value = "none"
                 if key in {"pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value is None:
@@ -321,11 +354,46 @@ class EditorInspectorMixin:
             ("width", "Width", self.doc.get("width", 4800), "number", ()),
             ("height", "Height", self.doc.get("height", 840), "number", ()),
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
-            ("objective.school", "School profile (JSON)", json.dumps(objective.get("school", {}), separators=(",", ":")), "text", ()),
-            ("objective.companion", "Companion advanced JSON", json.dumps(objective.get("companion", {}), separators=(",", ":")), "text", ()),
-            ("objective.duet", "Duet profile (JSON)", json.dumps(objective.get("duet", {}), separators=(",", ":")), "text", ()),
-            ("objective.diver_plates", "Diver plates (JSON)", json.dumps(objective.get("diver_plates", []), separators=(",", ":")), "text", ()),
         ])
+        school = objective.get("school")
+        if isinstance(school, dict):
+            for field, label, default in (
+                ("speed", "School speed", 145.0),
+                ("member_count", "School member count", 5),
+                ("call_radius", "School call radius", 900.0),
+                ("follow_seconds", "School follow duration", 8.0),
+            ):
+                specs.append((f"objective.school.{field}", label,
+                              school.get(field, default), "number", ()))
+            specs.append((
+                "objective.school.field_tags", "School field-response tags",
+                list(school.get("field_tags", [])) if isinstance(school.get("field_tags"), list) else [],
+                "refs", ("attractible", "repellible", "lureable", "flee_light"),
+            ))
+            bounds = school.get("bounds", [0.0, 0.0, self.doc.get("width", 4800), self.doc.get("height", 840)])
+            if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
+                for index, label in enumerate(("min X", "min Y", "max X", "max Y")):
+                    specs.append((f"objective.school.bounds.{index}",
+                                  f"School bounds {label}", bounds[index], "number", ()))
+            offsets = school.get("member_offsets", [])
+            if isinstance(offsets, list):
+                for index, offset in enumerate(offsets):
+                    specs.append((f"objective.school.member_offsets.{index}",
+                                  f"School member {index + 1} offset", offset, "number", ()))
+        duet = objective.get("duet")
+        if isinstance(duet, dict):
+            device_ids = tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                               if isinstance(device, dict) and device.get("id"))
+            specs.append(("objective.duet.min_players", "Duet minimum players",
+                          duet.get("min_players", 2), "number", ()))
+            for field, label in (
+                ("dawn_device", "Dawn role device"),
+                ("dusk_device", "Dusk role device"),
+                ("solo_switch_device", "Solo release device"),
+                ("cache_device", "Duet cache device"),
+            ):
+                specs.append((f"objective.duet.{field}", label,
+                              duet.get(field, ""), "enum", device_ids))
         companion = objective.get("companion")
         if isinstance(companion, dict):
             for field, label in (
@@ -368,6 +436,18 @@ class EditorInspectorMixin:
                               task.get("hint", ""), "text", ()))
                 specs.append(("objective.companion.task.prerequisites", "Companion prerequisites (JSON)",
                               json.dumps(task.get("prerequisites", []), separators=(",", ":")), "text", ()))
+            prerequisites = task.get("prerequisites", []) if isinstance(task, dict) else []
+            for requirement in prerequisites if isinstance(prerequisites, list) else []:
+                if not isinstance(requirement, dict) or not isinstance(requirement.get("id"), str):
+                    continue
+                required_state = requirement.get("state", True)
+                specs.append((
+                    f"objective.companion.task.prerequisite_state.{requirement['id']}",
+                    f"Requires {requirement['id']} state",
+                    required_state,
+                    "bool" if isinstance(required_state, bool) else "number",
+                    (),
+                ))
             specs.append(("objective.companion.name", "Companion name", companion.get("name", "Companion"), "text", ()))
         shade = objective.get("shade")
         if isinstance(shade, dict):
