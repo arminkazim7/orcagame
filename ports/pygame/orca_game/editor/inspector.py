@@ -1520,14 +1520,17 @@ class EditorInspectorMixin:
                     action = next((name for name, rect in row.get("actions", {}).items()
                                    if rect.collidepoint(pos)), None)
                     if action == "insert":
-                        self.sequence_insert_index = min(
-                            len(self.doc.get("objective", {}).get("steps", [])),
-                            int(row["value"]) + 1,
-                        )
-                        self._open_inspector_popup(
-                            "objective.steps.insert", row["options"], "enum",
-                            anchor_field=row["field"],
-                        )
+                        if not row["options"]:
+                            self.message = "Add a puzzle device before inserting a sequence step"
+                        else:
+                            self.sequence_insert_index = min(
+                                len(self.doc.get("objective", {}).get("steps", [])),
+                                int(row["value"]) + 1,
+                            )
+                            self._open_inspector_popup(
+                                "objective.steps.insert", row["options"], "enum",
+                                anchor_field=row["field"],
+                            )
                     elif action:
                         self._sequence_step_action(int(row["value"]), action)
                 elif kind == "number":
@@ -1723,8 +1726,6 @@ class EditorInspectorMixin:
                         self.screen.blit(glyph_surface, glyph_surface.get_rect(center=action_rect.center))
                         action_rects[action] = action_rect
                         action_x += button_width + 3
-                    self.screen.blit(self.small.render("Order", True, (235, 240, 245)),
-                                     (control.x+4, control.y+2))
                 elif kind == "sequence_add":
                     action_rects = {}
                     pygame.draw.rect(self.screen, (46, 104, 91), control, border_radius=3)
