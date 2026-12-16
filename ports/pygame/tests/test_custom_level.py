@@ -7215,3 +7215,38 @@ def test_ep1_light_prism_palette_tool_creates_a_selectable_prism() -> None:
     assert editor._property_item() is editor.doc["light_network"]["prisms"][0]
     assert editor.undo
 
+
+
+def test_ep1_frost_zones_keep_their_own_exposure_limits() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "schema_version": 1,
+            "kind": "aurora_vault",
+            "aligned_orientation": 2,
+            "ordered_sequences": [{"id": "aurora-beacons", "steps": ["vault-beacon"]}],
+            "rotating_fans": [], "deflectors": [],
+            "frost_zones": [
+                {"id": "short-frost", "x": 0, "y": 0, "w": 100, "h": 100,
+                 "max_exposure_seconds": 1.0, "recovery_seconds": 2.0,
+                 "damage_interval_seconds": 1.0, "temperature": -42,
+                 "control_activate_at": -30, "control_release_at": -20},
+                {"id": "long-frost", "x": 200, "y": 0, "w": 100, "h": 100,
+                 "max_exposure_seconds": 5.0, "recovery_seconds": 8.0,
+                 "damage_interval_seconds": 4.0, "temperature": -42,
+                 "control_activate_at": -30, "control_release_at": -20},
+            ],
+            "phased_currents": [], "pressure_pulses": [], "thermal_fields": [],
+            "root_weights": [], "anchors": [], "mirror_requirements": [],
+        },
+    })
+    puzzle.states["vault-beacon"] = True
+    actor = SimpleNamespace(x=210.0, y=10.0, width=20.0, height=20.0)
+    assert puzzle._update_campaign_frost_environment((actor,), 1.0) is False
+    assert puzzle.frost_zone_exposure_by_player[0]["long-frost"] == 1.0
+    assert "short-frost" not in puzzle.frost_zone_exposure_by_player[0]
+
+
