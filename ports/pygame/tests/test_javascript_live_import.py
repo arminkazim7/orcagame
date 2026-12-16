@@ -140,7 +140,7 @@ def _js_echo_boss(stage, game):
     }
 
 
-def test_javascript_live_snapshot_converts_shared_player_state_only_when_puzzle_is_pristine():
+def test_javascript_live_snapshot_converts_supported_player_and_puzzle_state():
     source = javascript_live_save()
     progress = default_save()
     progress["badges"] = [1]
@@ -336,6 +336,17 @@ def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
     assert "objects" in note
 
 
+def test_javascript_live_import_does_not_infer_second_actor_from_saved_local_coop_preference():
+    source = javascript_live_save()
+    source["gameplayState"].pop("playerCount")
+    source["settings"] = {"localCoopEnabled": True}
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "does not record whether this run was solo or local co-op" in note
+
+
 def test_javascript_live_import_refuses_unknown_player_count():
     source = javascript_live_save()
     del source["gameplayState"]["playerCount"]
@@ -363,7 +374,7 @@ def test_javascript_live_import_rejects_mismatched_puzzle_identity():
     resume, note = convert_javascript_live_save(source, default_save())
 
     assert resume is None
-    assert "puzzle ID does not match stage 1" in note
+    assert "puzzle identity" in note
 
 
 CAMPAIGN_PUZZLE_IDS = [
