@@ -54,7 +54,7 @@ The coverage table in Part C (C4) lists each mechanic family with its editor and
 
 ### Package EP-6 — Active JavaScript run-state import adapters
 
-**Status: implementation in branch `feature/pygame-editor-ep6-live-state-import`; focused regressions added; PR CI verification pending.**
+**Status: merged in #233. The adapter is implemented, but 13 of its tests fail on `main` at `d1b00ed0` (package PP-0 in the port `AGENTS.md`). Desktop acceptance with real JavaScript saves is pending.**
 
 - **Puzzle progress:** maps device states by stable authored ID, requires matching state types, maps the supported sequence cursor, movable-object positions, Level 14 floe angles/water levels, Level 10 kelp growth, plate dwell and the supported temporary-device timer. Unknown device/object IDs, ambiguous position maps, incompatible sequence cursors or unsupported non-empty school/companion/predator-prey/phase state return the profile/progression-only fallback.
 - **Campaign encounters:** validates the source encounter schema and entity limits; maps all 15 regular enemy types into `Walker` records with their type-specific AI timers and states, maps player/enemy projectiles, and maps the one active campaign guardian into the existing `BossSystem` resume DTO. Entity IDs are checked for uniqueness. Hostile projectile ownership is ambiguous when both a boss and projectile-capable enemies are active, so that case falls back rather than guessing.
@@ -66,7 +66,7 @@ Desktop/browser acceptance remains separate from automated verification.
 
 ### Package EP-7 — Typed collection inspector
 
-**Status: implementation complete in this branch; focused regression coverage added. PR CI and interactive desktop acceptance remain to be recorded.**
+**Status: merged in #234. Two tests fail on `main` at `d1b00ed0` (kelp gate width accepts a negative value; one typed-inspector transition test; package PP-0). Interactive desktop acceptance remains to be recorded.**
 
 The remaining structured inspector fields now use typed numeric/boolean/text controls, device/object/species pickers, and bounded add/remove/reorder collection actions. This covers:
 - `movable_objects`: bounds, movement stops, field-response tags and prerequisites; `movable_fields`: object references and prerequisites.
