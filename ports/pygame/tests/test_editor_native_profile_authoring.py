@@ -417,13 +417,18 @@ def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> 
         editor._apply_inspector_value("objective.steps.0.state", False)
         assert editor.doc["objective"]["steps"][0] == {"id": "switch-b", "state": False}
 
-        assert editor._sequence_step_action(2, "up")
+        editor.sequence_insert_index = 1
+        editor._apply_inspector_value("objective.steps.insert", "switch-a")
         assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
-            "switch-c", "switch-b", "switch-a",
+            "switch-b", "switch-a", "switch-b", "switch-c",
+        ]
+        assert editor._sequence_step_action(3, "up")
+        assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
+            "switch-b", "switch-a", "switch-c", "switch-b",
         ]
         assert editor._sequence_step_action(1, "remove")
         assert [step["id"] for step in editor.doc["objective"]["steps"]] == [
-            "switch-c", "switch-a",
+            "switch-b", "switch-c", "switch-b",
         ]
         assert editor.doc["objective"]["timeout_seconds"] == 12.0
 
