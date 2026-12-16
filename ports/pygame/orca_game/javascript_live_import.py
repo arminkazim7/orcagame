@@ -956,8 +956,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     )
     if explicit_coop and explicit_solo:
         return None, "JavaScript save has conflicting solo/co-op metadata; profile/progression imported only."
-    if explicit_coop and not isinstance(partner_state, dict):
-        return None, "Local co-op live state has no validated partner snapshot; profile/progression imported only."
+    # SaveManager intentionally persists playerCount, not Player 2. The
+    # source restore creates the partner again and aligns them beside Player 1.
+    # An explicit partner extension, when present, is still restored exactly.
     if explicit_solo and partner_state is not None:
         return None, "JavaScript solo metadata conflicts with a saved partner; profile/progression imported only."
     if not explicit_coop and not explicit_solo:
@@ -1015,9 +1016,22 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         )
         _restore_actor(game.player, player_state, fallback_character, "player")
         if coop:
-            if not isinstance(partner_state, dict):
-                return None, "Local co-op live state has no validated partner snapshot; profile/progression imported only."
-            _restore_actor(game.partner, partner_state, partner_state.get("characterType", fallback_character), "co-op partner")
+            if game.partner is None:
+                return None, "The Pygame co-op partner could not be created; profile/progression imported only."
+            if isinstance(partner_state, dict):
+                _restore_actor(
+                    game.partner, partner_state,
+                    partner_state.get("characterType", fallback_character),
+                    "co-op partner",
+                )
+            else:
+                # Match JS WorldSystem.alignCoop(): Player 2 is recreated,
+                # not deserialized, and stands beside the restored Player 1.
+                game.partner.x = max(
+                    0.0, min(game.world.width - game.partner.width, game.player.x + 82.0)
+                )
+                game.partner.y = game.player.y
+                game.partner.vx = game.partner.vy = 0.0
 
         lives = data.get("lives", 3)
         score = data.get("score", 0)
