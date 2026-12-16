@@ -12,8 +12,14 @@ class EditorInspectorMixin:
         if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
             return geometry.profile_item(self.doc, key, index)
         if key == "authored_puzzle_devices":
-            devices = self.doc.get("authored_puzzle", {}).get("devices", [])
-            return devices[index] if index < len(devices) else None
+            authored = self.doc.get("authored_puzzle", {})
+            devices = authored.get("devices", []) if isinstance(authored, dict) else []
+            if isinstance(devices, list) and 0 <= index < len(devices):
+                return devices[index]
+            objective = self.doc.get("objective", {})
+            nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+            devices = nested.get("devices", []) if isinstance(nested, dict) else []
+            return devices[index] if isinstance(devices, list) and 0 <= index < len(devices) else None
         if key in {"predator_prey_roster", "predator_prey_refuges"}:
             profile = self.doc.get("predator_prey", {})
             collection = "roster" if key == "predator_prey_roster" else "refuges"
