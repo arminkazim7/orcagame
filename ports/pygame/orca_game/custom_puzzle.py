@@ -1141,10 +1141,13 @@ class CustomLevelPuzzle:
                     self.boss_station_safe_seconds_by_player[player_index] = 0.0
                 else:
                     recovery_remaining = max(0.0, recovery_remaining - dt)
-                    if recovery_remaining <= 1e-9:
-                        exposure = max(0.0, round(
-                            exposure - (maximum / recovery_seconds) * dt, 10
-                        ))
+                    # The source frost system recovers exposure concurrently
+                    # with its recovery timer. Waiting for the timer to expire
+                    # before reducing exposure doubles the recovery duration
+                    # and delays boss-station safety by a full extra interval.
+                    exposure = max(0.0, round(
+                        exposure - (maximum / recovery_seconds) * dt, 10
+                    ))
                 exposure_by_zone[zone_id] = 0.0 if exposure <= 1e-9 else exposure
                 recovery_by_zone[zone_id] = recovery_remaining
                 cooldown_by_zone[zone_id] = cooldown
