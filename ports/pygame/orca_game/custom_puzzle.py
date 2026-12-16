@@ -1928,15 +1928,6 @@ class CustomLevelPuzzle:
             width = max(0.0, float(plate.get("w", 0.0)))
             height = max(0.0, float(plate.get("h", 0.0)))
             occupied = left < x + width and right > x and top < y + height and bottom > y
-            plate_key = str(plate.get("id", device_id))
-            dwell_required = max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
-            if occupied:
-                elapsed = self.diver_plate_dwell_elapsed.get(plate_key, 0.0)
-                elapsed = min(dwell_required, elapsed + max(0.0, min(float(delta_time), 0.1)))
-                self.diver_plate_dwell_elapsed[plate_key] = elapsed
-                occupied = elapsed + 1e-9 >= dwell_required
-            else:
-                self.diver_plate_dwell_elapsed[plate_key] = 0.0
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
@@ -1986,6 +1977,18 @@ class CustomLevelPuzzle:
                     and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
                     for actor in plate_actors
                 )
+            plate_key = str(plate.get("id", device_id))
+            dwell_required = max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
+            if occupied:
+                elapsed = self.diver_plate_dwell_elapsed.get(plate_key, 0.0)
+                elapsed = min(
+                    dwell_required,
+                    elapsed + max(0.0, min(float(delta_time), 0.1)),
+                )
+                self.diver_plate_dwell_elapsed[plate_key] = elapsed
+                occupied = elapsed + 1e-9 >= dwell_required
+            else:
+                self.diver_plate_dwell_elapsed[plate_key] = 0.0
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
