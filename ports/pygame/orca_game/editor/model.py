@@ -52,6 +52,7 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
         document.get("objective", {}).get("campaign_runtime", {}).get("thermal_fields", []),
         document.get("objective", {}).get("campaign_runtime", {}).get("root_weights", []),
         document.get("objective", {}).get("campaign_runtime", {}).get("anchors", []),
+        document.get("light_network", {}).get("prisms", []),
     )
     for items in collections:
         if isinstance(items, list):
