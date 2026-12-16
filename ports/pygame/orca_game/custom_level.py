@@ -1669,7 +1669,13 @@ def _campaign_runtime_editor_schema(
         steps = [str(value) for value in values] if isinstance(values, (list, tuple)) else []
         if not steps:
             return
-        record: dict[str, Any] = {"id": sequence_id, "steps": steps}
+        first_device = device_by_id.get(steps[0], {})
+        record: dict[str, Any] = {
+            "id": sequence_id, "steps": steps,
+            "x": max(0.0, float(first_device.get("x", 120.0)) - 44.0),
+            "y": max(0.0, float(first_device.get("y", 90.0)) - 18.0),
+            "w": 88.0, "h": 36.0,
+        }
         if isinstance(requires, Mapping) and isinstance(requires.get("id"), str):
             record["requires"] = {
                 "id": str(requires["id"]), "state": requires.get("state", True),
@@ -1779,7 +1785,7 @@ def _campaign_runtime_editor_schema(
                     "position_key": position_key,
                     "object_id": str(root.get("id", "")),
                     "plate_id": str(root.get("plate_id", "")),
-                    "x": float(start[0]), "y": float(start[1]),
+                    "x": float(start[0]) - float(size[0]) / 2.0, "y": float(start[1]) - float(size[1]) / 2.0,
                     "w": float(size[0]), "h": float(size[1]),
                     "start_x": float(start[0]), "start_y": float(start[1]),
                     "target_x": float(target[0]), "target_y": float(target[1]),
@@ -1811,7 +1817,7 @@ def _campaign_runtime_editor_schema(
                 "id": "world-root-anchor",
                 "object_id": str(root.get("id", "root-anchor")),
                 "plate_id": str(root.get("plate_id", "root-cradle")),
-                "x": float(start[0]), "y": float(start[1]),
+                "x": float(start[0]) - float(size[0]) / 2.0, "y": float(start[1]) - float(size[1]) / 2.0,
                 "w": float(size[0]), "h": float(size[1]),
                 "start_x": float(start[0]), "start_y": float(start[1]),
                 "target_x": float(target[0]), "target_y": float(target[1]),
@@ -4131,6 +4137,36 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
             spyhop_offset=float(surface_data.get("spyhop_offset", 10.0)),
             surface_drag=float(surface_data.get("surface_drag", 0.985)),
         )
+    movable_objects = [dict(item) for item in data.get("movable_objects", [])]
+    movable_fields = [dict(item) for item in data.get("movable_fields", [])]
+    campaign_runtime = data.get("objective", {}).get("campaign_runtime", {})
+    if isinstance(campaign_runtime, Mapping) and campaign_runtime.get("schema_version") == 1:
+        authored_roots = [
+            item for section in ("root_weights", "anchors")
+            for item in campaign_runtime.get(section, [])
+            if isinstance(item, Mapping)
+        ]
+        for root in authored_roots:
+            object_id = str(root.get("object_id", ""))
+            speed = float(root.get("movement_speed", 220.0))
+            gates = [dict(value) for value in root.get("gate", []) if isinstance(value, Mapping)]
+            for movable in movable_objects:
+                if movable.get("id") == object_id:
+                    existing = [dict(value) for value in movable.get("requires", [])
+                                if isinstance(value, Mapping)]
+                    movable["requires"] = existing + [
+                        gate for gate in gates
+                        if not any(value.get("id") == gate.get("id") for value in existing)
+                    ]
+            for field in movable_fields:
+                if object_id in field.get("object_ids", []):
+                    field["strength"] = speed
+                    existing = [dict(value) for value in field.get("requires", [])
+                                if isinstance(value, Mapping)]
+                    field["requires"] = existing + [
+                        gate for gate in gates
+                        if not any(value.get("id") == gate.get("id") for value in existing)
+                    ]
     return CampaignLevel(
         number=0, id=str(data.get("id", "custom-level")), name=str(data.get("name", "Custom Level")),
         world_id=str(data.get("realm", "custom")), world_name=str(data.get("realm", "Custom")),
@@ -4145,8 +4181,8 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
         surface_profile=surface_profile,
         puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
-        movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
-        movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
+        movable_objects=tuple(movable_objects),
+        movable_fields=tuple(movable_fields),
         ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
         current_zones=tuple(dict(item) for item in data.get("current_zones", [])),
         echo_surfaces=tuple(dict(item) for item in data.get("echo_surfaces", [])),
