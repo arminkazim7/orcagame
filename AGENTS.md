@@ -9,7 +9,7 @@ Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaSc
 3. `docs/` (`docs/level-design/` for puzzle and level design, `src/assets/AGENTS.md`).
 4. `project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
 
-The Python/Pygame port has its own agent files: `ports/pygame/AGENTS.md` (module map and parity gaps against the JS modules), `ports/pygame/orca_game/editor/AGENTS.md` (port-only level editor) and `ports/pygame/orca_game/bonus/AGENTS.md`.
+The Python/Pygame port has its own agent files: `ports/pygame/AGENTS.md` (module map and parity gaps against the JS modules); further agent files are listed there and live under `ports/pygame/orca_game/`.
 
 Per-module requirements, invariants and guarding tests live in one place: `src/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/AGENTS_COVERAGE_CHECKLIST.md`). Each module file ends with its API reference (methods, events, schemas), so there is exactly one file per module. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `project/architecture/handoffs/` holds resumable task handoffs (use the template).
 
