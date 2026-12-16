@@ -3057,6 +3057,14 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
             if type(source.get("harmful", False)) is not bool:
                 issues.append(ValidationIssue("error", f"{source_id}.harmful must be boolean", source_id))
             _number(source.get("hazardWidth", 18.0), f"{source_id}.hazardWidth", minimum=1)
+            requirements = _sequence(source.get("requires", []), f"{source_id}.requires")
+            for requirement in requirements:
+                dependency = _mapping(requirement, f"{source_id}.requires[]")
+                dependency_id = _required_text(dependency, "id", f"{source_id}.requires[].id")
+                if dependency_id not in devices:
+                    issues.append(ValidationIssue("error", f"{source_id} source gate references missing puzzle device {dependency_id!r}", source_id))
+                if type(dependency.get("state", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{source_id} source gate state must be boolean or integer", source_id))
         for index, raw_mirror in enumerate(mirrors):
             mirror = _mapping(raw_mirror, f"light_network.mirrors[{index}]")
             mirror_id = _required_text(mirror, "deviceId", f"light_network.mirrors[{index}].deviceId")
