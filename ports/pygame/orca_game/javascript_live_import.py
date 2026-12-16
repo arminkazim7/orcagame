@@ -730,9 +730,12 @@ def _normalize_legacy_encounter(source: Any) -> tuple[dict[str, Any] | None, str
     """Mirror SaveManager's v1/v2 encounter projection without mutating its input."""
     if not isinstance(source, dict):
         return None, "JavaScript live save has no encounter snapshot; profile/progression imported only."
-    if source.get("schemaVersion") == 3:
+    schema_version = source.get("schemaVersion")
+    if type(schema_version) is int and schema_version == 3:
         return source, None
-    if source.get("schemaVersion") not in (None, 1, 2):
+    if schema_version is not None and (
+        type(schema_version) is not int or schema_version not in (1, 2)
+    ):
         return None, "JavaScript encounter schema is unsupported; profile/progression imported only."
     normalized = deepcopy(source)
     for field, allowed in _LEGACY_ENCOUNTER_FIELDS.items():
@@ -748,10 +751,12 @@ def _normalize_legacy_encounter(source: Any) -> tuple[dict[str, Any] | None, str
             item = {key: raw[key] for key in allowed if key in raw}
             if field == "bosses":
                 boss_id = item.get("id")
-                if not isinstance(boss_id, str) and type(item.get("world")) is int:
+                if boss_id is None and type(item.get("world")) is int:
                     boss_id = f"boss-w{item['world']}"
                 if isinstance(boss_id, str):
                     item["id"] = _LEGACY_BOSS_IDS.get(boss_id, boss_id)
+                elif boss_id is not None:
+                    item["id"] = boss_id
                 if "attackCount" not in item:
                     item["attackCount"] = 0
                 if "defeatEventSent" not in item:
@@ -763,8 +768,10 @@ def _normalize_legacy_encounter(source: Any) -> tuple[dict[str, Any] | None, str
         active_boss_id = f"boss-w{normalized['activeBossWorld']}"
     if isinstance(active_boss_id, str):
         normalized["activeBossId"] = _LEGACY_BOSS_IDS.get(active_boss_id, active_boss_id)
-    else:
+    elif active_boss_id is None:
         normalized["activeBossId"] = None
+    else:
+        raise ValueError("Legacy JavaScript encounter has an invalid active guardian reference.")
     normalized.pop("activeBossWorld", None)
     normalized["schemaVersion"] = 3
     return normalized, None
