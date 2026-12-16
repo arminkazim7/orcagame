@@ -28,6 +28,10 @@ PROFILE_SINGLE_PATHS = {
     "acoustic_console": ("objective", "acoustic_memory", "console"),
     "companion_start": ("objective", "companion", "start"),
     "companion_task": ("objective", "companion", "task"),
+    "school_start": ("objective", "school", "start"),
+    "school_lure": ("objective", "school", "lure"),
+    "school_plate": ("objective", "school", "plate"),
+    "school_entity_current": ("objective", "school", "entity_current"),
 }
 PROFILE_ARRAY_PATHS = {
     "shade_plates": ("objective", "shade", "plates"),
@@ -46,6 +50,8 @@ PROFILE_ARRAY_PATHS = {
     "campaign_root_weights": ("objective", "campaign_runtime", "root_weights"),
     "campaign_anchors": ("objective", "campaign_runtime", "anchors"),
     "light_prisms": ("light_network", "prisms"),
+    "school_route": ("objective", "school", "route"),
+    "diver_plates": ("objective", "diver_plates"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
@@ -147,7 +153,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         item = profile_item(document, key, index)
         if item is None:
             return None
-        if key in {"acoustic_console", "companion_start", "companion_task", "pressure_emitters", "pressure_relays"}:
+        if key in {"acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "pressure_emitters", "pressure_relays"}:
             radius = float(item.get("radius", 12.0)) if key == "acoustic_console" else 14.0
             x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
             return pygame.Rect(round(x - radius), round(y - radius),
@@ -274,9 +280,9 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
                       y - float(station.get("y", 0.0))) <= radius:
             return "boss_station", 0
     # Small profile anchors take precedence over their enclosing profile zones.
-    for key in ("acoustic_console", "companion_start", "companion_task",
+    for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
-                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "shade_plates",
+                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "school_route", "diver_plates", "school_entity_current", "shade_plates",
                 "breath_pockets", "pressure_domes", "pressure_fields",
                 "acoustic_chamber"):
         items = profile_collection(document, key)
