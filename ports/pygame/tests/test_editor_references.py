@@ -61,8 +61,8 @@ def test_reference_picker_toggles_object_and_device_dependencies(make_editor) ->
         assert field["object_ids"] == ["crate-a"]
         assert field["requires"] == [{"id": "relay-a", "state": True}]
 
-        editor._toggle_reference_option("object_ids", "crate-a")
-        editor._toggle_reference_option("requires", "relay-a")
+        editor._toggle_reference_option("ep7:refs|selected|object_ids", "crate-a")
+        editor._toggle_reference_option("ep7:refs|selected|requires", "relay-a")
         assert field["object_ids"] == []
         assert field["requires"] == []
     finally:

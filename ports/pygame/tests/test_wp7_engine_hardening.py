@@ -133,7 +133,7 @@ def test_game_level_number_branches_are_fully_audited() -> None:
     # Adding a new site must be reviewed the same way and recorded here.
     assert audited_sites == {
         "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 2,
-        "resume_data.py": 1, "custom_level.py": 53,
+        "resume_data.py": 1, "custom_level.py": 53, "javascript_live_import.py": 2,
     }
 
     enemy_source = (package_root / "enemies.py").read_text(encoding="utf-8")

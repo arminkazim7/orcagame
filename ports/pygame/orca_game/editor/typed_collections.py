@@ -1082,7 +1082,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 self.snapshot()
                 _apply_ep7_action(self, scope, path, target_index, action)
             self.dirty = True
-            return
+            return True
         return original_actions(self, index, action)
 
     def handle_inspector_click(self, pos):

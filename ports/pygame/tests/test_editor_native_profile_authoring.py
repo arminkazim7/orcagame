@@ -99,8 +99,8 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         emitter_fields = {row[0]: row for row in editor._inspector_specs()}
         assert emitter_fields["ep7:value|selected|direction.0"][3] == "number"
         assert emitter_fields["ep7:value|selected|direction.1"][3] == "number"
-        editor._apply_inspector_value("ep7:value|selected|direction.0", "0")
         editor._apply_inspector_value("ep7:value|selected|direction.1", "-1")
+        editor._apply_inspector_value("ep7:value|selected|direction.0", "0")
         assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
         editor._apply_inspector_value("ep7:value|selected|direction.1", "0")
         assert pressure["emitters"][0]["direction"] == [0.0, -1.0]
