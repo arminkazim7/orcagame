@@ -45,6 +45,7 @@ PROFILE_ARRAY_PATHS = {
     "campaign_thermal_fields": ("objective", "campaign_runtime", "thermal_fields"),
     "campaign_root_weights": ("objective", "campaign_runtime", "root_weights"),
     "campaign_anchors": ("objective", "campaign_runtime", "anchors"),
+    "light_prisms": ("light_network", "prisms"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
@@ -106,15 +107,15 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
         x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
         return pygame.Rect(round(x - radius), round(y - radius),
                            max(1, round(radius * 2)), max(1, round(radius * 2)))
-    if key in {"light_sources", "light_mirrors", "light_receivers"}:
+    if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
         network = document.get("light_network", {})
         section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                   "light_receivers": "receivers"}[key]
+                   "light_receivers": "receivers", "light_prisms": "prisms"}[key]
         items = network.get(section, []) if isinstance(network, dict) else []
         if not isinstance(items, list) or index < 0 or index >= len(items):
             return None
         item = items[index]
-        radius = max(5.0, float(item.get("radius", 7.0 if key == "light_sources" else 20.0)))
+        radius = max(5.0, float(item.get("radius", 7.0 if key == "light_sources" else 22.0)))
         x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
         extent = max(1, round(radius * 2))
         return pygame.Rect(round(x - radius), round(y - radius), extent, extent)
@@ -290,9 +291,8 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
                 return key, 0
     network = document.get("light_network", {})
     if isinstance(network, dict):
-        for key, section in (("light_receivers", "receivers"),
-                             ("light_mirrors", "mirrors"),
-                             ("light_sources", "sources")):
+        for key, section in (("light_prisms", "prisms"), ("light_receivers", "receivers"),
+                             ("light_mirrors", "mirrors"), ("light_sources", "sources")):
             items = network.get(section, [])
             if not isinstance(items, list):
                 continue
