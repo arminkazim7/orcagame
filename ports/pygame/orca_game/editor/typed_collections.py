@@ -98,15 +98,16 @@ def _spec(specs: list, field: str, label: str, value: Any, kind: str = "text",
 
 
 def _value_spec(specs: list, field: str, label: str, value: Any,
-                options: tuple[str, ...] = ()) -> None:
-    if isinstance(value, bool):
-        kind = "bool"
-    elif isinstance(value, (int, float)):
-        kind = "number"
-    elif options:
-        kind = "enum"
-    else:
-        kind = "text"
+                kind: str | None = None, options: tuple[str, ...] = ()) -> None:
+    if kind is None:
+        if isinstance(value, bool):
+            kind = "bool"
+        elif isinstance(value, (int, float)):
+            kind = "number"
+        elif options:
+            kind = "enum"
+        else:
+            kind = "text"
     _spec(specs, field, label, value, kind, options)
 
 
@@ -417,7 +418,7 @@ def _append_predator_profile(editor: Any, specs: list) -> None:
     _add_row(specs, "profile", "recovery_targets", "Add prey recovery target", prey_ids)
     if isinstance(targets, dict):
         for actor_id, target in targets.items():
-            _actions_row(specs, "profile", f"recovery_targets/{actor_id}", 0,
+            _actions_row(specs, "profile", "recovery_targets", actor_id,
                          f"Recovery target {actor_id}")
             if isinstance(target, dict):
                 for prop in ("x", "y"):
@@ -793,7 +794,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
                         if not math.isfinite(value):
                             self.message = "Optional numeric field must be finite"
                             return
-                elif path.endswith("device_id") and value == "none":
+                elif (path.endswith("device_id") or path.endswith("valve_device")) and value == "none":
                     value = None
                 if scope == "selected":
                     item = self._property_item()
@@ -887,6 +888,14 @@ def install_typed_collection_inspector(Editor: type) -> None:
                                         "state": True, "prerequisites": []}
                     else:
                         root.pop("task", None)
+                elif path.endswith(".enabled") and scope in {"profile", "selected"}:
+                    root = _root_for(self, scope)
+                    optional_path = path[:-len(".enabled")]
+                    current_optional = _path_get(root, optional_path)
+                    if current_optional is None:
+                        _path_set(root, optional_path, 0.0 if enabled else None)
+                    elif not enabled:
+                        _path_set(root, optional_path, None)
                 elif scope == "profile" and path == "enabled":
                     if enabled:
                         ensure = getattr(self, "_ensure_predator_prey_profile", None)
@@ -927,11 +936,24 @@ def install_typed_collection_inspector(Editor: type) -> None:
             _, scope, path = field.split("|")
             root = _root_for(self, scope)
             current = _path_get(root, path, [])
-            values = [entry for entry in current if isinstance(entry, str)] if isinstance(current, list) else []
-            if option in values:
-                values.remove(option)
+            dictionary_refs = (
+                path == "requires" or path.endswith(".requires")
+                or path == "task.prerequisites"
+            )
+            if dictionary_refs:
+                values = [dict(entry) for entry in current
+                          if isinstance(entry, dict) and isinstance(entry.get("id"), str)] if isinstance(current, list) else []
+                existing = next((entry for entry in values if entry.get("id") == option), None)
+                if existing is not None:
+                    values.remove(existing)
+                else:
+                    values.append({"id": option, "state": 1 if option.startswith("object:") else True})
             else:
-                values.append(option)
+                values = [entry for entry in current if isinstance(entry, str)] if isinstance(current, list) else []
+                if option in values:
+                    values.remove(option)
+                else:
+                    values.append(option)
             self.snapshot()
             _path_set(root, path, values)
             self.dirty = True
@@ -959,14 +981,11 @@ def install_typed_collection_inspector(Editor: type) -> None:
                     and str(item.get("field", "")).startswith("ep7:actions|")), None)
         if row is not None:
             _, scope, path, raw_index = row["field"].split("|")
-            target_index = int(raw_index)
             if scope == "profile" and path == "recovery_targets":
-                root = self.doc.get("predator_prey", {})
-                targets = root.get("recovery_targets", {}) if isinstance(root, dict) else {}
-                actor_id = row.get("label", "").removeprefix("Recovery target ")
                 self.snapshot()
-                _apply_ep7_action(self, scope, path, actor_id, action)
+                _apply_ep7_action(self, scope, path, raw_index, action)
             else:
+                target_index = int(raw_index)
                 self.snapshot()
                 _apply_ep7_action(self, scope, path, target_index, action)
             self.dirty = True
