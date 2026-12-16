@@ -1557,6 +1557,7 @@ class CustomLevelPuzzle:
                 for object_id, position in sorted(self.campaign_object_positions.items())
             },
             "revealed_devices": sorted(self.revealed),
+            "diver_plate_dwell_elapsed": dict(sorted(self.diver_plate_dwell_elapsed.items())),
             "campaign_environment": {
                 "frost_exposure_by_player": list(self.frost_exposure_by_player),
                 "frost_recovery_by_player": list(self.frost_recovery_by_player),
@@ -1615,6 +1616,25 @@ class CustomLevelPuzzle:
         ):
             raise ValueError("custom ecosystem snapshot has invalid revealed devices")
         candidate_revealed = set(saved_revealed)
+
+        saved_dwell = snapshot.get("diver_plate_dwell_elapsed", {})
+        if not isinstance(saved_dwell, Mapping):
+            raise ValueError("custom ecosystem snapshot has invalid diver plate dwell timers")
+        authored_dwell = {
+            str(plate.get("id", plate.get("device_id", f"diver-plate-{index + 1}"))):
+            max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
+            for index, plate in enumerate(self.diver_plates)
+        }
+        if any(key not in authored_dwell for key in saved_dwell):
+            raise ValueError("custom ecosystem snapshot contains an unknown diver plate dwell timer")
+        candidate_dwell = {key: 0.0 for key in authored_dwell}
+        for plate_id, raw_elapsed in saved_dwell.items():
+            maximum = authored_dwell[str(plate_id)]
+            if (not isinstance(plate_id, str) or type(raw_elapsed) not in (int, float)
+                    or not math.isfinite(float(raw_elapsed))
+                    or not 0.0 <= float(raw_elapsed) <= maximum):
+                raise ValueError("custom ecosystem snapshot has an invalid diver plate dwell timer")
+            candidate_dwell[plate_id] = float(raw_elapsed)
 
         saved_campaign_environment = snapshot.get("campaign_environment", {})
         if not isinstance(saved_campaign_environment, Mapping):
@@ -1782,6 +1802,7 @@ class CustomLevelPuzzle:
         self.campaign_positions = candidate_campaign_positions
         self.campaign_object_positions = candidate_campaign_object_positions
         self.revealed = candidate_revealed
+        self.diver_plate_dwell_elapsed = candidate_dwell
         self.frost_exposure_by_player = candidate_frost_exposure
         self.frost_recovery_by_player = candidate_frost_recovery
         self.frost_damage_cooldown_by_player = candidate_frost_cooldown
