@@ -4018,6 +4018,19 @@ def validate_level(
                             "error", "diver plate width and height must be positive",
                             f"objective.diver_plates[{index}]"
                         ))
+                    if all(
+                        isinstance(plate.get(key), (int, float))
+                        and not isinstance(plate.get(key), bool)
+                        and math.isfinite(float(plate[key]))
+                        for key in ("x", "y", "w", "h")
+                    ):
+                        px, py = float(plate["x"]), float(plate["y"])
+                        pw, ph = float(plate["w"]), float(plate["h"])
+                        if px < 0 or py < 0 or px + pw > width or py + ph > height:
+                            issues.append(ValidationIssue(
+                                "error", "diver plate must be fully contained in the level",
+                                f"objective.diver_plates[{index}]"
+                            ))
                     for state_key in ("active_state", "inactive_state"):
                         if state_key in plate and type(plate[state_key]) not in (bool, int):
                             issues.append(ValidationIssue(
