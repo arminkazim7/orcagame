@@ -344,3 +344,82 @@ def test_tagged_movable_object_flee_light_is_occluded_by_solid_geometry():
 
     assert exposed.x("light-shy-shell") > 260
     assert shadowed.x("light-shy-shell") == pytest.approx(260)
+
+
+def test_lure_and_flee_light_combine_with_response_tags_and_occlusion():
+    lure = field(
+        "whistle-lure", type="lure", center=[0, 0], radius=20,
+        strength=100, targets=["lureable"],
+    )
+    light = field(
+        "garden-light", type="flee_light", center=[0, 0], radius=20,
+        strength=100, targets=["flee_light"], source_id="lamp",
+        occlusion="solid_geometry",
+    )
+    responsive = target(
+        x=10, tags=frozenset({"lureable", "flee_light"}), lure_active=True,
+    )
+    source_states = {"lamp": True}
+
+    # Equal, opposing influences cancel when the creature can see the lamp.
+    combined = evaluate_fields(
+        (lure, light), (responsive,), source_states=source_states,
+    )
+    assert combined["fish"] == pytest.approx((0.0, 0.0))
+
+    # A wall removes only the light influence; the active lure still applies.
+    shadowed = evaluate_fields(
+        (lure, light), (responsive,), source_states=source_states,
+        occluders=((4, -2, 2, 4),),
+    )
+    assert shadowed["fish"] == pytest.approx((-50.0, 0.0))
+
+    # A creature without the flee-light response tag is unaffected by the lamp.
+    lure_only = target(
+        x=10, tags=frozenset({"lureable"}), lure_active=True,
+    )
+    filtered = evaluate_fields(
+        (lure, light), (lure_only,), source_states=source_states,
+    )
+    assert filtered["fish"] == pytest.approx((-50.0, 0.0))
+
+    # The whistle/call response is transient: without it, the lure is inert.
+    not_following = FieldTarget(
+        responsive.id, responsive.x, responsive.y, responsive.tags, False,
+    )
+    inactive_lure = evaluate_fields(
+        (lure, light), (not_following,), source_states=source_states,
+    )
+    assert inactive_lure["fish"] == pytest.approx((50.0, 0.0))
+
+
+def test_tagged_movable_object_combines_attraction_and_occluded_flee_light():
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    core = ObjectSpec(
+        "field-core", 30, 24, (40, 340, 70, 130), ((260, 100),),
+        field_response_tags=frozenset({"attractible", "flee_light"}),
+    )
+    attractor = field(
+        "core-attractor", type="attract", center=[100, 100],
+        radius=300, strength=180, targets=["attractible"],
+    )
+    light = field(
+        "core-light", type="flee_light", center=[100, 100],
+        radius=300, strength=180, targets=["flee_light"],
+        source_id="core-lamp", occlusion="solid_geometry",
+    )
+    source_states = {"core-lamp": True}
+
+    exposed = MovableObjectSet((core,))
+    exposed.apply_ecosystem_fields(
+        0.05, (attractor, light), source_states,
+    )
+    assert exposed.x("field-core") == pytest.approx(260.0)
+
+    shadowed = MovableObjectSet((core,))
+    shadowed.apply_ecosystem_fields(
+        0.05, (attractor, light), source_states,
+        solids=((180, 60, 24, 80, False),),
+    )
+    assert shadowed.x("field-core") < 260.0
