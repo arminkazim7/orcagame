@@ -53,12 +53,16 @@ Reviewed 2026-12-16 against `main` at `6a71e70b`. Evidence: the real importer wa
 The coverage table in Part C (C4) lists each mechanic family with its editor and runtime status.
 
 ### Package EP-6 — Active JavaScript run-state import adapters
-Not started; `javascript_live_import.py` is unchanged since this section was first written. It still returns `(None, reason)` for co-op, unknown player-count metadata, environmental timers, progressed puzzle state, live enemies/projectiles/bosses and unsupported breath/pressure/shade state (contract in `ports/pygame/AGENTS.md`). Add validated adapters for:
-1. progressed puzzle state: translate by authored device/object id, reject unknown ids;
-2. campaign encounter state: explicit per-entity adapters into `WalkerSystem` / `BossSystem` snapshots;
-3. Echo/Convergence guardian and RNG state: a dedicated adapter into `EchoEncounter`;
-4. the co-op partner: restore both actors or fail.
-Any unsupported or ambiguous snapshot must keep failing safely to the profile/progression-only fallback without touching existing resume data.
+
+**Status: implementation in branch `feature/pygame-editor-ep6-live-state-import`; focused regressions added; PR CI verification pending.**
+
+- **Puzzle progress:** maps device states by stable authored ID, requires matching state types, maps the supported sequence cursor, movable-object positions, Level 14 floe angles/water levels, Level 10 kelp growth, plate dwell and the supported temporary-device timer. Unknown device/object IDs, ambiguous position maps, incompatible sequence cursors or unsupported non-empty school/companion/predator-prey/phase state return the profile/progression-only fallback.
+- **Campaign encounters:** validates the source encounter schema and entity limits; maps all 15 regular enemy types into `Walker` records with their type-specific AI timers and states, maps player/enemy projectiles, and maps the one active campaign guardian into the existing `BossSystem` resume DTO. Entity IDs are checked for uniqueness. Hostile projectile ownership is ambiguous when both a boss and projectile-capable enemies are active, so that case falls back rather than guessing.
+- **Echo and Convergence:** maps the stage-specific guardian and projectiles through `EchoEncounter.validate_stage_snapshot` and `restore_resume_state`. The source format does not save JavaScript `Math.random` state; Pygame receives a deterministic SHA-256-derived RNG seed from the encounter snapshot, not an exact continuation of the JavaScript random stream. Transient visual particles are validated and discarded.
+- **Co-op:** restores both actors only when the save contains an explicit primary and partner snapshot. The standard JavaScript SaveManager stores the player-count metadata but does not serialize a second actor; a two-player save without partner state therefore falls back instead of silently resuming as solo. A global local-co-op preference is not treated as evidence of an active co-op run.
+- **Safe fallback:** unsupported breath/pressure runtime, active Shade traces and unported dynamic actors remain profile/progression-only. The converter returns `(None, reason)` for unsupported or ambiguous gameplay and does not write or replace the existing Pygame resume data. Malformed snapshots raise a readable `ValueError` before persistence. `SAVE_VERSION`, `RESUME_VERSION` and the source save schema are unchanged.
+
+Desktop/browser acceptance remains separate from automated verification.
 
 ### Package EP-7 — Replace the remaining JSON-text inspector fields
 Whole-object JSON rows are gone, but the inspector still shows these collections as JSON text that the author must type (`inspector.py`, the `json.dumps` / `json.loads` rows). Give each a typed control (numeric fields, device/object/surface pickers, list editors with add/remove/reorder, canvas handles where a geometry exists) and drop the text parsing:
