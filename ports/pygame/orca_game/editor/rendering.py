@@ -275,6 +275,63 @@ class EditorRenderingMixin:
                         self.screen.blit(self.small.render(label, True, colour),
                                          (centre[0] + radius + 3, centre[1] - 8))
 
+        campaign_runtime = objective.get("campaign_runtime", {}) if isinstance(objective, dict) else {}
+        if isinstance(campaign_runtime, dict) and campaign_runtime.get("schema_version") == 1:
+            sequences = campaign_runtime.get("ordered_sequences", [])
+            for index, sequence in enumerate(sequences if isinstance(sequences, list) else []):
+                if isinstance(sequence, dict):
+                    draw_rect("campaign_sequences", index, sequence, (235, 206, 132),
+                              f"Sequence · {sequence.get('id', '')}")
+            for key, section, colour, label in (
+                ("campaign_frost_zones", "frost_zones", (122, 194, 255), "Frost zone"),
+                ("campaign_phased_currents", "phased_currents", (92, 190, 235), "Phased current"),
+                ("campaign_thermal_fields", "thermal_fields", (255, 158, 102), "Thermal field"),
+                ("campaign_root_weights", "root_weights", (190, 148, 236), "Root weight"),
+                ("campaign_anchors", "anchors", (214, 174, 255), "Root anchor"),
+            ):
+                items = campaign_runtime.get(section, [])
+                for index, item in enumerate(items if isinstance(items, list) else []):
+                    if isinstance(item, dict):
+                        draw_rect(key, index, item, colour, f"{label} · {item.get('id', '')}")
+            for key, section, colour, label in (
+                ("campaign_fans", "rotating_fans", (248, 216, 112), "Fan"),
+                ("campaign_deflectors", "deflectors", (120, 224, 192), "Deflector"),
+                ("campaign_pressure_pulses", "pressure_pulses", (255, 138, 128), "Pressure pulse"),
+            ):
+                items = campaign_runtime.get(section, [])
+                for index, item in enumerate(items if isinstance(items, list) else []):
+                    if not isinstance(item, dict):
+                        continue
+                    cx, cy = screen_rect(number(item.get("x", 0)) - 1,
+                                         number(item.get("y", 0)) - 1, 2, 2).center
+                    radius = max(7, round(number(item.get("radius", 28.0)) * self.zoom))
+                    if key == "campaign_fans":
+                        radius = max(10, round(min(number(item.get("range", 560.0)), 96.0) * self.zoom))
+                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 1)
+                        device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                       if isinstance(entry, dict) and entry.get("id") == item.get("device_id")), {})
+                        cycle = max(1, int(item.get("orientation_cycle", 4)))
+                        state = device.get("initial_state", item.get("orientation", 0))
+                        state = state if type(state) is int else int(item.get("orientation", 0))
+                        angle = (state % cycle) * (2 * math.pi / cycle)
+                        endpoint = (round(cx + math.cos(angle) * radius),
+                                    round(cy + math.sin(angle) * radius))
+                        pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 3)
+                    elif key == "campaign_deflectors":
+                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 3)
+                        pygame.draw.line(self.screen, colour, (cx - radius, cy),
+                                         (cx + radius, cy), 2)
+                    else:
+                        range_radius = max(12, round(number(item.get("range", 720.0)) * self.zoom))
+                        pygame.draw.circle(self.screen, colour, (cx, cy), range_radius, 1)
+                        pygame.draw.circle(self.screen, colour, (cx, cy), 5, 2)
+                    if selected(key, index):
+                        pygame.draw.circle(self.screen, (255, 255, 255), (cx, cy), radius + 6, 2)
+                    if self.show_overlays:
+                        self.screen.blit(self.small.render(
+                            f"{label} · {item.get('id', '')}"[:25], True, colour),
+                            (cx + radius + 3, cy - 8))
+
     def _draw_world(self, canvas: pygame.Rect) -> None:
         top = pygame.Color(self._required_doc_value("background")["top"])
         bottom = pygame.Color(self._required_doc_value("background")["bottom"])
