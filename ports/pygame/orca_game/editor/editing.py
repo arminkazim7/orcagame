@@ -461,6 +461,7 @@ class EditorEditingMixin:
                 ("light_sources", "sources"),
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
+                ("light_prisms", "prisms"),
             ):
                 candidates.extend(
                     (key, index) for index in range(len(network.get(section, [])))
@@ -1001,7 +1002,7 @@ class EditorEditingMixin:
                 "campaign_sequences", "campaign_fans", "campaign_deflectors",
                 "campaign_frost_zones", "campaign_phased_currents",
                 "campaign_pressure_pulses", "campaign_thermal_fields",
-                "campaign_root_weights", "campaign_anchors",
+                "campaign_root_weights", "campaign_anchors", "light_prisms",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
