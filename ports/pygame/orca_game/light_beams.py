@@ -121,6 +121,56 @@ def _valid_prism(prism: Any) -> bool:
     return True
 
 
+def _state_requirements_met(requirements: Any, states: Mapping[str, Any]) -> bool:
+    if not isinstance(requirements, (list, tuple)):
+        return True
+    return all(
+        isinstance(item, Mapping)
+        and isinstance(_value(item, "id", _value(item, "device_id", None)), str)
+        and states.get(str(_value(item, "id", _value(item, "device_id", ""))))
+            == _value(item, "state", True)
+        for item in requirements
+    )
+
+
+def _network_with_state_effects(
+    network: Mapping[str, Any], states: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Apply declarative source/mirror/receiver effects to a copy of the graph."""
+    result = dict(network)
+    collections = {
+        "source": "sources", "mirror": "mirrors", "receiver": "receivers",
+    }
+    copied = {
+        key: [dict(item) for item in network.get(key, ())
+              if isinstance(item, Mapping)]
+        for key in collections.values()
+    }
+    for effect in network.get("effects", ()):
+        if not isinstance(effect, Mapping) or not _state_requirements_met(effect.get("when", ()), states):
+            continue
+        target_type = effect.get("target")
+        collection = collections.get(target_type)
+        target_id = effect.get("target_id", effect.get("id"))
+        if collection is None or not isinstance(target_id, str):
+            continue
+        target = next((item for item in copied[collection]
+                       if item.get("id", item.get("deviceId")) == target_id), None)
+        if target is None:
+            continue
+        action = effect.get("action")
+        if action in {"enable", "disable"}:
+            target["enabled"] = action == "enable"
+        elif action == "set_normal" and target_type == "mirror":
+            normal = effect.get("normal")
+            if isinstance(normal, (list, tuple)) and len(normal) == 2 and all(_finite_number(v) for v in normal):
+                target["normal_override"] = list(normal)
+        elif action == "clear_normal" and target_type == "mirror":
+            target.pop("normal_override", None)
+    result.update(copied)
+    return result
+
+
 def trace_light_network(
     network: Mapping[str, Any] | None,
     states: Mapping[str, Any],
@@ -129,6 +179,7 @@ def trace_light_network(
     """Trace bounded light rays and return segments plus derived receiver state."""
     if not isinstance(network, Mapping):
         return {"segments": [], "receivers": []}
+    network = _network_with_state_effects(network, states)
 
     mirrors: list[dict[str, Any]] = []
     raw_mirrors = network.get("mirrors", ())
@@ -145,7 +196,10 @@ def trace_light_network(
         if not isinstance(normals, (list, tuple)):
             normals = ()
         normal = None
-        if type(state) is int and 0 <= state < len(normals):
+        override = _value(definition, "normal_override", None)
+        if isinstance(override, (list, tuple)) and len(override) == 2:
+            normal = _normalize(override)
+        elif type(state) is int and 0 <= state < len(normals):
             normal = _normalize(normals[state])
         mirrors.append({
             "definition": definition,
@@ -169,7 +223,12 @@ def trace_light_network(
                     or not all(_finite_number(value) for value in (x_value, y_value, radius_value))
                     or radius_value <= 0):
                 continue
-            receivers.append({**dict(receiver), "active": False})
+            receivers.append({
+                **dict(receiver),
+                "active": False,
+                "enabled": receiver.get("enabled", True) is not False
+                    and _state_requirements_met(receiver.get("requires", ()), states),
+            })
     requested_segments = network.get("maxSegments", 64)
     max_segments = max(1, min(128, int(requested_segments))) if type(requested_segments) in (int, float) and math.isfinite(requested_segments) else 64
     requested_bounces = network.get("maxBounces", len(mirrors) + len(prisms) + 1)
@@ -178,6 +237,8 @@ def trace_light_network(
     pending: list[dict[str, Any]] = []
     raw_sources = network.get("sources", ())
     for source in raw_sources if isinstance(raw_sources, (list, tuple)) else ():
+        if _value(source, "enabled", True) is False:
+            continue
         requirements = _value(source, "requires", ())
         if isinstance(requirements, (list, tuple)) and any(
             not isinstance(requirement, Mapping)
@@ -253,7 +314,7 @@ def trace_light_network(
                 consider(_ray_circle(origin, direction, prism), "prism", prism)
 
             for receiver in receivers:
-                if receiver["active"]:
+                if receiver["active"] or not receiver["enabled"]:
                     continue
                 consider(_ray_circle(origin, direction, receiver), "receiver", receiver)
 
