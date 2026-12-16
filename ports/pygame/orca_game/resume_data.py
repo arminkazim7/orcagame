@@ -565,7 +565,7 @@ def restore_custom_game(game: Any, data: dict[str, Any], level_id: str) -> None:
                 raise ValueError("Custom pressure-network cooldown exceeds its authored limit.")
             if item["warning_seconds"] > 0.35 + 1e-9:
                 raise ValueError("Custom pressure-network warning exceeds its authored limit.")
-    for player, saved in ((game.player, data["player"]), (game.partner, data["partner])):
+    for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
         if player is None or saved is None:
             continue
         for key, value in saved.items():
