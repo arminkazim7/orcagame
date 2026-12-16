@@ -452,7 +452,7 @@ class EditorEventMixin:
                         self.selected = target
                         self.selected_items = {target} if target else set()
                         self.delete_selection()
-                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge", "acoustic_chamber", "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field"}:
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit", "predator_prey_refuge", "acoustic_chamber", "shade_plate", "breath_zone", "air_pocket", "pressure_zone", "pressure_dome", "pressure_field", "campaign_sequence", "campaign_frost_zone", "campaign_phased_current", "campaign_thermal_field"}:
                         self.placement_start = world
                         self.placement_end = world
                     elif self.tool == "select":
