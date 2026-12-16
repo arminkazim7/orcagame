@@ -1496,6 +1496,16 @@ class EditorInspectorMixin:
                     self._open_inspector_popup(field, row["options"], kind)
                 elif kind == "color":
                     self._open_inspector_popup(field, ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8"), "color")
+                elif kind == "sequence_add":
+                    if row["options"]:
+                        self._open_inspector_popup(field, row["options"], "enum")
+                    else:
+                        self.message = "Add a puzzle device before adding a sequence step"
+                elif kind == "sequence_actions":
+                    action = next((name for name, rect in row.get("actions", {}).items()
+                                   if rect.collidepoint(pos)), None)
+                    if action:
+                        self._sequence_step_action(int(row["value"]), action)
                 elif kind == "number":
                     if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
                     elif row["plus"].collidepoint(pos): self._adjust_inspector_number(field, self._inspector_step(field))
@@ -1512,6 +1522,11 @@ class EditorInspectorMixin:
         row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
         if row is None: return
         if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
+        elif row["kind"] == "sequence_add":
+            if row["options"]:
+                self._open_inspector_popup(row["field"], row["options"], "enum")
+            else:
+                self.message = "Add a puzzle device before adding a sequence step"
         elif row["kind"] in {"enum", "color", "refs"}:
             options = row["options"] if row["kind"] in {"enum", "refs"} else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
             self._open_inspector_popup(row["field"], options, row["kind"])
@@ -1666,12 +1681,36 @@ class EditorInspectorMixin:
                     except ValueError: pygame.draw.rect(self.screen, (120,120,120), colour_rect)
                     pygame.draw.rect(self.screen, (220,230,235), colour_rect, 1)
                     self.screen.blit(self.small.render(str(value)[:9], True, (235,240,245)), (colour_rect.right+5, control.y+2))
+                elif kind == "sequence_actions":
+                    action_rects = {}
+                    button_width = min(42, max(28, (control.width - 8) // 3))
+                    total_width = button_width * 3 + 6
+                    action_x = control.right - total_width
+                    for action, glyph in (("up", "↑"), ("down", "↓"), ("remove", "×")):
+                        action_rect = pygame.Rect(action_x, control.y, button_width, 18)
+                        pygame.draw.rect(
+                            self.screen, (132, 67, 69) if action == "remove" else (62, 91, 112),
+                            action_rect, border_radius=3,
+                        )
+                        glyph_surface = self.small.render(glyph, True, (248, 248, 248))
+                        self.screen.blit(glyph_surface, glyph_surface.get_rect(center=action_rect.center))
+                        action_rects[action] = action_rect
+                        action_x += button_width + 3
+                    self.screen.blit(self.small.render("Order", True, (235, 240, 245)),
+                                     (control.x+4, control.y+2))
+                elif kind == "sequence_add":
+                    action_rects = {}
+                    pygame.draw.rect(self.screen, (46, 104, 91), control, border_radius=3)
+                    self.screen.blit(self.small.render("＋ Add step", True, (225, 250, 237)),
+                                     (control.x+6, control.y+2))
                 else:
+                    action_rects = {}
                     pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
                     self.screen.blit(self.small.render(str(value)[:13], True, (245, 235, 190)), (control.x+5, control.y+2))
                 self.inspector_rows.append({"rect": rect, "control": control, "minus": minus,
                                             "plus": plus, "field": field, "label": label,
                                             "kind": kind, "options": options, "value": value,
+                                            "actions": action_rects,
                                             "index": n})
                 if selected:
                     pygame.draw.rect(self.screen, (255, 220, 135), rect, 1, border_radius=3)
