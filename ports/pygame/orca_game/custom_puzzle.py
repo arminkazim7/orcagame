@@ -40,6 +40,152 @@ class CustomEchoSurface:
     material: str
 
 
+
+
+def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
+    """Project the versioned editor schema onto the runtime's stable mechanic contract.
+
+    Older v1 files with the original flat campaign payload remain readable.
+    New files store only typed, editor-owned sections; this adapter supplies the
+    compact lookup view used by the shared runtime without writing legacy fields
+    back to the document.
+    """
+    raw = dict(runtime)
+    if raw.get("schema_version") != 1:
+        return raw
+
+    def first(section: str) -> dict[str, Any]:
+        values = raw.get(section, ())
+        return dict(values[0]) if isinstance(values, (list, tuple)) and values and isinstance(values[0], Mapping) else {}
+
+    sequences = raw.get("ordered_sequences", ())
+    sequence_by_id = {
+        str(item.get("id")): dict(item)
+        for item in sequences if isinstance(item, Mapping)
+    } if isinstance(sequences, (list, tuple)) else {}
+    output: dict[str, Any] = {"kind": raw.get("kind", "")}
+
+    if output["kind"] == "spore_garden_sequence":
+        sequence = sequence_by_id.get("spore-bells", {})
+        fan = first("rotating_fans")
+        output.update({
+            "sequence": list(sequence.get("steps", ())),
+            "fan_device": fan.get("device_id", "crosswind-fan"),
+            "fan_orientation": int(fan.get("orientation", 1)),
+            "fan_cycle": int(fan.get("orientation_cycle", 4)),
+        })
+    elif output["kind"] == "kelp_cathedral_sequence":
+        sequence = sequence_by_id.get("root-pillars", {})
+        deflector = first("deflectors")
+        output.update({
+            "sequence": list(sequence.get("steps", ())),
+            "first_step_requires": dict(sequence.get("requires", {})),
+            "deflector_device": deflector.get("device_id", "tide-deflector"),
+            "deflector_orientation": int(deflector.get("orientation", 1)),
+            "deflector_cycle": int(deflector.get("orientation_cycle", 4)),
+        })
+    elif output["kind"] == "aurora_vault":
+        sequence = sequence_by_id.get("aurora-beacons", {})
+        frost = first("frost_zones")
+        output.update({
+            "beacon_sequence": list(sequence.get("steps", ())),
+            "aligned_orientation": 2,
+            "frost_profile": {
+                "bounds": [
+                    float(frost.get("x", 2760.0)), float(frost.get("y", 250.0)),
+                    float(frost.get("w", 520.0)), float(frost.get("h", 205.0)),
+                ],
+                "max_exposure_seconds": float(frost.get("max_exposure_seconds", 9.0)),
+                "recovery_seconds": float(frost.get("recovery_seconds", 5.0)),
+                "damage_interval_seconds": float(frost.get("damage_interval_seconds", 2.5)),
+                "temperature": float(frost.get("temperature", -42.0)),
+                "control_activate_at": float(frost.get("control_activate_at", -30.0)),
+                "control_release_at": float(frost.get("control_release_at", -20.0)),
+            },
+        })
+    elif output["kind"] == "smoker_fields":
+        currents = [dict(item) for item in raw.get("phased_currents", ()) if isinstance(item, Mapping)]
+        pulse = first("pressure_pulses")
+        first_current = currents[0] if currents else {}
+        output.update({
+            "phase_period_seconds": float(first_current.get("phase_period_seconds", 4.2)),
+            "phase_active_seconds": float(first_current.get("phase_active_seconds", 1.8)),
+            "pressure_warning_seconds": float(pulse.get("warning_seconds", 0.35)),
+            "pressure_cooldown_seconds": float(pulse.get("cooldown_seconds", 1.8)),
+            "pulse_seconds": float(pulse.get("pulse_seconds", 0.26)),
+            "pressure_origin": [float(pulse.get("x", 2180.0)), float(pulse.get("y", 345.0))],
+            "pressure_range": float(pulse.get("range", 720.0)),
+            "pressure_half_angle": float(pulse.get("half_angle", 0.42)),
+            "pressure_impulse": float(pulse.get("impulse", 320.0)),
+            "current_regions": currents,
+            "thermal_fields": [
+                dict(item) for item in raw.get("thermal_fields", ()) if isinstance(item, Mapping)
+            ],
+        })
+    elif output["kind"] == "world_tree_roots":
+        roots: dict[str, dict[str, Any]] = {}
+        weights = [dict(item) for item in raw.get("root_weights", ()) if isinstance(item, Mapping)]
+        for item in weights:
+            key = str(item.get("position_key", ""))
+            start = [float(item.get("start_x", item.get("x", 0.0))),
+                     float(item.get("start_y", item.get("y", 0.0)))]
+            target = [float(item.get("target_x", start[0])),
+                      float(item.get("target_y", start[1]))]
+            roots[key] = {
+                "id": str(item.get("object_id", "")),
+                "plate_id": str(item.get("plate_id", "")),
+                "start": start, "stops": [start, target],
+                "target_stop": int(item.get("target_stop", 1)),
+                "snap_radius": float(item.get("snap_radius", 34.0)),
+                "bounds": [float(item.get("min_x", 0.0)), float(item.get("max_x", 1.0)),
+                           float(item.get("min_y", 0.0)), float(item.get("max_y", 1.0))],
+                "object_size": [float(item.get("w", 52.0)), float(item.get("h", 42.0))],
+                "plate_bounds": [float(item.get("plate_x", 0.0)), float(item.get("plate_y", 0.0)),
+                                 float(item.get("plate_w", 1.0)), float(item.get("plate_h", 1.0))],
+                "movement_speed": float(item.get("movement_speed", 220.0)),
+                "gate": [dict(value) for value in item.get("gate", ()) if isinstance(value, Mapping)],
+            }
+        output.update({
+            "root_objects": roots,
+            "west_weight_start": list(roots.get("west", {}).get("start", (850.0, 345.0))),
+            "west_weight_target": list(roots.get("west", {}).get("stops", [(1200.0, 345.0), (1200.0, 345.0)])[-1]),
+            "east_weight_start": list(roots.get("east", {}).get("start", (3300.0, 345.0))),
+            "east_weight_target": list(roots.get("east", {}).get("stops", [(3600.0, 345.0), (3600.0, 345.0)])[-1]),
+            "weight_speed": max((float(item.get("movement_speed", 220.0)) for item in weights), default=220.0),
+            "west_weight_gate": roots.get("west", {}).get("gate", []),
+            "east_weight_gate": roots.get("east", {}).get("gate", []),
+            "mirror_gate": [dict(item) for item in raw.get("mirror_requirements", ()) if isinstance(item, Mapping)],
+        })
+    elif output["kind"] == "ragnarok_sanctum":
+        anchor = first("anchors")
+        start = [float(anchor.get("start_x", anchor.get("x", 3000.0))),
+                 float(anchor.get("start_y", anchor.get("y", 345.0)))]
+        target = [float(anchor.get("target_x", 3400.0)),
+                  float(anchor.get("target_y", start[1]))]
+        output.update({
+            "anchor_start": start,
+            "anchor_target_x": target[0],
+            "anchor_speed": float(anchor.get("movement_speed", 220.0)),
+            "root_objects": {
+                "anchor": {
+                    "id": str(anchor.get("object_id", "root-anchor")),
+                    "plate_id": str(anchor.get("plate_id", "root-cradle")),
+                    "start": start, "stops": [start, target],
+                    "target_stop": int(anchor.get("target_stop", 1)),
+                    "snap_radius": float(anchor.get("snap_radius", 34.0)),
+                    "bounds": [float(anchor.get("min_x", 0.0)), float(anchor.get("max_x", 1.0)),
+                               float(anchor.get("min_y", 0.0)), float(anchor.get("max_y", 1.0))],
+                    "object_size": [float(anchor.get("w", 56.0)), float(anchor.get("h", 46.0))],
+                    "plate_bounds": [float(anchor.get("plate_x", 0.0)), float(anchor.get("plate_y", 0.0)),
+                                     float(anchor.get("plate_w", 1.0)), float(anchor.get("plate_h", 1.0))],
+                    "movement_speed": float(anchor.get("movement_speed", 220.0)),
+                    "gate": [dict(value) for value in anchor.get("gate", ()) if isinstance(value, Mapping)],
+                }
+            },
+        })
+    return output
+
+
 def _segment_hits_rect(start, end, rect) -> bool:
     """Bounded segment/rectangle collision for school movement obstacles."""
     x, y, width, height = rect
@@ -72,7 +218,7 @@ class CustomLevelPuzzle:
     def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None, ecosystem_fields=(), current_zones=(), kelp_fields=(), predator_prey: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         runtime = self.objective.get("campaign_runtime")
-        self.campaign_runtime = dict(runtime) if isinstance(runtime, Mapping) else {}
+        self.campaign_runtime = _campaign_runtime_view(runtime) if isinstance(runtime, Mapping) else {}
         frost_profile = self.campaign_runtime.get("frost_profile")
         self.frost_profile = dict(frost_profile) if isinstance(frost_profile, Mapping) else {}
         self.frost_exposure_by_player = [0.0, 0.0]
