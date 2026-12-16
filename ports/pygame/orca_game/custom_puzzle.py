@@ -330,9 +330,13 @@ class CustomLevelPuzzle:
         school = self.objective.get("school")
         self.school_config = dict(school) if isinstance(school, Mapping) else {}
         school_start = self.school_config.get("start", (430.0, 320.0))
-        if not isinstance(school_start, (tuple, list)) or len(school_start) != 2:
-            school_start = (430.0, 320.0)
-        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        if isinstance(school_start, Mapping):
+            self.school_x = float(school_start.get("x", 430.0))
+            self.school_y = float(school_start.get("y", 320.0))
+        else:
+            if not isinstance(school_start, (tuple, list)) or len(school_start) != 2:
+                school_start = (430.0, 320.0)
+            self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
@@ -388,6 +392,10 @@ class CustomLevelPuzzle:
             dict(item) for item in self.objective.get("diver_plates", ())
             if isinstance(item, Mapping)
         )
+        self.diver_plate_dwell_elapsed = {
+            str(item.get("id", item.get("device_id", f"diver-plate-{index + 1}"))): 0.0
+            for index, item in enumerate(self.diver_plates)
+        }
         duet = self.objective.get("duet")
         self.duet_config = dict(duet) if isinstance(duet, Mapping) else {}
         self.duet_ready = False
@@ -446,6 +454,7 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        self.diver_plate_dwell_elapsed = {key: 0.0 for key in self.diver_plate_dwell_elapsed}
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
                 "west": float(self.campaign_runtime["west_weight_start"][0]),
@@ -478,7 +487,11 @@ class CustomLevelPuzzle:
         self.companion_wait_position = (self.companion_x, self.companion_y)
         self.companion_owner = None
         school_start = self.school_config.get("start", (430.0, 320.0))
-        self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
+        if isinstance(school_start, Mapping):
+            self.school_x = float(school_start.get("x", 430.0))
+            self.school_y = float(school_start.get("y", 320.0))
+        else:
+            self.school_x, self.school_y = float(school_start[0]), float(school_start[1])
         self.school_follow_remaining = 0.0
         self.school_owner = None
         self.school_lure_satisfied = False
@@ -1915,6 +1928,15 @@ class CustomLevelPuzzle:
             width = max(0.0, float(plate.get("w", 0.0)))
             height = max(0.0, float(plate.get("h", 0.0)))
             occupied = left < x + width and right > x and top < y + height and bottom > y
+            plate_key = str(plate.get("id", device_id))
+            dwell_required = max(0.0, float(plate.get("required_dwell_seconds", 0.0)))
+            if occupied:
+                elapsed = self.diver_plate_dwell_elapsed.get(plate_key, 0.0)
+                elapsed = min(dwell_required, elapsed + max(0.0, min(float(delta_time), 0.1)))
+                self.diver_plate_dwell_elapsed[plate_key] = elapsed
+                occupied = elapsed + 1e-9 >= dwell_required
+            else:
+                self.diver_plate_dwell_elapsed[plate_key] = 0.0
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
@@ -1922,7 +1944,7 @@ class CustomLevelPuzzle:
         if changed:
             self._refresh_completion()
 
-    def update_diver_occupancy(self, actors: Any = None) -> None:
+    def update_diver_occupancy(self, actors: Any = None, delta_time: float = 0.0) -> None:
         """Drive authored occupancy and duet rules from live local diver slots.
 
         A plate may opt into a specific player slot and a centre-point test.
