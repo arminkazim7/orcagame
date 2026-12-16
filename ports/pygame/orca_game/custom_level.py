@@ -1672,6 +1672,7 @@ def _campaign_runtime_editor_schema(
         first_device = device_by_id.get(steps[0], {})
         record: dict[str, Any] = {
             "id": sequence_id, "steps": steps,
+            "requires_device_id": None, "requires_state": True,
             "x": max(0.0, float(first_device.get("x", 120.0)) - 44.0),
             "y": max(0.0, float(first_device.get("y", 90.0)) - 18.0),
             "w": 88.0, "h": 36.0,
