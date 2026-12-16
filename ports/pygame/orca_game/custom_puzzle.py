@@ -123,13 +123,11 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
             {"id": deflector_id, "state": deflector_target},
         ]
         output["light_effects"] = [
-            {"action": "append_segments",
-             "when": [{"id": "tide-valve", "state": True}],
+            {"action": "append_segments", "when": [{"id": "tide-valve", "state": True}],
              "segments": output["base_light_segments"]},
             {"action": "append_segments", "when": aligned_gate,
              "segments": output["aligned_light_segments"]},
-            {"action": "derive_state", "device_id": "tide-receiver",
-             "when": aligned_gate},
+            {"action": "derive_state", "device_id": "tide-receiver", "when": aligned_gate},
         ]
     elif output["kind"] == "aurora_vault":
         sequence = sequence_by_id.get("aurora-beacons", {})
@@ -2287,12 +2285,344 @@ class CustomLevelPuzzle:
                     dynamic.add("root-seed-stone")
         if kind == "aurora_vault":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            dynamic.update(
+                device_id for device_id in sequence
+                if self.states.get(device_id) is True
+            )
+            if self.states.get("hidden-archive-receiver") is True:
+                dynamic.add("hidden-archive-receiver")
+            if self.states.get("vault-frost-relay") is True:
+                dynamic.add("vault-frost-relay")
+            if self.states.get("prism-wheel") == int(self.campaign_runtime.get("aligned_orientation", 2)):
+                dynamic.add("prism-wheel")
+        actor_x = float(getattr(actor, "center_x", actor.x))
+        actor_y = float(getattr(actor, "center_y", actor.y))
+        candidates = [
+            device for device in self.devices
+            if device.id not in dynamic
+            and device.interaction_enabled
+            and (not device.hidden or device.id in self.revealed)
+            and not (
+                self.boss_station.get("requires_boss_recovery")
+                and device.id == self.boss_station.get("device_id")
+                and not self.boss_station_started
+            )
+            and (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2
+            <= device.interaction_radius ** 2
+        ]
+        self._nearest_device = min(
+            candidates,
+            key=lambda device: (device.x - actor_x) ** 2
+            + (device.y - actor_y) ** 2,
+            default=None,
+        )
+        self.last_hint = (
+            f"Interact: {self._nearest_device.label}"
+            if self._nearest_device else ""
+        )
+
+    def _reveal_dependency_gated_devices(self) -> tuple[str, ...]:
+        """Reveal authored hidden devices only when every reveal dependency is met."""
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed or not device.reveal_requires:
+                continue
+            if all(
+                self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                for requirement in device.reveal_requires
+            ):
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+        return tuple(newly_revealed)
+
+    def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
+        if self.companion_enabled and actor is not None:
+            ax = float(getattr(actor, "center_x", actor.x))
+            ay = float(getattr(actor, "center_y", actor.y))
+            radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
+            if math.hypot(ax-self.companion_x, ay-self.companion_y) <= radius:
+                self.companion_owner = actor
+                modes = ("follow", "wait", "assist")
+                self.companion_mode = modes[(modes.index(self.companion_mode)+1) % len(modes)]
+                if self.companion_mode == "wait":
+                    self.companion_wait_position = (self.companion_x, self.companion_y)
+                self.last_hint = {
+                    "follow": "Companion: follow.",
+                    "wait": "Companion: hold position.",
+                    "assist": "Companion: assist by completing the assigned task.",
+                }[self.companion_mode]
+                return self.last_hint
+        if self.acoustic_memory_config and actor is not None:
+            console = self.acoustic_memory_config.get("console", {})
+            if isinstance(console, Mapping):
+                cx, cy = float(console.get("x", 0.0)), float(console.get("y", 0.0))
+                radius = float(console.get("radius", 0.0))
+                ax = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                ay = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                if math.hypot(ax - cx, ay - cy) <= radius:
+                    if self.acoustic_playback or self.acoustic_wave_remaining > 0.0:
+                        self.acoustic_playback.clear()
+                        self.acoustic_playback_elapsed = 0.0
+                        self.acoustic_playback_index = 0
+                        self.acoustic_wave_remaining = 0.0
+                        self.acoustic_last_replayed = None
+                        self.last_hint = "Acoustic memory playback cancelled. Recordings are preserved."
+                    elif len(self.acoustic_recordings) < int(
+                        self.acoustic_memory_config.get("min_pulses", 2)
+                    ):
+                        self.last_hint = (
+                            "Record at least two sonar pulses inside the marked chamber before replaying."
+                        )
+                    else:
+                        self.acoustic_playback = [
+                            dict(pulse) for pulse in self.acoustic_recordings
+                        ]
+                        self.acoustic_playback_elapsed = 0.0
+                        self.acoustic_playback_index = 0
+                        self.acoustic_wave_remaining = 0.0
+                        self.acoustic_last_replayed = None
+                        self.last_hint = (
+                            f"Replaying {len(self.acoustic_playback)} recorded sonar pulses."
+                        )
+                    return self.last_hint
+        device = getattr(self, "_nearest_device", None)
+        if device is None and actor is not None:
+            self.nearest(actor)
+            device = getattr(self, "_nearest_device", None)
+        if device is None:
+            return "There is no puzzle device within reach."
+        device_id = device.id
+        if (self.boss_station.get("trigger", "device") == "device"
+                and self.boss_station.get("requires_boss_recovery")
+                and device_id == self.boss_station.get("device_id")):
+            self.last_interaction_id = None
+            if self.boss_station_cooldown_remaining > 0.0:
+                self.last_hint = "The Pressure Core Station is recharging."
+                return self.last_hint
+            if not self._open_boss_station():
+                self.last_hint = "Wait for the Hadal Sovereign's recovery; then activate the Pressure Core Station."
+                return self.last_hint
+            self.last_interaction_id = device_id
+            self.last_hint = str(self.boss_station.get(
+                "hint", "PRESSURE CORE EXPOSED — Strike the guardian now!",
+            ))
+            return self.last_hint
+        if self._interact_campaign_mechanic(device_id, device.label):
+            self.last_interaction_id = device_id
+            return self.last_hint
+        unmet = [
+            dependency for dependency in device.requires
+            if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
+        ]
+        if unmet:
+            return "This device is still locked by another puzzle mechanism."
+        current = self.states.get(device_id, False)
+        next_state = (
+            not current if isinstance(current, bool)
+            else (int(current) + 1) % device.state_cycle
+            if device.state_cycle > 1 else int(current) + 1
+        )
+        self.states[device_id] = next_state
+        if self.smoker_config and device_id == str(
+            self.smoker_config.get("pressure_device_id") or "smoker-burst-valve"
+        ):
+            if next_state:
+                if self.smoker_pressure_cooldown <= 1e-9:
+                    self.smoker_pressure_warning = float(
+                        self.smoker_config.get("pressure_warning_seconds", 0.35)
+                    )
+            else:
+                self.smoker_pressure_warning = 0.0
+        self._reveal_dependency_gated_devices()
+        self._schedule_device_transitions(device_id, next_state)
+        self._arm_boss_station(device_id, next_state)
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+            self._record_sequence_state(device_id, next_state)
+        else:
+            self._refresh_completion()
+            self.last_hint = f"{device.label} activated"
+        self.last_interaction_id = device_id
+        return self.last_hint
+    def _interact_campaign_mechanic(self, device_id: str, label: str) -> bool:
+        """Preserve bespoke ordered interactions from adapted campaign levels."""
+        kind = self.campaign_runtime.get("kind")
+        handled, machine_hint = self.campaign_state_machines.interact(device_id, self.states)
+        if handled:
+            sequence = (
+                self.campaign_runtime.get("sequence", ())
+                if kind == "kelp_cathedral_sequence"
+                else self.campaign_runtime.get("beacon_sequence", ())
+                if kind == "aurora_vault" else ()
+            )
             self.campaign_sequence_index = 0
             while (
                 self.campaign_sequence_index < len(sequence)
-                and self.states.get(sequence[self.campaign_sequence_index]) is True
+                and self.states.get(str(sequence[self.campaign_sequence_index])) is True
             ):
                 self.campaign_sequence_index += 1
+            if "{state}" in machine_hint:
+                machine_hint = machine_hint.replace("{state}", str(self.states.get(device_id, 0)))
+            self.last_hint = machine_hint
+            self._refresh_campaign_mechanics()
+            self._refresh_completion()
+            return True
+        if kind == "smoker_fields":
+            if device_id == "smoker-core":
+                self.last_hint = (
+                    "The basalt core is pressure-reactive. Stand to its left and swim into it "
+                    "after firing the smoker burst."
+                )
+                return True
+            dependencies = {
+                "west-basalt-baffle": ("hidden-smoker-receiver", True),
+                "smoker-burst-valve": ("west-basalt-baffle", 2),
+                "smoker-regulator": ("east-basalt-baffle", 3),
+            }
+            requirement = dependencies.get(device_id)
+            if requirement and self.states.get(requirement[0]) != requirement[1]:
+                self.last_hint = {
+                    "west-basalt-baffle": "Use sonar to find and wake the hidden smoker receiver before turning the western baffle.",
+                    "smoker-burst-valve": "Align the western basalt baffle before firing the pressure burst.",
+                    "smoker-regulator": "Align the eastern basalt baffle before stabilizing the regulator.",
+                }[device_id]
+                return True
+            return False
+        if kind not in {"world_tree_roots", "ragnarok_sanctum", "aurora_vault", "spore_garden_sequence", "kelp_cathedral_sequence"}:
+            return False
+
+        def ready(*requirements):
+            return all(self.states.get(key) == value for key, value in requirements)
+
+        if kind == "spore_garden_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id in sequence:
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
+                if (device_id == "violet-spore-bell"
+                        and not ready((fan_id, int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The spore-bell harmony breaks. Begin again with the amber bell."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} rings in the garden sequence."
+            elif device_id == str(self.campaign_runtime.get("fan_device", "crosswind-fan")):
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
+                if not ready(("teal-spore-bell", True)):
+                    self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("fan_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("fan_orientation", 1))
+                self.last_hint = (
+                    "The crosswind fan aligns."
+                    if self.states[device_id] == target
+                    else f"Crosswind fan orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id == "mooncap-frond":
+                if not (self.campaign_sequence_index >= len(sequence)
+                        and ready((str(self.campaign_runtime.get("fan_device", "crosswind-fan")), int(self.campaign_runtime.get("fan_orientation", 1))))):
+                    self.last_hint = "Restore all three spore bells and align the crosswind fan first."
+                    return True
+                self.states[device_id] = not bool(self.states.get(device_id, False))
+                self.last_hint = "The mooncap frond folds back." if self.states[device_id] else "The mooncap frond closes."
+            elif device_id == "glowfish-lure":
+                self.states[device_id] = True
+                self.last_hint = "The garden lure glows. The glowfish school turns toward it."
+            else:
+                return False
+        elif kind == "kelp_cathedral_sequence":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
+            if device_id == "tide-valve":
+                self.states[device_id] = True
+                self.last_hint = "The tide pillar valve opens. The western current begins to flow."
+            elif device_id == "tide-deflector":
+                if not ready(("tide-valve", True)):
+                    self.last_hint = "Open the tide valve before adjusting the deflector."
+                    return True
+                cycle = max(2, int(self.campaign_runtime.get("deflector_cycle", 4)))
+                self.states[device_id] = (int(self.states.get(device_id, 0)) + 1) % cycle
+                target = int(self.campaign_runtime.get("deflector_orientation", 1))
+                self.last_hint = (
+                    "The tide deflector aligns with the receiver."
+                    if self.states[device_id] == target
+                    else f"Tide deflector orientation {self.states[device_id]}. Align it to {target}."
+                )
+            elif device_id in sequence:
+                first_requirement = self.campaign_runtime.get("first_step_requires", {})
+                if (device_id == sequence[0] and isinstance(first_requirement, Mapping)
+                        and self.states.get(str(first_requirement.get("id"))) != first_requirement.get("state", True)):
+                    self.last_hint = "Focus the tide deflector until its beam lights the receiver."
+                    return True
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    for sequence_id in sequence:
+                        self.states[sequence_id] = False
+                    self.campaign_sequence_index = 0
+                    self.last_hint = "The root-pillar harmony breaks. Begin again with the first spore pillar."
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the root-pillar sequence."
+            elif device_id == "root-seed-stone":
+                if self.campaign_sequence_index < len(sequence):
+                    self.last_hint = "Restore all three root pillars before moving the seed stone."
+                    return True
+                self.states[device_id] = 1
+                if "root-cradle" in self.states:
+                    self.states["root-cradle"] = True
+                self.last_hint = "The seed stone settles into the root cradle. The three pillars are restored."
+            else:
+                return False
+        elif kind == "aurora_vault":
+            sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
+            if device_id in sequence:
+                expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
+                if device_id != expected:
+                    hints = {
+                        "low-beacon": "Begin with the low aurora beacon.",
+                        "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                        "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                    }
+                    self.last_hint = hints.get(device_id, "Restore the aurora beacons in order.")
+                    return True
+                self.states[device_id] = True
+                self.campaign_sequence_index += 1
+                self.last_hint = f"{label} restored in the aurora sequence."
+            elif device_id == "prism-wheel":
+                if not ready(("crown-beacon", True)):
+                    self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
+                    return True
+                self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+                orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
+                self.last_hint = (
+                    "The prism wheel focuses the aurora route."
+                    if self.states[device_id] == orientation
+                    else f"Prism wheel orientation {self.states[device_id]}; align it to {orientation}."
+                )
+            elif device_id == "hidden-archive-receiver":
+                if not ready(("aurora-prism", True), ("aurora-ice-prism", True)):
+                    self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
+                    return True
+                self.states[device_id] = True
+                self.last_hint = "The hidden archive receiver awakens. The vault is restored."
+            elif device_id == "vault-frost-relay":
+                self.states[device_id] = True
+                temperature = float(self.frost_profile.get("temperature", -42.0))
+                activate_at = float(self.frost_profile.get("control_activate_at", -30.0))
+                self.frost_control_active = temperature <= activate_at
+                self.last_hint = (
+                    "VAULT FROST RELAY ENGAGED — thermal control online."
+                    if self.frost_control_active else "Vault frost relay engaged."
+                )
+            else:
+                return False
         elif kind == "world_tree_roots":
             if device_id == "root-current-valve":
                 self.states[device_id] = not bool(self.states[device_id])
