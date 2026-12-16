@@ -4357,6 +4357,7 @@ def validate_level(
 
 def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
     """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
+    data = normalize_document(data)
     errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
     if errors:
         raise LevelFileError("; ".join(errors))
