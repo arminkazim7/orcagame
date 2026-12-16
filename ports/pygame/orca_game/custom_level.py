@@ -1702,6 +1702,8 @@ def _campaign_runtime_editor_schema(
         "phased_currents": [],
         "pressure_pulses": [],
         "thermal_fields": [],
+        "base_light_segments": [],
+        "aligned_light_segments": [],
         "root_weights": [],
         "anchors": [],
         "mirror_requirements": [],
@@ -1755,6 +1757,14 @@ def _campaign_runtime_editor_schema(
             "requires_state": True,
             "receiver_id": "tide-receiver",
         })
+        result["base_light_segments"] = [
+            dict(item) for item in runtime.get("base_light_segments", ())
+            if isinstance(item, Mapping)
+        ]
+        result["aligned_light_segments"] = [
+            dict(item) for item in runtime.get("aligned_light_segments", ())
+            if isinstance(item, Mapping)
+        ]
     elif kind == "aurora_vault":
         result["aligned_orientation"] = int(runtime.get("aligned_orientation", 2))
         add_sequence("aurora-beacons", runtime.get("beacon_sequence", ()))
@@ -1772,6 +1782,14 @@ def _campaign_runtime_editor_schema(
                     "control_activate_at": float(frost.get("control_activate_at", -30.0)),
                     "control_release_at": float(frost.get("control_release_at", -20.0)),
                 })
+        result["base_light_segments"] = [
+            dict(item) for item in runtime.get("base_light_segments", ())
+            if isinstance(item, Mapping)
+        ]
+        result["aligned_light_segments"] = [
+            dict(item) for item in runtime.get("aligned_light_segments", ())
+            if isinstance(item, Mapping)
+        ]
     elif kind == "smoker_fields":
         period = float(runtime.get("phase_period_seconds", 4.2))
         active_seconds = float(runtime.get("phase_active_seconds", 1.8))
@@ -3186,6 +3204,13 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
                 _mapping(value, f"campaign_runtime.{section}[{index}]")
                 for index, value in enumerate(values)
             ]
+        segment_records: dict[str, list[Mapping[str, Any]]] = {}
+        for section in ("base_light_segments", "aligned_light_segments"):
+            values = _sequence(raw.get(section, []), f"campaign_runtime.{section}")
+            segment_records[section] = [
+                _mapping(value, f"campaign_runtime.{section}[{index}]")
+                for index, value in enumerate(values)
+            ]
         device_ids = {
             str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
             if isinstance(item, Mapping) and isinstance(item.get("id"), str)
@@ -3317,6 +3342,23 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
                     if item.get("position_key") not in {"west", "east"}:
                         issues.append(ValidationIssue("error", f"{item_id}.position_key must be west or east", item_id))
                     _number(item.get("snap_radius", 34.0), f"{item_id}.snap_radius", minimum=0, maximum=500)
+        for section in ("base_light_segments", "aligned_light_segments"):
+            for index, segment in enumerate(segment_records[section]):
+                segment_id = str(segment.get("source", f"{section}-{index + 1}"))
+                for endpoint in ("from", "to"):
+                    point = _sequence(segment.get(endpoint), f"{segment_id}.{endpoint}")
+                    if len(point) != 2:
+                        issues.append(ValidationIssue(
+                            "error", f"{segment_id}.{endpoint} must contain exactly two coordinates",
+                            segment_id,
+                        ))
+                    else:
+                        for axis, value in enumerate(point):
+                            _number(value, f"{segment_id}.{endpoint}[{axis}]")
+                _hex(segment.get("colour"), f"{segment_id}.colour")
+                _number(segment.get("width"), f"{segment_id}.width", minimum=1, maximum=64)
+                _required_text(segment, "source", f"{segment_id}.source")
+
         for requirement in records["mirror_requirements"]:
             dependency = _mapping(requirement, "campaign_runtime.mirror_requirements[]")
             if dependency.get("id") not in device_ids:
@@ -3341,6 +3383,9 @@ def validate_level(
     issues: list[ValidationIssue] = []
     try:
         _mapping(data, "Level")
+        # Work with the normalized view so legacy optional records receive
+        # deterministic editor identities/defaults without mutating callers.
+        data = normalize_document(data)
         if (isinstance(platform_gap_seconds, bool)
                 or not isinstance(platform_gap_seconds, (int, float))
                 or not math.isfinite(float(platform_gap_seconds))
@@ -4049,6 +4094,11 @@ def validate_level(
                             "error", "diver plate center_test must be boolean",
                             f"objective.diver_plates[{index}]"
                         ))
+                    _number(
+                        plate.get("required_dwell_seconds", 0.0),
+                        "diver plate required_dwell_seconds",
+                        minimum=0.0, maximum=60.0,
+                    )
                 except LevelFileError as exc:
                     issues.append(ValidationIssue("error", str(exc), f"objective.diver_plates[{index}]"))
         duet = objective.get("duet")
@@ -4307,6 +4357,7 @@ def validate_level(
 
 def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
     """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
+    data = normalize_document(data)
     errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
     if errors:
         raise LevelFileError("; ".join(errors))
