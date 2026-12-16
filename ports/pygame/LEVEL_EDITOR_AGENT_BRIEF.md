@@ -6,7 +6,7 @@
 - Other editor documents and what they are for:
   - `LEVEL_EDITOR.md` — user guide: launch, controls, keyboard-only walkthrough, file format, examples.
   - `orca_game/editor/AGENTS.md` — editor requirements and code layout (replaces the former ARCHITECTURE.md).
-  - `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` — chronological per-agent change log (repo convention; append to it, do not merge it here).
+  - `ports/pygame/orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` — chronological per-agent change log (repo convention; append to it, do not merge it here).
 
 **How to use this file:** Part A = where things stand and what to do next. Part B = the original requirements baseline (numbering B1–B14 = the old §1–§14). Part C = campaign-parity requirement, source inventory, family coverage and the implemented slices. Part D = resolved defects, rules and reproduction commands.
 
@@ -69,7 +69,7 @@ These are the original requirements. Numbering B1–B14 equals the old §1–§1
 5. **Icons** for every placeable element, generated procedurally at runtime (no new binary assets required). See §7.
 6. **Play-test from the editor** (one key) and return to the editor at the same view/selection afterwards.
 7. **Tests** under `ports/pygame/tests/` (headless, `SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`). See §10.
-8. **Docs**: a short `docs`-style section in `ports/pygame/README.md` plus `ports/pygame/LEVEL_EDITOR.md` (usage, shortcuts, file format) and a handoff file in `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
+8. **Docs**: a short `docs`-style section in `ports/pygame/README.md` plus `ports/pygame/LEVEL_EDITOR.md` (usage, shortcuts, file format) and a handoff file in `ports/pygame/orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
 9. Add the new packages to `[tool.setuptools] packages` in `pyproject.toml` (currently only `orca_game` and `orca_game.bonus`; a new `orca_game.editor` package will not be installed otherwise).
 
 ### B2. Facts about the code that drove the design (written for the original brief; several rows are now historical — see Part A for the current state)

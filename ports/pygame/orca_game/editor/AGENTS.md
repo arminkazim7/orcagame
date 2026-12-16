@@ -85,3 +85,6 @@ Extend the strict partial importer (`javascript_live_import.py`, contract in `po
 
 ### Package EP-7 — Standalone-editor quality-of-life still missing
 Items that the requirement baseline lists but the code does not yet provide as first-class features: none are known from this review beyond EP-1…EP-6. Any new gap found while implementing them is added here with its evidence, not to the brief.
+
+## Where editor documents live
+All level-editor material is inside `ports/pygame/` (the editor exists only in the port): user guide `ports/pygame/LEVEL_EDITOR.md`, requirements brief `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`, per-agent change log and handoffs in `ports/pygame/orca_game/editor/handoffs/` (append new editor handoffs there, not to `project/architecture/handoffs/`).
