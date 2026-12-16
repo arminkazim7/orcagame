@@ -143,6 +143,15 @@ class EditorEventMixin:
                         self._sequence_step_action(step_index, "down")
                     elif event.key in (pygame.K_DELETE, pygame.K_BACKSPACE):
                         self._sequence_step_action(step_index, "remove")
+                    elif event.key == pygame.K_INSERT:
+                        self.sequence_insert_index = min(
+                            len(self.doc.get("objective", {}).get("steps", [])),
+                            step_index + 1,
+                        )
+                        if row["options"]:
+                            self._open_inspector_popup("objective.steps.insert", row["options"], "enum")
+                        else:
+                            self.message = "Add a puzzle device before inserting a sequence step"
                     return
                 if row and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
                     delta = -1 if event.key == pygame.K_LEFT else 1
