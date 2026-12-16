@@ -170,6 +170,9 @@ def test_duet_palette_creates_dawn_dusk_cache_and_valid_device_links():
     assert duet["solo_switch_device"] in {item["id"] for item in editor.doc["puzzle_devices"]}
     assert duet["cache_device"] in {item["id"] for item in editor.doc["puzzle_devices"]}
     assert duet["cache_marker"] == {"x": 1000.0, "y": 280.0}
+    cache_device = next(item for item in editor.doc["puzzle_devices"]
+                        if item["id"] == duet["cache_device"])
+    assert (cache_device["x"], cache_device["y"]) == (1000.0, 280.0)
     assert [plate["role"] for plate in objective["diver_plates"]] == ["Dawn", "Dusk"]
     assert not [
         issue for issue in validate_level(editor.doc)
@@ -196,6 +199,16 @@ def test_actor_canvas_movement_keeps_owned_device_positions_in_sync():
     editor._translate_profile_canvas_object("diver_plates", 0, 20.0, 15.0)
     assert plate_device["x"] == plate["x"] + plate["w"] / 2.0
     assert plate_device["y"] == plate["y"] + plate["h"] / 2.0
+
+    editor.tool = "school_plate"
+    editor.place((900.0, 350.0))
+    school_plate = editor.doc["objective"]["school"]["plate"]
+    cache_device = next(item for item in editor.doc["puzzle_devices"]
+                        if item["id"] == school_plate["cache_device_id"])
+    editor._translate_profile_canvas_object("school_plate", 0, 25.0, 10.0)
+    assert (cache_device["x"], cache_device["y"]) == (
+        school_plate["x"] + 170.0, school_plate["y"]
+    )
 
 
 def test_diver_plate_inspector_exposes_actor_slot_and_dwell_duration():
