@@ -36,6 +36,15 @@ PROFILE_ARRAY_PATHS = {
     "pressure_fields": ("pressure_profile", "fields"),
     "pressure_emitters": ("pressure_profile", "emitters"),
     "pressure_relays": ("pressure_profile", "relays"),
+    "campaign_sequences": ("objective", "campaign_runtime", "ordered_sequences"),
+    "campaign_fans": ("objective", "campaign_runtime", "rotating_fans"),
+    "campaign_deflectors": ("objective", "campaign_runtime", "deflectors"),
+    "campaign_frost_zones": ("objective", "campaign_runtime", "frost_zones"),
+    "campaign_phased_currents": ("objective", "campaign_runtime", "phased_currents"),
+    "campaign_pressure_pulses": ("objective", "campaign_runtime", "pressure_pulses"),
+    "campaign_thermal_fields": ("objective", "campaign_runtime", "thermal_fields"),
+    "campaign_root_weights": ("objective", "campaign_runtime", "root_weights"),
+    "campaign_anchors": ("objective", "campaign_runtime", "anchors"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
@@ -89,6 +98,14 @@ def profile_collection(document: dict[str, Any], key: str) -> list[dict[str, Any
 
 
 def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect | None:
+    if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses"}:
+        item = profile_item(document, key, index)
+        if item is None:
+            return None
+        radius = max(8.0, float(item.get("radius", min(float(item.get("range", 42.0)), 72.0))))
+        x, y = float(item.get("x", 0.0)), float(item.get("y", 0.0))
+        return pygame.Rect(round(x - radius), round(y - radius),
+                           max(1, round(radius * 2)), max(1, round(radius * 2)))
     if key in {"light_sources", "light_mirrors", "light_receivers"}:
         network = document.get("light_network", {})
         section = {"light_sources": "sources", "light_mirrors": "mirrors",
@@ -257,7 +274,8 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             return "boss_station", 0
     # Small profile anchors take precedence over their enclosing profile zones.
     for key in ("acoustic_console", "companion_start", "companion_task",
-                "pressure_emitters", "pressure_relays", "shade_plates",
+                "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
+                "campaign_pressure_pulses", "shade_plates",
                 "breath_pockets", "pressure_domes", "pressure_fields",
                 "acoustic_chamber"):
         items = profile_collection(document, key)
