@@ -704,8 +704,7 @@ _LEGACY_ENCOUNTER_FIELDS: dict[str, tuple[str, ...]] = {
         "chargeVx", "chargeVy", "chargeRange", "chargeTargetX", "chargeTargetY",
         "spineCooldown", "spineTimer", "spineRange", "lureCooldown", "lureTimer",
         "lureRange", "chaseCooldown", "chaseState", "chaseTimer", "chaseVx", "chaseVy",
-        "chaseRange", "chaseTargetX", "chaseTargetY", "pressureStunMs", "pressureVx",
-        "pressureVy",
+        "chaseRange", "chaseTargetX", "chaseTargetY",
     ),
     "projectiles": (
         "id", "x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl",
@@ -739,7 +738,7 @@ def _normalize_legacy_encounter(source: Any) -> tuple[dict[str, Any] | None, str
         return None, "JavaScript encounter schema is unsupported; profile/progression imported only."
     normalized = deepcopy(source)
     for field, allowed in _LEGACY_ENCOUNTER_FIELDS.items():
-        raw_items = normalized.get(field, [])
+        raw_items = normalized.get(field)
         if not isinstance(raw_items, list):
             return None, f"Legacy JavaScript encounter field '{field}' is malformed; profile/progression imported only."
         if len(raw_items) > {"enemies": 250, "projectiles": 500, "particles": 1000, "bosses": 1}[field]:
