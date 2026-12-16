@@ -294,7 +294,8 @@ def test_diver_plate_dwell_state_is_saved_and_restored_and_legacy_snapshot_defau
     diver = SimpleNamespace(x=20.0, y=20.0, width=20.0, height=20.0,
                             center_x=30.0, center_y=30.0)
     original = CustomLevelPuzzle(objective, devices=devices)
-    original.update_diver_occupancy((diver,), 0.3)
+    for _ in range(3):
+        original.update_diver_occupancy((diver,), 0.1)
     snapshot = original.snapshot_ecosystem_state()
     restored = CustomLevelPuzzle(objective, devices=devices)
     restored.restore_ecosystem_state(snapshot)
