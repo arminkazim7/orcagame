@@ -822,7 +822,8 @@ class CustomLevelPuzzle:
             self.acoustic_playback_index = 0
 
     def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
-        self.boss_station_started = boss is not None
+        active_boss = boss is not None and not getattr(boss, "defeated", False)
+        self.boss_station_started = active_boss
         elapsed = max(0.0, float(dt))
         vulnerability = self.boss_vulnerability_remaining - elapsed
         cooldown = self.boss_station_cooldown_remaining - elapsed
@@ -830,12 +831,17 @@ class CustomLevelPuzzle:
         self.boss_station_cooldown_remaining = 0.0 if cooldown <= 1e-9 else cooldown
         if self.boss_station.get("requires_boss_recovery"):
             minimum = max(0.0, float(self.boss_station.get("min_boss_recovery_seconds", 0.5)))
-            self.boss_station_ready = bool(
-                boss is not None
-                and not getattr(boss, "defeated", False)
+            safe_recovery = bool(
+                active_boss
                 and getattr(boss, "dash_state", None) is None
                 and float(getattr(boss, "attack_timer", 0.0)) >= minimum
-                and self.boss_station_cooldown_remaining <= 0.0
+            )
+            if not safe_recovery:
+                # The campaign encounter cancels an open core window as soon as
+                # the Sovereign leaves its safe recovery phase.
+                self.boss_vulnerability_remaining = 0.0
+            self.boss_station_ready = bool(
+                safe_recovery and self.boss_station_cooldown_remaining <= 0.0
             )
         else:
             self.boss_station_ready = False
