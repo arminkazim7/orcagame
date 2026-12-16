@@ -96,7 +96,7 @@ Typed, validated, round-tripped and editable in the editor: puzzle devices and o
 
 ### Package EP-4 — Retire the inert source snapshot (`campaign_mechanics`)
 
-**Status: implementation added on branch `feature/pygame-editor-ep4-campaign-provenance`; focused regression coverage added; PR CI verification pending.**
+**Status: complete — implementation merged in PR #228 on 2026-12-16 (`cf5ce50`); EP-4 regressions are included in the 1,496/1,496 passing full-suite report on descendant commit `2b28f20` (2026-12-16 12:33 UTC).**
 
 New campaign imports no longer embed Python source. They store only `campaign_provenance`: schema version, campaign level number and SHA-256 of that level's puzzle module. The seven shared modules (`environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, `surface.py`) are no longer copied into each level document. Existing `campaign_mechanics` source snapshots remain accepted as unknown/legacy data, are validated as inert text, and round-trip unchanged; no loader or runtime executes them.
 
@@ -128,7 +128,7 @@ The source-to-typed-section review is recorded in `CAMPAIGN_MECHANIC_COVERAGE` i
 
 **Source-only behaviour review:** No level-specific source behaviour was identified as snapshot-only after the typed-section review. In particular, Levels 2 and 6 use school/ecosystem fields but do not define a campaign predator/prey roster; predator/prey remains an optional custom-profile feature. `CAMPAIGN_MECHANIC_SNAPSHOT_ONLY` is the explicit registry for any future source-only finding, and `validate_level` emits a warning for every registered behaviour. The regression test injects a representative gap to verify that warning path.
 
-**Compatibility and verification:** `orca-level` remains v1. The loader preserves legacy `campaign_mechanics` keys verbatim and continues checksum/path validation without importing or executing source. Regression tests cover all 21 source-free imports, compact provenance round-trip, the Level 2/6 coverage warnings, and preservation/checksum validation of a legacy snapshot. Focused and full-suite execution are still required in PR CI; desktop/browser acceptance remains separate.
+**Compatibility and verification:** `orca-level` remains v1. The loader preserves legacy `campaign_mechanics` keys verbatim and validates checksums and safe paths without importing or executing source. The EP-4 regressions cover all 21 source-free imports, compact provenance round-trip, Level 2/6 coverage warnings, and preservation/checksum validation of a legacy snapshot. The full suite passed **1,496/1,496** with zero failures, errors or skips on `2b28f20`; the report was uploaded in commit `e075777` at `ports/pygame/test-reports/REPORT.md`. This is automated headless verification, not desktop, browser/Pygbag or assistive-technology acceptance.
 
 
 ### Package EP-5 — Campaign-specific optical and ordered-completion effects
@@ -488,11 +488,11 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 ### Verification status
 
-This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report available before this EP-1 branch was generated 2026-12-15 at 12:41 UTC on `f84a05f`: 1,374/1,375 passed, with one failure in single-click `shade_plate` placement. PR #204 fixed that issue and merged as `41769d0`. The EP-1 tests and Level 11/12/15/17/20/21 typed runtime changes on this branch are awaiting fresh PR CI; do not infer a pass from the older report. Passing headless tests do not establish native desktop or browser acceptance.
+This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-16 at 12:33 UTC on `2b28f20`: **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped**. This commit includes the EP-4 merge (`cf5ce50`) and its regression tests. Passing headless tests do not establish native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 - **Windows desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
 - **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
-- **Linux desktop/headless — Verified on:** The latest uploaded suite had 1,374 passing tests and one failure on `f84a05f`; the reported failure was fixed in PR #204, but the merge has no refreshed test report. No interactive desktop session is recorded.
+- **Linux desktop/headless — Verified on:** Headless full suite passed 1,496/1,496 on `2b28f20` (2026-12-16). No interactive desktop session is recorded.
 - **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the latest report. Native monitor DPI scaling is not certified.
 - **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the latest report.
 - **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the latest report. It is not a human-operated desktop session.
@@ -885,7 +885,7 @@ These modules are part of the authored-level data contract and must be represent
 ### C4. Coverage today, by mechanic family
 
 <!-- state-review-2026-12-15 -->
-> **Automated verification status (2026-12-15).** The latest uploaded full-suite report records **1,188/1,425 passed, 237 failed, 0 errors** on `0c76353`, generated at 14:52 UTC. 232 failures cascade from the `CustomLevelPuzzle.campaign_root_objects` initialization-order bug; five further failures are isolated editor/test assertion issues. PR #212 addresses all six failure groups. The suite has not yet been rerun on the fix branch, so no passing result is claimed.
+> **Automated verification status (2026-12-16).** The latest uploaded full-suite report records **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped** on `2b28f20`, generated at 12:33 UTC. This is the current headless regression baseline; it does not certify native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 The following is a source review of the implementation plus the RW-5 follow-up changes, now backed by the uploaded green regression report. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
 
