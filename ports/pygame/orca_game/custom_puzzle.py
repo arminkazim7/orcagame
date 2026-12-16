@@ -52,8 +52,15 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     back to the document.
     """
     raw = dict(runtime)
-    if raw.get("schema_version") != 1:
-        kind = raw.get("kind")
+    kind = raw.get("kind")
+    # A partially migrated Level 12 document may retain typed sequence sections
+    # while losing only the schema marker. Do not send that payload through the
+    # legacy flat-schema adapter, which cannot see ordered_sequences prerequisites.
+    has_typed_kelp_sequence = (
+        kind == "kelp_cathedral_sequence"
+        and isinstance(raw.get("ordered_sequences"), (list, tuple))
+    )
+    if raw.get("schema_version") != 1 and not has_typed_kelp_sequence:
         if kind == "kelp_cathedral_sequence":
             sequence = [str(item) for item in raw.get("sequence", ())]
             deflector_id = str(raw.get("deflector_device", "tide-deflector"))
@@ -70,7 +77,8 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                  "steps": [{"device_id": item, "state": True} for item in sequence],
                  "requires": ([dict(raw["first_step_requires"])]
                               if isinstance(raw.get("first_step_requires"), Mapping)
-                              and raw.get("first_step_requires") else []),
+                              and raw.get("first_step_requires")
+                              else [{"id": "tide-receiver", "state": True}]),
                  "reset_on_wrong": True, "reset_state": False,
                  "blocked_hint": "Focus the tide deflector until its beam lights the receiver.",
                  "wrong_hint": "The root-pillar harmony breaks. Begin again with the first spore pillar.",
@@ -151,7 +159,8 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
                 {"id": str(sequence["requires_device_id"]),
                  "state": sequence.get("requires_state", True)}
                 if isinstance(sequence.get("requires_device_id"), str)
-                and sequence.get("requires_device_id") else {}
+                and sequence.get("requires_device_id")
+                else {"id": "tide-receiver", "state": True}
             ),
             "deflector_device": deflector_id,
             "deflector_orientation": deflector_target,
