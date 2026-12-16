@@ -1714,6 +1714,7 @@ def _campaign_runtime_editor_schema(
             "receiver_id": "tide-receiver",
         })
     elif kind == "aurora_vault":
+        result["aligned_orientation"] = int(runtime.get("aligned_orientation", 2))
         add_sequence("aurora-beacons", runtime.get("beacon_sequence", ()))
         frost = runtime.get("frost_profile", {})
         if isinstance(frost, Mapping):
@@ -3163,6 +3164,10 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
                     issues.append(ValidationIssue("error", f"duplicate {section} id {item_id!r}", item_id))
                 seen.add(item_id)
 
+        if kind == "aurora_vault":
+            orientation = _number(raw.get("aligned_orientation", 2), "campaign_runtime.aligned_orientation", minimum=0, maximum=3)
+            if type(raw.get("aligned_orientation", 2)) is not int or orientation > 3:
+                issues.append(ValidationIssue("error", "aligned_orientation must be an integer from 0 to 3", "campaign_runtime"))
         for index, sequence in enumerate(records["ordered_sequences"]):
             sequence_id = str(sequence.get("id", f"sequence-{index + 1}"))
             steps = _sequence(sequence.get("steps"), f"{sequence_id}.steps")
