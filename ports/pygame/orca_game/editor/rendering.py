@@ -293,6 +293,22 @@ class EditorRenderingMixin:
                 for index, item in enumerate(items if isinstance(items, list) else []):
                     if isinstance(item, dict):
                         draw_rect(key, index, item, colour, f"{label} · {item.get('id', '')}")
+                        if key in {"campaign_root_weights", "campaign_anchors"}:
+                            start = (number(item.get("start_x", item.get("x", 0))) + number(item.get("w", 0)) / 2,
+                                     number(item.get("start_y", item.get("y", 0))) + number(item.get("h", 0)) / 2)
+                            target = (number(item.get("target_x", start[0])),
+                                      number(item.get("target_y", start[1])))
+                            start_screen = screen_rect(start[0] - 2, start[1] - 2, 4, 4).center
+                            target_screen = screen_rect(target[0] - 5, target[1] - 5, 10, 10).center
+                            pygame.draw.line(self.screen, colour, start_screen, target_screen, 2)
+                            pygame.draw.circle(self.screen, colour, target_screen, max(4, round(5 * self.zoom)), 2)
+                            plate = screen_rect(
+                                number(item.get("plate_x", target[0] - 48)),
+                                number(item.get("plate_y", target[1] - 24)),
+                                number(item.get("plate_w", 96)),
+                                number(item.get("plate_h", 48)),
+                            )
+                            pygame.draw.rect(self.screen, colour, plate, 1)
             for key, section, colour, label in (
                 ("campaign_fans", "rotating_fans", (248, 216, 112), "Fan"),
                 ("campaign_deflectors", "deflectors", (120, 224, 192), "Deflector"),
@@ -306,24 +322,45 @@ class EditorRenderingMixin:
                                          number(item.get("y", 0)) - 1, 2, 2).center
                     radius = max(7, round(number(item.get("radius", 28.0)) * self.zoom))
                     if key == "campaign_fans":
-                        radius = max(10, round(min(number(item.get("range", 560.0)), 96.0) * self.zoom))
-                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 1)
+                        radius = max(10, round(number(item.get("range", 560.0)) * self.zoom))
                         device = next((entry for entry in self.doc.get("puzzle_devices", [])
                                        if isinstance(entry, dict) and entry.get("id") == item.get("device_id")), {})
-                        cycle = max(1, int(item.get("orientation_cycle", 4)))
+                        cycle = max(2, int(item.get("orientation_cycle", 4)))
                         state = device.get("initial_state", item.get("orientation", 0))
                         state = state if type(state) is int else int(item.get("orientation", 0))
                         angle = (state % cycle) * (2 * math.pi / cycle)
+                        half_angle = max(0.01, min(math.pi, number(item.get("half_angle", 0.55))))
+                        arc_rect = pygame.Rect(cx - radius, cy - radius, radius * 2, radius * 2)
+                        pygame.draw.arc(self.screen, colour, arc_rect, angle - half_angle, angle + half_angle, 2)
+                        for edge_angle in (angle - half_angle, angle + half_angle):
+                            endpoint = (round(cx + math.cos(edge_angle) * radius),
+                                        round(cy + math.sin(edge_angle) * radius))
+                            pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 2)
                         endpoint = (round(cx + math.cos(angle) * radius),
                                     round(cy + math.sin(angle) * radius))
                         pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 3)
                     elif key == "campaign_deflectors":
-                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 3)
-                        pygame.draw.line(self.screen, colour, (cx - radius, cy),
-                                         (cx + radius, cy), 2)
+                        device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                                       if isinstance(entry, dict) and entry.get("id") == item.get("device_id")), {})
+                        cycle = max(2, int(item.get("orientation_cycle", 4)))
+                        state = device.get("initial_state", item.get("orientation", 0))
+                        state = state if type(state) is int else int(item.get("orientation", 0))
+                        angle = (state % cycle) * (2 * math.pi / cycle)
+                        dx, dy = math.cos(angle) * radius, math.sin(angle) * radius
+                        pygame.draw.circle(self.screen, colour, (cx, cy), radius, 1)
+                        pygame.draw.line(self.screen, colour,
+                                         (round(cx - dx), round(cy - dy)),
+                                         (round(cx + dx), round(cy + dy)), 3)
                     else:
                         range_radius = max(12, round(number(item.get("range", 720.0)) * self.zoom))
-                        pygame.draw.circle(self.screen, colour, (cx, cy), range_radius, 1)
+                        half_angle = max(0.01, min(math.pi, number(item.get("half_angle", 0.42))))
+                        arc_rect = pygame.Rect(cx - range_radius, cy - range_radius,
+                                               range_radius * 2, range_radius * 2)
+                        pygame.draw.arc(self.screen, colour, arc_rect, -half_angle, half_angle, 2)
+                        for edge_angle in (-half_angle, half_angle):
+                            endpoint = (round(cx + math.cos(edge_angle) * range_radius),
+                                        round(cy + math.sin(edge_angle) * range_radius))
+                            pygame.draw.line(self.screen, colour, (cx, cy), endpoint, 2)
                         pygame.draw.circle(self.screen, colour, (cx, cy), 5, 2)
                     if selected(key, index):
                         pygame.draw.circle(self.screen, (255, 255, 255), (cx, cy), radius + 6, 2)
