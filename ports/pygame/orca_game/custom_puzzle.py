@@ -73,6 +73,7 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
             "fan_device": fan.get("device_id", "crosswind-fan"),
             "fan_orientation": int(fan.get("orientation", 1)),
             "fan_cycle": int(fan.get("orientation_cycle", 4)),
+            "rotating_fan": dict(fan),
         })
     elif output["kind"] == "kelp_cathedral_sequence":
         sequence = sequence_by_id.get("root-pillars", {})
@@ -112,6 +113,7 @@ def _campaign_runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
             "phase_active_seconds": float(first_current.get("phase_active_seconds", 1.8)),
             "pressure_warning_seconds": float(pulse.get("warning_seconds", 0.35)),
             "pressure_cooldown_seconds": float(pulse.get("cooldown_seconds", 1.8)),
+            "pressure_device_id": pulse.get("device_id", "smoker-burst-valve"),
             "pulse_seconds": float(pulse.get("pulse_seconds", 0.26)),
             "pressure_origin": [float(pulse.get("x", 2180.0)), float(pulse.get("y", 345.0))],
             "pressure_range": float(pulse.get("range", 720.0)),
@@ -2149,7 +2151,9 @@ class CustomLevelPuzzle:
             if device.state_cycle > 1 else int(current) + 1
         )
         self.states[device_id] = next_state
-        if self.smoker_config and device_id == "smoker-burst-valve":
+        if self.smoker_config and device_id == str(
+            self.smoker_config.get("pressure_device_id") or "smoker-burst-valve"
+        ):
             if next_state:
                 if self.smoker_pressure_cooldown <= 1e-9:
                     self.smoker_pressure_warning = float(
@@ -2200,8 +2204,9 @@ class CustomLevelPuzzle:
         if kind == "spore_garden_sequence":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
             if device_id in sequence:
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
                 if (device_id == "violet-spore-bell"
-                        and not ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                        and not ready((fan_id, int(self.campaign_runtime.get("fan_orientation", 1))))):
                     self.last_hint = "Align the crosswind fan to carry the glowfish to the violet bell."
                     return True
                 expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
@@ -2214,7 +2219,8 @@ class CustomLevelPuzzle:
                 self.states[device_id] = True
                 self.campaign_sequence_index += 1
                 self.last_hint = f"{label} rings in the garden sequence."
-            elif device_id == "crosswind-fan":
+            elif device_id == str(self.campaign_runtime.get("fan_device", "crosswind-fan")):
+                fan_id = str(self.campaign_runtime.get("fan_device", "crosswind-fan"))
                 if not ready(("teal-spore-bell", True)):
                     self.last_hint = "Activate the teal spore bell before aligning the crosswind fan."
                     return True
@@ -2228,7 +2234,7 @@ class CustomLevelPuzzle:
                 )
             elif device_id == "mooncap-frond":
                 if not (self.campaign_sequence_index >= len(sequence)
-                        and ready(("crosswind-fan", int(self.campaign_runtime.get("fan_orientation", 1))))):
+                        and ready((str(self.campaign_runtime.get("fan_device", "crosswind-fan")), int(self.campaign_runtime.get("fan_orientation", 1))))):
                     self.last_hint = "Restore all three spore bells and align the crosswind fan first."
                     return True
                 self.states[device_id] = not bool(self.states.get(device_id, False))
@@ -2450,16 +2456,9 @@ class CustomLevelPuzzle:
         )
         if kind == "kelp_cathedral_sequence":
             valve_open = self.states.get("tide-valve") is True
-            aligned = (
-                valve_open
-                and self.states.get("tide-deflector")
-                == int(self.campaign_runtime.get("deflector_orientation", 1))
-            )
-            self.states["tide-receiver"] = bool(aligned)
-            segments = list(self.campaign_runtime.get("base_light_segments", ())) if valve_open else []
-            if aligned:
-                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
-            self.beam_segments = (*self.beam_segments, *segments)
+            # Optical receiver state is authored and evaluated by light_network.
+            # Do not synthesize a receiver activation from mirror orientation alone.
+            _ = valve_open
         elif kind == "aurora_vault":
 
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
@@ -2469,14 +2468,8 @@ class CustomLevelPuzzle:
                 and self.states.get(sequence[self.campaign_sequence_index]) is True
             ):
                 self.campaign_sequence_index += 1
-            orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
-            aligned = self.states.get("prism-wheel") == orientation
-            self.states["aurora-prism"] = bool(aligned)
-            self.states["aurora-ice-prism"] = bool(aligned)
-            segments = list(self.campaign_runtime.get("base_light_segments", ()))
-            if aligned:
-                segments.extend(self.campaign_runtime.get("aligned_light_segments", ()))
-            self.beam_segments = (*self.beam_segments, *segments)
+            # Prism and archive receiver states are published by the light graph.
+            # Orientation alone must not make either receiver appear illuminated.
         elif kind == "world_tree_roots":
             roots = self.campaign_root_objects
             west_root, east_root = roots.get("west"), roots.get("east")
@@ -2502,12 +2495,21 @@ class CustomLevelPuzzle:
                 self.states["east-root-weight"] = int(east)
                 self.states["west-root-plate"] = west
                 self.states["east-root-plate"] = east
+            mirror_requirements = self.campaign_runtime.get("mirror_requirements", ())
+            mirror_aligned = (
+                all(
+                    self.states.get(str(requirement.get("id"))) == requirement.get("state", True)
+                    for requirement in mirror_requirements
+                    if isinstance(requirement, Mapping)
+                )
+                if mirror_requirements else self.states.get("world-tree-mirror") == 2
+            )
             self.states["world-root-prism"] = bool(
-                self.states.get("world-tree-mirror") == 2
+                mirror_aligned
                 and self.states.get("west-root-plate") is True
                 and self.states.get("east-root-plate") is True
             )
-            if self.states.get("world-tree-mirror") == 2:
+            if mirror_aligned:
                 self.beam_segments = (*self.beam_segments,
                     {"from": (2650.0, 205.0), "to": (4150.0, 335.0), "width": 5, "harmful": False, "source": "World Tree lantern", "colour": "#e8fbff"},
                     {"from": (4150.0, 335.0), "to": (4600.0, 335.0), "width": 5, "harmful": False, "source": "World Tree mirror", "colour": "#d9c7ff"})
@@ -2545,7 +2547,8 @@ class CustomLevelPuzzle:
 
         if self.smoker_pressure_warning > 0.0:
             self.smoker_pressure_warning = max(0.0, self.smoker_pressure_warning - dt)
-            if self.smoker_pressure_warning <= 1e-9 and self.states.get("smoker-burst-valve"):
+            pressure_device_id = self.smoker_config.get("pressure_device_id") or "smoker-burst-valve"
+            if self.smoker_pressure_warning <= 1e-9 and self.states.get(str(pressure_device_id)):
                 origin = config.get("pressure_origin", (2180.0, 345.0))
                 ox, oy = float(origin[0]), float(origin[1])
                 radius = float(config.get("pressure_range", 720.0))
@@ -2617,6 +2620,26 @@ class CustomLevelPuzzle:
         set_movable_object_stops(), which keeps collision, gates and checkpoints
         consistent with the physical objects shown on the canvas.
         """
+        fan = self.campaign_runtime.get("rotating_fan")
+        if isinstance(fan, Mapping):
+            device_id = str(fan.get("device_id", self.campaign_runtime.get("fan_device", "crosswind-fan")))
+            cycle = max(2, int(fan.get("orientation_cycle", self.campaign_runtime.get("fan_cycle", 4))))
+            orientation = int(self.states.get(device_id, self.campaign_runtime.get("fan_orientation", 1))) % cycle
+            target_orientation = int(self.campaign_runtime.get("fan_orientation", 1)) % cycle
+            angle = (orientation - target_orientation) * (2.0 * math.pi / cycle)
+            direction_x, direction_y = math.cos(angle), math.sin(angle)
+            radius = max(1.0, float(fan.get("range", 560.0)))
+            half_angle = max(0.01, min(math.pi, float(fan.get("half_angle", 0.55))))
+            acceleration = max(0.0, float(fan.get("acceleration", 155.0)))
+            threshold = math.cos(half_angle)
+            for actor in actors:
+                ax = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+                ay = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
+                dx, dy = ax - float(fan.get("x", 0.0)), ay - float(fan.get("y", 0.0))
+                distance = math.hypot(dx, dy)
+                if distance <= radius and (distance <= 1.0 or (dx * direction_x + dy * direction_y) / distance >= threshold):
+                    actor.vx = max(-360.0, min(360.0, float(actor.vx) + direction_x * acceleration * dt))
+                    actor.vy = max(-300.0, min(300.0, float(actor.vy) + direction_y * acceleration * dt))
         if self.campaign_runtime.get("kind") in {
             "aurora_vault", "world_tree_roots", "ragnarok_sanctum",
             "spore_garden_sequence", "kelp_cathedral_sequence",
