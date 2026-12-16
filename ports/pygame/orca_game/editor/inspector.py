@@ -1249,8 +1249,15 @@ class EditorInspectorMixin:
                 value = bool(value)
             elif name == "active_state":
                 if type(value) not in (bool, int):
-                    self.message = "Boss station active state must be boolean or integer"
-                    return
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Boss station active state must be boolean or integer"
+                        return
+                    if not math.isfinite(numeric) or not numeric.is_integer():
+                        self.message = "Boss station active state must be a boolean or integer"
+                        return
+                    value = int(numeric)
             elif name == "device_id":
                 value = None if value == "none" else str(value)
             elif name in {"trigger", "hint"}:
