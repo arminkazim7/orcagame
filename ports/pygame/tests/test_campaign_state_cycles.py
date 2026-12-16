@@ -102,7 +102,11 @@ def _interact_device(puzzle: CustomLevelPuzzle, device_id: str) -> str:
 
 def test_level_eleven_custom_runtime_preserves_spore_bell_order_and_fan_gate() -> None:
     document, puzzle = _campaign_puzzle(11)
-    assert document["objective"]["campaign_runtime"]["sequence"] == [
+    sequence = next(
+        item for item in document["objective"]["campaign_runtime"]["ordered_sequences"]
+        if item["id"] == "spore-bells"
+    )
+    assert sequence["steps"] == [
         "amber-spore-bell", "teal-spore-bell", "violet-spore-bell"
     ]
 
@@ -136,7 +140,11 @@ def test_level_eleven_custom_runtime_preserves_spore_bell_order_and_fan_gate() -
 
 def test_level_twelve_custom_runtime_gates_root_sequence_on_live_light_receiver() -> None:
     document, puzzle = _campaign_puzzle(12)
-    assert document["objective"]["campaign_runtime"]["sequence"] == [
+    sequence = next(
+        item for item in document["objective"]["campaign_runtime"]["ordered_sequences"]
+        if item["id"] == "root-pillars"
+    )
+    assert sequence["steps"] == [
         "spore-pillar-a", "spore-pillar-b", "spore-pillar-c"
     ]
 
@@ -191,6 +199,9 @@ def test_hadal_campaign_baffles_and_relief_wheel_export_finite_cycles() -> None:
     }
     for level_number, expected in expected_cycles.items():
         document, puzzle = _campaign_puzzle(level_number)
+        if level_number == 17:
+            # The western baffle is locked until sonar reveals the smoker receiver.
+            puzzle.states["hidden-smoker-receiver"] = True
         exported = {
             device["id"]: device.get("state_cycle")
             for device in document["puzzle_devices"]
@@ -229,6 +240,7 @@ def test_level_seventeen_custom_smoker_applies_authored_currents_and_pressure_bu
 
     west_actor = _actor_at(1500.0, 335.0)
     west_actor.vx = west_actor.vy = 0.0
+    puzzle.states["hidden-smoker-receiver"] = True
     puzzle.states["west-basalt-baffle"] = 2
     puzzle.update_environment((west_actor,), 0.05)
     assert west_actor.vx > 0.0
