@@ -1367,6 +1367,18 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             for floe in FLOES
             for value in (floe.id, floe.id.removesuffix("-floe") + "-mooring")
         )
+    # Campaign-authored school routes and diver plates predate the editor's
+    # stable-record schema. Give every imported child a deterministic identity
+    # without changing the source campaign data or replacing authored IDs.
+    if isinstance(authored_school, dict):
+        for index, waypoint in enumerate(authored_school.get("route", ())):
+            if isinstance(waypoint, dict):
+                waypoint.setdefault("id", f"school-waypoint-{index + 1}")
+    for index, plate in enumerate(authored_diver_plates):
+        if isinstance(plate, dict):
+            plate.setdefault("id", f"diver-plate-{index + 1}")
+            plate.setdefault("role", ("Dawn", "Dusk")[index] if index < 2 else f"Diver {index + 1}")
+
     # Optional school/companion waypoints must remain editable device records
     # even when the source puzzle does not list them as completion requirements.
     if isinstance(authored_school, Mapping):
