@@ -420,7 +420,7 @@ def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> 
         assert editor.doc["objective"]["steps"][0]["id"] == "switch-b"
 
         editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)
-        editor._draw_inspector()
+        editor._draw_inspector(1280, 720)
         action_row = next(
             row for row in editor.inspector_rows
             if row["field"] == "objective.steps.actions.0"
