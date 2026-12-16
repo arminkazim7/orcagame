@@ -3195,13 +3195,19 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
         sections = (
             "ordered_sequences", "rotating_fans", "deflectors", "frost_zones",
             "phased_currents", "pressure_pulses", "thermal_fields",
-            "base_light_segments", "aligned_light_segments",
             "root_weights", "anchors", "mirror_requirements",
         )
         records: dict[str, list[Mapping[str, Any]]] = {}
         for section in sections:
             values = _sequence(raw.get(section, []), f"campaign_runtime.{section}")
             records[section] = [
+                _mapping(value, f"campaign_runtime.{section}[{index}]")
+                for index, value in enumerate(values)
+            ]
+        segment_records: dict[str, list[Mapping[str, Any]]] = {}
+        for section in ("base_light_segments", "aligned_light_segments"):
+            values = _sequence(raw.get(section, []), f"campaign_runtime.{section}")
+            segment_records[section] = [
                 _mapping(value, f"campaign_runtime.{section}[{index}]")
                 for index, value in enumerate(values)
             ]
@@ -3337,7 +3343,7 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
                         issues.append(ValidationIssue("error", f"{item_id}.position_key must be west or east", item_id))
                     _number(item.get("snap_radius", 34.0), f"{item_id}.snap_radius", minimum=0, maximum=500)
         for section in ("base_light_segments", "aligned_light_segments"):
-            for index, segment in enumerate(records[section]):
+            for index, segment in enumerate(segment_records[section]):
                 segment_id = str(segment.get("source", f"{section}-{index + 1}"))
                 for endpoint in ("from", "to"):
                     point = _sequence(segment.get(endpoint), f"{segment_id}.{endpoint}")
