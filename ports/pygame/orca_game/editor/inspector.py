@@ -232,7 +232,7 @@ class EditorInspectorMixin:
                         if isinstance(entry, dict) and isinstance(entry.get("id"), str)
                     ] if isinstance(value, list) else []
                 if key == "boss_station" and field == "safe_recovery_bounds":
-                    # The frost field is an imported runtime constraint, not the station marker.
+                    # Expanded into four numeric controls below.
                     continue
                 if key == "school_entity_current" and field in {"members", "exclusions"}:
                     continue
@@ -334,6 +334,17 @@ class EditorInspectorMixin:
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            if key == "boss_station":
+                recovery_bounds = item.get("safe_recovery_bounds")
+                if isinstance(recovery_bounds, (list, tuple)) and len(recovery_bounds) == 4:
+                    for part, label, value in zip(
+                        range(4), ("Safe region min X", "Safe region max X",
+                                   "Safe region min Y", "Safe region max Y"),
+                        recovery_bounds,
+                    ):
+                        specs.append((
+                            f"safe_recovery_bounds.{part}", label, value, "number", (),
+                        ))
             if key == "companion_task":
                 requirements = item.get("prerequisites", [])
                 for requirement in requirements if isinstance(requirements, list) else []:
@@ -516,8 +527,8 @@ class EditorInspectorMixin:
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
                 ))
-        for profile_key, label, numeric_fields in (
-            ("breath_profile", "Breath Profile (JSON)", (
+        for profile_key, numeric_fields in (
+            ("breath_profile", (
                 ("max_air", "Breath max air", 100.0),
                 ("drain_per_second", "Breath drain per second", 4.0),
                 ("refill_per_second", "Breath refill per second", 40.0),
@@ -525,7 +536,7 @@ class EditorInspectorMixin:
                 ("grace_seconds", "Breath grace seconds", 5.0),
                 ("damage_interval_seconds", "Breath damage interval", 2.5),
             )),
-            ("pressure_profile", "Pressure Profile (JSON)", (
+            ("pressure_profile", (
                 ("max_exposure", "Pressure max exposure", 100.0),
                 ("exposure_per_second", "Pressure exposure per second", 16.0),
                 ("recovery_per_second", "Pressure recovery per second", 32.0),
@@ -535,39 +546,64 @@ class EditorInspectorMixin:
             )),
         ):
             profile = self.doc.get(profile_key)
-            specs.append((
-                profile_key, label,
-                json.dumps(profile or {}, separators=(",", ":")), "text", (),
-            ))
-            if isinstance(profile, dict):
-                zone = profile.get("zone")
-                if isinstance(zone, list) and len(zone) == 4:
-                    for part, label_part, value in zip(
-                        ("x", "y", "w", "h"),
-                        ("X", "Y", "width", "height"), zone,
-                    ):
-                        specs.append((
-                            f"{profile_key}.zone.{part}", f"{profile_key.replace('_profile', '').title()} zone {label_part}",
-                            value, "number", (),
-                        ))
-                for field, field_label, default in numeric_fields:
+            if not isinstance(profile, dict):
+                continue
+            zone = profile.get("zone")
+            if isinstance(zone, list) and len(zone) == 4:
+                for part, label_part, value in zip(
+                    ("x", "y", "w", "h"),
+                    ("X", "Y", "width", "height"), zone,
+                ):
                     specs.append((
-                        f"{profile_key}.{field}", field_label,
-                        profile.get(field, default), "number", (),
+                        f"{profile_key}.zone.{part}",
+                        f"{profile_key.replace('_profile', '').title()} zone {label_part}",
+                        value, "number", (),
                     ))
+            for field, field_label, default in numeric_fields:
+                specs.append((
+                    f"{profile_key}.{field}", field_label,
+                    profile.get(field, default), "number", (),
+                ))
 
         if objective.get("type") in {"sequence_devices", "complete_sequence"}:
-            specs.extend([
-                ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
-                ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
-            ])
+            device_options = tuple(
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and isinstance(device.get("id"), str)
+            )
+            steps = objective.get("steps", [])
+            steps = steps if isinstance(steps, list) else []
+            for index, step in enumerate(steps):
+                if not isinstance(step, dict):
+                    continue
+                step_id = str(step.get("id", ""))
+                specs.append((
+                    f"objective.steps.{index}.id", f"Step {index + 1} device",
+                    step_id, "enum", device_options,
+                ))
+                state = step.get("state", True)
+                state_kind = "bool" if isinstance(state, bool) else (
+                    "number" if isinstance(state, (int, float)) else "text"
+                )
+                specs.append((
+                    f"objective.steps.{index}.state", f"Step {index + 1} target state",
+                    state, state_kind, (),
+                ))
+                specs.append((
+                    f"objective.steps.actions.{index}",
+                    f"Reorder or remove step {index + 1}",
+                    index, "sequence_actions", (),
+                ))
+            specs.append((
+                "objective.steps.add", "Add sequence step",
+                "Choose a puzzle device…", "sequence_add", device_options,
+            ))
+            specs.append((
+                "objective.timeout_seconds", "Sequence timeout (seconds)",
+                objective.get("timeout_seconds", 0), "number", (),
+            ))
         if objective.get("boss_station") or objective.get("type") == "defeat_boss":
             station = objective.get("boss_station")
             station = station if isinstance(station, dict) else {}
-            specs.append((
-                "objective.boss_station", "Boss station (JSON)",
-                json.dumps(station, separators=(",", ":")), "text", (),
-            ))
             specs.extend([
                 ("objective.boss_station.trigger", "Boss station trigger",
                  station.get("trigger", "device"), "enum", ("device", "sonar")),
@@ -577,24 +613,47 @@ class EditorInspectorMixin:
                  station.get("window_seconds", 3.0), "number", ()),
                 ("objective.boss_station.cooldown_seconds", "Weakness cooldown (seconds)",
                  station.get("cooldown_seconds", 2.0), "number", ()),
+                ("objective.boss_station.x", "Boss station X",
+                 station.get("x", self.doc.get("start", {}).get("x", 160.0)), "number", ()),
+                ("objective.boss_station.y", "Boss station Y",
+                 station.get("y", self.doc.get("start", {}).get("y", 160.0)), "number", ()),
+                ("objective.boss_station.radius", "Boss station radius",
+                 station.get("radius", 32.0), "number", ()),
             ])
             if station.get("trigger", "device") == "device":
-                specs.append((
-                    "objective.boss_station.device_id", "Boss station device",
-                    station.get("device_id", ""), "enum",
-                    tuple(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
-                          if isinstance(device, dict) and device.get("id")),
-                ))
-                specs.append((
-                    "objective.boss_station.active_state", "Boss station active state",
-                    station.get("active_state", True), "bool", (),
-                ))
-            for field in ("x", "y", "radius"):
+                specs.extend([
+                    ("objective.boss_station.device_id", "Boss station device",
+                     station.get("device_id", "none"), "enum",
+                     ("none", *(str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                                if isinstance(device, dict) and device.get("id")))),
+                    ("objective.boss_station.active_state", "Boss station active state",
+                     station.get("active_state", True),
+                     "bool" if isinstance(station.get("active_state", True), bool) else "number", ()),
+                ])
+            for field, label, default in (
+                ("min_safe_seconds", "Minimum safe recovery (seconds)", 0.0),
+                ("min_boss_recovery_seconds", "Minimum boss recovery (seconds)", 0.0),
+            ):
                 if field in station:
                     specs.append((
-                        f"objective.boss_station.{field}",
-                        f"Boss station {field.upper()}",
-                        station[field], "number", (),
+                        f"objective.boss_station.{field}", label,
+                        station.get(field, default), "number", (),
+                    ))
+            if "requires_boss_recovery" in station:
+                specs.append((
+                    "objective.boss_station.requires_boss_recovery",
+                    "Require boss recovery", station.get("requires_boss_recovery", False),
+                    "bool", (),
+                ))
+            recovery_bounds = station.get("safe_recovery_bounds")
+            if isinstance(recovery_bounds, (list, tuple)) and len(recovery_bounds) == 4:
+                for index, label in enumerate((
+                    "Safe region min X", "Safe region max X",
+                    "Safe region min Y", "Safe region max Y",
+                )):
+                    specs.append((
+                        f"objective.boss_station.safe_recovery_bounds.{index}",
+                        label, recovery_bounds[index], "number", (),
                     ))
             if "hint" in station:
                 specs.append((
@@ -875,8 +934,13 @@ class EditorInspectorMixin:
                 network[name] = int(value)
             elif name in {"sources", "mirrors", "receivers", "obstacles"}:
                 network[name] = value
-        elif field == "objective.steps":
-            self.doc.setdefault("objective", {})["steps"] = value
+        elif field.startswith("objective.steps.") and field != "objective.steps.add":
+            parts = field.split(".")
+            if len(parts) == 4 and parts[2].isdigit() and parts[3] in {"id", "state"}:
+                steps = self.doc.setdefault("objective", {}).setdefault("steps", [])
+                index = int(parts[2])
+                if 0 <= index < len(steps) and isinstance(steps[index], dict):
+                    steps[index][parts[3]] = value
         elif field == "objective.timeout_seconds":
             self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
         elif field == "objective.campaign_runtime.aligned_orientation":
@@ -884,9 +948,14 @@ class EditorInspectorMixin:
             runtime["aligned_orientation"] = int(value)
         elif field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
-            self.doc.setdefault("objective", {}).setdefault("boss_station", {})[name] = value
-        elif field == "objective.boss_station":
-            self.doc.setdefault("objective", {})["boss_station"] = value
+            station = self.doc.setdefault("objective", {}).setdefault("boss_station", {})
+            if name.startswith("safe_recovery_bounds."):
+                index = int(name.rsplit(".", 1)[1])
+                bounds = station.setdefault("safe_recovery_bounds", [0.0, 0.0, 0.0, 0.0])
+                if isinstance(bounds, list) and 0 <= index < 4:
+                    bounds[index] = float(value)
+            else:
+                station[name] = value
         elif field.startswith("objective.companion."):
             parts = field.split(".")[2:]
             companion = self.doc.setdefault("objective", {}).setdefault("companion", {})
@@ -932,6 +1001,32 @@ class EditorInspectorMixin:
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
             self.doc[field] = value
+
+    def _sequence_step_action(self, index: int, action: str) -> bool:
+        objective = self.doc.get("objective", {})
+        steps = objective.get("steps", []) if isinstance(objective, dict) else []
+        if not isinstance(steps, list) or not 0 <= index < len(steps):
+            return False
+        destination = index
+        if action == "up":
+            destination = index - 1
+        elif action == "down":
+            destination = index + 1
+        elif action == "remove":
+            self.snapshot()
+            steps.pop(index)
+            self.dirty = True
+            self.message = f"Removed sequence step {index + 1}"
+            return True
+        else:
+            return False
+        if not 0 <= destination < len(steps):
+            return False
+        self.snapshot()
+        steps[index], steps[destination] = steps[destination], steps[index]
+        self.dirty = True
+        self.message = f"Moved sequence step to position {destination + 1}"
+        return True
 
     def _inspector_step(self, field: str) -> float:
         if field in {"width", "height", "x", "y", "w", "h"}: return 10.0
@@ -1060,47 +1155,88 @@ class EditorInspectorMixin:
                     return
             elif len(name) == 2 and name[0] == "task" and name[1] == "device_id":
                 value = None if value == "none" else str(value)
-        if not self.selected and field == "objective.steps":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Sequence steps must be valid JSON"
+        if not self.selected and field == "objective.steps.add":
+            device_id = str(value)
+            device_ids = {
+                str(device.get("id")) for device in self.doc.get("puzzle_devices", [])
+                if isinstance(device, dict) and isinstance(device.get("id"), str)
+            }
+            steps = self.doc.setdefault("objective", {}).setdefault("steps", [])
+            if device_id not in device_ids:
+                self.message = "Choose an existing puzzle device for the new sequence step"
                 return
-            if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
-                self.message = "Sequence steps must be a JSON array of objects"
+            if len(steps) >= 64:
+                self.message = "A sequence can contain at most 64 steps"
                 return
-            value = parsed
-        if not self.selected and field == "objective.boss_station":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Boss station must be valid JSON"
-                return
-            if not isinstance(parsed, dict):
-                self.message = "Boss station must be a JSON object"
-                return
-            objective = dict(self.doc.get("objective", {}))
-            objective["boss_station"] = parsed or None
             self.snapshot()
-            self.doc["objective"] = objective
+            steps.append({"id": device_id, "state": True})
             self.dirty = True
-            self.message = "Updated boss station"
+            self.message = f"Added sequence step {len(steps)}"
             return
+        if not self.selected and field.startswith("objective.steps.") and field != "objective.steps.actions":
+            parts = field.split(".")
+            if len(parts) == 4 and parts[2].isdigit() and parts[3] == "state":
+                steps = self.doc.get("objective", {}).get("steps", [])
+                index = int(parts[2])
+                if not isinstance(steps, list) or not 0 <= index < len(steps):
+                    self.message = "Sequence step no longer exists"
+                    return
+                current = steps[index].get("state", True) if isinstance(steps[index], dict) else True
+                if isinstance(current, bool):
+                    value = bool(value)
+                else:
+                    try:
+                        numeric = float(value)
+                    except (TypeError, ValueError):
+                        self.message = "Sequence target state must be boolean or numeric"
+                        return
+                    if not math.isfinite(numeric):
+                        self.message = "Sequence target state must be finite"
+                        return
+                    value = int(numeric) if numeric.is_integer() else numeric
+            elif len(parts) == 4 and parts[2].isdigit() and parts[3] == "id":
+                value = str(value)
+                if not value.strip():
+                    self.message = "Sequence steps must reference a puzzle device"
+                    return
         if not self.selected and field.startswith("objective.boss_station."):
             name = field.split(".", 2)[2]
-            if name in {"window_seconds", "cooldown_seconds", "x", "y", "radius"}:
+            if name.startswith("safe_recovery_bounds."):
+                try:
+                    index = int(name.rsplit(".", 1)[1])
+                    if index not in range(4):
+                        raise ValueError
+                    value = float(value)
+                except (TypeError, ValueError):
+                    self.message = "Boss station safe-region bounds must be numeric"
+                    return
+            elif name in {
+                "window_seconds", "cooldown_seconds", "x", "y", "radius",
+                "min_safe_seconds", "min_boss_recovery_seconds",
+            }:
                 try:
                     value = float(value)
                 except (TypeError, ValueError):
                     self.message = f"Boss station {name.replace('_', ' ')} must be numeric"
                     return
-            elif name == "requires_complete":
+                if not math.isfinite(value):
+                    self.message = "Boss station numeric values must be finite"
+                    return
+                if name in {"radius", "window_seconds"} and value <= 0:
+                    self.message = f"Boss station {name.replace('_', ' ')} must be positive"
+                    return
+                if name in {"cooldown_seconds", "min_safe_seconds", "min_boss_recovery_seconds"} and value < 0:
+                    self.message = f"Boss station {name.replace('_', ' ')} cannot be negative"
+                    return
+            elif name in {"requires_complete", "requires_boss_recovery"}:
                 value = bool(value)
             elif name == "active_state":
                 if type(value) not in (bool, int):
                     self.message = "Boss station active state must be boolean or integer"
                     return
-            elif name in {"trigger", "device_id", "hint"}:
+            elif name == "device_id":
+                value = None if value == "none" else str(value)
+            elif name in {"trigger", "hint"}:
                 value = str(value)
             else:
                 self.message = f"Unknown boss-station property: {name}"
