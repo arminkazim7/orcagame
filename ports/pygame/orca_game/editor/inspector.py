@@ -1458,11 +1458,17 @@ class EditorInspectorMixin:
         cast_value = int(round(value)) if isinstance(row["value"], int) else value
         self._apply_inspector_value(field, cast_value)
 
-    def _open_inspector_popup(self, field: str, options: tuple[str, ...], kind: str) -> None:
+    def _open_inspector_popup(
+        self, field: str, options: tuple[str, ...], kind: str, *,
+        anchor_field: str | None = None,
+    ) -> None:
         value = next((row["value"] for row in self.inspector_rows if row["field"] == field), None)
         self.inspector_popup = {"field": field, "options": options, "kind": kind,
                                 "index": options.index(str(value)) if str(value) in options else 0, "scroll": 0}
-        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        row = next((
+            item for item in self.inspector_rows
+            if item["field"] == (anchor_field or field)
+        ), None)
         if row:
             control = row["control"]
             self.inspector_popup_rect = pygame.Rect(control.x, control.bottom+2, max(120, control.width), min(180, max(1, len(options))*23+8))
@@ -1518,7 +1524,10 @@ class EditorInspectorMixin:
                             len(self.doc.get("objective", {}).get("steps", [])),
                             int(row["value"]) + 1,
                         )
-                        self._open_inspector_popup("objective.steps.insert", row["options"], "enum")
+                        self._open_inspector_popup(
+                            "objective.steps.insert", row["options"], "enum",
+                            anchor_field=row["field"],
+                        )
                     elif action:
                         self._sequence_step_action(int(row["value"]), action)
                 elif kind == "number":
