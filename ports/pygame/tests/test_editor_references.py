@@ -27,8 +27,8 @@ def test_reference_inspector_fields_offer_valid_id_pickers(make_editor) -> None:
         editor.selected = ("movable_fields", 0)
         specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
 
-        assert specs["object_ids"] == ("refs", ("crate-a",))
-        assert specs["requires"] == ("refs", ("relay-a",))
+        assert specs["ep7:refs|selected|object_ids"] == ("refs", ("crate-a",))
+        assert specs["ep7:refs|selected|requires"] == ("refs", ("relay-a",))
         assert specs["controller_id"] == ("enum", ("relay-a",))
     finally:
         editor.running = False
@@ -55,14 +55,14 @@ def test_reference_picker_toggles_object_and_device_dependencies(make_editor) ->
         ]
         editor.selected = ("movable_fields", 0)
 
-        editor._toggle_reference_option("object_ids", "crate-a")
-        editor._toggle_reference_option("requires", "relay-a")
+        editor._toggle_reference_option("ep7:refs|selected|object_ids", "crate-a")
+        editor._toggle_reference_option("ep7:refs|selected|requires", "relay-a")
         field = editor.doc["movable_fields"][0]
         assert field["object_ids"] == ["crate-a"]
         assert field["requires"] == [{"id": "relay-a", "state": True}]
 
-        editor._toggle_reference_option("object_ids", "crate-a")
-        editor._toggle_reference_option("requires", "relay-a")
+        editor._toggle_reference_option("ep7:refs|selected|object_ids", "crate-a")
+        editor._toggle_reference_option("ep7:refs|selected|requires", "relay-a")
         assert field["object_ids"] == []
         assert field["requires"] == []
     finally:
@@ -159,11 +159,11 @@ def test_prerequisite_pickers_expose_only_valid_non_self_references(make_editor)
         ]
         editor.selected = ("current_zones", 0)
         current_specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
-        assert current_specs["requires"] == ("refs", ("relay-a", "relay-b"))
+        assert current_specs["ep7:refs|selected|requires"] == ("refs", ("relay-a", "relay-b"))
 
         editor.selected = ("puzzle_devices", 0)
         device_specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}
-        assert device_specs["requires"] == ("refs", ("relay-b", "object:crate-a"))
+        assert device_specs["ep7:refs|selected|requires"] == ("refs", ("relay-b", "object:crate-a"))
     finally:
         editor.running = False
 

@@ -1430,6 +1430,7 @@ def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
 
     editor = Editor(create_window=False)
     editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{"id": "reef-gate", "label": "Reef gate", "x": 180.0, "y": 140.0, "initial_state": False}]
     editor.doc["authored_puzzle"] = {
         "schema_version": 1,
         "campaign_level": 1,
@@ -1454,11 +1455,12 @@ def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
     editor.selected_items = {editor.selected}
     specs = {field: value for field, _, value, _, _ in editor._inspector_specs()}
     assert specs["shootable"] is True
-    assert specs["requires"] == "[]"
+    requires = next(row for row in editor._inspector_specs() if row[0] == "ep7:refs|selected|requires")
+    assert requires[3] == "refs" and "reef-gate" in requires[4]
 
     editor._apply_inspector_value("label", "Hidden tide relay")
     editor._apply_inspector_value("hidden", True)
-    editor._apply_inspector_value("requires", '[{"id":"reef-gate","state":true}]')
+    editor._toggle_reference_option("ep7:refs|selected|requires", "reef-gate")
     device = editor.doc["authored_puzzle"]["devices"][0]
     assert device["label"] == "Hidden tide relay"
     assert device["hidden"] is True
@@ -1488,16 +1490,13 @@ def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:
     specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
     assert specs["authored_puzzle.settings.interaction_radius"] == (128.0, "number")
     assert specs["authored_puzzle.settings.enabled"] == (True, "bool")
-    assert specs["authored_puzzle.settings.water_volume"][1] == "text"
+    assert specs["authored_puzzle.settings.water_volume"][1] == "readonly"
     assert specs["authored_puzzle.module_constants.MAX_BOUNCES"] == (3, "number")
 
     editor._apply_inspector_value("authored_puzzle.settings.interaction_radius", 144.0)
     assert editor.doc["authored_puzzle"]["settings"]["interaction_radius"] == 144.0
-    editor._apply_level_property(
-        'authored_puzzle.settings.water_volume={"x":25,"y":35,"w":420,"h":130}'
-    )
     assert editor.doc["authored_puzzle"]["settings"]["water_volume"] == {
-        "x": 25, "y": 35, "w": 420, "h": 130,
+        "x": 20, "y": 30, "w": 400, "h": 120,
     }
     editor._apply_level_property("authored_puzzle.settings.enabled=false")
     assert editor.doc["authored_puzzle"]["settings"]["enabled"] is False
@@ -1767,10 +1766,10 @@ def test_editor_places_selects_and_edits_magnetic_fields() -> None:
     specs = {spec[0]: spec for spec in editor._inspector_specs()}
     assert specs["controller_id"][3] == "enum"
     assert specs["controller_id"][4] == ("switch-a",)
-    assert specs["object_ids"][2] == '["core-a"]'
-    assert specs["requires"][2] == "[]"
-    editor._apply_inspector_value("object_ids", '["core-a"]')
-    editor._apply_inspector_value("requires", '[{"id":"switch-a","state":true}]')
+    assert specs["ep7:refs|selected|object_ids"][3] == "refs"
+    assert specs["ep7:refs|selected|object_ids"][4] == ("core-a",)
+    assert specs["ep7:refs|selected|requires"][3] == "refs"
+    editor._toggle_reference_option("ep7:refs|selected|requires", "switch-a")
     assert field["object_ids"] == ["core-a"]
     assert field["requires"] == [{"id": "switch-a", "state": True}]
 
@@ -2229,17 +2228,18 @@ def test_editor_exposes_light_network_controls_without_json_object_editing() -> 
     specs = {item[0]: item for item in editor._inspector_specs()}
     assert specs["light_network.maxBounces"][3] == "number"
     assert specs["light_network.maxSegments"][3] == "number"
-    for section in ("sources", "mirrors", "receivers", "obstacles"):
-        assert specs[f"light_network.{section}"][3] == "text"
+    for section in ("sources", "mirrors", "receivers"):
+        assert specs[f"ep7:readonly:light_network.{section}"][3] == "readonly"
+    assert specs["ep7:add|network|obstacles"][3] == "sequence_add"
     editor._apply_inspector_value("light_network.maxBounces", 1)
     assert editor.doc["light_network"]["maxBounces"] == 1
     editor._apply_inspector_value("light_network.maxSegments", 129)
     assert editor.doc["light_network"]["maxSegments"] == 64
     assert "from 1 to 128" in editor.message
-    editor._apply_inspector_value("light_network.sources", "[]")
-    assert editor.doc["light_network"]["sources"] == []
-    editor._apply_inspector_value("light_network.receivers", "{}")
-    assert "JSON array of objects" in editor.message
+    editor.selected = ("light_sources", 0)
+    source_rows = {row[0]: row for row in editor._inspector_specs()}
+    assert "ep7:value|selected|direction.0" in source_rows
+    assert not any(row[3] == "text" and row[0].startswith("light_network.") for row in editor._inspector_specs())
 
 
 
@@ -4224,15 +4224,12 @@ def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:
     }
     assert editor.object_bounds("moving_platforms", 0) is not None
     specs = {item[0]: item for item in editor._inspector_specs()}
-    assert specs["water"][2] == "null"
-    assert specs["current"][2] == "null"
+    assert specs["ep7:flag|selected|water.enabled"][2] is False
+    assert specs["ep7:flag|selected|current.enabled"][2] is False
     assert specs["mooring_device"][3] == "enum"
 
-    editor._apply_inspector_value("water", json.dumps({
-        "x": 800.0, "y": 250.0, "w": 400.0, "h": 180.0,
-        "surface_y": 320.0, "active_surface_y": 300.0,
-        "valve_device": moving["mooring_device"],
-    }))
+    editor._apply_inspector_value("ep7:flag|selected|water.enabled", True)
+    editor._apply_inspector_value("ep7:value|selected|water.surface_y", "320")
     assert moving["water"]["surface_y"] == 320.0
 
 
@@ -4327,15 +4324,19 @@ def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:
     }
     specs = {item[0]: item for item in editor._inspector_specs()}
     assert specs["device_id"][3] == "enum"
-    assert specs["gate"][2] == "null"
+    assert specs["ep7:flag|selected|gate.enabled"][2] is False
 
     editor._apply_inspector_value("growth_rate", 0.9)
-    editor._apply_inspector_value("gate", "[1000,200,30,160]")
+    editor._apply_inspector_value("ep7:flag|selected|gate.enabled", True)
+    editor._apply_inspector_value("ep7:value|selected|gate.0", "1000")
+    editor._apply_inspector_value("ep7:value|selected|gate.1", "200")
+    editor._apply_inspector_value("ep7:value|selected|gate.2", "30")
+    editor._apply_inspector_value("ep7:value|selected|gate.3", "160")
     assert field["growth_rate"] == pytest.approx(0.9)
-    assert field["gate"] == [1000, 200, 30, 160]
-    editor._apply_inspector_value("gate", "[1,2,-3,4]")
-    assert field["gate"] == [1000, 200, 30, 160]
-    assert "positive dimensions" in editor.message.lower()
+    assert field["gate"] == [1000.0, 200.0, 30.0, 160.0]
+    editor._apply_inspector_value("ep7:value|selected|gate.2", "-3")
+    assert field["gate"] == [1000.0, 200.0, 30.0, 160.0]
+    assert "positive" in editor.message.lower()
 
     bounds = editor.object_bounds("kelp_fields", 0)
     assert bounds is not None and (bounds.width, bounds.height) == (160, 200)
