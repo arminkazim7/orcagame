@@ -4052,6 +4052,7 @@ def test_level_two_ecosystem_fields_pearl_shell_and_glowfish_school_import() -> 
     shell = next(item for item in document["movable_objects"] if item["id"] == "garden-shell-weight")
     assert shell["stops"] == [[2870, 430], [2970, 430], [3070, 430]]
     assert document["objective"]["school"]["route"][0] == {
+        "id": "school-waypoint-1",
         "x": 700.0, "y": 390.0, "device_id": "blue-anemone", "state": True,
     }
     assert not [
@@ -5613,6 +5614,7 @@ def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
         if hasattr(custom.puzzle, "_refresh_completion"):
             custom.puzzle._refresh_completion()
 
+        boss_state = None
         if station["trigger"] == "sonar":
             if level_number == 15:
                 safe_seconds = float(station["min_safe_seconds"])
