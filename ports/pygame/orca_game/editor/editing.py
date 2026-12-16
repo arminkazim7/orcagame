@@ -1192,6 +1192,303 @@ class EditorEditingMixin:
             return isinstance(profile, dict) and profile.pop("zone", None) is not None
         return False
 
+    def _ensure_campaign_runtime(self, kind: str) -> dict | None:
+        objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+        runtime = objective.setdefault("campaign_runtime", {})
+        if not isinstance(runtime, dict):
+            self.message = "Campaign runtime data must be an object"
+            return None
+        existing_kind = runtime.get("kind")
+        if existing_kind not in (None, "", kind, "custom_campaign"):
+            self.message = f"This level already uses the {existing_kind} campaign runtime"
+            return None
+        runtime["schema_version"] = 1
+        runtime["kind"] = kind
+        for section in (
+            "ordered_sequences", "rotating_fans", "deflectors", "frost_zones",
+            "phased_currents", "pressure_pulses", "thermal_fields",
+            "root_weights", "anchors", "mirror_requirements",
+        ):
+            values = runtime.setdefault(section, [])
+            if not isinstance(values, list):
+                self.message = f"Campaign runtime section {section} must be an array"
+                return None
+        return runtime
+
+    def _ensure_campaign_device(
+        self, preferred_id: str, label: str, x: float, y: float,
+        *, state_cycle: int = 0, initial_state: bool | int = False,
+    ) -> str:
+        devices = self.doc.setdefault("puzzle_devices", [])
+        existing = next((item for item in devices if isinstance(item, dict)
+                         and item.get("id") == preferred_id), None)
+        if existing is not None:
+            return preferred_id
+        device_id = preferred_id if not any(
+            isinstance(item, dict) and item.get("id") == preferred_id for item in devices
+        ) else self._unique_id(preferred_id)
+        record = {
+            "id": device_id, "label": label, "x": float(x), "y": float(y),
+            "initial_state": initial_state, "required": True,
+            "interaction_radius": 112.0, "requires": [], "transitions": [],
+        }
+        if state_cycle:
+            record["state_cycle"] = int(state_cycle)
+        devices.append(record)
+        return device_id
+
+    def _place_campaign_runtime_tool(
+        self, tool: str, x: float, y: float, width: float | None = None,
+        height: float | None = None,
+    ) -> bool:
+        """Create a typed campaign-runtime record and all required runtime links."""
+        x, y = float(x), float(y)
+        left = x if width is not None else x - 60.0
+        top = y if height is not None else y - 38.0
+        w = max(float(self.grid), float(width if width is not None else 120.0))
+        h = max(float(self.grid), float(height if height is not None else 76.0))
+        if tool == "campaign_sequence":
+            objective = self.doc.setdefault("objective", {"type": "reach_exit"})
+            current = objective.get("campaign_runtime")
+            kind = current.get("kind") if isinstance(current, dict) else None
+            if kind not in {"spore_garden_sequence", "kelp_cathedral_sequence", "aurora_vault"}:
+                kind = "spore_garden_sequence"
+            runtime = self._ensure_campaign_runtime(kind)
+            if runtime is None:
+                return False
+            sequence_ids = {
+                "spore_garden_sequence": "spore-bells",
+                "kelp_cathedral_sequence": "root-pillars",
+                "aurora_vault": "aurora-beacons",
+            }
+            sequence_id = self._unique_id("campaign-sequence")
+            preferred = sequence_ids[kind]
+            if not any(item.get("id") == preferred for item in runtime["ordered_sequences"] if isinstance(item, dict)):
+                sequence_id = preferred
+            devices = self.doc.setdefault("puzzle_devices", [])
+            if not devices:
+                step_id = self._ensure_campaign_device(
+                    self._unique_id("sequence-step"), "Sequence step", x, y,
+                )
+            else:
+                step_id = str(min(devices, key=lambda item: math.hypot(
+                    float(item.get("x", 0.0)) - x, float(item.get("y", 0.0)) - y,
+                )).get("id"))
+            record = {
+                "id": sequence_id, "steps": [step_id],
+                "x": left, "y": top, "w": w, "h": h,
+            }
+            runtime["ordered_sequences"].append(record)
+            self.selected = ("campaign_sequences", len(runtime["ordered_sequences"]) - 1)
+        elif tool == "campaign_fan":
+            runtime = self._ensure_campaign_runtime("spore_garden_sequence")
+            if runtime is None: return False
+            device_id = self._ensure_campaign_device(
+                self._unique_id("campaign-fan-device"), "Rotating current fan", x, y,
+                state_cycle=4, initial_state=1,
+            )
+            runtime["rotating_fans"].append({
+                "id": self._unique_id("campaign-fan"), "device_id": device_id,
+                "x": x, "y": y, "orientation": 1, "orientation_cycle": 4,
+                "range": 560.0, "half_angle": 0.55,
+                "current_zone_id": self._unique_id("campaign-fan-current"),
+            })
+            if not runtime["ordered_sequences"]:
+                runtime["ordered_sequences"].append({
+                    "id": "spore-bells", "steps": [device_id],
+                    "x": left, "y": top, "w": w, "h": h,
+                })
+            self.selected = ("campaign_fans", len(runtime["rotating_fans"]) - 1)
+        elif tool == "campaign_deflector":
+            runtime = self._ensure_campaign_runtime("kelp_cathedral_sequence")
+            if runtime is None: return False
+            device_id = self._ensure_campaign_device(
+                self._unique_id("campaign-deflector-device"), "Campaign deflector", x, y,
+                state_cycle=4, initial_state=1,
+            )
+            receiver_id = self._ensure_campaign_device(
+                self._unique_id("campaign-deflector-receiver"), "Deflector light receiver",
+                x + 340.0, y,
+            )
+            runtime["deflectors"].append({
+                "id": self._unique_id("campaign-deflector"), "device_id": device_id,
+                "x": x, "y": y, "radius": 28.0,
+                "orientation": 1, "orientation_cycle": 4,
+                "requires_device_id": None, "receiver_id": receiver_id,
+            })
+            if not runtime["ordered_sequences"]:
+                runtime["ordered_sequences"].append({
+                    "id": "root-pillars", "steps": [receiver_id],
+                    "x": left, "y": top, "w": w, "h": h,
+                })
+            network = self.doc.setdefault("light_network", {
+                "maxBounces": 4, "maxSegments": 32, "sources": [],
+                "mirrors": [], "prisms": [], "receivers": [], "obstacles": [],
+            })
+            network.setdefault("sources", [])
+            network.setdefault("mirrors", [])
+            network.setdefault("prisms", [])
+            network.setdefault("receivers", [])
+            network.setdefault("obstacles", [])
+            network["sources"].append({
+                "id": self._unique_id("deflector-source"),
+                "x": x - 320.0, "y": y - 95.0,
+                "direction": [320.0, 95.0], "maxDistance": 1800.0,
+                "color": "#a7f2ce", "requires": [],
+            })
+            network["mirrors"].append({
+                "deviceId": device_id, "x": x, "y": y, "radius": 28.0,
+                "normals": [[0.994, 0.114], [-0.114, 0.994],
+                            [-0.994, -0.114], [0.114, -0.994]],
+            })
+            network["receivers"].append({
+                "id": receiver_id, "x": x + 340.0, "y": y, "radius": 28.0,
+            })
+            self.selected = ("campaign_deflectors", len(runtime["deflectors"]) - 1)
+        elif tool == "campaign_frost_zone":
+            runtime = self._ensure_campaign_runtime("aurora_vault")
+            if runtime is None: return False
+            runtime["frost_zones"].append({
+                "id": self._unique_id("campaign-frost"), "x": left, "y": top,
+                "w": w, "h": h, "max_exposure_seconds": 9.0,
+                "recovery_seconds": 5.0, "damage_interval_seconds": 2.5,
+                "temperature": -42.0, "control_activate_at": -30.0,
+                "control_release_at": -20.0,
+            })
+            self.selected = ("campaign_frost_zones", len(runtime["frost_zones"]) - 1)
+        elif tool == "campaign_phased_current":
+            runtime = self._ensure_campaign_runtime("smoker_fields")
+            if runtime is None: return False
+            runtime["phased_currents"].append({
+                "id": self._unique_id("campaign-current"), "x": left, "y": top,
+                "w": w, "h": h, "vx": 90.0, "vy": 0.0,
+                "phase_period_seconds": 4.2, "phase_active_seconds": 1.8,
+                "phase_gated": True, "device_id": None, "device_value": True,
+            })
+            self.selected = ("campaign_phased_currents", len(runtime["phased_currents"]) - 1)
+        elif tool == "campaign_thermal_field":
+            runtime = self._ensure_campaign_runtime("smoker_fields")
+            if runtime is None: return False
+            runtime["thermal_fields"].append({
+                "id": self._unique_id("campaign-thermal"), "x": left, "y": top,
+                "w": w, "h": h, "warning_seconds": 7.0,
+                "recovery_seconds": 4.5, "phase_gated": True,
+                "device_id": None, "device_value": True,
+            })
+            self.selected = ("campaign_thermal_fields", len(runtime["thermal_fields"]) - 1)
+        elif tool == "campaign_pressure_pulse":
+            runtime = self._ensure_campaign_runtime("smoker_fields")
+            if runtime is None: return False
+            device_id = self._ensure_campaign_device(
+                "smoker-burst-valve", "Smoker pressure burst valve", x, y,
+                initial_state=False,
+            )
+            runtime["pressure_pulses"].append({
+                "id": self._unique_id("campaign-pressure-pulse"),
+                "x": x, "y": y, "range": 720.0, "half_angle": 0.42,
+                "impulse": 320.0, "warning_seconds": 0.35,
+                "cooldown_seconds": 1.8, "pulse_seconds": 0.26,
+                "device_id": device_id,
+            })
+            self.selected = ("campaign_pressure_pulses", len(runtime["pressure_pulses"]) - 1)
+        elif tool == "campaign_root_weight":
+            runtime = self._ensure_campaign_runtime("world_tree_roots")
+            if runtime is None: return False
+            used_positions = {str(item.get("position_key")) for item in runtime["root_weights"] if isinstance(item, dict)}
+            position_key = "west" if "west" not in used_positions else "east" if "east" not in used_positions else ""
+            if not position_key:
+                self.message = "A World Tree campaign supports one west and one east root weight"
+                return False
+            controller_id = self._ensure_campaign_device(
+                "root-current-valve", "Root current valve", x - 100.0, y,
+                initial_state=False,
+            )
+            object_id = self._unique_id(f"{position_key}-root-weight-object")
+            plate_id = self._ensure_campaign_device(
+                self._unique_id(f"{position_key}-root-plate"), f"{position_key.title()} root cradle",
+                x + 240.0, y,
+            )
+            target_x = x + 220.0
+            bounds = [max(0.0, x - 280.0), min(float(self.doc.get("width", 4800)) - 26.0, x + 360.0),
+                      max(0.0, y - 120.0), min(float(self.doc.get("height", 840)) - 21.0, y + 120.0)]
+            self.doc.setdefault("movable_objects", []).append({
+                "id": object_id, "x": x, "y": y, "w": 52.0, "h": 42.0,
+                "bounds": bounds, "stops": [[x, y], [target_x, y]],
+                "snap_radius": 34.0, "field_response_tags": ["attractible", "repellible"],
+                "requires": [{"id": controller_id, "state": True}],
+            })
+            self.doc.setdefault("movable_fields", []).append({
+                "id": self._unique_id("root-weight-field"), "controller_id": controller_id,
+                "x": x, "y": y, "radius": 280.0, "strength": 220.0,
+                "object_ids": [object_id], "stop_radius": 18.0,
+                "requires": [{"id": controller_id, "state": True}],
+            })
+            runtime["root_weights"].append({
+                "id": self._unique_id(f"{position_key}-root-weight"),
+                "position_key": position_key, "object_id": object_id, "plate_id": plate_id,
+                "x": x, "y": y, "w": 52.0, "h": 42.0,
+                "start_x": x, "start_y": y, "target_x": target_x, "target_y": y,
+                "min_x": bounds[0], "max_x": bounds[1],
+                "min_y": bounds[2], "max_y": bounds[3],
+                "plate_x": target_x - 48.0, "plate_y": y - 24.0,
+                "plate_w": 96.0, "plate_h": 48.0,
+                "target_stop": 1, "snap_radius": 34.0,
+                "movement_speed": 220.0,
+                "gate": [{"id": controller_id, "state": True}],
+            })
+            if not runtime["mirror_requirements"]:
+                mirror_id = self._ensure_campaign_device(
+                    "world-tree-mirror", "World Tree mirror", x + 420.0, y,
+                    state_cycle=3, initial_state=0,
+                )
+                runtime["mirror_requirements"].append({"id": mirror_id, "state": 2})
+            self.selected = ("campaign_root_weights", len(runtime["root_weights"]) - 1)
+        elif tool == "campaign_anchor":
+            runtime = self._ensure_campaign_runtime("ragnarok_sanctum")
+            if runtime is None: return False
+            if runtime["anchors"]:
+                self.message = "A Ragnarok sanctum supports one root anchor"
+                return False
+            controller_id = self._ensure_campaign_device(
+                "root-valve", "Sanctum root valve", x - 100.0, y,
+                initial_state=False,
+            )
+            object_id = self._unique_id("root-anchor-object")
+            plate_id = self._ensure_campaign_device(
+                "root-cradle", "Sanctum root cradle", x + 230.0, y,
+            )
+            target_x = x + 220.0
+            bounds = [max(0.0, x - 260.0), min(float(self.doc.get("width", 4800)) - 28.0, x + 360.0),
+                      max(0.0, y - 110.0), min(float(self.doc.get("height", 840)) - 23.0, y + 110.0)]
+            self.doc.setdefault("movable_objects", []).append({
+                "id": object_id, "x": x, "y": y, "w": 56.0, "h": 46.0,
+                "bounds": bounds, "stops": [[x, y], [target_x, y]],
+                "snap_radius": 34.0, "field_response_tags": ["attractible", "repellible"],
+                "requires": [{"id": controller_id, "state": True}],
+            })
+            self.doc.setdefault("movable_fields", []).append({
+                "id": self._unique_id("sanctum-anchor-field"), "controller_id": controller_id,
+                "x": x, "y": y, "radius": 280.0, "strength": 220.0,
+                "object_ids": [object_id], "stop_radius": 18.0,
+                "requires": [{"id": controller_id, "state": True}],
+            })
+            runtime["anchors"].append({
+                "id": self._unique_id("campaign-anchor"), "object_id": object_id,
+                "plate_id": plate_id, "x": x, "y": y, "w": 56.0, "h": 46.0,
+                "start_x": x, "start_y": y, "target_x": target_x, "target_y": y,
+                "min_x": bounds[0], "max_x": bounds[1],
+                "min_y": bounds[2], "max_y": bounds[3],
+                "plate_x": target_x - 54.0, "plate_y": y - 26.0,
+                "plate_w": 108.0, "plate_h": 52.0,
+                "target_stop": 1, "snap_radius": 34.0,
+                "movement_speed": 220.0,
+                "gate": [{"id": controller_id, "state": True}],
+            })
+            self.selected = ("campaign_anchors", 0)
+        else:
+            return False
+        return True
+
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
@@ -1210,6 +1507,11 @@ class EditorEditingMixin:
             self.selected_items = {self.selected} if self.selected else set()
             return
         self.snapshot()
+        if tool.startswith("campaign_"):
+            if self._place_campaign_runtime_tool(tool, x, y):
+                self.selected_items = {self.selected} if self.selected else set()
+                return
+            return
         if tool in ("platform", "one_way", "slope"):
             pid = self._unique_id("platform")
             self._required_doc_value("platforms").append({
@@ -1802,6 +2104,10 @@ class EditorEditingMixin:
         top, bottom = sorted((start[1], end[1]))
         width, height = max(self.grid, right-left), max(self.grid, bottom-top)
         self.snapshot()
+        if self.tool.startswith("campaign_"):
+            self._place_campaign_runtime_tool(self.tool, left, top, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
         if self.tool in {"platform", "one_way", "slope"}:
             self._required_doc_value("platforms").append({"id": self._unique_id("platform"), "x": left, "y": top,
                 "w": width, "h": height, "one_way": self.tool != "platform",
