@@ -1780,7 +1780,12 @@ def _campaign_runtime_editor_schema(
     elif kind == "kelp_cathedral_sequence":
         add_sequence(
             "root-pillars", runtime.get("sequence", ()),
-            requires=runtime.get("first_step_requires"),
+            # Level 12's first pillar is explicitly gated by the live optical
+            # receiver. Keep this authored prerequisite even if an older
+            # campaign adapter omits the intermediate runtime field.
+            requires=runtime.get("first_step_requires") or {
+                "id": "tide-receiver", "state": True,
+            },
         )
         device = device_by_id.get(str(runtime.get("deflector_device", "tide-deflector")), {})
         result["deflectors"].append({

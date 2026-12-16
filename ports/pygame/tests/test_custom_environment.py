@@ -134,13 +134,14 @@ def test_editor_inspector_authors_custom_breath_and_pressure_profiles() -> None:
     editor.redo = []
     editor.dirty = False
     editor.message = ""
-    fields = {row[0] for row in editor._inspector_specs()}
-    assert {"breath_profile", "pressure_profile"} <= fields
+    specs = {row[0]: row for row in editor._inspector_specs()}
+    assert "breath_profile" not in specs
+    assert "pressure_profile" not in specs
+    assert "breath_profile.drain_per_second" in specs
+    assert "pressure_profile.exposure_per_second" in specs
 
-    breath = dict(editor.doc["breath_profile"], drain_per_second=12)
-    pressure = dict(editor.doc["pressure_profile"], exposure_per_second=24)
-    editor._apply_inspector_value("breath_profile", json.dumps(breath))
-    editor._apply_inspector_value("pressure_profile", json.dumps(pressure))
+    editor._apply_inspector_value("breath_profile.drain_per_second", 12)
+    editor._apply_inspector_value("pressure_profile.exposure_per_second", 24)
     assert editor.doc["breath_profile"]["drain_per_second"] == 12
     assert editor.doc["pressure_profile"]["exposure_per_second"] == 24
 
