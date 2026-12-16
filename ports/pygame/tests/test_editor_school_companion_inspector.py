@@ -118,6 +118,10 @@ def test_selected_companion_task_prerequisites_are_device_pickers():
     assert rows["prerequisites"][2] == ["switch-b"]
     assert rows["prerequisites"][3] == "refs"
     assert set(rows["prerequisites"][4]) >= {"switch-a", "switch-b"}
+    assert rows["prerequisite_state.switch-b"][2] == 1
+    assert rows["prerequisite_state.switch-b"][3] == "number"
+    editor._set_inspector_value("prerequisite_state.switch-b", 2)
+    assert editor.doc["objective"]["companion"]["task"]["prerequisites"][0]["state"] == 2
 
 
 @pytest.mark.parametrize(
