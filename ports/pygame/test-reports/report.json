@@ -1,14 +1,14 @@
 {
-  "generated": "2026-12-16T12:33:34+00:00",
+  "generated": "2026-12-16T14:41:17+00:00",
   "commit": {
-    "sha": "2b28f20ec73e89ff438f0355cad5cacd13127390",
-    "short_sha": "2b28f20ec73e",
+    "sha": "ea292b1a1d66c3ea836b884cb9f5e7d26722a929",
+    "short_sha": "ea292b1a1d66",
     "branch": "main",
-    "subject": "fix(port): Level 12 root-pillar gate read its own not-yet-set value"
+    "subject": "Merge pull request #234 from testuserforme123777-byte/feature/pygame-editor-ep7-typed-collection-inspector"
   },
-  "total": 1496,
-  "passed": 1496,
-  "failed": 0,
+  "total": 1518,
+  "passed": 1485,
+  "failed": 33,
   "error": 0,
   "skipped": 0,
   "cases": [
@@ -54,7 +54,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -65,7 +65,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.07
+      "time": 0.069
     },
     {
       "wrapper": false,
@@ -76,7 +76,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -87,7 +87,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -120,7 +120,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -131,7 +131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -142,7 +142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -153,7 +153,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.092
+      "time": 0.094
     },
     {
       "wrapper": false,
@@ -164,7 +164,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.071
     },
     {
       "wrapper": false,
@@ -175,7 +175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -197,7 +197,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -208,7 +208,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -219,7 +219,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.048
     },
     {
       "wrapper": false,
@@ -241,7 +241,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -263,7 +263,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -274,7 +274,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -296,7 +296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -307,7 +307,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -318,7 +318,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -340,7 +340,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -351,7 +351,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -395,7 +395,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -439,7 +439,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -461,7 +461,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.034
+      "time": 0.037
     },
     {
       "wrapper": false,
@@ -505,7 +505,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -527,7 +527,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -549,7 +549,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -560,7 +560,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.041
+      "time": 0.042
     },
     {
       "wrapper": false,
@@ -571,7 +571,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -604,7 +604,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -637,7 +637,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.613
+      "time": 0.619
     },
     {
       "wrapper": false,
@@ -648,7 +648,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.446
+      "time": 0.484
     },
     {
       "wrapper": false,
@@ -659,7 +659,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.333
+      "time": 0.363
     },
     {
       "wrapper": false,
@@ -670,7 +670,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.324
+      "time": 0.349
     },
     {
       "wrapper": false,
@@ -681,7 +681,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.375
+      "time": 0.391
     },
     {
       "wrapper": false,
@@ -692,7 +692,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.387
+      "time": 0.37
     },
     {
       "wrapper": false,
@@ -703,7 +703,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.341
+      "time": 0.365
     },
     {
       "wrapper": false,
@@ -714,7 +714,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.428
+      "time": 0.438
     },
     {
       "wrapper": false,
@@ -725,7 +725,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.037
     },
     {
       "wrapper": false,
@@ -890,7 +890,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1319,7 +1319,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1341,7 +1341,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1374,7 +1374,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1407,7 +1407,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1440,7 +1440,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1462,7 +1462,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1561,7 +1561,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1605,7 +1605,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1638,7 +1638,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1660,7 +1660,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1671,7 +1671,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -1682,7 +1682,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1693,7 +1693,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1726,7 +1726,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1737,7 +1737,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1748,7 +1748,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1770,7 +1770,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -1924,7 +1924,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -1968,7 +1968,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -1979,7 +1979,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -1990,7 +1990,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2034,7 +2034,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2045,7 +2045,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2111,7 +2111,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2133,7 +2133,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2265,7 +2265,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.174
+      "time": 0.186
     },
     {
       "wrapper": false,
@@ -2276,7 +2276,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.181
+      "time": 0.196
     },
     {
       "wrapper": false,
@@ -2287,7 +2287,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.239
+      "time": 0.274
     },
     {
       "wrapper": false,
@@ -2298,7 +2298,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.169
+      "time": 0.18
     },
     {
       "wrapper": false,
@@ -2309,7 +2309,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.809
+      "time": 0.824
     },
     {
       "wrapper": false,
@@ -2320,7 +2320,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -2419,7 +2419,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2430,7 +2430,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -2441,7 +2441,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2463,7 +2463,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2474,7 +2474,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2496,7 +2496,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2507,7 +2507,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2540,7 +2540,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2573,7 +2573,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.032
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -2606,7 +2606,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2617,7 +2617,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -2694,7 +2694,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2716,7 +2716,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2727,7 +2727,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2793,7 +2793,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -2837,7 +2837,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2859,7 +2859,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2870,7 +2870,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2881,7 +2881,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2958,7 +2958,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2980,7 +2980,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3002,7 +3002,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3046,7 +3046,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3068,7 +3068,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3112,7 +3112,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3123,7 +3123,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3134,7 +3134,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3178,7 +3178,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3233,7 +3233,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3244,7 +3244,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3321,7 +3321,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3332,7 +3332,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 3.938
+      "time": 4.24
     },
     {
       "wrapper": false,
@@ -3343,7 +3343,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3354,7 +3354,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3387,7 +3387,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -3409,7 +3409,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -3420,7 +3420,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -3442,7 +3442,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -3453,7 +3453,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -3475,7 +3475,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -3497,7 +3497,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3530,7 +3530,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3541,7 +3541,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3552,7 +3552,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3563,7 +3563,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.233
+      "time": 0.215
     },
     {
       "wrapper": false,
@@ -3574,7 +3574,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -3585,7 +3585,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.07
     },
     {
       "wrapper": false,
@@ -3596,7 +3596,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3673,7 +3673,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3717,7 +3717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3728,7 +3728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3791,10 +3791,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_selects_and_edits_imported_authored_puzzle_devices",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.003
+      "status": "failed",
+      "message": "KeyError: 'requires'",
+      "detail": "def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.doc[\"authored_puzzle\"] = {\n            \"schema_version\": 1,\n            \"campaign_level\": 1,\n            \"puzzle_class\": \"LevelOnePuzzle\",\n            \"devices\": [{\n                \"id\": \"reef-switch\", \"label\": \"Reef switch\", \"x\": 120.0, \"y\": 140.0,\n                \"initial_state\": False, \"hidden\": False, \"shootable\": True,\n                \"external\": False, \"requires\": [],\n            }],\n        }\n        editor.selected = None\n        editor.selected_items = set()\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n        editor.inspector_focus_index = None\n        editor.inspector_scroll = 0\n    \n        assert editor.hit_test((120.0, 140.0)) == (\"authored_puzzle_devices\", 0)\n        editor.selected = (\"authored_puzzle_devices\", 0)\n        editor.selected_items = {editor.selected}\n        specs = {field: value for field, _, value, _, _ in editor._inspector_specs()}\n        assert specs[\"shootable\"] is True\n>       assert specs[\"requires\"] == \"[]\"\nE       KeyError: 'requires'\n\ntests/test_custom_level.py:1457: KeyError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3802,10 +3802,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_exposes_and_edits_imported_authored_mechanic_settings",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.002
+      "status": "failed",
+      "message": "AssertionError: assert 'readonly' == 'text'\n  - text\n  + readonly",
+      "detail": "def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.doc[\"authored_puzzle\"] = {\n            \"settings\": {\n                \"interaction_radius\": 128.0,\n                \"phase_period_seconds\": 4.2,\n                \"enabled\": True,\n                \"water_volume\": {\"x\": 20, \"y\": 30, \"w\": 400, \"h\": 120},\n            },\n            \"module_constants\": {\"MAX_BOUNCES\": 3},\n        }\n        editor.selected = None\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n    \n        specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}\n        assert specs[\"authored_puzzle.settings.interaction_radius\"] == (128.0, \"number\")\n        assert specs[\"authored_puzzle.settings.enabled\"] == (True, \"bool\")\n>       assert specs[\"authored_puzzle.settings.water_volume\"][1] == \"text\"\nE       AssertionError: assert 'readonly' == 'text'\nE         - text\nE         + readonly\n\ntests/test_custom_level.py:1491: AssertionError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3827,7 +3827,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3838,7 +3838,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -3849,7 +3849,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3871,7 +3871,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3882,7 +3882,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3893,7 +3893,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3915,7 +3915,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3926,7 +3926,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3937,7 +3937,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3948,7 +3948,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3981,7 +3981,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3992,7 +3992,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4014,7 +4014,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4025,7 +4025,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4047,7 +4047,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4102,7 +4102,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4113,7 +4113,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4124,7 +4124,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4165,10 +4165,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_places_selects_and_edits_magnetic_fields",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.003
+      "status": "failed",
+      "message": "KeyError: 'object_ids'",
+      "detail": "def test_editor_places_selects_and_edits_magnetic_fields() -> None:\n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.doc[\"puzzle_devices\"] = [{\"id\": \"switch-a\", \"label\": \"Switch\", \"x\": 100, \"y\": 100, \"initial_state\": 1}]\n        editor.doc[\"movable_objects\"] = [{\"id\": \"core-a\", \"x\": 200, \"y\": 100, \"w\": 30, \"h\": 30, \"bounds\": [100, 400, 50, 300]}]\n        editor.doc[\"movable_fields\"] = []\n        editor.undo, editor.redo = [], []\n        editor.dirty, editor.message = False, \"\"\n        editor.selected = None\n        editor.selected_items = set()\n        editor.tool = \"magnetic_field\"\n        editor.place((250, 120))\n        assert editor.selected == (\"movable_fields\", 0)\n        field = editor.doc[\"movable_fields\"][0]\n        assert field[\"controller_id\"] == \"switch-a\"\n        assert field[\"object_ids\"] == [\"core-a\"]\n        assert editor.hit_test((field[\"x\"], field[\"y\"])) == (\"movable_fields\", 0)\n        assert editor.hit_test((200, 100)) == (\"movable_objects\", 0)\n        specs = {spec[0]: spec for spec in editor._inspector_specs()}\n        assert specs[\"controller_id\"][3] == \"enum\"\n        assert specs[\"controller_id\"][4] == (\"switch-a\",)\n>       assert specs[\"object_ids\"][2] == '[\"core-a\"]'\nE       KeyError: 'object_ids'\n\ntests/test_custom_level.py:1770: KeyError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4256,7 +4256,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4267,7 +4267,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4333,7 +4333,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4355,7 +4355,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4366,7 +4366,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4410,7 +4410,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -4451,10 +4451,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_exposes_light_network_controls_without_json_object_editing",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.005
+      "status": "failed",
+      "message": "KeyError: 'light_network.sources'",
+      "detail": "def test_editor_exposes_light_network_controls_without_json_object_editing() -> None:\n        document = from_campaign_level(create_campaign_level(4))\n        editor = Editor(create_window=False)\n        editor.doc = document\n        editor.selected = None\n        specs = {item[0]: item for item in editor._inspector_specs()}\n        assert specs[\"light_network.maxBounces\"][3] == \"number\"\n        assert specs[\"light_network.maxSegments\"][3] == \"number\"\n        for section in (\"sources\", \"mirrors\", \"receivers\", \"obstacles\"):\n>           assert specs[f\"light_network.{section}\"][3] == \"text\"\nE           KeyError: 'light_network.sources'\n\ntests/test_custom_level.py:2233: KeyError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4487,7 +4487,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.223
+      "time": 0.21
     },
     {
       "wrapper": false,
@@ -4498,7 +4498,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -4520,7 +4520,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4542,7 +4542,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -4608,7 +4608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4685,7 +4685,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4773,7 +4773,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4861,7 +4861,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4872,7 +4872,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5103,7 +5103,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5114,7 +5114,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5136,7 +5136,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5158,7 +5158,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5180,7 +5180,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5202,7 +5202,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5235,7 +5235,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5268,7 +5268,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5301,7 +5301,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5367,7 +5367,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5378,7 +5378,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5411,7 +5411,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5422,7 +5422,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5433,7 +5433,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5444,7 +5444,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5455,7 +5455,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5466,7 +5466,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5477,7 +5477,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5488,7 +5488,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5510,7 +5510,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -5521,7 +5521,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5540,10 +5540,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_places_and_inspects_gravity_and_moving_platforms",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.003
+      "status": "failed",
+      "message": "KeyError: 'water'",
+      "detail": "def test_editor_places_and_inspects_gravity_and_moving_platforms() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n    \n        editor.tool = \"gravity_field\"\n        editor.place((700.0, 250.0))\n        assert editor.selected == (\"gravity_fields\", 0)\n        gravity = editor.doc[\"gravity_fields\"][0]\n        editor._apply_inspector_value(\"radius\", 240.0)\n        assert gravity[\"radius\"] == 240.0\n        assert editor.object_bounds(\"gravity_fields\", 0) is not None\n    \n        editor.tool = \"moving_platform\"\n        editor.place((900.0, 300.0))\n        assert editor.selected == (\"moving_platforms\", 0)\n        moving = editor.doc[\"moving_platforms\"][0]\n        assert moving[\"mooring_device\"] in {\n            item[\"id\"] for item in editor.doc[\"puzzle_devices\"]\n        }\n        assert editor.object_bounds(\"moving_platforms\", 0) is not None\n        specs = {item[0]: item for item in editor._inspector_specs()}\n>       assert specs[\"water\"][2] == \"null\"\nE       KeyError: 'water'\n\ntests/test_custom_level.py:4227: KeyError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5565,7 +5565,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5573,10 +5573,10 @@
       "suite": "tests.test_custom_level",
       "name": "test_editor_places_and_inspects_kelp_growth_and_gate_fields",
       "file": "tests.test_custom_level",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.003
+      "status": "failed",
+      "message": "KeyError: 'gate'",
+      "detail": "def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:\n        from orca_game.editor.app import Editor\n    \n        editor = Editor(create_window=False)\n        editor.doc = sample_level()\n        editor.undo = []\n        editor.redo = []\n        editor.dirty = False\n        editor.message = \"\"\n        editor.doc.setdefault(\"puzzle_devices\", []).append({\n            \"id\": \"kelp-controller\", \"label\": \"Kelp controller\", \"x\": 900.0, \"y\": 300.0,\n            \"initial_state\": False,\n        })\n        editor.tool = \"kelp_field\"\n        editor.place((900.0, 300.0))\n        assert editor.selected == (\"kelp_fields\", 0)\n        field = editor.doc[\"kelp_fields\"][0]\n        assert field[\"device_id\"] in {\n            item[\"id\"] for item in editor.doc[\"puzzle_devices\"]\n        }\n        specs = {item[0]: item for item in editor._inspector_specs()}\n        assert specs[\"device_id\"][3] == \"enum\"\n>       assert specs[\"gate\"][2] == \"null\"\nE       KeyError: 'gate'\n\ntests/test_custom_level.py:4330: KeyError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5620,7 +5620,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5631,7 +5631,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5642,7 +5642,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -5675,7 +5675,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5686,7 +5686,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5697,7 +5697,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5708,7 +5708,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5774,7 +5774,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5785,7 +5785,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5796,7 +5796,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -5818,7 +5818,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5840,7 +5840,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -5851,7 +5851,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -5862,7 +5862,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5873,7 +5873,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5884,7 +5884,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5895,7 +5895,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5906,7 +5906,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5917,7 +5917,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5928,7 +5928,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5939,7 +5939,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -5961,7 +5961,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6005,7 +6005,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6016,7 +6016,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6027,7 +6027,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6049,7 +6049,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6071,7 +6071,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6093,7 +6093,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6104,7 +6104,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6115,7 +6115,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6137,7 +6137,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6170,7 +6170,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6181,7 +6181,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6225,7 +6225,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6258,7 +6258,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6269,7 +6269,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6313,7 +6313,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6346,7 +6346,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6368,7 +6368,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6478,7 +6478,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6533,7 +6533,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6544,7 +6544,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6599,7 +6599,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -6610,7 +6610,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6654,7 +6654,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6709,7 +6709,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6764,7 +6764,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6775,7 +6775,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -6808,7 +6808,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6918,7 +6918,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6984,7 +6984,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -7039,7 +7039,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -7050,7 +7050,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.071
     },
     {
       "wrapper": false,
@@ -7061,7 +7061,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -7072,7 +7072,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.07
     },
     {
       "wrapper": false,
@@ -7083,7 +7083,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7094,7 +7094,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.08
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -7105,7 +7105,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.073
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -7116,7 +7116,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -7127,7 +7127,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -7138,7 +7138,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7149,7 +7149,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -7435,7 +7435,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -7446,7 +7446,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -7457,7 +7457,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -7468,7 +7468,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.109
     },
     {
       "wrapper": false,
@@ -7479,7 +7479,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -7490,7 +7490,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -7501,7 +7501,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -7512,7 +7512,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -7523,7 +7523,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -7534,7 +7534,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -7545,7 +7545,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -7556,7 +7556,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -7567,7 +7567,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -7633,7 +7633,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -7644,7 +7644,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.08
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -7655,7 +7655,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.167
+      "time": 0.175
     },
     {
       "wrapper": false,
@@ -7666,7 +7666,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.167
+      "time": 0.176
     },
     {
       "wrapper": false,
@@ -7677,7 +7677,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.165
+      "time": 0.167
     },
     {
       "wrapper": false,
@@ -7688,7 +7688,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 1.619
+      "time": 1.747
     },
     {
       "wrapper": false,
@@ -7699,7 +7699,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.177
+      "time": 0.2
     },
     {
       "wrapper": false,
@@ -7710,7 +7710,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.176
+      "time": 0.202
     },
     {
       "wrapper": false,
@@ -7721,7 +7721,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.177
+      "time": 0.205
     },
     {
       "wrapper": false,
@@ -7732,7 +7732,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.165
+      "time": 0.189
     },
     {
       "wrapper": false,
@@ -7740,10 +7740,10 @@
       "suite": "tests.test_editor_native_profile_authoring",
       "name": "test_native_profile_canvas_tools_create_select_and_move_objects",
       "file": "tests.test_editor_native_profile_authoring",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.005
+      "status": "failed",
+      "message": "assert [1.0, -1.0] == [0.0, -1.0]\n  At index 0 diff: 1.0 != 0.0\n  Use -v to get more diff",
+      "detail": "def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:\n        editor = Editor(create_window=False)\n        try:\n            editor.doc[\"puzzle_devices\"] = [\n                _device(\"memory-reveal\"), _device(\"shade-plate-switch\", 260, 120),\n            ]\n            editor.doc[\"echo_surfaces\"] = [\n                {\"id\": \"echo-a\", \"x\": 180, \"y\": 260, \"w\": 120, \"h\": 18, \"material\": \"stone\"},\n                {\"id\": \"echo-b\", \"x\": 420, \"y\": 260, \"w\": 120, \"h\": 18, \"material\": \"crystal\"},\n            ]\n    \n            editor.tool = \"acoustic_chamber\"\n            editor.place_rectangle((400, 100), (800, 420))\n            memory = editor.doc[\"objective\"][\"acoustic_memory\"]\n            assert memory[\"bounds\"] == {\"x\": 400, \"y\": 100, \"w\": 400, \"h\": 320}\n            assert memory[\"required_surface_ids\"] == [\"echo-a\", \"echo-b\"]\n    \n            editor.tool = \"acoustic_console\"\n            editor.place((560, 250))\n            assert memory[\"console\"][\"x\"] == 560\n            assert memory[\"console\"][\"y\"] == 250\n            assert hit_test(editor.doc, (560, 250)) == (\"acoustic_console\", 0)\n    \n            editor.tool = \"shade_plate\"\n            editor.place_rectangle((900, 300), (1040, 360))\n            plate = editor.doc[\"objective\"][\"shade\"][\"plates\"][0]\n            assert plate[\"device_id\"] == \"memory-reveal\"\n            editor._apply_inspector_value(\"device_id\", \"shade-plate-switch\")\n            assert plate[\"device_id\"] == \"shade-plate-switch\"\n    \n            editor.tool = \"companion_start\"\n            editor.place((1280, 220))\n            companion = editor.doc[\"objective\"][\"companion\"]\n            assert companion[\"start\"] == {\"x\": 1280.0, \"y\": 220.0}\n    \n            editor.tool = \"companion_task\"\n            editor.place((1480, 250))\n            assert companion[\"task\"][\"x\"] == 1480.0\n            assert companion[\"task\"][\"y\"] == 250.0\n            assert companion[\"task\"][\"device_id\"] == \"memory-reveal\"\n            assert hit_test(editor.doc, (1280, 220)) == (\"companion_start\", 0)\n            assert hit_test(editor.doc, (1480, 250)) == (\"companion_task\", 0)\n    \n            editor._translate_profile_canvas_object(\"companion_start\", 0, 16, -16)\n            assert companion[\"start\"] == {\"x\": 1296.0, \"y\": 204.0}\n    \n            editor.selected = (\"companion_task\", 0)\n            task_fields = {row[0]: row for row in editor._inspector_specs",
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -7820,7 +7820,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -7839,10 +7839,10 @@
       "suite": "tests.test_editor_native_profile_authoring",
       "name": "test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps",
       "file": "tests.test_editor_native_profile_authoring",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.007
+      "status": "failed",
+      "message": "AssertionError: assert None\n +  where None = <bound method install_typed_collection_inspector.<locals>.sequence_step_action of <orca_game.editor.app.Editor object at 0x75ecb0620d10>>(3, 'up')\n +    where <bound method install_typed_collection_inspector.<locals>.sequence_step_action of <orca_game.editor.app.Editor object at 0x75ecb0620d10>> = <orca_game.editor.app.Editor object at 0x75ecb0620d10>._sequence_step_action",
+      "detail": "tmp_path = PosixPath('/tmp/pytest-of-ubuntu/pytest-10/test_ep3_sequence_editor_adds_0')\n\n    def test_ep3_sequence_editor_adds_reorders_edits_and_removes_steps(tmp_path) -> None:\n        editor = Editor(create_window=False)\n        try:\n            editor.doc = new_document()\n            editor.doc[\"puzzle_devices\"] = [\n                _device(\"switch-a\"), _device(\"switch-b\", 240, 120),\n                _device(\"switch-c\", 360, 120),\n            ]\n            editor.doc[\"objective\"] = {\n                \"type\": \"sequence_devices\",\n                \"steps\": [\n                    {\"id\": \"switch-a\", \"state\": True},\n                    {\"id\": \"switch-b\", \"state\": 2},\n                ],\n                \"timeout_seconds\": 12.0,\n            }\n    \n            specs = {row[0]: row for row in editor._inspector_specs()}\n            assert \"objective.steps\" not in specs\n            assert \"objective.steps.0.id\" in specs\n            assert specs[\"objective.steps.0.id\"][3] == \"enum\"\n            assert specs[\"objective.steps.0.id\"][4] == (\"switch-a\", \"switch-b\", \"switch-c\")\n            assert specs[\"objective.steps.0.state\"][3] == \"bool\"\n            assert specs[\"objective.steps.1.state\"][3] == \"number\"\n            assert specs[\"objective.steps.actions.0\"][3] == \"sequence_actions\"\n            assert specs[\"objective.steps.add\"][3] == \"sequence_add\"\n    \n            editor._apply_inspector_value(\"objective.steps.add\", \"switch-c\")\n            assert editor.doc[\"objective\"][\"steps\"][-1] == {\"id\": \"switch-c\", \"state\": True}\n            editor._apply_inspector_value(\"objective.steps.0.id\", \"switch-b\")\n            editor._apply_inspector_value(\"objective.steps.0.state\", False)\n            assert editor.doc[\"objective\"][\"steps\"][0] == {\"id\": \"switch-b\", \"state\": False}\n            editor._apply_inspector_value(\"objective.steps.0.id\", \"missing-device\")\n            assert editor.doc[\"objective\"][\"steps\"][0][\"id\"] == \"switch-b\"\n    \n            editor.screen = pygame.Surface((1280, 720), pygame.SRCALPHA)\n            editor._draw_inspector(1280, 720)\n            action_row = next(\n                row for row in editor.inspector_rows\n                if row[\"field\"] == \"objective.steps.actions.0\"\n            )\n            insert_button = action_row[\"actions\"][\"insert\"]\n            assert editor._handle_inspector_click(insert_button.center)\n            assert editor.inspector_popup is not",
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -7892,12 +7892,12 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_editor_predator_prey_inspector",
-      "name": "test_editor_exposes_predator_prey_profile_sections_and_updates_them",
+      "name": "test_editor_exposes_typed_predator_prey_profile_and_preserves_level_v1",
       "file": "tests.test_editor_predator_prey_inspector",
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -7905,10 +7905,10 @@
       "suite": "tests.test_editor_references",
       "name": "test_reference_inspector_fields_offer_valid_id_pickers",
       "file": "tests.test_editor_references",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.079
+      "status": "failed",
+      "message": "KeyError: 'object_ids'",
+      "detail": "make_editor = <function make_editor.<locals>.factory at 0x75ecad5cd9e0>\n\n    def test_reference_inspector_fields_offer_valid_id_pickers(make_editor) -> None:\n        editor = make_editor()\n        try:\n            editor.doc = new_document()\n            editor.doc[\"puzzle_devices\"] = [\n                {\"id\": \"relay-a\", \"label\": \"Relay A\", \"x\": 200, \"y\": 300,\n                 \"initial_state\": False, \"required\": True, \"interaction_radius\": 100,\n                 \"requires\": []},\n            ]\n            editor.doc[\"movable_objects\"] = [\n                {\"id\": \"crate-a\", \"x\": 300, \"y\": 300, \"w\": 40, \"h\": 40,\n                 \"bounds\": [200, 400, 200, 400], \"stops\": [], \"snap_radius\": 30,\n                 \"field_response_tags\": [\"attractible\"]},\n            ]\n            editor.doc[\"movable_fields\"] = [\n                {\"id\": \"field-a\", \"controller_id\": \"relay-a\", \"x\": 250, \"y\": 300,\n                 \"radius\": 120, \"strength\": 80, \"object_ids\": [], \"stop_radius\": 18,\n                 \"requires\": []},\n            ]\n            editor.selected = (\"movable_fields\", 0)\n            specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}\n    \n>           assert specs[\"object_ids\"] == (\"refs\", (\"crate-a\",))\nE           KeyError: 'object_ids'\n\ntests/test_editor_references.py:30: KeyError",
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -7919,7 +7919,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -7930,7 +7930,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -7941,7 +7941,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.067
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -7949,10 +7949,10 @@
       "suite": "tests.test_editor_references",
       "name": "test_prerequisite_pickers_expose_only_valid_non_self_references",
       "file": "tests.test_editor_references",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.066
+      "status": "failed",
+      "message": "KeyError: 'requires'",
+      "detail": "make_editor = <function make_editor.<locals>.factory at 0x75ecad5ce2a0>\n\n    def test_prerequisite_pickers_expose_only_valid_non_self_references(make_editor) -> None:\n        editor = make_editor()\n        try:\n            editor.doc = new_document()\n            editor.doc[\"puzzle_devices\"] = [\n                {\"id\": \"relay-a\", \"label\": \"Relay A\", \"x\": 200, \"y\": 300,\n                 \"initial_state\": False, \"required\": True, \"interaction_radius\": 100,\n                 \"requires\": []},\n                {\"id\": \"relay-b\", \"label\": \"Relay B\", \"x\": 400, \"y\": 300,\n                 \"initial_state\": False, \"required\": True, \"interaction_radius\": 100,\n                 \"requires\": []},\n            ]\n            editor.doc[\"movable_objects\"] = [\n                {\"id\": \"crate-a\", \"x\": 300, \"y\": 300, \"w\": 40, \"h\": 40,\n                 \"bounds\": [200, 400, 200, 400], \"stops\": [], \"snap_radius\": 30,\n                 \"field_response_tags\": [\"attractible\"]},\n            ]\n            editor.doc[\"current_zones\"] = [\n                {\"id\": \"current-a\", \"x\": 100, \"y\": 250, \"w\": 200, \"h\": 100,\n                 \"flow_x\": 80, \"flow_y\": 0, \"requires\": []},\n            ]\n            editor.selected = (\"current_zones\", 0)\n            current_specs = {field: (kind, options) for field, _, _, kind, options in editor._inspector_specs()}\n>           assert current_specs[\"requires\"] == (\"refs\", (\"relay-a\", \"relay-b\"))\nE           KeyError: 'requires'\n\ntests/test_editor_references.py:162: KeyError",
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -7963,7 +7963,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.066
+      "time": 0.067
     },
     {
       "wrapper": false,
@@ -7974,7 +7974,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8029,7 +8029,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -8150,7 +8150,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -8194,7 +8194,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -8216,7 +8216,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.398
+      "time": 2.566
     },
     {
       "wrapper": false,
@@ -8227,7 +8227,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 3.088
+      "time": 3.13
     },
     {
       "wrapper": false,
@@ -8238,7 +8238,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.2
+      "time": 0.21
     },
     {
       "wrapper": false,
@@ -8260,7 +8260,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 2.385
+      "time": 2.445
     },
     {
       "wrapper": false,
@@ -8271,7 +8271,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -8282,7 +8282,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.066
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -8293,7 +8293,84 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.072
+      "time": 0.077
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_movable_objects_fields_and_current_zones_use_typed_collections",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.004
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_moving_platform_kelp_ecosystem_and_pressure_collections_are_typed",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.003
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "failed",
+      "message": "KeyError: 'ep7:refs|selected|requires'",
+      "detail": "def test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls():\n        editor = _editor()\n        try:\n            editor.doc[\"movable_objects\"] = [{\n                \"id\": \"shell\", \"x\": 300.0, \"y\": 300.0, \"w\": 40.0, \"h\": 40.0,\n                \"bounds\": [0.0, 900.0, 0.0, 700.0], \"stops\": [],\n                \"field_response_tags\": [\"attractible\"],\n            }]\n            editor.doc[\"puzzle_devices\"][0][\"requires\"] = [{\"id\": \"gate-b\", \"state\": True}]\n            editor.doc[\"puzzle_devices\"][0][\"transitions\"] = [\n                {\"from_state\": False, \"to_state\": True, \"after_seconds\": 1.5},\n            ]\n            editor.selected = (\"puzzle_devices\", 0)\n            rows = _rows(editor)\n            assert rows[\"ep7:refs|selected|requires\"][3] == \"refs\"\n            assert rows[\"ep7:add|selected|transitions\"][3] == \"sequence_add\"\n            assert rows[\"ep7:value|selected|transitions.0.after_seconds\"][3] == \"number\"\n            editor._toggle_reference_option(\"ep7:refs|selected|requires\", \"gate-a\")\n            editor._apply_inspector_value(\"ep7:value|selected|transitions.0.after_seconds\", \"2.25\")\n            editor._apply_inspector_value(\"ep7:add|selected|transitions\", None)\n            device = editor.doc[\"puzzle_devices\"][0]\n            assert device[\"requires\"][-1] == {\"id\": \"gate-a\", \"state\": True}\n            assert device[\"transitions\"][0][\"after_seconds\"] == 2.25\n            assert len(device[\"transitions\"]) == 2\n    \n            editor.doc[\"objective\"][\"authored_puzzle\"] = {\n                \"schema_version\": 1, \"campaign_level\": 1,\n                \"devices\": [{\n                    \"id\": \"legacy-device\", \"label\": \"Legacy\", \"x\": 250.0, \"y\": 240.0,\n                    \"requires\": [], \"transitions\": [],\n                }],\n                \"initial_states\": {\"legacy-device\": False},\n                \"required_states\": [], \"settings\": {}, \"module_constants\": {},\n            }\n            editor.selected = (\"authored_puzzle_devices\", 0)\n            rows = _rows(editor)\n>           assert rows[\"ep7:refs|selected|requires\"][3] == \"refs\"\nE           KeyError: 'ep7:refs|selected|requires'\n\ntests/test_editor_typed_collection_inspector.py:223: KeyError",
+      "time": 0.002
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_companion_advanced_profile_stays_typed_without_duplicate_rows",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.002
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_typed_collection_rows_round_trip_without_changing_orca_level_v1",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.004
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_imported_authored_devices_are_available_to_typed_prerequisite_pickers",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "failed",
+      "message": "KeyError: 'ep7:refs|selected|requires'",
+      "detail": "def test_imported_authored_devices_are_available_to_typed_prerequisite_pickers():\n        editor = _editor()\n        try:\n            editor.doc[\"objective\"][\"authored_puzzle\"] = {\n                \"schema_version\": 1,\n                \"devices\": [\n                    {\"id\": \"imported-switch\", \"label\": \"Imported switch\",\n                     \"x\": 240.0, \"y\": 220.0, \"requires\": [], \"transitions\": []},\n                ],\n                \"initial_states\": {\"imported-switch\": False},\n                \"required_states\": [], \"settings\": {}, \"module_constants\": {},\n            }\n            editor.doc[\"puzzle_devices\"][0][\"requires\"] = []\n            editor.selected = (\"puzzle_devices\", 0)\n            rows = _rows(editor)\n            assert \"imported-switch\" in rows[\"ep7:refs|selected|requires\"][4]\n    \n            editor.selected = (\"authored_puzzle_devices\", 0)\n            rows = _rows(editor)\n>           assert \"gate-a\" in rows[\"ep7:refs|selected|requires\"][4]\nE           KeyError: 'ep7:refs|selected|requires'\n\ntests/test_editor_typed_collection_inspector.py:366: KeyError",
+      "time": 0.002
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_editor_typed_collection_inspector",
+      "name": "test_timed_transition_limit_keeps_specific_inline_validation_message",
+      "file": "tests.test_editor_typed_collection_inspector",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -8304,7 +8381,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8315,7 +8392,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8326,7 +8403,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -8612,7 +8689,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8733,7 +8810,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -8920,7 +8997,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9074,7 +9151,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9228,7 +9305,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9261,7 +9338,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9305,7 +9382,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.13
+      "time": 0.135
     },
     {
       "wrapper": false,
@@ -9316,7 +9393,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.096
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -9327,7 +9404,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.104
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -9338,7 +9415,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -9349,7 +9426,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -9360,7 +9437,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -9371,7 +9448,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -9382,7 +9459,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.085
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -9393,7 +9470,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.092
+      "time": 0.093
     },
     {
       "wrapper": false,
@@ -9426,7 +9503,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.092
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -9437,7 +9514,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -9448,7 +9525,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.131
+      "time": 0.13
     },
     {
       "wrapper": false,
@@ -9459,7 +9536,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.097
+      "time": 0.096
     },
     {
       "wrapper": false,
@@ -9470,7 +9547,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.127
+      "time": 0.133
     },
     {
       "wrapper": false,
@@ -9481,7 +9558,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.111
+      "time": 0.117
     },
     {
       "wrapper": false,
@@ -9492,7 +9569,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.118
+      "time": 0.125
     },
     {
       "wrapper": false,
@@ -9503,7 +9580,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.099
+      "time": 0.107
     },
     {
       "wrapper": false,
@@ -9514,7 +9591,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.101
+      "time": 0.11
     },
     {
       "wrapper": false,
@@ -9525,7 +9602,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.1
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -9536,7 +9613,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.097
+      "time": 0.101
     },
     {
       "wrapper": false,
@@ -9547,7 +9624,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.095
+      "time": 0.106
     },
     {
       "wrapper": false,
@@ -9558,7 +9635,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.102
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -9569,7 +9646,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.145
+      "time": 0.168
     },
     {
       "wrapper": false,
@@ -9580,7 +9657,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.108
+      "time": 0.111
     },
     {
       "wrapper": false,
@@ -9591,7 +9668,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.093
     },
     {
       "wrapper": false,
@@ -9602,7 +9679,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.095
+      "time": 0.099
     },
     {
       "wrapper": false,
@@ -9613,7 +9690,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.135
+      "time": 0.152
     },
     {
       "wrapper": false,
@@ -9624,7 +9701,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.155
+      "time": 0.167
     },
     {
       "wrapper": false,
@@ -9679,7 +9756,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.021
     },
     {
       "wrapper": false,
@@ -9789,7 +9866,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9822,7 +9899,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9855,7 +9932,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -9866,7 +9943,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9965,7 +10042,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -9987,7 +10064,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10009,7 +10086,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.064
+      "time": 0.058
     },
     {
       "wrapper": false,
@@ -10031,7 +10108,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10064,7 +10141,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10075,7 +10152,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10119,7 +10196,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10152,7 +10229,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -10163,7 +10240,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -10185,7 +10262,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10207,7 +10284,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10240,7 +10317,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -10290,12 +10367,12 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_snapshot_converts_shared_player_state_only_when_puzzle_is_pristine",
+      "name": "test_javascript_live_snapshot_converts_supported_player_and_puzzle_state",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10345,18 +10422,7 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_rejects_coop_instead_of_downgrading_to_solo",
-      "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.0
-    },
-    {
-      "wrapper": false,
-      "location": "",
-      "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_rejects_unmapped_active_encounters[enemies-entry0]",
+      "name": "test_javascript_live_import_restores_coop_only_with_both_actor_snapshots",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
@@ -10367,18 +10433,7 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_rejects_unmapped_active_encounters[projectiles-entry1]",
-      "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.0
-    },
-    {
-      "wrapper": false,
-      "location": "",
-      "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_rejects_unmapped_active_encounters[bosses-entry2]",
+      "name": "test_javascript_live_import_recreates_and_aligns_unsaved_source_coop_partner",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
@@ -10389,18 +10444,117 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_rejects_progressed_puzzle_instead_of_copying_by_type",
+      "name": "test_javascript_live_import_rejects_malformed_active_entities",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_regular_enemy_entity_by_authored_type_and_state",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert 'validated encounter entities' in 'Solo stage 1 imported with all saved actor states, ID-mapped puzzle progress, validated enemy/guardian state, counter...nistic snapshot-derived seed rather than the original JavaScript RNG stream. Transient visual particles are discarded.'",
+      "detail": "def test_javascript_live_import_restores_regular_enemy_entity_by_authored_type_and_state():\n        game = Game(level_number=1, difficulty=\"hard\")\n        assert game.walkers.enemies\n        source = javascript_live_save()\n        source[\"gameplayState\"][\"world\"][\"encounter\"][\"enemies\"] = [\n            _js_enemy(game.walkers.enemies[0])\n        ]\n    \n        resume, note = convert_javascript_live_save(source, default_save())\n    \n        assert validate_resume(resume) == (True, \"\")\n        saved = resume[\"encounters\"][\"walkers\"][\"enemies\"]\n        assert len(saved) == 1\n        assert saved[0][\"id\"] == game.walkers.enemies[0].id\n        assert saved[0][\"type\"] == game.walkers.enemies[0].type\n        assert saved[0][\"x\"] == game.walkers.enemies[0].x\n>       assert \"validated encounter entities\" in note\nE       AssertionError: assert 'validated encounter entities' in 'Solo stage 1 imported with all saved actor states, ID-mapped puzzle progress, validated enemy/guardian state, counter...nistic snapshot-derived seed rather than the original JavaScript RNG stream. Transient visual particles are discarded.'\n\ntests/test_javascript_live_import.py:265: AssertionError",
+      "time": 0.002
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_player_and_enemy_projectiles",
+      "file": "tests.test_javascript_live_import",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.002
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_regular_guardian_snapshot",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "def test_javascript_live_import_restores_regular_guardian_snapshot():\n        game = Game(level_number=3, difficulty=\"easy\")\n        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)\n        source = javascript_live_save()\n        source[\"difficulty\"] = \"easy\"\n        source[\"progression\"][\"unlockedLevels\"] = [3]\n        source.pop(\"checkpoint\", None)\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = 3\n        _prime_puzzle_from_pygame(source, game)\n        world[\"encounter\"][\"bosses\"] = [_js_campaign_boss(game.bosses.boss)]\n        world[\"encounter\"][\"activeBossId\"] = game.bosses.boss.id\n    \n        resume, _ = convert_javascript_live_save(source, default_save())\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:307: AssertionError",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids[1-1]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "save_version = 1, encounter_version = 1\n\n    @pytest.mark.parametrize((\"save_version\", \"encounter_version\"), [(1, 1), (2, 2)])\n    def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):\n        game = Game(level_number=3, difficulty=\"easy\")\n        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)\n        source = javascript_live_save()\n        source[\"version\"] = save_version\n        source[\"difficulty\"] = \"easy\"\n        source[\"progression\"][\"unlockedLevels\"] = [3]\n        source.pop(\"checkpoint\", None)\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = 3\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_campaign_boss(game.bosses.boss)\n        boss_state[\"id\"] = \"boss-w1\"\n        boss_state.pop(\"bonus\", None)\n        encounter = world[\"encounter\"]\n        encounter[\"schemaVersion\"] = encounter_version\n        encounter[\"bosses\"] = [boss_state]\n        encounter.pop(\"activeBossId\", None)\n        encounter[\"activeBossWorld\"] = 1\n    \n        resume, _ = convert_javascript_live_save(source, default_save())\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:335: AssertionError",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids[2-2]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "save_version = 2, encounter_version = 2\n\n    @pytest.mark.parametrize((\"save_version\", \"encounter_version\"), [(1, 1), (2, 2)])\n    def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):\n        game = Game(level_number=3, difficulty=\"easy\")\n        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)\n        source = javascript_live_save()\n        source[\"version\"] = save_version\n        source[\"difficulty\"] = \"easy\"\n        source[\"progression\"][\"unlockedLevels\"] = [3]\n        source.pop(\"checkpoint\", None)\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = 3\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_campaign_boss(game.bosses.boss)\n        boss_state[\"id\"] = \"boss-w1\"\n        boss_state.pop(\"bonus\", None)\n        encounter = world[\"encounter\"]\n        encounter[\"schemaVersion\"] = encounter_version\n        encounter[\"bosses\"] = [boss_state]\n        encounter.pop(\"activeBossId\", None)\n        encounter[\"activeBossWorld\"] = 1\n    \n        resume, _ = convert_javascript_live_save(source, default_save())\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:335: AssertionError",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_falls_back_for_unknown_encounter_schema",
+      "file": "tests.test_javascript_live_import",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_progressed_puzzle_states_by_device_id",
+      "file": "tests.test_javascript_live_import",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_rejects_unknown_puzzle_device_ids",
+      "file": "tests.test_javascript_live_import",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.001
     },
     {
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
       "name": "test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "assert 'objects' in \"JavaScript movable object 'pearl-shell' does not resolve to exactly one Pygame object; profile/progression imported only.\"",
+      "detail": "def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():\n        source = javascript_live_save()\n        source[\"gameplayState\"][\"world\"][\"puzzle\"][\"objects\"] = {\"pearl-shell\": {\"x\": 2, \"y\": 3}}\n    \n        resume, note = convert_javascript_live_save(source, default_save())\n        assert resume is None\n>       assert \"objects\" in note\nE       assert 'objects' in \"JavaScript movable object 'pearl-shell' does not resolve to exactly one Pygame object; profile/progression imported only.\"\n\ntests/test_javascript_live_import.py:377: AssertionError",
+      "time": 0.001
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_does_not_infer_second_actor_from_saved_local_coop_preference",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
@@ -10422,7 +10576,7 @@
       "wrapper": false,
       "location": "",
       "suite": "tests.test_javascript_live_import",
-      "name": "test_javascript_live_import_refuses_explicit_two_player_count",
+      "name": "test_javascript_live_import_refuses_explicit_two_player_count_with_conflicting_solo_metadata",
       "file": "tests.test_javascript_live_import",
       "status": "passed",
       "message": "",
@@ -10438,7 +10592,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10449,7 +10603,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10460,7 +10614,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10471,7 +10625,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10482,7 +10636,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10493,7 +10647,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10504,7 +10658,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10515,7 +10669,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10526,7 +10680,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10537,7 +10691,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10548,7 +10702,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10559,7 +10713,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10570,7 +10724,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10625,7 +10779,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10658,7 +10812,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10669,7 +10823,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -10677,10 +10831,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[1]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.006
+      "status": "failed",
+      "message": "KeyError: 0",
+      "detail": "stage = 1\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n>       resume, note = convert_javascript_live_save(source, progress)\n\ntests/test_javascript_live_import.py:483: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \norca_game/javascript_live_import.py:1080: in convert_javascript_live_save\n    puzzle_error = _map_puzzle_state(game, world.get(\"puzzle\"))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\ngame = <orca_game.game.Game object at 0x75ecaffac710>\npuzzle = {'companions': {}, 'completed': False, 'iceFloeAngles': {}, 'id': 'echo-tidal-chorus', ...}\n\n    def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:\n        expected_puzzle_id = (\n            FINAL_PUZZLE_ID if game.bonus_stage == 8\n>           else ECHO_PUZZLE_IDS[game.bonus_stage - 1] if game.bonus_stage is not None\n            else CAMPAIGN_PUZZLE_IDS[game.world.number]\n        )\nE       KeyError: 0\n\norca_game/javascript_live_import.py:202: KeyError",
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -10688,10 +10842,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[2]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.006
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 2\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -10699,10 +10853,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[3]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.006
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 3\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -10710,10 +10864,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[4]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.006
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 4\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -10721,10 +10875,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[5]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.006
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 5\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -10732,10 +10886,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[6]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.007
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 6\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -10743,10 +10897,10 @@
       "suite": "tests.test_javascript_live_import",
       "name": "test_echo_stage_identity_mapping[7]",
       "file": "tests.test_javascript_live_import",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.007
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 7\n\n    @pytest.mark.parametrize(\"stage\", range(1, 8))\n    def test_echo_stage_identity_mapping(stage):\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3\n        world[\"bonusIndex\"] = stage\n        world.pop(\"finalStage\", None)\n        world[\"puzzle\"][\"id\"] = ECHO_PUZZLE_IDS[stage - 1]\n        target_game = Game(bonus_stage=stage, difficulty=\"hard\")\n        _prime_puzzle_from_pygame(source, target_game)\n        source.pop(\"checkpoint\", None)\n        progress = default_save()\n        progress[\"badges\"] = list(range(1, 22))\n        source[\"player\"][\"badges\"] = list(range(1, 22))\n        source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:485: AssertionError",
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -10757,7 +10911,95 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[1]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 1\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[2]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 2\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.014
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[3]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 3\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[4]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 4\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[5]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 5\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[6]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 6\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.013
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[7]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 7\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.014
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_javascript_live_import",
+      "name": "test_javascript_live_import_restores_echo_and_convergence_guardians[8]",
+      "file": "tests.test_javascript_live_import",
+      "status": "failed",
+      "message": "AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\n  At index 0 diff: False != True\n  Use -v to get more diff",
+      "detail": "stage = 8\n\n    @pytest.mark.parametrize(\"stage\", range(1, 9))\n    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):\n        game = Game(bonus_stage=stage, difficulty=\"hard\")\n        source = javascript_live_save()\n        world = source[\"gameplayState\"][\"world\"]\n        world[\"level\"] = stage * 3 if stage < 8 else 21\n        world[\"bonusIndex\"] = stage if stage < 8 else None\n        if stage == 8:\n            world[\"finalStage\"] = True\n            world.pop(\"bonusIndex\", None)\n            source[\"progression\"][\"completedBonusLevels\"] = list(range(1, 8))\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"progression\"][\"unlockedLevels\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n            progress[\"echo_cleared\"] = list(range(1, 8))\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n        else:\n            world.pop(\"finalStage\", None)\n            source[\"progression\"][\"bonusCampaignUnlocked\"] = True\n            source[\"player\"][\"badges\"] = list(range(1, 22))\n            progress = default_save()\n            progress[\"badges\"] = list(range(1, 22))\n        world[\"puzzle\"][\"id\"] = (\n            \"final-convergence-heart\" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]\n        )\n        _prime_puzzle_from_pygame(source, game)\n        boss_state = _js_echo_boss(stage, game)\n        world[\"encounter\"][\"bosses\"] = [boss_state]\n        world[\"encounter\"][\"activeBossId\"] = boss_state[\"id\"]\n    \n        resume, note = convert_javascript_live_save(source, progress)\n    \n>       assert validate_resume(resume) == (True, \"\")\nE       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')\nE         At index 0 diff: False != True\nE         Use -v to get more diff\n\ntests/test_javascript_live_import.py:546: AssertionError",
+      "time": 0.014
     },
     {
       "wrapper": false,
@@ -10889,7 +11131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -10900,7 +11142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -10911,7 +11153,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -10922,7 +11164,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11087,7 +11329,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11307,7 +11549,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11439,7 +11681,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11593,7 +11835,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11648,7 +11890,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -11659,7 +11901,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -11714,7 +11956,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -11736,7 +11978,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.02
     },
     {
       "wrapper": false,
@@ -11747,7 +11989,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -11791,7 +12033,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -12044,7 +12286,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.067
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -12055,7 +12297,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.073
     },
     {
       "wrapper": false,
@@ -12066,7 +12308,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.066
+      "time": 0.068
     },
     {
       "wrapper": false,
@@ -12231,7 +12473,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12286,7 +12528,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12308,7 +12550,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -12484,7 +12726,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12528,7 +12770,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12682,7 +12924,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -12748,7 +12990,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.008
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -12770,7 +13012,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -12781,7 +13023,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -12891,7 +13133,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -12968,7 +13210,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13089,7 +13331,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13111,7 +13353,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13144,7 +13386,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13518,7 +13760,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13661,7 +13903,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13672,7 +13914,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13683,7 +13925,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13727,7 +13969,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -13892,7 +14134,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13903,7 +14145,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13914,7 +14156,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -13936,7 +14178,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14079,7 +14321,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.022
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14189,7 +14431,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14211,7 +14453,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14222,7 +14464,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14277,7 +14519,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14343,7 +14585,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14387,7 +14629,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14442,7 +14684,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.069
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -14464,7 +14706,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -14475,7 +14717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14486,7 +14728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -14497,7 +14739,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -14508,7 +14750,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -14519,7 +14761,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -14530,7 +14772,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -14541,7 +14783,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.077
     },
     {
       "wrapper": false,
@@ -14552,7 +14794,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.09
     },
     {
       "wrapper": false,
@@ -14563,7 +14805,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -14574,7 +14816,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.094
     },
     {
       "wrapper": false,
@@ -14585,7 +14827,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.09
     },
     {
       "wrapper": false,
@@ -14596,7 +14838,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.071
+      "time": 0.09
     },
     {
       "wrapper": false,
@@ -14607,7 +14849,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -14618,7 +14860,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.073
+      "time": 0.074
     },
     {
       "wrapper": false,
@@ -14629,7 +14871,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -14640,7 +14882,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14651,7 +14893,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.741
+      "time": 0.861
     },
     {
       "wrapper": false,
@@ -14684,7 +14926,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.047
     },
     {
       "wrapper": false,
@@ -14695,7 +14937,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.079
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -14706,7 +14948,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14717,7 +14959,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -14728,7 +14970,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -14739,7 +14981,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -14750,7 +14992,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -14761,7 +15003,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -14772,7 +15014,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -14783,7 +15025,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.071
     },
     {
       "wrapper": false,
@@ -14794,7 +15036,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -14805,7 +15047,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.642
+      "time": 0.696
     },
     {
       "wrapper": false,
@@ -14926,7 +15168,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -14959,7 +15201,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -15058,7 +15300,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -15113,7 +15355,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.026
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -15124,7 +15366,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -15135,7 +15377,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -15146,7 +15388,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.102
+      "time": 0.111
     },
     {
       "wrapper": false,
@@ -15366,7 +15608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15476,7 +15718,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15575,7 +15817,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15619,7 +15861,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15674,7 +15916,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -15685,7 +15927,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -15839,7 +16081,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -15850,7 +16092,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16048,7 +16290,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.012
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -16059,7 +16301,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.014
+      "time": 0.015
     },
     {
       "wrapper": false,
@@ -16081,7 +16323,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -16103,7 +16345,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16191,7 +16433,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16257,7 +16499,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -16334,7 +16576,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.03
+      "time": 0.032
     },
     {
       "wrapper": false,
@@ -16345,7 +16587,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.173
+      "time": 0.183
     },
     {
       "wrapper": false,
@@ -16353,10 +16595,10 @@
       "suite": "tests.test_wp7_engine_hardening",
       "name": "test_game_level_number_branches_are_fully_audited",
       "file": "tests.test_wp7_engine_hardening",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.124
+      "status": "failed",
+      "message": "AssertionError: assert {'custom_leve...d.py': 1, ...} == {'custom_leve...d.py': 1, ...}\n  Omitting 6 identical items, use -vv to show\n  Left contains 1 more item:\n  {'javascript_live_import.py': 2}\n  Use -v to get more diff",
+      "detail": "def test_game_level_number_branches_are_fully_audited() -> None:\n        \"\"\"Pin the complete set of number comparisons; a new branch requires an explicit audit.\"\"\"\n        game_source = (Path(__file__).resolve().parents[1] / \"orca_game\" / \"game.py\").read_text()\n        actual = {}\n        for owner, number in re.findall(\n            r\"\\b(level_number|self\\.world\\.number)\\s*==\\s*(\\d+)\", game_source\n        ):\n            key = f\"{owner}=={number}\"\n            actual[key] = actual.get(key, 0) + 1\n        expected = {\n            \"level_number==1\": 2, \"level_number==2\": 2, \"level_number==3\": 2,\n            \"level_number==4\": 2, \"level_number==5\": 2, \"level_number==6\": 2,\n            \"level_number==7\": 1, \"level_number==8\": 2, \"level_number==9\": 2,\n            \"level_number==10\": 2, \"level_number==11\": 2, \"level_number==12\": 2,\n            \"level_number==13\": 2, \"level_number==14\": 2, \"level_number==15\": 2,\n            \"level_number==16\": 2, \"level_number==17\": 2, \"level_number==18\": 4,\n            \"level_number==19\": 4, \"level_number==20\": 2, \"level_number==21\": 2,\n            \"self.world.number==1\": 1, \"self.world.number==2\": 2,\n            \"self.world.number==3\": 1, \"self.world.number==4\": 2,\n            \"self.world.number==5\": 2, \"self.world.number==6\": 2,\n            \"self.world.number==8\": 1, \"self.world.number==9\": 2,\n            \"self.world.number==10\": 3, \"self.world.number==11\": 3,\n            \"self.world.number==12\": 2, \"self.world.number==13\": 1,\n            \"self.world.number==14\": 3, \"self.world.number==15\": 1,\n            \"self.world.number==16\": 2, \"self.world.number==17\": 3,\n            \"self.world.number==18\": 3, \"self.world.number==19\": 2,\n            \"self.world.number==20\": 1, \"self.world.number==21\": 1,\n        }\n        assert actual == expected\n    \n        package_root = Path(__file__).resolve().parents[1] / \"orca_game\"\n        audited_sites = {}\n        for path in package_root.rglob(\"*.py\"):\n            source = path.read_text(encoding=\"utf-8\")\n            matches = re.findall(\n                r\"\\b(?:level_number|(?:self\\.)?world\\.number|(?:self\\.)?level\\.number)\\s*==\\s*\\d+\",\n                source,\n            )\n            if matches:\n                audited_sites[path.relative_to(package_root).as_posix()] = len(matches)\n        # Reviewed 2026-12-15. Custom levels use number 0, so every `== N` below is False for them.\n        #   ga",
+      "time": 0.132
     },
     {
       "wrapper": false,
@@ -16389,7 +16631,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16400,7 +16642,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16411,7 +16653,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16422,7 +16664,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -16433,7 +16675,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.093
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -16455,7 +16697,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -16466,7 +16708,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     }
   ]
 }
