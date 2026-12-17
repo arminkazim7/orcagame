@@ -17,7 +17,6 @@ import { dirname, resolve } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = resolve(root, "src/worlds/puzzle-data.js");
 const sourceBytes = await readFile(sourcePath);
-const sourceText = sourceBytes.toString("utf8");
 const sourceBlobSha = createHash("sha1")
   .update(Buffer.from(`blob ${sourceBytes.length}\0`))
   .update(sourceBytes)
@@ -34,13 +33,6 @@ for (const [key, level] of Object.entries(PUZZLE_LEVELS)) {
   if (!Number.isInteger(number) || number < 1 || number > 21) continue;
   const constants = {};
   if (Number.isFinite(level.sonarRange)) constants.sonar_range = level.sonarRange;
-  if (Number.isFinite(level.bossWeakness?.windowMs)) {
-    constants.boss_weakness_window_ms = level.bossWeakness.windowMs;
-  }
-  if (level.gateTarget && Number.isFinite(level.gateTarget.x) &&
-      Number.isFinite(level.gateTarget.y)) {
-    constants.gate_target = [level.gateTarget.x, level.gateTarget.y];
-  }
   levels[number] = {
     id: level.id,
     title: level.title,
