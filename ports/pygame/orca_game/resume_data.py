@@ -94,6 +94,11 @@ def snapshot_game(game: Any) -> dict[str, Any]:
                 key: bool(game.puzzle.states[key])
                 for key in ("shell-plate", "garden-flee-lamp")
             },
+            "school_control": {
+                "follow_seconds": float(game.puzzle.school_follow_seconds),
+                "owner_index": game.puzzle.school_owner_index,
+                "plate_seconds": float(game.puzzle.school_plate_seconds),
+            },
             "movable_objects": {
                 object_id: dict(position)
                 for object_id, position in game.puzzle.shell_positions.items()
@@ -192,7 +197,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
     if "ecosystem_resume" in data:
         ecosystem = data["ecosystem_resume"]
         if data.get("level") != 2 or not isinstance(ecosystem, dict) or set(ecosystem) != {
-            "version", "school", "field_sources", "movable_objects"
+            "version", "school", "field_sources", "school_control", "movable_objects"
         } or ecosystem.get("version") != 1:
             return False, "Ecosystem resume state does not match campaign Level 2."
         if (not isinstance(ecosystem["field_sources"], dict)
@@ -204,6 +209,19 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                 or any(saved_states.get(key) is not value
                        for key, value in ecosystem["field_sources"].items())):
             return False, "Ecosystem field controllers do not match puzzle state."
+        control = ecosystem["school_control"]
+        if (not isinstance(control, dict)
+                or set(control) != {"follow_seconds", "owner_index", "plate_seconds"}
+                or type(control["follow_seconds"]) not in (int, float)
+                or not math.isfinite(control["follow_seconds"])
+                or not 0 <= control["follow_seconds"] <= 8
+                or (control["owner_index"] is not None
+                    and (type(control["owner_index"]) is not int
+                         or control["owner_index"] not in (0, 1)))
+                or type(control["plate_seconds"]) not in (int, float)
+                or not math.isfinite(control["plate_seconds"])
+                or not 0 <= control["plate_seconds"] <= 1e9):
+            return False, "Invalid ecosystem school control state."
         objects = ecosystem["movable_objects"]
         if not isinstance(objects, dict) or set(objects) != {"garden-shell-weight"}:
             return False, "Invalid ecosystem movable-object IDs."
@@ -344,6 +362,10 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.
         game.puzzle.school_runtime.restore(data["ecosystem_resume"]["school"])
+        control = data["ecosystem_resume"]["school_control"]
+        game.puzzle.school_follow_seconds = float(control["follow_seconds"])
+        game.puzzle.school_owner_index = control["owner_index"]
+        game.puzzle.school_plate_seconds = float(control["plate_seconds"])
         game.puzzle.shell_objects.positions = game.puzzle.shell_positions
     if "encounters" in data:
         game.walkers.restore_resume_state(data["encounters"]["walkers"])
