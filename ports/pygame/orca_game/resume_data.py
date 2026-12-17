@@ -202,9 +202,11 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             "id", "x", "y", "mode", "task_index", "owner_index", "wait_x", "wait_y"
         } or companion.get("id") != expected[0]:
             return False, "Companion resume state does not match the saved campaign level."
-        from .game import Game
-        probe = Game(level)
-        bounds = probe.puzzle.companion_bounds
+        bounds = {
+            10: (280.0, 4550.0, 190.0, 470.0),
+            11: (240.0, 4580.0, 180.0, 470.0),
+            12: (240.0, 4580.0, 180.0, 470.0),
+        }[level]
         numeric = ("x", "y", "wait_x", "wait_y")
         if (any(type(companion.get(key)) not in (int, float)
                 or not math.isfinite(companion[key]) for key in numeric)
@@ -460,9 +462,19 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
     if "companion_state" in data:
-        game.puzzle.companion_owner = (
-            game.partner if data["companion_state"]["owner_index"] == 1 else game.player
+        companion = data["companion_state"]
+        game.puzzle.companion_x = float(companion["x"])
+        game.puzzle.companion_y = float(companion["y"])
+        game.puzzle.companion_mode = companion["mode"]
+        game.puzzle.companion_task_index = companion["task_index"]
+        game.puzzle.companion_wait_position = (
+            float(companion["wait_x"]), float(companion["wait_y"])
         )
+        game.puzzle.companion_owner = (
+            game.partner if companion["owner_index"] == 1 else game.player
+        )
+        if hasattr(game.puzzle, "companion_task_complete"):
+            game.puzzle.companion_task_complete = companion["task_index"] == 1
     if "ecosystem_resume" in data:
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.
