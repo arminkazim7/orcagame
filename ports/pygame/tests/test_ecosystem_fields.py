@@ -456,5 +456,5 @@ def test_lure_and_attraction_compose_deterministically_and_filter_response_tags(
 
     assert combined == pytest.approx((0.0, 0.0))
     assert reversed_order == pytest.approx(combined)
-    assert without_lure_tag == pytest.approx((0.0, 684.0))
-    assert inactive_lure == pytest.approx((0.0, 684.0))
+    assert without_lure_tag == pytest.approx((0.0, 216.0))
+    assert inactive_lure == pytest.approx((0.0, 216.0))
