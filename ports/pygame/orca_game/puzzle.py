@@ -730,9 +730,9 @@ class LevelTwoPuzzle:
             # supplies the steering vector and composes it with other active fields.
             active_fields.append(FieldSpec(
                 id="garden-whistle-lure", type="lure",
-                center=(target_x, target_y), radius=900.0, strength=1.0,
+                center=(target_x, target_y), radius=900.0, strength=230.0,
                 falloff="smoothstep", targets=frozenset({"lureable"}),
-                max_acceleration=1.0,
+                max_acceleration=230.0,
             ))
         if distance > 1 or active_fields:
             if not active_fields:
@@ -741,7 +741,7 @@ class LevelTwoPuzzle:
                 self.school_y += dy / distance * travel
             else:
                 base_vx, base_vy = ((dx / distance * speed, dy / distance * speed)
-                                     if distance > 1 else (0.0, 0.0))
+                                     if distance > 1 and not whistle_lure_active else (0.0, 0.0))
                 source_states = {
                     field.source_id: bool(self.states.get(field.source_id, False))
                     for field in active_fields if field.source_id is not None
@@ -759,10 +759,11 @@ class LevelTwoPuzzle:
                 ax, ay = accelerations["glowfish-school"]
                 vx, vy = base_vx + ax * dt, base_vy + ay * dt
                 velocity = math.hypot(vx, vy)
-                # With only the transient lure, preserve the original authored
-                # follow speed exactly; simultaneous ecosystem fields may steer
-                # and accelerate the school within the existing speed cap.
-                if whistle_lure_active and not self.ecosystem_fields and velocity > 0:
+                # The evaluator now owns whistle steering. Adapt its resultant
+                # vector to the authored follow speed so a lone lure preserves
+                # the source route timing; simultaneous fields still steer the
+                # school by changing the resultant direction.
+                if whistle_lure_active and velocity > 0:
                     vx, vy = vx / velocity * speed, vy / velocity * speed
                 max_speed = speed * 1.35
                 velocity = math.hypot(vx, vy)
