@@ -953,3 +953,42 @@ def test_javascript_live_import_restores_level_two_predator_prey_checkpoint():
     restored = Game(2)
     restore_game(restored, resume)
     assert restored.puzzle.predator_prey_runtime.snapshot_state() == imported
+
+
+@pytest.mark.parametrize(("phase_ms", "expected_active"), [
+    (0.0, True),
+    (1799.0, True),
+    (1800.0, False),
+    (4199.0, False),
+])
+def test_javascript_live_import_maps_level_seventeen_smoker_phase(phase_ms, expected_active):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 17
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["phases"] = {"smoker-pulse": phase_ms}
+    game = Game(17)
+    _prime_puzzle_from_pygame(source, game)
+    source["progression"]["unlockedLevels"] = [17]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["puzzle_state"]["elapsed_phase_seconds"] == pytest.approx(phase_ms / 1000.0)
+    assert resume["puzzle_state"]["phase_active"] is expected_active
+
+
+def test_javascript_live_import_rejects_level_seventeen_phase_outside_period():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 17
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["phases"] = {"smoker-pulse": 4200.0}
+    game = Game(17)
+    _prime_puzzle_from_pygame(source, game)
+    source["progression"]["unlockedLevels"] = [17]
+    source.pop("checkpoint", None)
+
+    with pytest.raises(ValueError, match="outside its authored period"):
+        convert_javascript_live_save(source, default_save())

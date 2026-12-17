@@ -474,10 +474,22 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     if not isinstance(phases, dict):
         raise ValueError("JavaScript puzzle phases are malformed.")
     if phases:
-        target_phases = getattr(game.puzzle, "phase_times", None)
-        error = _map_keyed_numeric(phases, target_phases, "phases", minimum=0)
-        if error:
-            return error
+        if game.world.number == 17:
+            if set(phases) != {"smoker-pulse"}:
+                return "JavaScript Level 17 phase IDs do not match the Pygame smoker cycle; profile/progression imported only."
+            phase_ms = _finite_number(phases["smoker-pulse"], "smoker pulse phase", minimum=0)
+            period_ms = game.puzzle.phase_period_seconds * 1000.0
+            if phase_ms >= period_ms:
+                raise ValueError("JavaScript smoker pulse phase is outside its authored period.")
+            game.puzzle.elapsed_phase_seconds = phase_ms / 1000.0
+            game.puzzle.phase_active = (
+                game.puzzle.elapsed_phase_seconds < game.puzzle.phase_active_seconds
+            )
+        else:
+            target_phases = getattr(game.puzzle, "phase_times", None)
+            error = _map_keyed_numeric(phases, target_phases, "phases", minimum=0)
+            if error:
+                return error
 
     school_error = _map_school_runtime(game, puzzle["schools"])
     if school_error:
