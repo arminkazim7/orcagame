@@ -66,20 +66,20 @@ Desktop/browser acceptance remains separate from automated verification.
 
 ### Package EP-7 — Typed collection inspector
 
-**Status: merged in #234. Two tests fail on `main` at `d1b00ed0` (kelp gate width accepts a negative value; one typed-inspector transition test; package PP-0). Interactive desktop acceptance remains to be recorded.**
+**Status: implementation complete; merged in #234.** The inspector exposes typed numeric, boolean and text controls, device/object/species pickers, and bounded add/remove/reorder actions across the structured collections listed below. The later light-network regression—keeping obstacle controls visible while a source or mirror is selected—was fixed in #443. The kelp gate width/height guard and imported-authored-device transition creation are covered by focused regression tests. Interactive desktop, browser/Pygbag and assistive-technology acceptance remain separate manual gates.
 
-The remaining structured inspector fields now use typed numeric/boolean/text controls, device/object/species pickers, and bounded add/remove/reorder collection actions. This covers:
+The structured inspector fields cover:
 - `movable_objects`: bounds, movement stops, field-response tags and prerequisites; `movable_fields`: object references and prerequisites.
-- `current_zones`: prerequisites and excluded rectangles; `moving_platforms`: optional water-basin and current-lane profiles; `kelp_fields`: optional gate rectangle.
+- `current_zones`: prerequisites and excluded rectangles; `moving_platforms`: optional water-basin and current-lane profiles; `kelp_fields`: optional gate rectangle with strictly positive width and height.
 - `ecosystem_fields`: center, response-tag targets and optional device condition.
 - `pressure_emitters` and `pressure_relays`: editable non-zero direction vectors.
 - `puzzle_devices` and imported `authored_puzzle_devices`: prerequisite references and timed transitions (maximum 16, with typed from/to state and delay fields). Device pickers include both custom and imported authored puzzle devices.
-- `light_network`: typed source, mirror, receiver and obstacle records, including direction vectors, mirror normals and movable-object references.
+- `light_network`: typed source, mirror, receiver and obstacle records, including direction vectors, mirror normals and movable-object references. Obstacle controls remain available while an individual source or mirror is selected.
 - Level properties: Predator/prey species, hunt relationships, roster, refuges, occluders, recovery targets and tags; companion advanced settings and task prerequisites.
 
-The editor continues to read and write `orca-level` v1. Unknown legacy structured values remain preserved and read-only rather than being coerced into editable JSON text. Numeric values receive finite/integer checks where applicable, direction vectors reject zero length, and bounded collection failures retain their specific inline message. Focused tests cover typed editing, imported-device references, the 16-transition limit and save/reload round-tripping.
+The editor continues to read and write `orca-level` v1. Unknown legacy structured values remain preserved and read-only rather than being coerced into editable JSON text. Numeric values receive finite/integer checks where applicable, direction vectors reject zero length, kelp gate dimensions must be positive, and bounded collection failures retain their specific inline message. Focused tests cover typed editing, imported-device references and transition creation, the 16-transition limit, kelp gate validation, and save/reload round-tripping.
 
-**Verification:** the `editor-acceptance.yml` pull-request job now includes `tests/test_editor_typed_collection_inspector.py`. Results must be recorded from the PR run; headless CI does not replace manual desktop, browser/Pygbag or assistive-technology acceptance.
+**Verification:** `tests/test_editor_typed_collection_inspector.py` is included in `editor-acceptance.yml`. The current branch adds an explicit atomic-rejection regression for non-positive kelp gate dimensions. Tests have not been run in this environment; require the PR workflow to pass before treating automated verification as complete. Headless CI does not replace manual desktop, browser/Pygbag or assistive-technology acceptance.
 
 ## User guide and control reference
 

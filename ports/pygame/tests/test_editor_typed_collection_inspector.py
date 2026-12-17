@@ -381,3 +381,25 @@ def test_timed_transition_limit_keeps_specific_inline_validation_message():
         assert "supported limit" in editor.message
     finally:
         editor.running = False
+
+def test_kelp_gate_rejects_non_positive_dimensions_atomically():
+    editor = _editor()
+    try:
+        editor.doc["kelp_fields"] = [{
+            "id": "kelp", "x": 500.0, "y": 200.0, "w": 120.0, "h": 220.0,
+            "device_id": "gate-a", "initial_growth": 0.0, "growth_rate": 0.5,
+            "entangle_strength": 1.0, "flow_response": 1.0,
+            "gate": [510.0, 220.0, 60.0, 100.0],
+        }]
+        editor.selected = ("kelp_fields", 0)
+        before = copy.deepcopy(editor.doc["kelp_fields"][0]["gate"])
+
+        for field, invalid_value in (
+            ("ep7:value|selected|gate.2", "-1"),
+            ("ep7:value|selected|gate.3", "0"),
+        ):
+            editor._apply_inspector_value(field, invalid_value)
+            assert editor.doc["kelp_fields"][0]["gate"] == before
+            assert "must be positive" in editor.message
+    finally:
+        editor.running = False
