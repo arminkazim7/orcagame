@@ -41,10 +41,10 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 
 ## Known gaps (verified in code)
 These were confirmed against the code on 2026-12-15; the longer, older *Not yet ported* checklist further down complements them.
-3. Level 2: the flee-light lamp, glowfish school fields and the `garden-flee-light-baffle` platform (3350, 330, 20×26, non-one-way) match the JS data (`puzzle-data.js`, `level-data.js`); only live acceptance of the route is open.
-4. JS active-run import remains intentionally partial where the source save omits equivalent state: the standard format does not serialize the co-op partner or JavaScript RNG state, and several environmental/dynamic actor systems have no one-to-one Pygame resume adapter (see save row). Package PP-3.
-5. F-06 ecosystem puzzles are partial; package PP-4 under *Remaining implementation work* is the to-do.
-6. Acceptance gates are open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and a full source-vs-port review (migration checklist below).
+1. Level 2: the flee-light lamp, glowfish school fields and the `garden-flee-light-baffle` platform (3350, 330, 20×26, non-one-way) match the JS data (`puzzle-data.js`, `level-data.js`); only live acceptance of the route is open.
+2. JS active-run import remains intentionally partial where the source save omits equivalent state: the standard format does not serialize the co-op partner or JavaScript RNG state, and several environmental/dynamic actor systems have no one-to-one Pygame resume adapter (see save row). Package PP-3.
+3. F-06 ecosystem puzzles are partial; package PP-4 under *Remaining implementation work* is the to-do.
+4. Acceptance gates are open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and a full source-vs-port review (migration checklist below).
 
 ## Verification record
 - 2026-12-16: PP-1 score milestones implemented on `feat/pygame-score-extra-life`; focused boundary, cap, validation and resume regressions added. Execution is pending the PP-0 green-suite gate.
@@ -268,7 +268,7 @@ If PP-1 and PP-2 both change a save format, land them one after the other and bu
 **Acceptance (tests).** All focused tests pass and the full Pygame suite is green on CI with a fresh uploaded report.
 
 ### PP-2 — Orcalord unlock, persistence and banner
-**Evidence.** JS `ProgressionManager.js:51` unlocks Orcalord permanently once every level (21) has a hard completion (`orcalordRequiresAllHard`), emits `orcalord.unlocked`, stores `orcalordUnlocked` in `SaveManager`, shows "ORCALORD ACCESS UNLOCKED" (`UIManager.js:198`) and an Orcalord indicator on the world map (`src/ui/AGENTS.md`). Port: only the platform id `orcalord-arena` (`world.py:856`, `bonus/data.py:1223`); `save_data.py` has no such flag.
+**Source contract.** JS `ProgressionManager.js:51` unlocks Orcalord permanently once every level (21) has a hard completion (`orcalordRequiresAllHard`), emits `orcalord.unlocked`, stores `orcalordUnlocked` in `SaveManager`, shows "ORCALORD ACCESS UNLOCKED" (`UIManager.js:198`) and an Orcalord indicator on the world map (`src/ui/AGENTS.md`). The Pygame `orcalord-arena` platform (`world.py:856`, `bonus/data.py:1223`) remains an arena platform identifier only; this package ports the progression flag and UI, not a playable fight.
 **Implementation.** `Presentation` tracks hard-cleared campaign level IDs and permanently unlocks Orcalord only when all 21 have a hard clear. The one-time unlock notice is narrated once; the title keeps a permanent banner, and the atlas and Journal show the unlock state. `SAVE_VERSION` 11 persists `hard_completed_levels` and `orcalord_unlocked`; v10 and older progress migrates forward, deriving the flag from any retained hard-clear IDs. JavaScript SaveManager v1–v3 profile imports preserve `progression.orcalordUnlocked` and derive the flag from `completedLevels[*].hard`. Portable JSON envelopes reuse the validated progress document, so both fields round-trip with the existing transfer path. The `orcalord-arena` platform remains non-playable; a new fight is out of scope.
 
 **Verification.** Added deterministic coverage for easy-only rejection, the final hard-clear transition, permanent restore, one-shot narration, Journal narration, title/map indicator rendering, v10 migration, JavaScript profile import and portable JSON round-trip. Tests have not yet been run; PP-2 remains pending the PP-0 green full-suite gate.
