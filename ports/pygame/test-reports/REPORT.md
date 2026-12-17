@@ -1,64 +1,17 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-16T15:00:00+00:00
-- Commit: `cc26542599ffa84e607df208356a7434687ed934` (`main`)
-- Commit subject: Merge pull request #235 from testuserforme123777-byte/fix/pygame-latest-test-report-failures
-- Total: 1518  ·  passed 1503  ·  failed 15  ·  errors 0  ·  skipped 0
+- Generated: 2026-12-17T12:24:29+00:00
+- Commit: `bfc3779dde72279ff01b8d739ec3699821f59281` (`main`)
+- Commit subject: Merge pull request #442 from arminkazim7/feature/pp-5-puzzle-data-parity-guard
+- Total: 1548  ·  passed 1543  ·  failed 5  ·  errors 0  ·  skipped 0
 - Result: **FAIL**
 
-## Failures (15)
-
-### FAILED: tests.test_custom_level :: test_editor_places_and_inspects_kelp_growth_and_gate_fields
-
-- Where: `tests.test_custom_level`
-- Message: assert [1000.0, 200.0, -3.0, 160.0] == [1000.0, 200.0, 30.0, 160.0]
-
-```
-def test_editor_places_and_inspects_kelp_growth_and_gate_fields() -> None:
-        from orca_game.editor.app import Editor
-    
-        editor = Editor(create_window=False)
-        editor.doc = sample_level()
-        editor.undo = []
-        editor.redo = []
-        editor.dirty = False
-        editor.message = ""
-        editor.doc.setdefault("puzzle_devices", []).append({
-            "id": "kelp-controller", "label": "Kelp controller", "x": 900.0, "y": 300.0,
-            "initial_state": False,
-        })
-        editor.tool = "kelp_field"
-        editor.place((900.0, 300.0))
-        assert editor.selected == ("kelp_fields", 0)
-        field = editor.doc["kelp_fields"][0]
-        assert field["device_id"] in {
-            item["id"] for item in editor.doc["puzzle_devices"]
-        }
-        specs = {item[0]: item for item in editor._inspector_specs()}
-        assert specs["device_id"][3] == "enum"
-        assert specs["ep7:flag|selected|gate.enabled"][2] is False
-    
-        editor._apply_inspector_value("growth_rate", 0.9)
-        editor._apply_inspector_value("ep7:flag|selected|gate.enabled", True)
-        editor._apply_inspector_value("ep7:value|selected|gate.0", "1000")
-        editor._apply_inspector_value("ep7:value|selected|gate.1", "200")
-        editor._apply_inspector_value("ep7:value|selected|gate.2", "30")
-        editor._apply_inspector_value("ep7:value|selected|gate.3", "160")
-        assert field["growth_rate"] == pytest.approx(0.9)
-        assert field["gate"] == [1000.0, 200.0, 30.0, 160.0]
-        editor._apply_inspector_value("ep7:value|selected|gate.2", "-3")
->       assert field["gate"] == [1000.0, 200.0, 30.0, 160.0]
-E       assert [1000.0, 200.0, -3.0, 160.0] == [1000.0, 200.0, 30.0, 160.0]
-E         At index 2 diff: -3.0 != 30.0
-E         Use -v to get more diff
-
-tests/test_custom_level.py:4338: AssertionError
-```
+## Failures (5)
 
 ### FAILED: tests.test_editor_typed_collection_inspector :: test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls
 
 - Where: `tests.test_editor_typed_collection_inspector`
-- Message: assert 0 == 1
+- Message: KeyError: 'ep7:add|network|obstacles'
 
 ```
 def test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls():
@@ -100,561 +53,158 @@ def test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls():
             assert rows["ep7:refs|selected|requires"][3] == "refs"
             assert rows["ep7:add|selected|transitions"][3] == "sequence_add"
             editor._apply_inspector_value("ep7:add|selected|transitions", None)
->           assert len(editor.doc["objective"]["authored_puzzle"]["devices"][0]["transitions"]) == 1
-E           assert 0 == 1
-E            +  where 0 = le
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_regular_enemy_entity_by_authored_type_and_state
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert 'validated encounter entities' in 'Solo stage 1 imported with all saved actor states, ID-mapped puzzle progress, validated enemy/guardian state, counter...nistic snapshot-derived seed rather than the original JavaScript RNG stream. Transient visual particles are discarded.'
-
-```
-def test_javascript_live_import_restores_regular_enemy_entity_by_authored_type_and_state():
-        game = Game(level_number=1, difficulty="hard")
-        assert game.walkers.enemies
-        source = javascript_live_save()
-        source["gameplayState"]["world"]["encounter"]["enemies"] = [
-            _js_enemy(game.walkers.enemies[0])
-        ]
+            assert len(editor.doc["objective"]["authored_puzzle"]["devices"][0]["transitions"]) == 1
     
-        resume, note = convert_javascript_live_save(source, default_save())
+            editor.doc["light_network"] = {
+     
+```
+
+### FAILED: tests.test_presentation :: test_campaign_hud_shows_profile_wide_badge_total_on_new_level
+
+- Where: `tests.test_presentation`
+- Message: AssertionError: assert ('✪', '3/21', 'Badges') in (('player', 'Ocean Explorer', 'Player'), ('snowflake', 'L07', 'Deep Sea Trench'), ('easy', 'EASY', 'Difficulty'), ('heart', '3', 'Lives'), ('star', '0', 'Score'), ('skull', '0', 'Deaths'), ...)
+
+```
+def test_campaign_hud_shows_profile_wide_badge_total_on_new_level():
+        pygame.init()
+        ui = Presentation()
+        ui.badges.update({1, 4, 21})
     
-        assert validate_resume(resume) == (True, "")
-        saved = resume["encounters"]["walkers"]["enemies"]
-        assert len(saved) == 1
-        assert saved[0]["id"] == game.walkers.enemies[0].id
-        assert saved[0]["type"] == game.walkers.enemies[0].type
-        assert saved[0]["x"] == game.walkers.enemies[0].x
->       assert "validated encounter entities" in note
-E       AssertionError: assert 'validated encounter entities' in 'Solo stage 1 imported with all saved actor states, ID-mapped puzzle progress, validated enemy/guardian state, counter...nistic snapshot-derived seed rather than the original JavaScript RNG stream. Transient visual particles are discarded.'
-
-tests/test_javascript_live_import.py:265: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_regular_guardian_snapshot
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-def test_javascript_live_import_restores_regular_guardian_snapshot():
-        game = Game(level_number=3, difficulty="easy")
-        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
-        source = javascript_live_save()
-        source["difficulty"] = "easy"
-        source["progression"]["unlockedLevels"] = [3]
-        source.pop("checkpoint", None)
-        world = source["gameplayState"]["world"]
-        world["level"] = 3
-        _prime_puzzle_from_pygame(source, game)
-        world["encounter"]["bosses"] = [_js_campaign_boss(game.bosses.boss)]
-        world["encounter"]["activeBossId"] = game.bosses.boss.id
+        game = ui.begin(level=7)
     
-        resume, _ = convert_javascript_live_save(source, default_save())
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
+        assert game.badges == {1, 4, 21}
+>       assert ("✪", "3/21", "Badges") in build_hud_chips(game)
+E       AssertionError: assert ('✪', '3/21', 'Badges') in (('player', 'Ocean Explorer', 'Player'), ('snowflake', 'L07', 'Deep Sea Trench'), ('easy', 'EASY', 'Difficulty'), ('heart', '3', 'Lives'), ('star', '0', 'Score'), ('skull', '0', 'Deaths'), ...)
+E        +  where (('player', 'Ocean Explorer', 'Player'), ('snowflake', 'L07', 'Deep Sea Trench'), ('easy', 'EASY', 'Difficulty'), ('heart', '3', 'Lives'), ('star', '0', 'Score'), ('skull', '0', 'Deaths'), ...) = build_hud_chips(<orca_game.game.Game object at 0x000001D91D41E690>)
 
-tests/test_javascript_live_import.py:307: AssertionError
+tests\test_presentation.py:517: AssertionError
 ```
 
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids[1-1]
+### FAILED: tests.test_puzzle_data_parity :: test_fixture_is_fresh_from_javascript_source
 
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-save_version = 1, encounter_version = 1
-
-    @pytest.mark.parametrize(("save_version", "encounter_version"), [(1, 1), (2, 2)])
-    def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):
-        game = Game(level_number=3, difficulty="easy")
-        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
-        source = javascript_live_save()
-        source["version"] = save_version
-        source["difficulty"] = "easy"
-        source["progression"]["unlockedLevels"] = [3]
-        source.pop("checkpoint", None)
-        world = source["gameplayState"]["world"]
-        world["level"] = 3
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_campaign_boss(game.bosses.boss)
-        boss_state["id"] = "boss-w1"
-        boss_state.pop("bonus", None)
-        encounter = world["encounter"]
-        encounter["schemaVersion"] = encounter_version
-        encounter["bosses"] = [boss_state]
-        encounter.pop("activeBossId", None)
-        encounter["activeBossWorld"] = 1
-    
-        resume, _ = convert_javascript_live_save(source, default_save())
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:335: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids[2-2]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
+- Where: `tests.test_puzzle_data_parity`
+- Message: AssertionError: puzzle-data.js changed; refresh the reference with tools/export-puzzle-data-parity.mjs
 
 ```
-save_version = 2, encounter_version = 2
-
-    @pytest.mark.parametrize(("save_version", "encounter_version"), [(1, 1), (2, 2)])
-    def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_version, encounter_version):
-        game = Game(level_number=3, difficulty="easy")
-        game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
-        source = javascript_live_save()
-        source["version"] = save_version
-        source["difficulty"] = "easy"
-        source["progression"]["unlockedLevels"] = [3]
-        source.pop("checkpoint", None)
-        world = source["gameplayState"]["world"]
-        world["level"] = 3
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_campaign_boss(game.bosses.boss)
-        boss_state["id"] = "boss-w1"
-        boss_state.pop("bonus", None)
-        encounter = world["encounter"]
-        encounter["schemaVersion"] = encounter_version
-        encounter["bosses"] = [boss_state]
-        encounter.pop("activeBossId", None)
-        encounter["activeBossWorld"] = 1
-    
-        resume, _ = convert_javascript_live_save(source, default_save())
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:335: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects
-
-- Where: `tests.test_javascript_live_import`
-- Message: assert 'objects' in "JavaScript movable object 'pearl-shell' does not resolve to exactly one Pygame object; profile/progression imported only."
-
-```
-def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
-        source = javascript_live_save()
-        source["gameplayState"]["world"]["puzzle"]["objects"] = {"pearl-shell": {"x": 2, "y": 3}}
-    
-        resume, note = convert_javascript_live_save(source, default_save())
-        assert resume is None
->       assert "objects" in note
-E       assert 'objects' in "JavaScript movable object 'pearl-shell' does not resolve to exactly one Pygame object; profile/progression imported only."
-
-tests/test_javascript_live_import.py:377: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[1]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 1
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
+def test_fixture_is_fresh_from_javascript_source() -> None:
+        fixture = _load_fixture()
+        raw = SOURCE_PATH.read_bytes()
+        git_blob = hashlib.sha1(
+            b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
+        ).hexdigest()
+        assert fixture["format_version"] == 1
+        assert fixture["source_path"] == "src/worlds/puzzle-data.js"
+>       assert fixture["source_blob_sha"] == git_blob, (
+            "puzzle-data.js changed; refresh the reference with "
+            "tools/export-puzzle-data-parity.mjs"
         )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
+E       AssertionError: puzzle-data.js changed; refresh the reference with tools/export-puzzle-data-parity.mjs
+E       assert '2fcca62a2680...6b5fa4d816807' == '0fe7c4191c19...7aff0a87e5251'
+E         
+E         #x1B[0m#x1B[91m- 0fe7c4191c19f79eafc4cb286ac7aff0a87e5251#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E         #x1B[92m+ 2fcca62a268060e6b1c24d8d2df6b5fa4d816807#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
 
-tests/test_javascript_live_import.py:546: AssertionError
+tests\test_puzzle_data_parity.py:169: AssertionError
 ```
 
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[2]
+### FAILED: tests.test_resume_data :: test_level_two_campaign_ecosystem_state_round_trips_with_encounters_and_recomputes_fields
 
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 2
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[3]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
+- Where: `tests.test_resume_data`
+- Message: AssertionError: assert {'version': 1...0, ...}], ...} == {'version': 1...0, ...}], ...}
 
 ```
-stage = 3
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
+def test_level_two_campaign_ecosystem_state_round_trips_with_encounters_and_recomputes_fields():
+        source = Game(2)
+        puzzle = source.puzzle
+        puzzle.states["garden-flee-lamp"] = True
+        puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
+        puzzle.update(0.0, source.player)
+        puzzle.states["garden-ecosystem-plate"] = True
+        puzzle.school_follow_seconds = 3.0
+        puzzle.school_owner_index = 0
+        puzzle.school_plate_seconds = 0.25
     
-        resume, note = convert_javascript_live_save(source, progress)
+        snapshot = snapshot_game(source)
+        assert "ecosystem_resume" in snapshot
+        assert "encounters" in snapshot
+        assert validate_resume(snapshot) == (True, "")
     
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
+        restored = Game(2)
+        restore_game(restored, snapshot)
+        assert restored.puzzle.states["garden-flee-lamp"] is True
+        assert restored.puzzle.states["shell-plate"] is True
+        assert restored.puzzle.states["garden-ecosystem-plate"] is True
+        assert restored.puzzle.school_follow_seconds == 3.0
+        assert restored.puzzle.school_owner_index == 0
+        assert restored.puzzle.school_plate_seconds == 0.25
+        assert restored.puzzle.school_runtime.snapshot() == snapshot["ecosystem_resume"]["school"]
+>       assert restored.walkers.resume_state() == snapshot["encounters"]["walkers"]
+E       AssertionError: assert {'version': 1...0, ...}], ...} == {'version': 1...0, ...}], ...}
+E         
+E         Omitting 4 identical items, use -vv to show
+E         Differing items:
+E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mrng_state#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: (#x1B[94m3#x1B[39;49;00m, (#x1B[94m2209797851#x1B[39;49;00m, #x1B[94m1310782419#x1B[39;49;00m, #x1B[94m3119086015#x1B[39;49;00m, #x1B[94m1729616049#x1B[39;49;00m, #x1B[94m3847713558#x1B[39;49;00m, #x1B[94m3139771108#x1B[39;49;00m, ...), #x1B[94mNone#x1B[39;49;00m)}#x1B[90m#x1B[39;49;00m != #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mrng_state#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: [#x1B[94m3#x1B[39;49;00m, [#x1B[94m2209797851#x1B[39;49;00m, #x1B[94m1310782419#x1B[39;49;00m, #x1B[94m3119086015#x1B[39;49;00m, #x1B[94m1729616049#x1B[39;49;00m, #x1B[94m3847713558...
+E         
+E         ...Full output truncated, use '-vv' to show
 
-tests/test_javascript_live_import.py:546: AssertionError
+tests\test_resume_data.py:726: AssertionError
 ```
 
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[4]
+### FAILED: tests.test_wp7_engine_hardening :: test_game_level_number_branches_are_fully_audited
 
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 4
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[5]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
+- Where: `tests.test_wp7_engine_hardening`
+- Message: AssertionError: assert {'custom_leve...d.py': 1, ...} == {'game.py': 8...r.py': 2, ...}
 
 ```
-stage = 5
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
+def test_game_level_number_branches_are_fully_audited() -> None:
+        """Pin the complete set of number comparisons; a new branch requires an explicit audit."""
+        game_source = (Path(__file__).resolve().parents[1] / "orca_game" / "game.py").read_text()
+        actual = {}
+        for owner, number in re.findall(
+            r"\b(level_number|self\.world\.number)\s*==\s*(\d+)", game_source
+        ):
+            key = f"{owner}=={number}"
+            actual[key] = actual.get(key, 0) + 1
+        expected = {
+            "level_number==1": 2, "level_number==2": 2, "level_number==3": 2,
+            "level_number==4": 2, "level_number==5": 2, "level_number==6": 2,
+            "level_number==7": 1, "level_number==8": 2, "level_number==9": 2,
+            "level_number==10": 2, "level_number==11": 2, "level_number==12": 2,
+            "level_number==13": 2, "level_number==14": 2, "level_number==15": 2,
+            "level_number==16": 2, "level_number==17": 2, "level_number==18": 4,
+            "level_number==19": 4, "level_number==20": 2, "level_number==21": 2,
+            "self.world.number==1": 1, "self.world.number==2": 2,
+            "self.world.number==3": 1, "self.world.number==4": 2,
+            "self.world.number==5": 2, "self.world.number==6": 2,
+            "self.world.number==8": 1, "self.world.number==9": 2,
+            "self.world.number==10": 3, "self.world.number==11": 3,
+            "self.world.number==12": 2, "self.world.number==13": 1,
+            "self.world.number==14": 3, "self.world.number==15": 1,
+            "self.world.number==16": 2, "self.world.number==17": 3,
+            "self.world.number==18": 3, "self.world.number==19": 2,
+            "self.world.number==20": 1, "self.world.number==21": 1,
+        }
+        assert actual == expected
     
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[6]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 6
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[7]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 7
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
-```
-
-### FAILED: tests.test_javascript_live_import :: test_javascript_live_import_restores_echo_and_convergence_guardians[8]
-
-- Where: `tests.test_javascript_live_import`
-- Message: AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-
-```
-stage = 8
-
-    @pytest.mark.parametrize("stage", range(1, 9))
-    def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
-        game = Game(bonus_stage=stage, difficulty="hard")
-        source = javascript_live_save()
-        world = source["gameplayState"]["world"]
-        world["level"] = stage * 3 if stage < 8 else 21
-        world["bonusIndex"] = stage if stage < 8 else None
-        if stage == 8:
-            world["finalStage"] = True
-            world.pop("bonusIndex", None)
-            source["progression"]["completedBonusLevels"] = list(range(1, 8))
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["progression"]["unlockedLevels"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-            progress["echo_cleared"] = list(range(1, 8))
-            source["player"]["badges"] = list(range(1, 22))
-        else:
-            world.pop("finalStage", None)
-            source["progression"]["bonusCampaignUnlocked"] = True
-            source["player"]["badges"] = list(range(1, 22))
-            progress = default_save()
-            progress["badges"] = list(range(1, 22))
-        world["puzzle"]["id"] = (
-            "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
-        )
-        _prime_puzzle_from_pygame(source, game)
-        boss_state = _js_echo_boss(stage, game)
-        world["encounter"]["bosses"] = [boss_state]
-        world["encounter"]["activeBossId"] = boss_state["id"]
-    
-        resume, note = convert_javascript_live_save(source, progress)
-    
->       assert validate_resume(resume) == (True, "")
-E       AssertionError: assert (False, 'Unsu...me snapshot.') == (True, '')
-E         At index 0 diff: False != True
-E         Use -v to get more diff
-
-tests/test_javascript_live_import.py:546: AssertionError
+        package_root = Path(__file__).resolve().parents[1] / "orca_game"
+        audited_sites = {}
+        for path in package_root.rglob("*.py"):
+            source = path.read_text(encoding="utf-8")
+            matches = re.findall(
+                r"\b(?:level_number|(?:self\.)?world\.number|(?:self\.)?level\.number)\s*==\s*\d+",
+                source,
+            )
+            if matches:
+                audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
+        # Reviewed 2026-12-15. Custom levels use number 0, so every `== N` below is False for them.
+        #   ga
 ```
 
 ## Slowest tests
 
-- 4.12s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 3.12s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 2.41s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
-- 2.38s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
-- 1.66s  tests.test_editor_fuzz :: test_seeded_mouse_keyboard_and_wheel_sequences_do_not_crash_editor[313]
+- 4.05s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 2.00s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.97s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 1.48s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 1.25s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
 

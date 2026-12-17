@@ -5,6 +5,39 @@
   "deaths": 0,
   "difficulty": "easy",
   "ecosystem_state": {
+    "campaign_environment": {
+      "boss_station_safe_seconds_by_player": [
+        0.0,
+        0.0
+      ],
+      "frost_control_active": false,
+      "frost_damage_cooldown_by_player": [
+        0.0,
+        0.0
+      ],
+      "frost_exposure_by_player": [
+        0.0,
+        0.0
+      ],
+      "frost_recovery_by_player": [
+        0.0,
+        0.0
+      ],
+      "frost_zone_damage_cooldown_by_player": [
+        {},
+        {}
+      ],
+      "frost_zone_exposure_by_player": [
+        {},
+        {}
+      ],
+      "frost_zone_recovery_by_player": [
+        {},
+        {}
+      ]
+    },
+    "campaign_object_positions": {},
+    "campaign_positions": {},
     "companion": {
       "mode": "follow",
       "owner_index": null,
@@ -16,7 +49,9 @@
       "y": 245.0
     },
     "device_states": {},
+    "diver_plate_dwell_elapsed": {},
     "predator_prey": null,
+    "revealed_devices": [],
     "schema_version": 1,
     "school": {
       "elapsed_ms": 0.0,
@@ -26,7 +61,8 @@
       "plate_seconds": 0.0,
       "x": 430.0,
       "y": 320.0
-    }
+    },
+    "school_runtimes": {}
   },
   "elapsed_seconds": 0.0,
   "kind": "custom-level",
@@ -58,6 +94,8 @@
     "x": 80.0,
     "y": 432.0
   },
+  "pressure_depth": null,
+  "pressure_networks": [],
   "projectiles": [],
   "puzzle_state": {
     "acoustic_cache_reveal_remaining": 0.0,
@@ -71,13 +109,16 @@
     "badge_total": 0,
     "beam_segments": [],
     "boss_station": {},
-    "boss_station_cooldown_remaining": 0.0,
-    "boss_station_ready": false,
+    "boss_station_safe_seconds": 0.0,
     "boss_station_safe_seconds_by_player": [
       0.0,
       0.0
     ],
-    "boss_vulnerability_remaining": 0.0,
+    "campaign_object_positions": {},
+    "campaign_positions": {},
+    "campaign_root_objects": {},
+    "campaign_runtime": {},
+    "campaign_sequence_index": 0,
     "companion_config": {},
     "companion_enabled": false,
     "companion_mode": "follow",
@@ -95,6 +136,7 @@
       "title": "Custom level objective"
     },
     "device_transition_timers": {},
+    "diver_plate_dwell_elapsed": {},
     "diver_plates": [],
     "duet_config": {},
     "duet_ready": false,
@@ -102,6 +144,37 @@
     "ecosystem_fields": [],
     "enemy_remaining": 1,
     "floe_transform": null,
+    "frost_control_active": false,
+    "frost_damage_cooldown": 0.0,
+    "frost_damage_cooldown_by_player": [
+      0.0,
+      0.0
+    ],
+    "frost_damage_due": false,
+    "frost_exposure_by_player": [
+      0.0,
+      0.0
+    ],
+    "frost_exposure_seconds": 0.0,
+    "frost_profile": {},
+    "frost_recovery_by_player": [
+      0.0,
+      0.0
+    ],
+    "frost_recovery_remaining": 0.0,
+    "frost_zone_damage_cooldown_by_player": [
+      {},
+      {}
+    ],
+    "frost_zone_exposure_by_player": [
+      {},
+      {}
+    ],
+    "frost_zone_recovery_by_player": [
+      {},
+      {}
+    ],
+    "frost_zones": [],
     "gate_blocked": false,
     "initial_enemy_count": 1,
     "initial_states": {},
@@ -116,6 +189,7 @@
     "light_obstacles": [],
     "movable_object_stops": {},
     "objective": {
+      "diver_plates": [],
       "type": "reach_exit"
     },
     "player_is_riding_floe": false,
@@ -131,6 +205,7 @@
     "school_members": [],
     "school_owner": null,
     "school_plate_seconds": 0.0,
+    "school_runtimes": {},
     "school_x": 430.0,
     "school_y": 320.0,
     "sequence_failed": false,
@@ -139,6 +214,15 @@
     "sequence_steps": [],
     "sequence_timeout": 0.0,
     "shade_plates": [],
+    "smoker_config": {},
+    "smoker_phase_active": true,
+    "smoker_phase_elapsed": 0.0,
+    "smoker_pressure_cooldown": 0.0,
+    "smoker_pressure_pulse": 0.0,
+    "smoker_pressure_warning": 0.0,
+    "smoker_thermal_exposure": {},
+    "smoker_thermal_warned": [],
+    "smoker_thermal_warning": "",
     "sonar_range": 800.0,
     "states": {},
     "target": 1,
@@ -146,5 +230,6 @@
     "thermal_warning": false
   },
   "score": 0,
-  "version": 1
+  "version": 1,
+  "water_volumes": []
 }
