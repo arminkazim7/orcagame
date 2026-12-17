@@ -41,12 +41,7 @@
         }
       ],
       "sequence": [],
-      "constants": {
-        "gate_target": [
-          4460,
-          360
-        ]
-      }
+      "constants": {}
     },
     "2": {
       "id": "anemone-gardens",
@@ -127,8 +122,7 @@
       ],
       "sequence": [],
       "constants": {
-        "sonar_range": 800,
-        "boss_weakness_window_ms": 2200
+        "sonar_range": 800
       }
     },
     "4": {
@@ -302,9 +296,7 @@
         }
       ],
       "sequence": [],
-      "constants": {
-        "boss_weakness_window_ms": 1800
-      }
+      "constants": {}
     },
     "7": {
       "id": "echo-caverns",
@@ -400,8 +392,7 @@
       ],
       "sequence": [],
       "constants": {
-        "sonar_range": 860,
-        "boss_weakness_window_ms": 1500
+        "sonar_range": 860
       }
     },
     "10": {
@@ -535,9 +526,7 @@
         "spore-pillar-b",
         "spore-pillar-c"
       ],
-      "constants": {
-        "boss_weakness_window_ms": 2200
-      }
+      "constants": {}
     },
     "13": {
       "id": "frozen-labyrinth",
@@ -698,8 +687,7 @@
         "crown-beacon"
       ],
       "constants": {
-        "sonar_range": 900,
-        "boss_weakness_window_ms": 1900
+        "sonar_range": 900
       }
     },
     "16": {
@@ -846,8 +834,7 @@
       ],
       "sequence": [],
       "constants": {
-        "sonar_range": 900,
-        "boss_weakness_window_ms": 1700
+        "sonar_range": 900
       }
     },
     "19": {
@@ -1033,8 +1020,7 @@
         "fjord-rune-c"
       ],
       "constants": {
-        "sonar_range": 900,
-        "boss_weakness_window_ms": 1600
+        "sonar_range": 900
       }
     }
   }
