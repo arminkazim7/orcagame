@@ -97,6 +97,7 @@ class LevelTwelvePuzzle:
         self.sequence_progress = 0
         self.companion_x, self.companion_y = self.companion_recovery
         self.companion_mode = "follow"
+        self.companion_task_index = 0
         self.companion_wait_position = self.companion_recovery
         self.anchor_held: CathedralAnchor | None = None
         self.anchor_owner: Player | None = None
@@ -236,6 +237,7 @@ class LevelTwelvePuzzle:
             COMPANION_TASK[0] - self.companion_x, COMPANION_TASK[1] - self.companion_y
         ) <= self.companion_task_range:
             self.states["root-current-switch"] = True
+            self.companion_task_index = 1
             self.companion_mode = "follow"
             self.last_hint = "The kelp sprite opens the seed-stone current."
 
