@@ -1389,6 +1389,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         imported_school = getattr(game, "_imported_school_state", None)
         if imported_school is not None and "ecosystem_resume" in snapshot:
             snapshot["ecosystem_resume"]["school"] = imported_school
+        imported_predator_prey = getattr(game.puzzle, "_imported_predator_prey_state", None)
+        if imported_predator_prey is not None and "ecosystem_resume" in snapshot:
+            snapshot["ecosystem_resume"]["predator_prey"] = imported_predator_prey
         if getattr(game, "_imported_pressure_state", None) is not None:
             snapshot["pressure_state"] = game._imported_pressure_state
         snapshot["elapsed_seconds"] = elapsed
