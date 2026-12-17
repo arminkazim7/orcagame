@@ -724,6 +724,7 @@ def test_level_two_campaign_ecosystem_state_round_trips_with_encounters_and_reco
     assert restored.puzzle.school_plate_seconds == 0.25
     assert restored.puzzle.school_runtime.snapshot() == snapshot["ecosystem_resume"]["school"]
     assert restored.walkers.resume_state() == snapshot["encounters"]["walkers"]
+    assert restored.bosses.resume_state()["rng_state"] == snapshot["encounters"]["bosses"]["rng_state"]
 
     # Neither the school field acceleration nor its vector is serialized. Both
     # runs derive the same next step from restored source states and geometry.
