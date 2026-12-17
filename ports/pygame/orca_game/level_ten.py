@@ -173,6 +173,8 @@ class LevelTenPuzzle:
             target_x,target_y=self.companion_wait_position
         else:
             if self.states["heart-root-gate"]:
+                self.companion_task_index = 1
+                self.companion_task_complete = True
                 self.companion_mode="follow"; return
             target_x,target_y=3910.0,340.0
         min_x,max_x,min_y,max_y=self.companion_bounds
