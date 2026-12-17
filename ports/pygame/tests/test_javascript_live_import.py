@@ -827,3 +827,29 @@ def test_javascript_live_import_rejects_invalid_campaign_companion_checkpoint(
     assert resume is None
     assert "companion mode" in note.lower()
     assert "profile/progression imported only" in note
+
+
+
+def test_javascript_live_import_preserves_companion_player_two_ownership():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 10
+    world["puzzle"]["id"] = "tangled-forest"
+    source["gameplayState"]["playerCount"] = 2
+    game = Game(10, coop=True)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        "kelp-sprite": {
+            "x": 510.0, "y": 260.0, "mode": "follow", "taskIndex": 0,
+            "ownerIndex": 1, "waitX": 510.0, "waitY": 260.0,
+        }
+    }
+    source["progression"]["currentLevel"] = 10
+    source["progression"]["unlockedLevels"] = [10]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["coop"] is True
+    assert resume["companion_state"]["owner_index"] == 1
