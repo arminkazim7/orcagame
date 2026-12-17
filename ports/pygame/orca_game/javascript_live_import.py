@@ -485,11 +485,39 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     companion_error = _map_companion_runtime(game, puzzle["companions"])
     if companion_error:
         return companion_error
-    if puzzle.get("predatorPrey") not in (None, {}):
-        return "JavaScript predator-prey runtime state has no active-save adapter; profile/progression imported only."
+    predator_prey_state = puzzle.get("predatorPrey")
     hunts = puzzle.get("processedHuntEventIds", [])
-    if hunts not in (None, []):
-        return "JavaScript hunt-event history has no Pygame adapter; profile/progression imported only."
+    if not isinstance(hunts, list) or len(hunts) > 512 or any(
+        not isinstance(item, str) or not item.strip() or len(item) > 128 for item in hunts
+    ) or len(set(hunts)) != len(hunts):
+        raise ValueError("JavaScript hunt-event history is malformed.")
+    predator_runtime = getattr(game.puzzle, "predator_prey_runtime", None)
+    if predator_prey_state not in (None, {}):
+        if predator_runtime is None:
+            return "JavaScript predator-prey state has no matching authored Pygame runtime; profile/progression imported only."
+        if not isinstance(predator_prey_state, dict) or set(predator_prey_state) != {
+            "roster", "assignments", "huntStates", "tickId"
+        }:
+            raise ValueError("JavaScript predator-prey checkpoint is malformed.")
+        checkpoint = {
+            "schema_version": 1,
+            "roster": predator_prey_state["roster"],
+            "assignments": predator_prey_state["assignments"],
+            "hunt_states": predator_prey_state["huntStates"],
+            "processed_event_ids": hunts,
+            "tick_id": predator_prey_state["tickId"],
+        }
+        try:
+            probe = deepcopy(predator_runtime)
+            probe.restore_state(checkpoint)
+        except (TypeError, ValueError, KeyError) as error:
+            return (
+                "JavaScript predator-prey checkpoint does not match the authored Pygame ecosystem: "
+                f"{error}; profile/progression imported only."
+            )
+        game.puzzle._imported_predator_prey_state = probe.snapshot_state()
+    elif hunts:
+        return "JavaScript hunt-event history has no matching Pygame predator-prey runtime; profile/progression imported only."
 
     target_completed = getattr(game.puzzle, "completed", None)
     if type(target_completed) is bool and target_completed != puzzle["completed"]:
