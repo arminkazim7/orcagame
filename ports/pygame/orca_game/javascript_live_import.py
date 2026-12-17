@@ -198,76 +198,45 @@ def _map_keyed_numeric(
 
 
 def _map_school_runtime(game: Game, schools: Any) -> str | None:
-    """Map the JavaScript Level 2 glowfish roster into the Pygame school DTO."""
+    """Map the authored Level 2 school anchor where the runtimes overlap."""
     if not isinstance(schools, list) or len(schools) > 32:
         raise ValueError("JavaScript school snapshots are malformed.")
     runtime = getattr(game.puzzle, "school_runtime", None)
     if runtime is None:
         if schools:
-            return "JavaScript school-member runtime has no matching Pygame school; profile/progression imported only."
+            return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
         return None
     if len(schools) != 1:
         return "JavaScript school roster does not match the Pygame Level 2 school; profile/progression imported only."
     source = schools[0]
-    required = {
-        "id", "x", "y", "lureSatisfied", "members", "scatterState",
-        "scatterRemaining", "reformRemaining", "scatterDestinations",
-    }
+    required = {"id", "x", "y", "lureSatisfied"}
     if not isinstance(source, dict) or not required.issubset(source):
         return "JavaScript school snapshot is incomplete; profile/progression imported only."
-    if source["id"] != runtime.school_id or type(source["lureSatisfied"]) is not bool:
-        return "JavaScript school identity or lure state has no matching Pygame adapter; profile/progression imported only."
-    # The Pygame school runtime has no independent lure-arrival latch. Do not
-    # silently discard a latched JS state.
+    # The source campaign calls this 'glowfish-school'; the Pygame Level 2
+    # runtime has a separate internal ID for the same authored school.
+    if source["id"] != "glowfish-school" or runtime.school_id != "level-two-glowfish":
+        return "JavaScript school identity has no matching Pygame adapter; profile/progression imported only."
+    if type(source["lureSatisfied"]) is not bool:
+        raise ValueError("JavaScript school lure state is malformed.")
+    # Pygame does not currently model the source runtime's latched lure arrival.
     if source["lureSatisfied"]:
         return "JavaScript school lure-arrival state has no Pygame adapter; profile/progression imported only."
     x = _finite_number(source["x"], "school x")
     y = _finite_number(source["y"], "school y")
-    members = source["members"]
-    if not isinstance(members, list) or len(members) != len(runtime.members):
-        return "JavaScript school member roster does not match Pygame; profile/progression imported only."
-    mapped_members = []
-    for member in members:
-        if not isinstance(member, dict) or not {"id", "x", "y"}.issubset(member):
-            return "JavaScript school member is malformed; profile/progression imported only."
-        mapped_members.append({
-            "id": member["id"],
-            "x": _finite_number(member["x"], "school member x"),
-            "y": _finite_number(member["y"], "school member y"),
-            # The JS save stores member positions, not Pygame movement velocity.
-            "vx": 0.0, "vy": 0.0, "arrived": False,
-        })
-    destinations = source["scatterDestinations"]
-    if not isinstance(destinations, list) or len(destinations) > len(runtime.members):
-        return "JavaScript school scatter destinations are malformed; profile/progression imported only."
-    mapped_destinations = {}
-    for item in destinations:
-        if not isinstance(item, dict) or not {"memberId", "destinationId", "x", "y"}.issubset(item):
-            return "JavaScript school scatter destination is malformed; profile/progression imported only."
-        member_id = item["memberId"]
-        if member_id in mapped_destinations:
-            return "JavaScript school has duplicate scatter destinations; profile/progression imported only."
-        mapped_destinations[member_id] = {
-            "id": item["destinationId"],
-            "x": _finite_number(item["x"], "school destination x"),
-            "y": _finite_number(item["y"], "school destination y"),
-        }
-    school_state = {
-        "school_id": source["id"],
-        "anchor": {"x": x, "y": y},
-        "members": mapped_members,
-        "state": source["scatterState"],
-        "scatter_remaining": _finite_number(source["scatterRemaining"], "school scatter timer", minimum=0),
-        "reform_remaining": _finite_number(source["reformRemaining"], "school reform timer", minimum=0),
-        "destinations": mapped_destinations,
-        "elapsed": 0.0,
-        "processed_event_ids": [],
-    }
+    # JavaScript's authored campaign school has no persisted member roster.
+    # Preserve the Pygame roster's relative formation while translating its
+    # anchor to the source position; do not fabricate scatter destinations.
+    dx, dy = x - runtime.anchor["x"], y - runtime.anchor["y"]
+    school_state = runtime.snapshot()
+    school_state["anchor"] = {"x": x, "y": y}
+    for member in school_state["members"]:
+        member["x"] += dx
+        member["y"] += dy
     try:
         probe = deepcopy(runtime)
         probe.restore(school_state)
     except (TypeError, ValueError, KeyError):
-        return "JavaScript school runtime state does not satisfy the Pygame roster/bounds contract; profile/progression imported only."
+        return "JavaScript school position is outside the Pygame school bounds; profile/progression imported only."
     game._imported_school_state = probe.snapshot()
     return None
 
