@@ -221,6 +221,10 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
     # Pygame does not currently model the source runtime's latched lure arrival.
     if source["lureSatisfied"]:
         return "JavaScript school lure-arrival state has no Pygame adapter; profile/progression imported only."
+    if source.get("members") is not None or source.get("scatterState") not in (None, "schooling"):
+        return "JavaScript school member/scatter state has no matching Pygame source roster; profile/progression imported only."
+    if source.get("scatterDestinations") not in (None, []):
+        return "JavaScript school scatter destinations have no matching Pygame adapter; profile/progression imported only."
     x = _finite_number(source["x"], "school x")
     y = _finite_number(source["y"], "school y")
     # JavaScript's authored campaign school has no persisted member roster.
