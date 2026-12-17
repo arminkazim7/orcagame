@@ -451,7 +451,7 @@ def test_campaign_stage_identity_mapping(level):
     source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
-        world["breath"] = {}
+        world["breath"] = {"version": 1, "players": []}
     if level in (16, 17, 18):
         world["pressureDepth"] = {}
     if level == 19:
@@ -552,3 +552,80 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     assert resume["bonus_stage"] == stage
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
+
+def test_javascript_live_import_maps_arctic_breath_timers_for_each_diver():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 13
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[12]
+    world["breath"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "air": 42.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+        ],
+    }
+    source["progression"]["unlockedLevels"] = [13]
+    source.pop("checkpoint", None)
+    game = Game(13)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["breath_state"]["states"]["0"] == {
+        "air": 42.0, "grace_remaining": 0.0,
+        "damage_remaining": 1.25, "warning_shown": True,
+    }
+
+
+def test_javascript_live_import_maps_norn_shade_recordings():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 19
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[18]
+    world["shadeTraces"] = [
+        {"version": 1, "frames": [
+            {"t": 0.0, "x": 1000.0, "y": 220.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": None},
+            {"t": 50.0, "x": 1050.0, "y": 225.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": "shade-memory-sigil"},
+        ]},
+        None,
+    ]
+    source["progression"]["unlockedLevels"] = [19]
+    source.pop("checkpoint", None)
+    game = Game(19)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["shade_traces"][0]["frames"][1]["interactDeviceId"] == "shade-memory-sigil"
+    assert resume["shade_traces"][1] is None
+
+
+def test_javascript_live_import_rejects_invalid_norn_shade_recording_safely():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 19
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[18]
+    world["shadeTraces"] = [
+        {"version": 1, "frames": [
+            {"t": 0.0, "x": 1000.0, "y": 220.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": "not-an-authored-device"},
+            {"t": 50.0, "x": 1050.0, "y": 225.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": None},
+        ]},
+        None,
+    ]
+    source["progression"]["unlockedLevels"] = [19]
+    source.pop("checkpoint", None)
+    game = Game(19)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "Norn shade trace is invalid" in note
+    assert "profile/progression imported only" in note

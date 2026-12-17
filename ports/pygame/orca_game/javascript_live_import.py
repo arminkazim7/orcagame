@@ -20,6 +20,7 @@ from .bosses import BOSS_DEFINITIONS, Boss, BossProjectile
 from .enemies import ENEMY_PALETTES, Walker
 from .game import Game
 from .models import Projectile
+from .level_nineteen import NornsShadeSystem
 from .resume_data import snapshot_game, validate_resume
 
 MAX_GAMEPLAY_BYTES = 1_000_000
@@ -889,6 +890,67 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
             return "Pygame guardian random state could not be initialized; profile/progression imported only."
     return None
 
+def _map_survival_state(game: Game, world: dict[str, Any], level: int) -> str | None:
+    """Translate JS per-diver survival timers into validated Pygame resume DTOs."""
+    if level == 13 and "breath" in world:
+        source = world["breath"]
+        target = getattr(game, "breath_system", None)
+        if not isinstance(source, dict) or set(source) != {"version", "players"}:
+            return "JavaScript breath snapshot is malformed; profile/progression imported only."
+        players = source.get("players")
+        if type(source.get("version")) is not int or source["version"] != 1 or not isinstance(players, list):
+            return "JavaScript breath snapshot is unsupported; profile/progression imported only."
+        if target is None:
+            return "This Pygame stage has no breath survival adapter; profile/progression imported only."
+        states: dict[str, dict[str, Any]] = {}
+        for saved in players:
+            if not isinstance(saved, dict) or set(saved) != {
+                "playerIndex", "air", "graceRemainingMs", "damageCooldownMs", "warning"
+            }:
+                return "JavaScript breath player state is malformed; profile/progression imported only."
+            index = saved["playerIndex"]
+            if type(index) is not int or index not in (0, 1) or str(index) in states:
+                return "JavaScript breath player index is invalid; profile/progression imported only."
+            air = _finite_number(saved["air"], "breath air", minimum=0)
+            grace_ms = _finite_number(saved["graceRemainingMs"], "breath grace", minimum=0)
+            damage_ms = _finite_number(saved["damageCooldownMs"], "breath damage cooldown", minimum=0)
+            warning = saved["warning"]
+            if type(warning) is not bool:
+                return "JavaScript breath warning flag is invalid; profile/progression imported only."
+            states[str(index)] = {
+                "air": air,
+                "grace_remaining": grace_ms / 1000.0,
+                "damage_remaining": damage_ms / 1000.0,
+                # The Pygame field is a one-shot warning latch; JS stores the
+                # equivalent active low-air condition.
+                "warning_shown": warning,
+            }
+        mapped = {"version": 1, "states": states}
+        if not target.validate_resume_state(mapped, coop=game.partner is not None):
+            return "JavaScript breath state is outside Pygame survival limits; profile/progression imported only."
+        target.restore_resume_state(mapped, coop=game.partner is not None)
+
+    if level == 19 and "shadeTraces" in world:
+        source_traces = world["shadeTraces"]
+        shades = getattr(game, "shades", None)
+        if not isinstance(source_traces, list) or len(source_traces) != 2 or not isinstance(shades, list) or len(shades) != 2:
+            return "JavaScript Norn shade trace roster is unsupported; profile/progression imported only."
+        mapped_traces = []
+        for trace in source_traces:
+            if trace is None:
+                mapped_traces.append(None)
+                continue
+            if not isinstance(trace, dict) or not NornsShadeSystem.validate_resume_state(trace):
+                return "JavaScript Norn shade trace is invalid; profile/progression imported only."
+            mapped_traces.append(trace)
+        if not game.partner and mapped_traces[1] is not None:
+            return "A solo JavaScript run cannot import a Player 2 Norn shade trace; profile/progression imported only."
+        for shade, trace in zip(shades, mapped_traces):
+            if trace is not None:
+                shade.restore_resume_state(trace)
+    return None
+
+
 def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """Return a validated Pygame resume snapshot and a user-facing conversion note.
 
@@ -1094,19 +1156,15 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                     f"JavaScript stage {level} is missing its {field} snapshot; "
                     "profile/progression imported only."
                 )
-        for field in ("breath", "pressureDepth"):
-            value = world.get(field)
-            if value not in (None, {}, []):
-                return None, (
-                    f"JavaScript {field} state has no Pygame import adapter yet; profile/progression imported only."
-                )
-        if "shadeTraces" in world:
-            traces = world["shadeTraces"]
-            if not isinstance(traces, list) or len(traces) != 2 or any(trace is not None for trace in traces):
-                return None, (
-                    "JavaScript Norn shade traces have live state with no Pygame import adapter; "
-                    "profile/progression imported only."
-                )
+        survival_error = _map_survival_state(game, world, level)
+        if survival_error:
+            return None, survival_error
+        pressure_state = world.get("pressureDepth")
+        if pressure_state not in (None, {}, []):
+            return None, (
+                "JavaScript pressure-depth state has no matching campaign Pygame adapter; "
+                "profile/progression imported only."
+            )
         collectibles = world.get("collectibles")
         if not isinstance(collectibles, list) or len(collectibles) > 100:
             raise ValueError("JavaScript live save has invalid collectible state.")
