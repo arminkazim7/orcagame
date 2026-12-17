@@ -745,3 +745,77 @@ def test_javascript_live_import_rejects_unmapped_level_two_school_state(school, 
     assert resume is None
     assert expected in note.lower()
     assert "profile/progression imported only" in note
+
+
+
+@pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device", "school"), [
+    (10, "tangled-forest", "kelp-sprite", "heart-root-gate", None),
+    (11, "spore-gardens", "spore-sprite", "central-bloom",
+     {"id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False}),
+    (12, "kelp-cathedral", "cathedral-sprite", "root-current-switch", None),
+])
+def test_javascript_live_import_maps_campaign_companion_runtime(
+    level, puzzle_id, companion_id, task_device, school
+):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        companion_id: {
+            "x": 510.0, "y": 260.0, "mode": "wait", "taskIndex": 0,
+            "ownerIndex": 0, "waitX": 520.0, "waitY": 270.0,
+        }
+    }
+    if school is not None:
+        world["puzzle"]["schools"] = [school]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["companion_state"] == {
+        "id": companion_id, "x": 510.0, "y": 260.0, "mode": "wait",
+        "task_index": 0, "owner_index": 0, "wait_x": 520.0, "wait_y": 270.0,
+    }
+    assert resume["puzzle_state"]["companion_wait_position"] == [520.0, 270.0]
+    assert resume["puzzle_state"]["school_x"] == school["x"] if school else True
+
+
+@pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device"), [
+    (10, "tangled-forest", "kelp-sprite", "heart-root-gate"),
+    (11, "spore-gardens", "spore-sprite", "central-bloom"),
+    (12, "kelp-cathedral", "cathedral-sprite", "root-current-switch"),
+])
+def test_javascript_live_import_rejects_invalid_campaign_companion_checkpoint(
+    level, puzzle_id, companion_id, task_device
+):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        companion_id: {
+            "x": 510.0, "y": 260.0, "mode": "teleport", "taskIndex": 0,
+            "ownerIndex": 0, "waitX": 520.0, "waitY": 270.0,
+        }
+    }
+    if level == 11:
+        world["puzzle"]["schools"] = [{
+            "id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False,
+        }]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "companion mode" in note.lower()
+    assert "profile/progression imported only" in note
