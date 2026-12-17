@@ -553,6 +553,37 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
 
+def test_javascript_live_import_derives_repeatable_rng_from_echo_snapshot():
+    game = Game(bonus_stage=1, difficulty="hard")
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    world["bonusIndex"] = 1
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[0]
+    source["progression"]["bonusCampaignUnlocked"] = True
+    source["player"]["badges"] = list(range(1, 22))
+    source.pop("checkpoint", None)
+    _prime_puzzle_from_pygame(source, game)
+    boss_state = _js_echo_boss(1, game)
+    world["encounter"]["bosses"] = [boss_state]
+    world["encounter"]["activeBossId"] = boss_state["id"]
+
+    first, first_note = convert_javascript_live_save(copy.deepcopy(source), default_save())
+    repeated, repeated_note = convert_javascript_live_save(copy.deepcopy(source), default_save())
+
+    assert validate_resume(first) == (True, ""), first_note
+    assert validate_resume(repeated) == (True, ""), repeated_note
+    assert first["echo_encounter"]["rng_state"] == repeated["echo_encounter"]["rng_state"]
+    assert "deterministic snapshot-derived seed" in first_note
+
+    changed = copy.deepcopy(source)
+    changed["gameplayState"]["world"]["encounter"]["bosses"][0]["attackTimer"] += 0.25
+    changed_resume, changed_note = convert_javascript_live_save(changed, default_save())
+
+    assert validate_resume(changed_resume) == (True, ""), changed_note
+    assert changed_resume["echo_encounter"]["rng_state"] != first["echo_encounter"]["rng_state"]
+
+
 def test_javascript_live_import_maps_arctic_breath_timers_for_each_diver():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
