@@ -203,9 +203,29 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
         raise ValueError("JavaScript school snapshots are malformed.")
     runtime = getattr(game.puzzle, "school_runtime", None)
     if runtime is None:
-        if schools:
-            return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
-        return None
+        if not schools:
+            return None
+        if game.world.number == 11 and len(schools) == 1:
+            source = schools[0]
+            if (not isinstance(source, dict)
+                    or not {"id", "x", "y", "lureSatisfied"}.issubset(source)
+                    or source["id"] != "spore-glowfish"):
+                return "JavaScript Level 11 school identity has no matching Pygame adapter; profile/progression imported only."
+            if (source.get("members") is not None
+                    or source.get("scatterState") not in (None, "schooling")
+                    or source.get("scatterDestinations") not in (None, [])):
+                return "JavaScript Level 11 school member/scatter state has no matching Pygame adapter; profile/progression imported only."
+            if type(source["lureSatisfied"]) is not bool:
+                raise ValueError("JavaScript Level 11 school lure state is malformed.")
+            x = _finite_number(source["x"], "Level 11 school x")
+            y = _finite_number(source["y"], "Level 11 school y")
+            min_x, max_x, min_y, max_y = game.puzzle.school_bounds
+            if not (min_x <= x <= max_x and min_y <= y <= max_y):
+                return "JavaScript Level 11 school position is outside Pygame bounds; profile/progression imported only."
+            game.puzzle.school_x, game.puzzle.school_y = x, y
+            game.puzzle.school_lure_satisfied = source["lureSatisfied"]
+            return None
+        return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
     if len(schools) != 1:
         return "JavaScript school roster does not match the Pygame Level 2 school; profile/progression imported only."
     source = schools[0]
