@@ -423,3 +423,38 @@ def test_tagged_movable_object_combines_attraction_and_occluded_flee_light():
         solids=((180, 60, 24, 80, False),),
     )
     assert shadowed.x("field-core") < 260.0
+
+
+def test_lure_and_attraction_compose_deterministically_and_filter_response_tags():
+    attraction = field(
+        "garden-attractor", center=[430, 700], radius=500, strength=900,
+        falloff="linear", targets=["attractible"],
+    )
+    lure = field(
+        "garden-whistle-lure", type="lure", center=[430, 100],
+        radius=500, strength=900, falloff="linear", targets=["lureable"],
+    )
+    combined = evaluate_fields(
+        [lure, attraction],
+        [target(x=430, y=320, tags=frozenset({"attractible", "lureable"}),
+                lure_active=True)],
+    )["fish"]
+    reversed_order = evaluate_fields(
+        [attraction, lure],
+        [target(x=430, y=320, tags=frozenset({"attractible", "lureable"}),
+                lure_active=True)],
+    )["fish"]
+    without_lure_tag = evaluate_fields(
+        [lure, attraction],
+        [target(x=430, y=320, tags=frozenset({"attractible"}), lure_active=True)],
+    )["fish"]
+    inactive_lure = evaluate_fields(
+        [lure, attraction],
+        [target(x=430, y=320, tags=frozenset({"attractible", "lureable"}),
+                lure_active=False)],
+    )["fish"]
+
+    assert combined == pytest.approx((0.0, 0.0))
+    assert reversed_order == pytest.approx(combined)
+    assert without_lure_tag == pytest.approx((0.0, 684.0))
+    assert inactive_lure == pytest.approx((0.0, 684.0))
