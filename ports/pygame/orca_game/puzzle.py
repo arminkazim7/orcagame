@@ -209,10 +209,15 @@ class LevelOnePuzzle:
 
 # Coral Coast — Dive 2 (Anemone Gardens)
 LEVEL_TWO_SEQUENCE = ("blue-anemone", "crosscurrent-anemone", "hollow-anemone")
-REQUIRED_LEVEL_TWO = (
-    "blue-anemone", "crosscurrent-anemone", "hollow-anemone",
-    "garden-lantern", "garden-shell-weight", "shell-plate",
+LEVEL_TWO_REQUIRED_STATES = (
+    ("blue-anemone", True),
+    ("crosscurrent-anemone", True),
+    ("hollow-anemone", True),
+    ("garden-lantern", True),
+    ("garden-shell-weight", 2),
+    ("shell-plate", True),
 )
+REQUIRED_LEVEL_TWO = tuple(device_id for device_id, _ in LEVEL_TWO_REQUIRED_STATES)
 LEVEL_TWO_DEVICES = (
     PuzzleDevice("blue-anemone", 700, 390, "Blue basin anemone"),
     PuzzleDevice("crosscurrent-anemone", 2100, 255, "Crosscurrent anemone"),
