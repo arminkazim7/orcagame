@@ -423,6 +423,20 @@ def test_version_ten_save_migrates_orcalord_fields_and_derives_unlock():
     assert migrated["orcalord_unlocked"] is True
 
 
+def test_orcalord_fields_round_trip_through_portable_json():
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    progress = default_save()
+    progress["hard_completed_levels"] = list(range(1, 22))
+    progress["orcalord_unlocked"] = True
+    envelope = create_portable_save(progress)
+    restored, resume, source = parse_portable_save(json.dumps(envelope))
+    assert resume is None
+    assert source == "Pygame transfer"
+    assert restored["hard_completed_levels"] == list(range(1, 22))
+    assert restored["orcalord_unlocked"] is True
+
+
 def test_javascript_profile_import_carries_orcalord_and_hard_completions():
     from orca_game.save_data import migrate_javascript_save
 
