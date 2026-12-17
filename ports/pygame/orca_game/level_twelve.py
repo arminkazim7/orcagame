@@ -226,6 +226,7 @@ class LevelTwelvePuzzle:
         else:
             target = COMPANION_TASK
             if self.states["root-current-switch"]:
+                self.companion_task_index = 1
                 self.companion_mode = "follow"
                 return
         min_x, max_x, min_y, max_y = self.companion_bounds
