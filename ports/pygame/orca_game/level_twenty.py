@@ -32,6 +32,7 @@ class LevelTwentyPuzzle:
     """Deterministic root restoration puzzle with source-stable device IDs."""
 
     interaction_radius = 112.0
+    sonar_range = 900.0
 
     def __init__(self) -> None:
         self.devices = (
@@ -145,7 +146,7 @@ class LevelTwentyPuzzle:
             "hidden-root-rune-a": (2300.0, 330.0),
             "hidden-root-rune-b": (2650.0, 330.0),
         }.items():
-            if math.hypot(player.center_x - x, player.center_y - y) <= 900:
+            if math.hypot(player.center_x - x, player.center_y - y) <= self.sonar_range:
                 found.add(device_id)
         self.revealed.update(found)
         if found:
