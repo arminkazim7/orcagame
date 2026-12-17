@@ -220,7 +220,11 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                          or control["owner_index"] not in (0, 1)))
                 or type(control["plate_seconds"]) not in (int, float)
                 or not math.isfinite(control["plate_seconds"])
-                or not 0 <= control["plate_seconds"] <= 1e9):
+                or not 0 <= control["plate_seconds"] <= 1e9
+                or (control["owner_index"] == 1 and not data["coop"])
+                or data["puzzle_state"].get("school_follow_seconds") != control["follow_seconds"]
+                or data["puzzle_state"].get("school_owner_index") != control["owner_index"]
+                or data["puzzle_state"].get("school_plate_seconds") != control["plate_seconds"]):
             return False, "Invalid ecosystem school control state."
         objects = ecosystem["movable_objects"]
         if not isinstance(objects, dict) or set(objects) != {"garden-shell-weight"}:
