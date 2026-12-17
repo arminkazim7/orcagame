@@ -6,7 +6,7 @@ import pytest
 from orca_game.bonus_runtime import EchoEncounter
 from orca_game.game import Game
 from orca_game.javascript_live_import import convert_javascript_live_save
-from orca_game.resume_data import validate_resume
+from orca_game.resume_data import restore_game, validate_resume
 from orca_game.save_data import default_save
 
 
@@ -783,7 +783,15 @@ def test_javascript_live_import_maps_campaign_companion_runtime(
         "task_index": 0, "owner_index": 0, "wait_x": 520.0, "wait_y": 270.0,
     }
     assert resume["puzzle_state"]["companion_wait_position"] == [520.0, 270.0]
-    assert resume["puzzle_state"]["school_x"] == school["x"] if school else True
+    if school is not None:
+        assert resume["puzzle_state"]["school_x"] == school["x"]
+
+    restored_game = Game(level)
+    restore_game(restored_game, resume)
+    assert restored_game.puzzle.companion_position == (510.0, 260.0)
+    assert restored_game.puzzle.companion_mode == "wait"
+    assert restored_game.puzzle.companion_wait_position == (520.0, 270.0)
+    assert restored_game.puzzle.companion_owner is restored_game.player
 
 
 @pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device"), [
