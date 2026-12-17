@@ -567,7 +567,9 @@ def _install_specs(Editor: type) -> None:
                 }
             ]
             _append_predator_profile(self, specs)
-            _append_light_network(self, specs)
+        # Network obstacles are level-wide controls, so keep them visible even
+        # while a source or mirror is selected for its own typed properties.
+        _append_light_network(self, specs)
         # Unknown nested legacy values remain round-trippable but are not
         # exposed as editable JSON text.
         converted = []
