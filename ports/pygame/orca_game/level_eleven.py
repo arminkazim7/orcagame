@@ -238,6 +238,7 @@ class LevelElevenPuzzle:
         else:
             target = (4200.0, 320.0)
             if self.states["central-bloom"]:
+                self.companion_task_index = 1
                 self.companion_mode = "follow"
                 return
         min_x, max_x, min_y, max_y = self.companion_bounds
