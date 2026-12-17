@@ -133,6 +133,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
                 object_id: dict(position)
                 for object_id, position in game.puzzle.shell_positions.items()
             },
+            **({"predator_prey": game.puzzle.predator_prey_runtime.snapshot_state()}
+               if getattr(game.puzzle, "predator_prey_runtime", None) is not None else {}),
         })} if game.world.number == 2 and hasattr(game.puzzle, "school_runtime") else {}),
         **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
            if game.is_bonus and game.bonus_encounter is not None else {}),
@@ -284,9 +286,16 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "This campaign level does not support specialized puzzle resume state."
     if "ecosystem_resume" in data:
         ecosystem = data["ecosystem_resume"]
-        if data.get("level") != 2 or not isinstance(ecosystem, dict) or set(ecosystem) != {
-            "version", "school", "field_sources", "school_control", "movable_objects"
-        } or ecosystem.get("version") != 1:
+        if (data.get("level") != 2 or not isinstance(ecosystem, dict)
+                or set(ecosystem) - {
+                    "version", "school", "field_sources", "school_control",
+                    "movable_objects", "predator_prey"
+                }
+                or not {
+                    "version", "school", "field_sources", "school_control",
+                    "movable_objects"
+                }.issubset(ecosystem)
+                or ecosystem.get("version") != 1):
             return False, "Ecosystem resume state does not match campaign Level 2."
         if (not isinstance(ecosystem["field_sources"], dict)
                 or set(ecosystem["field_sources"]) != {"shell-plate", "garden-flee-lamp"}
@@ -334,6 +343,21 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             school_probe.restore(ecosystem["school"])
         except (TypeError, ValueError, KeyError):
             return False, "Invalid ecosystem school resume state."
+        if "predator_prey" in ecosystem:
+            predator_state = ecosystem["predator_prey"]
+            if (not isinstance(predator_state, dict)
+                    or set(predator_state) != {
+                        "schema_version", "roster", "assignments", "hunt_states",
+                        "processed_event_ids", "tick_id"
+                    }
+                    or predator_state.get("schema_version") != 1
+                    or not isinstance(predator_state.get("roster"), list)
+                    or not isinstance(predator_state.get("assignments"), list)
+                    or not isinstance(predator_state.get("hunt_states"), dict)
+                    or not isinstance(predator_state.get("processed_event_ids"), list)
+                    or type(predator_state.get("tick_id")) is not int
+                    or predator_state["tick_id"] < 0):
+                return False, "Invalid predator-prey resume checkpoint."
     if "shade_traces" in data:
         if data.get("level") != 19 or not isinstance(data["shade_traces"], list) or len(data["shade_traces"]) != 2:
             return False, "Norn's Shade traces do not match the saved campaign level."
@@ -476,6 +500,12 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if hasattr(game.puzzle, "companion_task_complete"):
             game.puzzle.companion_task_complete = companion["task_index"] == 1
     if "ecosystem_resume" in data:
+        predator_state = data["ecosystem_resume"].get("predator_prey")
+        if predator_state is not None:
+            runtime = getattr(game.puzzle, "predator_prey_runtime", None)
+            if runtime is None:
+                raise ValueError("This level has no authored predator-prey runtime to restore.")
+            runtime.restore_state(predator_state)
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.
         game.puzzle.school_runtime.restore(data["ecosystem_resume"]["school"])

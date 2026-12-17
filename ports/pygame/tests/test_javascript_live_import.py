@@ -917,3 +917,39 @@ def test_javascript_live_import_maps_completed_companion_task_cursor(
     assert validate_resume(resume) == (True, ""), note
     assert resume["companion_state"]["task_index"] == 1
     assert resume["puzzle_state"]["states"][task_device] is True
+
+
+def test_javascript_live_import_restores_level_two_predator_prey_checkpoint():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    runtime = game.puzzle.predator_prey_runtime
+    assert runtime is not None
+    _prime_puzzle_from_pygame(source, game)
+
+    checkpoint = runtime.snapshot_state()
+    checkpoint["tick_id"] = 17
+    if checkpoint["roster"]:
+        checkpoint["roster"][0]["x"] += 1.0
+    world["puzzle"]["predatorPrey"] = {
+        "roster": checkpoint["roster"],
+        "assignments": checkpoint["assignments"],
+        "huntStates": checkpoint["hunt_states"],
+        "tickId": checkpoint["tick_id"],
+    }
+    world["puzzle"]["processedHuntEventIds"] = ["hunt-event-1"]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["predator_prey"]
+    assert imported["tick_id"] == 17
+    assert imported["processed_event_ids"] == ["hunt-event-1"]
+
+    restored = Game(2)
+    restore_game(restored, resume)
+    assert restored.puzzle.predator_prey_runtime.snapshot_state() == imported
