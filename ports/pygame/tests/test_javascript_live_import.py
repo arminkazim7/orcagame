@@ -693,3 +693,102 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
     assert resume is None
     assert "pressure-depth" in note
     assert "profile/progression imported only" in note
+
+
+
+def _js_school_snapshot(runtime, *, state=None, lure_satisfied=False):
+    saved = runtime.snapshot()
+    return {
+        "id": saved["school_id"],
+        "x": saved["anchor"]["x"],
+        "y": saved["anchor"]["y"],
+        "lureSatisfied": lure_satisfied,
+        "members": [
+            {"id": member["id"], "x": member["x"], "y": member["y"]}
+            for member in saved["members"]
+        ],
+        "scatterState": state or saved["state"],
+        "scatterRemaining": saved["scatter_remaining"],
+        "reformRemaining": saved["reform_remaining"],
+        "scatterDestinations": [
+            {
+                "memberId": member_id,
+                "destinationId": destination["id"],
+                "x": destination["x"],
+                "y": destination["y"],
+            }
+            for member_id, destination in saved["destinations"].items()
+        ],
+    }
+
+
+def test_javascript_live_import_maps_level_two_school_member_positions():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    runtime = game.puzzle.school_runtime
+    school = _js_school_snapshot(runtime)
+    school["x"] = 440.0
+    school["y"] = 330.0
+    school["members"][0]["x"] += 12.0
+    world["puzzle"]["schools"] = [school]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["school"]
+    assert imported["anchor"] == {"x": 440.0, "y": 330.0}
+    assert imported["members"][0]["x"] == school["members"][0]["x"]
+    assert imported["state"] == "schooling"
+
+
+def test_javascript_live_import_maps_scattered_school_destinations():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    runtime = game.puzzle.school_runtime
+    runtime.scatter_school({"x": 3500.0, "y": 420.0})
+    school = _js_school_snapshot(runtime)
+    world["puzzle"]["schools"] = [school]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["school"]
+    assert imported["state"] == "scattered"
+    assert set(imported["destinations"]) == {member["id"] for member in imported["members"]}
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda school: school["members"].append(dict(school["members"][0])),
+    lambda school: school.update(scatterState="unknown"),
+    lambda school: school.update(lureSatisfied=True),
+])
+def test_javascript_live_import_rejects_unsupported_or_invalid_school_state(mutate):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    school = _js_school_snapshot(game.puzzle.school_runtime)
+    mutate(school)
+    world["puzzle"]["schools"] = [school]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "school" in note.lower()
+    assert "profile/progression imported only" in note
