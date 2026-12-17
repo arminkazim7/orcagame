@@ -980,6 +980,10 @@ class WalkerSystem:
     def _tuple_state(value):
         return tuple(WalkerSystem._tuple_state(item) for item in value) if isinstance(value, list) else value
 
+    @staticmethod
+    def _list_state(value):
+        return [WalkerSystem._list_state(item) for item in value] if isinstance(value, tuple) else value
+
     def resume_state(self) -> dict[str, object]:
         """Serialize active enemies, their projectiles and the AI RNG state."""
         return {
@@ -991,9 +995,9 @@ class WalkerSystem:
             # Minimal deterministic RNGs used by embedders/tests may only
             # implement random(), not the full Random state protocol.
             "rng_state": (
-                self.rng.getstate()
+                self._list_state(self.rng.getstate())
                 if callable(getattr(self.rng, "getstate", None))
-                else random.Random(7).getstate()
+                else self._list_state(random.Random(7).getstate())
             ),
         }
 

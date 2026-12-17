@@ -160,7 +160,9 @@ def _class_constant(relative_path: str, class_name: str, attribute: str):
 
 def test_fixture_is_fresh_from_javascript_source() -> None:
     fixture = _load_fixture()
-    raw = SOURCE_PATH.read_bytes()
+    # GitHub Actions also runs on Windows, where checkout may normalize LF to CRLF.
+    # Git object identity is defined over LF bytes, so normalize the working copy first.
+    raw = SOURCE_PATH.read_bytes().replace(b"\r\n", b"\n")
     git_blob = hashlib.sha1(
         b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
     ).hexdigest()
