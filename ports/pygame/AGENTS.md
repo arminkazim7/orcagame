@@ -247,7 +247,7 @@ Implementation only: acceptance gates (full playthroughs, guardian visuals, desk
 | PP-2 | Orcalord unlock, persistence and banner | M | PP-0 | implemented; awaiting PP-0 green-suite gate |
 | PP-3 | Active-run JavaScript import: remaining categories | L | PP-0 (group A) | open: partial, tests red |
 | PP-4 | F-06 ecosystem completion (audit first) | L | — | implementation added; automated verification pending |
-| PP-5 | Puzzle-data parity guard (decision + test) | M | — | open: decision pending |
+| PP-5 | Puzzle-data parity guard (decision + test) | M | — | Option A implemented; automated verification pending |
 | PP-6 | The Surface: record the contract | S | — | complete: intentionally Pygame-only |
 | PP-7 | Source-vs-Python feature audit | M | — | open: not started |
 
@@ -295,10 +295,18 @@ The predator/prey runtime is wired into `Game` (`game.py`) and custom-level ecos
 **Remaining steps.** The two implementation slices above are committed on the PP-4 branch with deterministic regressions. Run the focused and full Pygame suites and review CI before closing the package; desktop route/solo-plate and Pygbag acceptance remain separate gates. Keep predator/prey port-only until source-authored campaign rosters exist.
 **Acceptance (tests).** One deterministic regression per remaining item, including occluded paths, incompatible response tags, invalid controller/creature/object IDs on restore, and a pre/post restore equivalence check for derived field acceleration.
 
-### PP-5 — Puzzle-data parity guard (decision + test)
-**Evidence.** Each level module transcribes `src/worlds/puzzle-data.js` by hand (docstrings in `level_eight.py`, `level_eleven.py`, `level_fifteen.py`), so a JS puzzle change silently drifts.
-**Decision to record here.** Option A (recommended): keep the Python modules and add a drift test that compares device IDs, required states and the key constants of each level module with a JSON fixture exported once from the JavaScript data (the export script lives in `tools/`; Python tests do not need Node). Option B: load the shared record shape from data at runtime (larger change; only if the owner wants it).
-**Acceptance (Option A).** The fixture and its export script are committed; a test fails when a level module disagrees with the fixture; the list of constants checked, and any deliberately excluded, is documented.
+### PP-5 — Puzzle-data parity guard (Option A)
+**Evidence.** Each campaign level module transcribes `src/worlds/puzzle-data.js` by hand, so a JavaScript puzzle-data change can silently drift from the Python implementation.
+
+**Decision.** Option A: retain the existing per-level Python modules and guard their authored contract with a checked-in JSON reference exported from the JavaScript data. Option B (loading shared records at runtime) is not used; it would be a larger runtime/data-model migration.
+
+**Implementation.** `tools/export-puzzle-data-parity.mjs` imports the source `PUZZLE_LEVELS` object and writes `ports/pygame/tests/fixtures/puzzle-data-parity.json`. The fixture covers all 21 campaign levels: stable level IDs/titles, every source device ID, required device/value pairs, ordered sequences and the authored sonar-range constant where present. The Python test suite consumes only the fixture; Node is required only when intentionally regenerating it. A Git blob SHA for `src/worlds/puzzle-data.js` makes the test fail with a refresh instruction whenever the source file changes, even if the Python fixture was not updated.
+
+**Parity assertions.** The regression test checks every source device ID is represented in the corresponding Python level module; compares required device IDs and values for all 21 levels; compares the named ordered-sequence constants for Levels 2, 10, 11, 12 and 15; and compares sonar ranges for Levels 3, 7, 8, 9, 13 and 15–21. Level 2 now exposes its authored required value for the movable shell weight as an explicit `LEVEL_TWO_REQUIRED_STATES` tuple, while the existing key-only runtime list is derived from it. Level 20's sonar range is now a named class constant and its sonar check uses that value.
+
+**Deliberate exclusions.** This is a focused puzzle-data drift guard, not a full level-layout diff. It does not assert platform geometry, currents, school/actor rosters, light-network topology, boss tuning, optional devices' runtime behavior, bonus stages or the complete `level-data.js` layout. Those remain covered by their feature-specific tests/reviews. The exporter includes only campaign Levels 1–21.
+
+**Verification.** Tests are added but have not been executed in this environment. Automated verification, desktop play and Pygbag/browser acceptance remain separate gates.
 
 ### PP-6 — The Surface: record the contract
 **Decision.** The Surface is permanently an intentional Pygame-only Arctic traversal extension. No JavaScript parity work is requested by this package; any future request to add equivalent behavior to the JavaScript game must be scoped as a separate source-side feature.
