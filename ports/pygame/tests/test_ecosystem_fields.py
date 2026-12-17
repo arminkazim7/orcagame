@@ -427,7 +427,7 @@ def test_tagged_movable_object_combines_attraction_and_occluded_flee_light():
 
 def test_lure_and_attraction_compose_deterministically_and_filter_response_tags():
     attraction = field(
-        "garden-attractor", center=[430, 700], radius=500, strength=900,
+        "garden-attractor", center=[430, 540], radius=500, strength=900,
         falloff="linear", targets=["attractible"],
     )
     lure = field(
@@ -456,5 +456,5 @@ def test_lure_and_attraction_compose_deterministically_and_filter_response_tags(
 
     assert combined == pytest.approx((0.0, 0.0))
     assert reversed_order == pytest.approx(combined)
-    assert without_lure_tag == pytest.approx((0.0, 216.0))
-    assert inactive_lure == pytest.approx((0.0, 216.0))
+    assert without_lure_tag == pytest.approx((0.0, 504.0))
+    assert inactive_lure == pytest.approx((0.0, 504.0))
