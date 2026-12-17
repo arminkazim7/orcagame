@@ -48,6 +48,9 @@ from .journal import nearest_species
 from .sonar_radar import sonar_caption
 
 
+SCORE_LIFE_THRESHOLD = 10_000
+
+
 def _overlaps(
     ax: float, ay: float, aw: float, ah: float,
     bx: float, by: float, bw: float, bh: float,
@@ -1146,8 +1149,11 @@ class Game:
         for event in self.walkers.update(dt, active_players, self.active_platforms):
             if event.kind == "stomp":
                 self._emit_audio_event("enemyDefeat")
-                self.score += 250
-                self._set_message(f"{event.enemy.type.title()} defeated by a stomp. +250 points.")
+                awards = self.add_score(250)
+                message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
+                if awards:
+                    message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
+                self._set_message(message)
             elif event.kind == "contact":
                 self._take_damage(event.enemy.type, event.player, amount=event.damage)
             elif event.kind == "projectile":
@@ -1223,6 +1229,32 @@ class Game:
     def _set_message(self, message: str, duration: float = 2.4) -> None:
         self.status_message = message
         self.status_remaining = duration
+
+    def add_score(self, points: int | float) -> tuple[int, ...]:
+        """Add shared run score and grant one life per crossed 10,000-point mark.
+
+        The next milestone is derived from the current score rather than saved
+        separately. Restored pre-feature snapshots therefore never replay a
+        milestone that lies at or below their saved score.
+        """
+        try:
+            amount = float(points)
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError("Score must be a finite non-negative number.") from error
+        if isinstance(points, bool) or not math.isfinite(amount) or amount < 0:
+            raise ValueError("Score must be a finite non-negative number.")
+
+        added = math.floor(amount)
+        previous_score = self.score
+        self.score += added
+        milestone = (previous_score // SCORE_LIFE_THRESHOLD + 1) * SCORE_LIFE_THRESHOLD
+        awards: list[int] = []
+        while milestone <= self.score:
+            self.lives = min(99, self.lives + 1)
+            awards.append(milestone)
+            self._emit_audio_event("bonusLife", source="score-milestone", threshold=milestone)
+            milestone += SCORE_LIFE_THRESHOLD
+        return tuple(awards)
 
     def _sync_puzzle_geometry(self) -> None:
         if self.is_bonus:
@@ -1577,8 +1609,11 @@ class Game:
                 projectile.alive = False
                 if defeated:
                     self._emit_audio_event("enemyDefeat")
-                    self.score += 250
-                    self._set_message("Enemy defeated. +250 points.")
+                    awards = self.add_score(250)
+                    message = "Enemy defeated. +250 points."
+                    if awards:
+                        message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
+                    self._set_message(message)
 
         self.projectiles = [item for item in self.projectiles if item.alive]
 

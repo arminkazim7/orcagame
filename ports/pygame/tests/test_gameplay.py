@@ -1,3 +1,5 @@
+import pytest
+
 from orca_game.game import Game
 
 
@@ -159,3 +161,40 @@ def test_enemy_projectile_is_absorbed_by_bubble_shell_without_losing_life():
     assert game.player.protection_hits == 0
     assert game.player.invulnerability_seconds > 0
     assert not game.walkers.projectiles
+
+
+
+@pytest.mark.parametrize("difficulty", ["easy", "hard"])
+def test_score_awards_one_extra_life_per_crossed_ten_thousand(difficulty):
+    game = Game(1, difficulty=difficulty)
+    game.score = 9_999
+
+    assert game.add_score(0) == ()
+    assert game.lives == 3
+
+    assert game.add_score(1) == (10_000,)
+    assert game.score == 10_000
+    assert game.lives == 4
+
+    # A single award can cross multiple milestones.
+    assert game.add_score(20_000) == (20_000, 30_000)
+    assert game.score == 30_000
+    assert game.lives == 6
+
+
+def test_score_milestone_lives_respect_the_ninety_nine_life_cap():
+    game = Game()
+    game.lives = 98
+    game.score = 9_999
+
+    assert game.add_score(20_001) == (10_000, 20_000, 30_000)
+    assert game.lives == 99
+
+
+@pytest.mark.parametrize("points", [-1, float("inf"), float("-inf"), float("nan"), True])
+def test_score_rejects_negative_non_finite_and_boolean_awards(points):
+    game = Game()
+    with pytest.raises(ValueError, match="finite non-negative"):
+        game.add_score(points)
+    assert game.score == 0
+    assert game.lives == 3

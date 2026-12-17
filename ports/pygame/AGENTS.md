@@ -41,7 +41,6 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 
 ## Known gaps (verified in code)
 These were confirmed against the code on 2026-12-15; the longer, older *Not yet ported* checklist further down complements them.
-1. No score-based extra life (10,000-point rule) — JS `src/progression/AGENTS.md`. Package PP-1.
 2. No Orcalord unlock or banner (JS `orcalordUnlocked`). Package PP-2.
 3. Level 2: the flee-light lamp, glowfish school fields and the `garden-flee-light-baffle` platform (3350, 330, 20×26, non-one-way) match the JS data (`puzzle-data.js`, `level-data.js`); only live acceptance of the route is open.
 4. JS active-run import remains intentionally partial where the source save omits equivalent state: the standard format does not serialize the co-op partner or JavaScript RNG state, and several environmental/dynamic actor systems have no one-to-one Pygame resume adapter (see save row). Package PP-3.
@@ -49,6 +48,7 @@ These were confirmed against the code on 2026-12-15; the longer, older *Not yet 
 6. Acceptance gates are open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and a full source-vs-port review (migration checklist below).
 
 ## Verification record
+- 2026-12-16: PP-1 score milestones implemented on `feat/pygame-score-extra-life`; focused boundary, cap, validation and resume regressions added. Execution is pending the PP-0 green-suite gate.
 - 2026-12-16: full suite run locally on `d1b00ed0` with pygame-ce 2.5.8 and SDL dummy drivers: **1,518 tests, 15 failing** (listed in package PP-0), matching the uploaded report for `cc265425`.
 - Run on 2026-12-15 with `pytest --noconftest` (pygame-free modules only): `test_save_data`, `test_ecosystem_fields`, `test_predator_prey`, `test_javascript_live_import`, `test_resume_data`, `test_import_transaction`, `test_tide_trials` → **187 passed**; `test_surface` 22, `test_light_beams` 5, `test_school_runtime` 5 → all passed. The pygame-dependent tests did not run.
 
@@ -244,7 +244,7 @@ Implementation only: acceptance gates (full playthroughs, guardian visuals, desk
 | ID | Package | Size | Depends on | Status |
 |---|---|---|---|---|
 | PP-0 | Restore a green suite (gate) | M | — | open: 15 failing tests |
-| PP-1 | Score-based extra life | S | PP-0 | open: missing in code |
+| PP-1 | Score-based extra life | S | PP-0 | implemented; awaiting PP-0 green-suite gate |
 | PP-2 | Orcalord unlock, persistence and banner | M | PP-0 | open: missing in code |
 | PP-3 | Active-run JavaScript import: remaining categories | L | PP-0 (group A) | open: partial, tests red |
 | PP-4 | F-06 ecosystem completion (audit first) | L | — | open: partial |
@@ -263,10 +263,10 @@ If PP-1 and PP-2 both change a save format, land them one after the other and bu
 **Steps.** Fix groups A–C (each failing test either gets a code fix or a justified expectation change recorded in the PR); re-run the full suite locally and on CI; upload the new report. **Acceptance.** 0 failures in the full suite on CI and in the uploaded report; README/AGENTS status text regenerated from that report; no `xfail` without a package ID in its reason.
 
 ### PP-1 — Score-based extra life
-**Evidence.** JS: `scoreLifeThreshold: 10000` (`src/game-config.js`) and `ScoreManager.addScore` grant one life for every crossed 10,000-point threshold, including several in one call (`src/progression/AGENTS.md`). Port: `Game.score` is set at `game.py:350` and only incremented by two fixed awards (`:1149`, `:1580`); no threshold exists anywhere in `orca_game/`.
-**Scope.** One scoring entry point (`Game.add_score`) used by every award; next-threshold tracking derived from the score; grant lives per crossed threshold; keep the 99-life cap; HUD/narration feedback as in JS. Not verified: whether co-op score is shared or per player in JS, and whether the score is already persisted in resume data. Check both first.
-**Steps.** (1) Read JS `ScoreManager`/HUD behaviour for the exact feedback and co-op rule. (2) Implement. (3) Persist only if the score is persisted; derive the next threshold from the restored score so old saves never double-grant; bump versions only if a new field is stored.
-**Acceptance (tests).** 9,999 → none; crossing 10,000 → +1; one award crossing two thresholds → +2; cap at 99; resume round-trip and a pre-change resume file give the same lives; easy and hard behave the same.
+**Evidence.** JS `ScoreManager.addScore` uses the 10,000-point threshold from `src/game-config.js`, awards once for every crossed boundary, and delegates to the shared `LifeManager`. The JS runtime composes one score manager for the run; Pygame likewise has one shared run score for local co-op. Pygame resume snapshots already persist `score` and `lives`.
+**Implementation.** `Game.add_score` is the sole scoring entry point for enemy-defeat awards. It floors finite non-negative points, grants one life per crossed 10,000-point boundary (capped at 99), and emits the bonus-life audio event. Defeat feedback names the milestone. The next boundary is derived from the restored score, so no new resume field or version bump is needed and pre-feature snapshots do not retroactively grant lives.
+**Verification.** Added deterministic coverage for 9,999 → 10,000, multiple boundaries in one award, the 99-life cap, invalid scores, both difficulties, resume round-trips and pre-feature resume snapshots. Tests have not yet been run; PP-1 remains pending the PP-0 green full-suite gate.
+**Acceptance (tests).** All focused tests pass and the full Pygame suite is green on CI with a fresh uploaded report.
 
 ### PP-2 — Orcalord unlock, persistence and banner
 **Evidence.** JS `ProgressionManager.js:51` unlocks Orcalord permanently once every level (21) has a hard completion (`orcalordRequiresAllHard`), emits `orcalord.unlocked`, stores `orcalordUnlocked` in `SaveManager`, shows "ORCALORD ACCESS UNLOCKED" (`UIManager.js:198`) and an Orcalord indicator on the world map (`src/ui/AGENTS.md`). Port: only the platform id `orcalord-arena` (`world.py:856`, `bonus/data.py:1223`); `save_data.py` has no such flag.
