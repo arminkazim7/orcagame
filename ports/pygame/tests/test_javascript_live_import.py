@@ -667,7 +667,7 @@ def test_javascript_live_import_maps_level_eighteen_pressure_depth_for_each_dive
 @pytest.mark.parametrize("field,value", [
     ("exposure", 101.0),
     ("graceRemainingMs", 6000.0),
-    ("damageCooldownMs", -1.0),
+    ("damageCooldownMs", 3000.0),
     ("warning", False),
 ])
 def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(field, value):
