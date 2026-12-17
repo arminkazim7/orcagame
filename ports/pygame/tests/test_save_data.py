@@ -413,6 +413,35 @@ def test_javascript_profile_badges_are_imported():
     assert migrated["badges"] == [2, 5, 21]
 
 
+def test_version_ten_save_migrates_orcalord_fields_and_derives_unlock():
+    legacy = default_save()
+    legacy["version"] = 10
+    legacy["hard_completed_levels"] = list(range(1, 22))
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["hard_completed_levels"] == list(range(1, 22))
+    assert migrated["orcalord_unlocked"] is True
+
+
+def test_javascript_profile_import_carries_orcalord_and_hard_completions():
+    from orca_game.save_data import migrate_javascript_save
+
+    javascript = {
+        "version": 3,
+        "player": {"name": "Orcalord Diver", "characterType": "orca"},
+        "progression": {
+            "completedLevels": {str(level): {"easy": True, "hard": level != 21} for level in range(1, 22)},
+            "orcalordUnlocked": False,
+        },
+    }
+    migrated = migrate_javascript_save(javascript)
+    assert migrated["hard_completed_levels"] == list(range(1, 21))
+    assert migrated["orcalord_unlocked"] is False
+    javascript["progression"]["completedLevels"]["21"]["hard"] = True
+    migrated = migrate_javascript_save(javascript)
+    assert migrated["orcalord_unlocked"] is True
+
+
 def test_version_nine_save_defaults_new_sonar_options_to_enabled():
     legacy = default_save()
     legacy["version"] = 9
