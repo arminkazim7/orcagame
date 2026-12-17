@@ -72,6 +72,9 @@ class Presentation:
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
         self.badges: set[int] = set()
+        self.hard_completed_levels: set[int] = set()
+        self.orcalord_unlocked = False
+        self.orcalord_notice_pending = False
         self.journal_species: set[str] = set()
         self.journal_realm_index = 0
         self.journal_scroll = 0
@@ -199,6 +202,8 @@ class Presentation:
             "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
             "badges": sorted(self.badges),
+            "hard_completed_levels": sorted(self.hard_completed_levels),
+            "orcalord_unlocked": self.orcalord_unlocked,
             "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
@@ -226,6 +231,9 @@ class Presentation:
         self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
         self.badges = set(data.get("badges", []))
+        self.hard_completed_levels = set(data.get("hard_completed_levels", []))
+        self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(range(1, 22))
+        self.orcalord_notice_pending = False
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
@@ -256,10 +264,16 @@ class Presentation:
             elif not game.is_bonus:
                 level = game.world.number
                 self.completed_levels.add(level)
+                if game.difficulty == "hard":
+                    self.hard_completed_levels.add(level)
                 key = str(level)
                 record = self.records.setdefault(key, {"best_score": 0, "completions": 0})
                 record["best_score"] = max(record["best_score"], int(game.score))
                 record["completions"] += 1
+            if not self.orcalord_unlocked and self.hard_completed_levels == set(range(1, 22)):
+                self.orcalord_unlocked = True
+                self.orcalord_notice_pending = True
+                self.save_notice = "ORCALORD ACCESS UNLOCKED — all 21 levels cleared on Hard."
             self.mode = "victory"
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
@@ -788,8 +802,12 @@ class Presentation:
 
     def narration_text(self, game: Game | None = None) -> str:
         """Describe the current screen and selection for spoken UI feedback."""
+        if self.orcalord_notice_pending:
+            self.orcalord_notice_pending = False
+            return "Orcalord access unlocked. Every campaign level has now been completed on Hard difficulty."
         if self.mode == "title":
-            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map, U for Custom Levels, J for the Expedition Journal or B for the Badge Collection."
+            status = "Orcalord access unlocked. " if self.orcalord_unlocked else ""
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. {status}Press Enter to open the expedition world map, U for Custom Levels, J for the Expedition Journal or B for the Badge Collection."
         if self.mode == "custom_levels":
             if not self.custom_level_entries:
                 return "Custom Levels. No user-authored level files found. Save a .orcalevel.json file from the editor. Escape returns to the previous screen."
@@ -836,7 +854,8 @@ class Presentation:
                 target = "active guardian encounter" if kind == "guardian" else "creature"
                 entry_summary = f"Entry {entry_index + 1} of {len(entries)}. Unknown {target}. Not discovered. Pulse sonar near the {target} to record it."
             state = "unlocked" if complete else "locked"
-            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. {entry_summary} Use left and right arrows for realms, up and down to browse entries, Escape for atlas."
+            orcalord = "Orcalord access unlocked." if self.orcalord_unlocked else "Orcalord access locked; clear all 21 campaign levels on Hard to unlock it."
+            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. {orcalord} {entry_summary} Use left and right arrows for realms, up and down to browse entries, Escape for atlas."
         if self.mode == "worlds":
             name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
@@ -938,7 +957,7 @@ class Presentation:
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
-            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked)
         elif self.mode == "journal":
             self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "badges":
@@ -1085,7 +1104,7 @@ class Presentation:
         large = bool(self.options["large_text"])
         height = 40 if large else 34
         gap = 1 if large else 3
-        top = 152 if large else 160
+        top = (176 if large else 184) if self.orcalord_unlocked else (152 if large else 160)
         width = 460
         left = (WINDOW_WIDTH - width) // 2
         return [
@@ -1237,6 +1256,8 @@ class Presentation:
             screen.blit(badge, (badge_rect.centerx - badge.get_width() // 2, badge_rect.centery - badge.get_height() // 2))
             text = menu_font.render(label, True, primary if selected else (206, 228, 238))
             screen.blit(text, (badge_rect.right + 16, rect.centery - text.get_height() // 2))
+        if self.orcalord_unlocked:
+            centred("✦  ORCALORD ACCESS UNLOCKED  ·  ALL 21 HARD CLEARS  ✦", 148, small, (255, 218, 132))
         footer = rects[-1][1].bottom + 14
         centred(f"Saved progress: {len(self.completed_levels)}/21 campaign  ·  {len(self.echo_cleared)}/7 Echo", footer, small, muted)
         if self.save_notice:
@@ -1375,6 +1396,7 @@ class Presentation:
         realm_font = pygame.font.Font(None, max(1, round(font.get_height() * 0.82)))
         centred("EXPEDITION JOURNAL", 28, journal_title_font, accent)
         centred(f"FIELD NOTES  ·  {total_found}/{total_entries} DISCOVERIES RECORDED", 78, small, muted)
+        centred("ORCALORD ACCESS UNLOCKED" if self.orcalord_unlocked else "ORCALORD ACCESS · 21 HARD CLEARS REQUIRED", height - 62, small, (255, 218, 132) if self.orcalord_unlocked else muted)
         realm, found, total, reward, mark, complete = progress[self.journal_realm_index]
         centred(f"{realm.upper()}  ·  {found}/{total} DISCOVERED", 112, realm_font, accent)
         bar = pygame.Rect(round(width * .30), 148, round(width * .40), 8)
