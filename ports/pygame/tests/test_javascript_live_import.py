@@ -853,3 +853,31 @@ def test_javascript_live_import_preserves_companion_player_two_ownership():
     assert validate_resume(resume) == (True, ""), note
     assert resume["coop"] is True
     assert resume["companion_state"]["owner_index"] == 1
+
+
+
+@pytest.mark.parametrize(("level", "puzzle_id"), [
+    (10, "tangled-forest"),
+    (11, "spore-gardens"),
+    (12, "kelp-cathedral"),
+])
+def test_javascript_live_import_rejects_missing_campaign_companion_checkpoint(level, puzzle_id):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    if level == 11:
+        world["puzzle"]["schools"] = [{
+            "id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False,
+        }]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "companion checkpoint is missing" in note.lower()
+    assert "profile/progression imported only" in note
