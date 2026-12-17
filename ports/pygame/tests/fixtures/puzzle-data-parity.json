@@ -1,0 +1,1027 @@
+{
+  "format_version": 1,
+  "source_path": "src/worlds/puzzle-data.js",
+  "source_blob_sha": "2fcca62a268060e6b1c24d8d2df6b5fa4d816807",
+  "levels": {
+    "1": {
+      "id": "living-reef",
+      "title": "Awaken the Reef Gate",
+      "device_ids": [
+        "outer-bud",
+        "bubble-vent",
+        "shell-organism",
+        "nursery-bud",
+        "reef-anemone",
+        "gate-bud"
+      ],
+      "required": [
+        {
+          "device_id": "outer-bud",
+          "value": true
+        },
+        {
+          "device_id": "bubble-vent",
+          "value": true
+        },
+        {
+          "device_id": "shell-organism",
+          "value": true
+        },
+        {
+          "device_id": "nursery-bud",
+          "value": true
+        },
+        {
+          "device_id": "reef-anemone",
+          "value": true
+        },
+        {
+          "device_id": "gate-bud",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {}
+    },
+    "2": {
+      "id": "anemone-gardens",
+      "title": "Illuminate the Garden Lantern",
+      "device_ids": [
+        "blue-anemone",
+        "garden-flee-lamp",
+        "garden-resonator",
+        "crosscurrent-anemone",
+        "hollow-anemone",
+        "garden-shell-weight",
+        "shell-plate",
+        "garden-lantern",
+        "garden-ecosystem-plate",
+        "garden-ecosystem-cache",
+        "garden-harmony-fallback",
+        "garden-harmony-cache"
+      ],
+      "required": [
+        {
+          "device_id": "blue-anemone",
+          "value": true
+        },
+        {
+          "device_id": "crosscurrent-anemone",
+          "value": true
+        },
+        {
+          "device_id": "hollow-anemone",
+          "value": true
+        },
+        {
+          "device_id": "garden-lantern",
+          "value": true
+        },
+        {
+          "device_id": "garden-shell-weight",
+          "value": 2
+        },
+        {
+          "device_id": "shell-plate",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "blue-anemone",
+        "crosscurrent-anemone",
+        "hollow-anemone"
+      ],
+      "constants": {}
+    },
+    "3": {
+      "id": "heart-of-the-reef",
+      "title": "Restore the Three Reef Hearts",
+      "device_ids": [
+        "tide-heart",
+        "glow-heart",
+        "deep-echo-shell",
+        "root-heart"
+      ],
+      "required": [
+        {
+          "device_id": "tide-heart",
+          "value": true
+        },
+        {
+          "device_id": "glow-heart",
+          "value": true
+        },
+        {
+          "device_id": "deep-echo-shell",
+          "value": true
+        },
+        {
+          "device_id": "root-heart",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 800
+      }
+    },
+    "4": {
+      "id": "forgotten-entrance",
+      "title": "Align the Guardian Mirrors",
+      "device_ids": [
+        "forecourt-mirror",
+        "gallery-mirror",
+        "court-mirror",
+        "forecourt-magnet",
+        "forecourt-iron-relic",
+        "forecourt-magnetic-cradle",
+        "forecourt-prism",
+        "gallery-prism",
+        "guardian-prism",
+        "sentinel-shield",
+        "sentinel-deflector",
+        "sentinel-sensor"
+      ],
+      "required": [
+        {
+          "device_id": "forecourt-magnet",
+          "value": 1
+        },
+        {
+          "device_id": "forecourt-iron-relic",
+          "value": 1
+        },
+        {
+          "device_id": "forecourt-magnetic-cradle",
+          "value": true
+        },
+        {
+          "device_id": "forecourt-mirror",
+          "value": 1
+        },
+        {
+          "device_id": "gallery-mirror",
+          "value": 3
+        },
+        {
+          "device_id": "court-mirror",
+          "value": 2
+        },
+        {
+          "device_id": "forecourt-prism",
+          "value": true
+        },
+        {
+          "device_id": "gallery-prism",
+          "value": true
+        },
+        {
+          "device_id": "guardian-prism",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {}
+    },
+    "5": {
+      "id": "flooded-archives",
+      "title": "Restore Power to the Archive Lift",
+      "device_ids": [
+        "reservoir-gate",
+        "west-current-gate",
+        "east-waterwheel-gate",
+        "archive-weight",
+        "archive-cradle",
+        "archive-polarity-control",
+        "archive-iron-relic",
+        "archive-magnetic-cradle"
+      ],
+      "required": [
+        {
+          "device_id": "reservoir-gate",
+          "value": true
+        },
+        {
+          "device_id": "west-current-gate",
+          "value": true
+        },
+        {
+          "device_id": "archive-polarity-control",
+          "value": 2
+        },
+        {
+          "device_id": "archive-iron-relic",
+          "value": 1
+        },
+        {
+          "device_id": "archive-magnetic-cradle",
+          "value": true
+        },
+        {
+          "device_id": "east-waterwheel-gate",
+          "value": true
+        },
+        {
+          "device_id": "archive-weight",
+          "value": 2
+        },
+        {
+          "device_id": "archive-cradle",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {}
+    },
+    "6": {
+      "id": "colossus-sanctuary",
+      "title": "Awaken the Colossus",
+      "device_ids": [
+        "weight-gallery",
+        "colossus-pressure-plate",
+        "observatory-mirror",
+        "colossus-prism",
+        "engine-valve-a",
+        "engine-valve-b",
+        "colossus-attractor",
+        "colossus-repeller",
+        "colossus-magnetic-core",
+        "colossus-core-cradle-west",
+        "colossus-core-cradle-east"
+      ],
+      "required": [
+        {
+          "device_id": "colossus-attractor",
+          "value": 1
+        },
+        {
+          "device_id": "colossus-core-cradle-west",
+          "value": true
+        },
+        {
+          "device_id": "colossus-repeller",
+          "value": 2
+        },
+        {
+          "device_id": "colossus-magnetic-core",
+          "value": 2
+        },
+        {
+          "device_id": "colossus-core-cradle-east",
+          "value": true
+        },
+        {
+          "device_id": "weight-gallery",
+          "value": 1
+        },
+        {
+          "device_id": "colossus-pressure-plate",
+          "value": true
+        },
+        {
+          "device_id": "observatory-mirror",
+          "value": 2
+        },
+        {
+          "device_id": "colossus-prism",
+          "value": true
+        },
+        {
+          "device_id": "engine-valve-a",
+          "value": true
+        },
+        {
+          "device_id": "engine-valve-b",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {}
+    },
+    "7": {
+      "id": "echo-caverns",
+      "title": "Activate the Three Echo Beacons",
+      "device_ids": [
+        "mouth-beacon",
+        "gallery-beacon",
+        "vault-beacon",
+        "memory-cache",
+        "resonant-crystal"
+      ],
+      "required": [
+        {
+          "device_id": "mouth-beacon",
+          "value": true
+        },
+        {
+          "device_id": "gallery-beacon",
+          "value": true
+        },
+        {
+          "device_id": "vault-beacon",
+          "value": true
+        },
+        {
+          "device_id": "resonant-crystal",
+          "value": 1
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 760
+      }
+    },
+    "8": {
+      "id": "vent-labyrinth",
+      "title": "Stabilize the Rift Gate",
+      "device_ids": [
+        "basalt-baffle-a",
+        "basalt-baffle-b",
+        "crystal-regulator",
+        "rift-vent"
+      ],
+      "required": [
+        {
+          "device_id": "basalt-baffle-a",
+          "value": 1
+        },
+        {
+          "device_id": "basalt-baffle-b",
+          "value": 3
+        },
+        {
+          "device_id": "crystal-regulator",
+          "value": true
+        },
+        {
+          "device_id": "rift-vent",
+          "value": 2
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 820
+      }
+    },
+    "9": {
+      "id": "rift-below",
+      "title": "Stabilize the Three Rift Anchors",
+      "device_ids": [
+        "echo-anchor",
+        "current-anchor",
+        "light-anchor",
+        "rift-resonant-crystal"
+      ],
+      "required": [
+        {
+          "device_id": "echo-anchor",
+          "value": true
+        },
+        {
+          "device_id": "current-anchor",
+          "value": true
+        },
+        {
+          "device_id": "light-anchor",
+          "value": true
+        },
+        {
+          "device_id": "rift-resonant-crystal",
+          "value": 1
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 860
+      }
+    },
+    "10": {
+      "id": "tangled-forest",
+      "title": "Open the Three Root Gates",
+      "device_ids": [
+        "seedling-bud",
+        "kelp-fan",
+        "side-root-switch",
+        "heart-root-gate"
+      ],
+      "required": [
+        {
+          "device_id": "seedling-bud",
+          "value": true
+        },
+        {
+          "device_id": "kelp-fan",
+          "value": 1
+        },
+        {
+          "device_id": "side-root-switch",
+          "value": true
+        },
+        {
+          "device_id": "heart-root-gate",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "seedling-bud",
+        "side-root-switch"
+      ],
+      "constants": {}
+    },
+    "11": {
+      "id": "spore-gardens",
+      "title": "Wake the Mooncap Bloom",
+      "device_ids": [
+        "amber-spore-bell",
+        "teal-spore-bell",
+        "crosswind-fan",
+        "violet-spore-bell",
+        "glowfish-lure",
+        "mooncap-frond",
+        "central-bloom"
+      ],
+      "required": [
+        {
+          "device_id": "amber-spore-bell",
+          "value": true
+        },
+        {
+          "device_id": "teal-spore-bell",
+          "value": true
+        },
+        {
+          "device_id": "violet-spore-bell",
+          "value": true
+        },
+        {
+          "device_id": "crosswind-fan",
+          "value": 1
+        },
+        {
+          "device_id": "mooncap-frond",
+          "value": true
+        },
+        {
+          "device_id": "central-bloom",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "amber-spore-bell",
+        "teal-spore-bell",
+        "violet-spore-bell"
+      ],
+      "constants": {}
+    },
+    "12": {
+      "id": "kelp-cathedral",
+      "title": "Restore the Three Root Pillars",
+      "device_ids": [
+        "root-current-switch",
+        "tide-valve",
+        "tide-deflector",
+        "tide-receiver",
+        "spore-pillar-a",
+        "spore-pillar-b",
+        "spore-pillar-c",
+        "root-seed-stone",
+        "root-cradle"
+      ],
+      "required": [
+        {
+          "device_id": "tide-valve",
+          "value": true
+        },
+        {
+          "device_id": "tide-deflector",
+          "value": 1
+        },
+        {
+          "device_id": "tide-receiver",
+          "value": true
+        },
+        {
+          "device_id": "spore-pillar-a",
+          "value": true
+        },
+        {
+          "device_id": "spore-pillar-b",
+          "value": true
+        },
+        {
+          "device_id": "spore-pillar-c",
+          "value": true
+        },
+        {
+          "device_id": "root-seed-stone",
+          "value": 1
+        },
+        {
+          "device_id": "root-cradle",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "spore-pillar-a",
+        "spore-pillar-b",
+        "spore-pillar-c"
+      ],
+      "constants": {}
+    },
+    "13": {
+      "id": "frozen-labyrinth",
+      "title": "Align the Iceflow Mirrors",
+      "device_ids": [
+        "shore-mirror",
+        "blue-mirror",
+        "hidden-frost-receiver",
+        "aurora-mirror",
+        "shore-prism",
+        "shore-ice-prism",
+        "frost-prism",
+        "aurora-prism"
+      ],
+      "required": [
+        {
+          "device_id": "shore-mirror",
+          "value": 1
+        },
+        {
+          "device_id": "blue-mirror",
+          "value": 3
+        },
+        {
+          "device_id": "hidden-frost-receiver",
+          "value": true
+        },
+        {
+          "device_id": "aurora-mirror",
+          "value": 2
+        },
+        {
+          "device_id": "shore-prism",
+          "value": true
+        },
+        {
+          "device_id": "shore-ice-prism",
+          "value": true
+        },
+        {
+          "device_id": "frost-prism",
+          "value": true
+        },
+        {
+          "device_id": "aurora-prism",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "14": {
+      "id": "drifting-ice-fields",
+      "title": "Moor the Three Ice Floes",
+      "device_ids": [
+        "west-floe",
+        "west-mooring",
+        "west-current-valve",
+        "middle-floe",
+        "middle-mooring",
+        "middle-current-valve",
+        "east-floe",
+        "east-mooring",
+        "east-current-valve",
+        "refraction-mirror",
+        "ice-cyan-receiver",
+        "ice-amber-receiver"
+      ],
+      "required": [
+        {
+          "device_id": "west-floe",
+          "value": 1
+        },
+        {
+          "device_id": "west-mooring",
+          "value": true
+        },
+        {
+          "device_id": "west-current-valve",
+          "value": true
+        },
+        {
+          "device_id": "middle-floe",
+          "value": 1
+        },
+        {
+          "device_id": "middle-mooring",
+          "value": true
+        },
+        {
+          "device_id": "middle-current-valve",
+          "value": true
+        },
+        {
+          "device_id": "east-floe",
+          "value": 1
+        },
+        {
+          "device_id": "east-mooring",
+          "value": true
+        },
+        {
+          "device_id": "east-current-valve",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {}
+    },
+    "15": {
+      "id": "aurora-vault",
+      "title": "Wake the Aurora Vault",
+      "device_ids": [
+        "low-beacon",
+        "vault-beacon",
+        "hidden-archive-receiver",
+        "crown-beacon",
+        "prism-wheel",
+        "aurora-prism",
+        "aurora-ice-prism",
+        "vault-frost-relay"
+      ],
+      "required": [
+        {
+          "device_id": "low-beacon",
+          "value": true
+        },
+        {
+          "device_id": "vault-beacon",
+          "value": true
+        },
+        {
+          "device_id": "hidden-archive-receiver",
+          "value": true
+        },
+        {
+          "device_id": "crown-beacon",
+          "value": true
+        },
+        {
+          "device_id": "prism-wheel",
+          "value": 2
+        },
+        {
+          "device_id": "aurora-prism",
+          "value": true
+        },
+        {
+          "device_id": "aurora-ice-prism",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "low-beacon",
+        "vault-beacon",
+        "crown-beacon"
+      ],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "16": {
+      "id": "pressure-stations",
+      "title": "Equalize the Three Hadal Stations",
+      "device_ids": [
+        "north-station-valve",
+        "north-pressure-core",
+        "north-pressure-cradle",
+        "north-deflector",
+        "hidden-sponge-receiver",
+        "lower-lock-valve",
+        "transit-relief-wheel"
+      ],
+      "required": [
+        {
+          "device_id": "north-station-valve",
+          "value": true
+        },
+        {
+          "device_id": "north-pressure-core",
+          "value": 1
+        },
+        {
+          "device_id": "north-pressure-cradle",
+          "value": true
+        },
+        {
+          "device_id": "north-deflector",
+          "value": 2
+        },
+        {
+          "device_id": "hidden-sponge-receiver",
+          "value": true
+        },
+        {
+          "device_id": "lower-lock-valve",
+          "value": true
+        },
+        {
+          "device_id": "transit-relief-wheel",
+          "value": 1
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "17": {
+      "id": "black-smoker-fields",
+      "title": "Stabilize the Three Smoker Vents",
+      "device_ids": [
+        "hidden-smoker-receiver",
+        "west-basalt-baffle",
+        "smoker-burst-valve",
+        "smoker-core",
+        "smoker-cradle",
+        "east-basalt-baffle",
+        "smoker-regulator",
+        "smoker-thermal-relay"
+      ],
+      "required": [
+        {
+          "device_id": "hidden-smoker-receiver",
+          "value": true
+        },
+        {
+          "device_id": "west-basalt-baffle",
+          "value": 2
+        },
+        {
+          "device_id": "smoker-burst-valve",
+          "value": true
+        },
+        {
+          "device_id": "smoker-core",
+          "value": 1
+        },
+        {
+          "device_id": "smoker-cradle",
+          "value": true
+        },
+        {
+          "device_id": "east-basalt-baffle",
+          "value": 3
+        },
+        {
+          "device_id": "smoker-regulator",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 850
+      }
+    },
+    "18": {
+      "id": "abyssal-engine",
+      "title": "Restart the Abyssal Engine",
+      "device_ids": [
+        "intake-valve",
+        "intake-deflector",
+        "hidden-echo-receiver",
+        "pressure-coil",
+        "light-coil",
+        "intake-prism",
+        "engine-prism",
+        "engine-heart"
+      ],
+      "required": [
+        {
+          "device_id": "intake-valve",
+          "value": true
+        },
+        {
+          "device_id": "intake-deflector",
+          "value": 2
+        },
+        {
+          "device_id": "hidden-echo-receiver",
+          "value": true
+        },
+        {
+          "device_id": "pressure-coil",
+          "value": true
+        },
+        {
+          "device_id": "light-coil",
+          "value": 3
+        },
+        {
+          "device_id": "intake-prism",
+          "value": true
+        },
+        {
+          "device_id": "engine-prism",
+          "value": true
+        },
+        {
+          "device_id": "engine-heart",
+          "value": true
+        }
+      ],
+      "sequence": [],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "19": {
+      "id": "rune-fjords",
+      "title": "Restore the Three Fjord Runes",
+      "device_ids": [
+        "shore-rune",
+        "shade-memory-sigil",
+        "shade-memory-plate",
+        "shade-secret-switch",
+        "shade-memory-cache",
+        "tide-rune",
+        "fjord-gravity-anchor",
+        "sky-rune",
+        "fjord-gate",
+        "fjord-prism"
+      ],
+      "required": [
+        {
+          "device_id": "shore-rune",
+          "value": true
+        },
+        {
+          "device_id": "tide-rune",
+          "value": true
+        },
+        {
+          "device_id": "sky-rune",
+          "value": true
+        },
+        {
+          "device_id": "fjord-gate",
+          "value": 1
+        },
+        {
+          "device_id": "fjord-prism",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "shore-rune",
+        "tide-rune",
+        "sky-rune"
+      ],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "20": {
+      "id": "roots-of-yggdrasil",
+      "title": "Reconnect the World Roots",
+      "device_ids": [
+        "west-root-weight",
+        "west-root-plate",
+        "root-current-valve",
+        "yggdrasil-gravity-anchor",
+        "yggdrasil-repel-anchor",
+        "hidden-root-rune-a",
+        "hidden-root-rune-b",
+        "east-root-weight",
+        "east-root-plate",
+        "world-tree-mirror",
+        "world-root-prism"
+      ],
+      "required": [
+        {
+          "device_id": "west-root-weight",
+          "value": 1
+        },
+        {
+          "device_id": "west-root-plate",
+          "value": true
+        },
+        {
+          "device_id": "root-current-valve",
+          "value": true
+        },
+        {
+          "device_id": "yggdrasil-gravity-anchor",
+          "value": 1
+        },
+        {
+          "device_id": "yggdrasil-repel-anchor",
+          "value": 2
+        },
+        {
+          "device_id": "hidden-root-rune-a",
+          "value": true
+        },
+        {
+          "device_id": "hidden-root-rune-b",
+          "value": true
+        },
+        {
+          "device_id": "east-root-weight",
+          "value": 1
+        },
+        {
+          "device_id": "east-root-plate",
+          "value": true
+        },
+        {
+          "device_id": "world-tree-mirror",
+          "value": 2
+        },
+        {
+          "device_id": "world-root-prism",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "hidden-root-rune-a",
+        "hidden-root-rune-b"
+      ],
+      "constants": {
+        "sonar_range": 900
+      }
+    },
+    "21": {
+      "id": "ragnarok-sanctum",
+      "title": "Unseal the Ragnarok Sanctum",
+      "device_ids": [
+        "fjord-rune-a",
+        "fjord-rune-b",
+        "fjord-rune-c",
+        "ragnarok-gravity-anchor",
+        "root-valve",
+        "root-anchor",
+        "root-cradle",
+        "hidden-aurora-receiver",
+        "sanctum-wheel",
+        "sanctum-prism",
+        "sanctum-dawn-role",
+        "sanctum-dusk-role",
+        "sanctum-solo-switch",
+        "sanctum-duet-cache"
+      ],
+      "required": [
+        {
+          "device_id": "fjord-rune-a",
+          "value": true
+        },
+        {
+          "device_id": "fjord-rune-b",
+          "value": true
+        },
+        {
+          "device_id": "fjord-rune-c",
+          "value": true
+        },
+        {
+          "device_id": "root-valve",
+          "value": true
+        },
+        {
+          "device_id": "ragnarok-gravity-anchor",
+          "value": 1
+        },
+        {
+          "device_id": "root-anchor",
+          "value": 1
+        },
+        {
+          "device_id": "root-cradle",
+          "value": true
+        },
+        {
+          "device_id": "hidden-aurora-receiver",
+          "value": true
+        },
+        {
+          "device_id": "sanctum-wheel",
+          "value": 2
+        },
+        {
+          "device_id": "sanctum-prism",
+          "value": true
+        }
+      ],
+      "sequence": [
+        "fjord-rune-a",
+        "fjord-rune-b",
+        "fjord-rune-c"
+      ],
+      "constants": {
+        "sonar_range": 900
+      }
+    }
+  }
+}
