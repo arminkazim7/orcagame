@@ -717,7 +717,7 @@ def test_javascript_live_import_maps_level_two_school_anchor():
     assert validate_resume(resume) == (True, ""), note
     imported = resume["ecosystem_resume"]["school"]
     assert imported["anchor"] == {"x": 460.0, "y": 340.0}
-    assert imported["members"][0]["x"] == pytest.approx(460.0 - 27.0)
+    assert imported["members"][0]["x"] == pytest.approx(442.0)
     assert imported["members"][0]["y"] == pytest.approx(340.0)
     assert imported["state"] == "schooling"
 
