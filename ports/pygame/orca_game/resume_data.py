@@ -87,6 +87,23 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             "bosses": game.bosses.resume_state(),
             "boss_started": bool(game.boss_started),
         })} if not game.is_bonus else {}),
+        **({"ecosystem_resume": _safe({
+            "version": 1,
+            "school": game.puzzle.school_runtime.snapshot(),
+            "field_sources": {
+                key: bool(game.puzzle.states[key])
+                for key in ("shell-plate", "garden-flee-lamp")
+            },
+            "school_control": {
+                "follow_seconds": float(game.puzzle.school_follow_seconds),
+                "owner_index": game.puzzle.school_owner_index,
+                "plate_seconds": float(game.puzzle.school_plate_seconds),
+            },
+            "movable_objects": {
+                object_id: dict(position)
+                for object_id, position in game.puzzle.shell_positions.items()
+            },
+        })} if game.world.number == 2 and hasattr(game.puzzle, "school_runtime") else {}),
         **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
            if game.is_bonus and game.bonus_encounter is not None else {}),
     }
@@ -177,6 +194,58 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                 return False, "Invalid Level 16 pressure-core resume state."
         else:
             return False, "This campaign level does not support specialized puzzle resume state."
+    if "ecosystem_resume" in data:
+        ecosystem = data["ecosystem_resume"]
+        if data.get("level") != 2 or not isinstance(ecosystem, dict) or set(ecosystem) != {
+            "version", "school", "field_sources", "school_control", "movable_objects"
+        } or ecosystem.get("version") != 1:
+            return False, "Ecosystem resume state does not match campaign Level 2."
+        if (not isinstance(ecosystem["field_sources"], dict)
+                or set(ecosystem["field_sources"]) != {"shell-plate", "garden-flee-lamp"}
+                or any(type(value) is not bool for value in ecosystem["field_sources"].values())):
+            return False, "Invalid ecosystem field controller IDs or states."
+        saved_states = data["puzzle_state"].get("states")
+        if (not isinstance(saved_states, dict)
+                or any(saved_states.get(key) is not value
+                       for key, value in ecosystem["field_sources"].items())):
+            return False, "Ecosystem field controllers do not match puzzle state."
+        control = ecosystem["school_control"]
+        if (not isinstance(control, dict)
+                or set(control) != {"follow_seconds", "owner_index", "plate_seconds"}
+                or type(control["follow_seconds"]) not in (int, float)
+                or not math.isfinite(control["follow_seconds"])
+                or not 0 <= control["follow_seconds"] <= 8
+                or (control["owner_index"] is not None
+                    and (type(control["owner_index"]) is not int
+                         or control["owner_index"] not in (0, 1)))
+                or type(control["plate_seconds"]) not in (int, float)
+                or not math.isfinite(control["plate_seconds"])
+                or not 0 <= control["plate_seconds"] <= 1e9
+                or (control["owner_index"] == 1 and not data["coop"])
+                or data["puzzle_state"].get("school_follow_seconds") != control["follow_seconds"]
+                or data["puzzle_state"].get("school_owner_index") != control["owner_index"]
+                or data["puzzle_state"].get("school_plate_seconds") != control["plate_seconds"]):
+            return False, "Invalid ecosystem school control state."
+        objects = ecosystem["movable_objects"]
+        if not isinstance(objects, dict) or set(objects) != {"garden-shell-weight"}:
+            return False, "Invalid ecosystem movable-object IDs."
+        shell = objects["garden-shell-weight"]
+        if (not isinstance(shell, dict) or set(shell) != {"x", "y"}
+                or any(type(shell[key]) not in (int, float) or not math.isfinite(shell[key])
+                       for key in ("x", "y"))
+                or not 2850 <= shell["x"] <= 3090 or not 400 <= shell["y"] <= 455):
+            return False, "Invalid ecosystem movable-object position."
+        saved_positions = data["puzzle_state"].get("shell_positions")
+        if (not isinstance(saved_positions, dict)
+                or set(saved_positions) != {"garden-shell-weight"}
+                or saved_positions["garden-shell-weight"] != shell):
+            return False, "Ecosystem movable-object state does not match puzzle state."
+        from .puzzle import LevelTwoPuzzle
+        school_probe = LevelTwoPuzzle().school_runtime
+        try:
+            school_probe.restore(ecosystem["school"])
+        except (TypeError, ValueError, KeyError):
+            return False, "Invalid ecosystem school resume state."
     if "shade_traces" in data:
         if data.get("level") != 19 or not isinstance(data["shade_traces"], list) or len(data["shade_traces"]) != 2:
             return False, "Norn's Shade traces do not match the saved campaign level."
@@ -293,6 +362,15 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "ecosystem_resume" in data:
+        # Field acceleration is intentionally transient: the evaluator
+        # recomputes it from restored controllers and geometry on the next step.
+        game.puzzle.school_runtime.restore(data["ecosystem_resume"]["school"])
+        control = data["ecosystem_resume"]["school_control"]
+        game.puzzle.school_follow_seconds = float(control["follow_seconds"])
+        game.puzzle.school_owner_index = control["owner_index"]
+        game.puzzle.school_plate_seconds = float(control["plate_seconds"])
+        game.puzzle.shell_objects.positions = game.puzzle.shell_positions
     if "encounters" in data:
         game.walkers.restore_resume_state(data["encounters"]["walkers"])
         game.bosses.restore_resume_state(data["encounters"]["bosses"])

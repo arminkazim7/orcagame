@@ -722,26 +722,36 @@ class LevelTwoPuzzle:
             speed = 145.0
         dx, dy = target_x - self.school_x, target_y - self.school_y
         distance = math.hypot(dx, dy)
-        if distance > 1 or self.ecosystem_fields:
-            if not self.ecosystem_fields:
-                # Preserve the original route/whistle movement exactly when no
-                # optional ecosystem fields are authored.
+        active_fields = list(self.ecosystem_fields)
+        whistle_lure_active = self.school_follow_seconds > 0 and player is not None
+        if whistle_lure_active:
+            # The JS school follow contract is a transient, player-centred lure.
+            # Route speed remains the authored follow speed; the shared evaluator
+            # supplies the steering vector and composes it with other active fields.
+            active_fields.append(FieldSpec(
+                id="garden-whistle-lure", type="lure",
+                center=(target_x, target_y), radius=900.0, strength=230.0,
+                falloff="smoothstep", targets=frozenset({"lureable"}),
+                max_acceleration=230.0,
+            ))
+        if distance > 1 or active_fields:
+            if not active_fields:
                 travel = min(distance, speed * dt)
                 self.school_x += dx / distance * travel
                 self.school_y += dy / distance * travel
             else:
                 base_vx, base_vy = ((dx / distance * speed, dy / distance * speed)
-                                     if distance > 1 else (0.0, 0.0))
+                                     if distance > 1 and not whistle_lure_active else (0.0, 0.0))
                 source_states = {
                     field.source_id: bool(self.states.get(field.source_id, False))
-                    for field in self.ecosystem_fields if field.source_id is not None
+                    for field in active_fields if field.source_id is not None
                 }
                 accelerations = evaluate_fields(
-                    self.ecosystem_fields,
+                    active_fields,
                     (FieldTarget(
                         id="glowfish-school", x=self.school_x, y=self.school_y,
                         tags=self.school_response_tags,
-                        lure_active=self.school_follow_seconds > 0,
+                        lure_active=whistle_lure_active,
                     ),),
                     source_states=source_states,
                     occluders=collision_rects,
@@ -749,12 +759,20 @@ class LevelTwoPuzzle:
                 ax, ay = accelerations["glowfish-school"]
                 vx, vy = base_vx + ax * dt, base_vy + ay * dt
                 velocity = math.hypot(vx, vy)
+                # The evaluator now owns whistle steering. Adapt its resultant
+                # vector to the authored follow speed so a lone lure preserves
+                # the source route timing; simultaneous fields still steer the
+                # school by changing the resultant direction.
+                if whistle_lure_active and velocity > 0:
+                    vx, vy = vx / velocity * speed, vy / velocity * speed
                 max_speed = speed * 1.35
+                velocity = math.hypot(vx, vy)
                 if velocity > max_speed:
                     vx, vy = vx / velocity * max_speed, vy / velocity * max_speed
-                travel = math.hypot(vx, vy) * dt
-                next_x = self.school_x + (vx / max(1e-9, math.hypot(vx, vy))) * travel
-                next_y = self.school_y + (vy / max(1e-9, math.hypot(vx, vy))) * travel
+                velocity = math.hypot(vx, vy)
+                travel = velocity * dt
+                next_x = self.school_x + (vx / max(1e-9, velocity)) * travel
+                next_y = self.school_y + (vy / max(1e-9, velocity)) * travel
                 # Field steering may not push the school through solid geometry.
                 padded_solids = (
                     (x - 15, y - 15, width + 30, height + 30)
