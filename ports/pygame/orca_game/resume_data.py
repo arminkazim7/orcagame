@@ -106,6 +106,10 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         })} if game.world.number == 2 and hasattr(game.puzzle, "school_runtime") else {}),
         **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
            if game.is_bonus and game.bonus_encounter is not None else {}),
+        **({"pressure_state": {
+            "player": _pressure_depth_state(game.pressure_depth),
+            "partner": _pressure_depth_state(game.pressure_depth_partner),
+        }} if getattr(game, "pressure_depth", None) is not None else {}),
     }
 
 
@@ -168,6 +172,24 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         probe = SurfaceSystem(arctic_surface_profile())
         if not probe.validate_resume_state(data["surface_state"], coop=data["coop"]):
             return False, "Invalid Arctic surface resume state."
+    if "pressure_state" in data:
+        pressure = data["pressure_state"]
+        if level != 18 or not isinstance(pressure, dict) or set(pressure) != {"player", "partner"}:
+            return False, "Pressure-depth state does not match the saved campaign level."
+        from .level_eighteen import PressureDepthSystem
+        for key in ("player", "partner"):
+            saved = pressure[key]
+            if saved is None:
+                if key == "player" or data["coop"]:
+                    continue
+                continue
+            probe = PressureDepthSystem()
+            try:
+                _validate_pressure_depth_state(saved, probe)
+            except ValueError:
+                return False, "Invalid campaign pressure-depth state."
+            if key == "partner" and not data["coop"]:
+                return False, "Solo campaign resume contains partner pressure state."
     if "breath_state" in data:
         if level not in (13, 14, 15) or not isinstance(data["breath_state"], dict):
             return False, "Arctic breath state does not match the saved campaign level."
@@ -348,6 +370,17 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and math.isfinite(v) for v in checkpoint):
         game.checkpoint = (float(checkpoint[0]), float(checkpoint[1]))
     game.projectiles = [Projectile(**item) for item in data["projectiles"]]
+    if "pressure_state" in data:
+        from .resume_data import _validate_pressure_depth_state
+        for key, system in (("player", getattr(game, "pressure_depth", None)),
+                            ("partner", getattr(game, "pressure_depth_partner", None))):
+            saved = data["pressure_state"][key]
+            if saved is not None:
+                _validate_pressure_depth_state(saved, system)
+                system.exposure = float(saved["exposure"])
+                system.grace_remaining = float(saved["grace_remaining"])
+                system.damage_cooldown = float(saved["damage_cooldown"])
+                system.warning = saved["warning"]
     if "breath_state" in data:
         if game.breath_system is None:
             raise ValueError("This level cannot restore Arctic breath state.")
