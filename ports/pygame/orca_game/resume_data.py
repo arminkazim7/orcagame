@@ -49,6 +49,34 @@ def _player_state(player: Player) -> dict[str, Any]:
     return _safe(asdict(player))
 
 
+
+_COMPANION_RESUME = {
+    10: ("kelp-sprite", "heart-root-gate"),
+    11: ("spore-sprite", "central-bloom"),
+    12: ("cathedral-sprite", "root-current-switch"),
+}
+
+
+def _companion_resume_state(game: Any) -> dict[str, Any] | None:
+    definition = _COMPANION_RESUME.get(getattr(game.world, "number", None))
+    puzzle = game.puzzle
+    if definition is None or not hasattr(puzzle, "companion_x"):
+        return None
+    owner = getattr(puzzle, "companion_owner", None)
+    owner_index = 1 if owner is not None and owner is game.partner else 0
+    wait = getattr(puzzle, "companion_wait_position", (puzzle.companion_x, puzzle.companion_y))
+    return {
+        "id": definition[0],
+        "x": float(puzzle.companion_x),
+        "y": float(puzzle.companion_y),
+        "mode": puzzle.companion_mode,
+        "task_index": int(getattr(puzzle, "companion_task_index", 0)),
+        "owner_index": owner_index,
+        "wait_x": float(wait[0]),
+        "wait_y": float(wait[1]),
+    }
+
+
 def snapshot_game(game: Any) -> dict[str, Any]:
     """Build a bounded snapshot of the active campaign/Echo run."""
     puzzle_state: dict[str, Any] = {}
@@ -76,6 +104,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "checkpoint": list(game.checkpoint) if game.checkpoint else None,
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
+        **({"companion_state": _safe(_companion_resume_state(game))}
+           if _companion_resume_state(game) is not None else {}),
         **({"surface_state": _safe(game.surface_system.resume_state())} if getattr(game, "surface_system", None) is not None else {}),
         **({"breath_state": _safe(game.breath_system.resume_state())} if getattr(game, "breath_system", None) is not None else {}),
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
@@ -165,6 +195,42 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if "companion_state" in data:
+        companion = data["companion_state"]
+        expected = _COMPANION_RESUME.get(level)
+        if expected is None or not isinstance(companion, dict) or set(companion) != {
+            "id", "x", "y", "mode", "task_index", "owner_index", "wait_x", "wait_y"
+        } or companion.get("id") != expected[0]:
+            return False, "Companion resume state does not match the saved campaign level."
+        bounds = {
+            10: (280.0, 4550.0, 190.0, 470.0),
+            11: (240.0, 4580.0, 180.0, 470.0),
+            12: (240.0, 4580.0, 180.0, 470.0),
+        }[level]
+        numeric = ("x", "y", "wait_x", "wait_y")
+        if (any(type(companion.get(key)) not in (int, float)
+                or not math.isfinite(companion[key]) for key in numeric)
+                or not bounds[0] <= companion["x"] <= bounds[1]
+                or not bounds[2] <= companion["y"] <= bounds[3]
+                or not bounds[0] <= companion["wait_x"] <= bounds[1]
+                or not bounds[2] <= companion["wait_y"] <= bounds[3]
+                or companion.get("mode") not in ("follow", "wait", "assist")
+                or type(companion.get("task_index")) is not int
+                or companion["task_index"] not in (0, 1)
+                or type(companion.get("owner_index")) is not int
+                or companion["owner_index"] not in (0, 1)
+                or (companion["owner_index"] == 1 and not data["coop"])):
+            return False, "Invalid campaign companion checkpoint."
+        puzzle_state = data["puzzle_state"]
+        wait_position = puzzle_state.get("companion_wait_position")
+        if (puzzle_state.get("companion_x") != companion["x"]
+                or puzzle_state.get("companion_y") != companion["y"]
+                or puzzle_state.get("companion_mode") != companion["mode"]
+                or puzzle_state.get("companion_task_index") != companion["task_index"]
+                or wait_position != [companion["wait_x"], companion["wait_y"]]):
+            return False, "Companion resume state conflicts with puzzle state."
+        if companion["task_index"] == 1 and puzzle_state.get("states", {}).get(expected[1]) is not True:
+            return False, "Companion task progress conflicts with puzzle state."
     if "surface_state" in data:
         if level not in (13, 14, 15) or not isinstance(data["surface_state"], dict):
             return False, "Arctic surface state does not match the saved campaign level."
@@ -395,6 +461,20 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "companion_state" in data:
+        companion = data["companion_state"]
+        game.puzzle.companion_x = float(companion["x"])
+        game.puzzle.companion_y = float(companion["y"])
+        game.puzzle.companion_mode = companion["mode"]
+        game.puzzle.companion_task_index = companion["task_index"]
+        game.puzzle.companion_wait_position = (
+            float(companion["wait_x"]), float(companion["wait_y"])
+        )
+        game.puzzle.companion_owner = (
+            game.partner if companion["owner_index"] == 1 else game.player
+        )
+        if hasattr(game.puzzle, "companion_task_complete"):
+            game.puzzle.companion_task_complete = companion["task_index"] == 1
     if "ecosystem_resume" in data:
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.

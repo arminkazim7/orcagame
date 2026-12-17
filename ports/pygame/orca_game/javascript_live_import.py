@@ -203,9 +203,31 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
         raise ValueError("JavaScript school snapshots are malformed.")
     runtime = getattr(game.puzzle, "school_runtime", None)
     if runtime is None:
-        if schools:
-            return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
-        return None
+        if not schools:
+            return None
+        if game.world.number == 11 and len(schools) == 1:
+            source = schools[0]
+            if (not isinstance(source, dict)
+                    or not {"id", "x", "y", "lureSatisfied"}.issubset(source)
+                    or source["id"] != "spore-glowfish"):
+                return "JavaScript Level 11 school identity has no matching Pygame adapter; profile/progression imported only."
+            if (source.get("members") is not None
+                    or source.get("scatterState") not in (None, "schooling")
+                    or source.get("scatterDestinations") not in (None, [])):
+                return "JavaScript Level 11 school member/scatter state has no matching Pygame adapter; profile/progression imported only."
+            if type(source["lureSatisfied"]) is not bool:
+                raise ValueError("JavaScript Level 11 school lure state is malformed.")
+            x = _finite_number(source["x"], "Level 11 school x")
+            y = _finite_number(source["y"], "Level 11 school y")
+            min_x, max_x, min_y, max_y = game.puzzle.school_bounds
+            if not (min_x <= x <= max_x and min_y <= y <= max_y):
+                return "JavaScript Level 11 school position is outside Pygame bounds; profile/progression imported only."
+            if source["lureSatisfied"] and game.puzzle.states.get("glowfish-lure") is not True:
+                return "JavaScript Level 11 school lure flag conflicts with its device state; profile/progression imported only."
+            game.puzzle.school_x, game.puzzle.school_y = x, y
+            game.puzzle.school_lure_satisfied = source["lureSatisfied"]
+            return None
+        return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
     if len(schools) != 1:
         return "JavaScript school roster does not match the Pygame Level 2 school; profile/progression imported only."
     source = schools[0]
@@ -242,6 +264,67 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
     except (TypeError, ValueError, KeyError):
         return "JavaScript school position is outside the Pygame school bounds; profile/progression imported only."
     game._imported_school_state = probe.snapshot()
+    return None
+
+
+
+_COMPANION_RUNTIME_BY_LEVEL = {
+    10: ("kelp-sprite", "heart-root-gate"),
+    11: ("spore-sprite", "central-bloom"),
+    12: ("cathedral-sprite", "root-current-switch"),
+}
+
+
+def _map_companion_runtime(game: Game, companions: Any) -> str | None:
+    """Map the JS companion checkpoint into the matching authored Pygame actor."""
+    if not isinstance(companions, dict) or len(companions) > 4:
+        raise ValueError("JavaScript companion snapshots are malformed.")
+    expected = _COMPANION_RUNTIME_BY_LEVEL.get(game.world.number)
+    if not companions:
+        if expected is not None:
+            return "JavaScript companion checkpoint is missing for the active campaign actor; profile/progression imported only."
+        return None
+    if expected is None:
+        return "JavaScript companion actors have no matching Pygame campaign runtime; profile/progression imported only."
+    companion_id, task_device = expected
+    if set(companions) != {companion_id}:
+        return "JavaScript companion IDs do not match the active Pygame campaign actor; profile/progression imported only."
+    puzzle = game.puzzle
+    required_attrs = (
+        "companion_x", "companion_y", "companion_mode",
+        "companion_wait_position", "companion_owner",
+    )
+    if any(not hasattr(puzzle, name) for name in required_attrs):
+        return "The active Pygame level has no compatible companion runtime; profile/progression imported only."
+    saved = companions[companion_id]
+    required = {"x", "y", "mode", "taskIndex", "ownerIndex", "waitX", "waitY"}
+    if not isinstance(saved, dict) or set(saved) != required:
+        return "JavaScript companion checkpoint is incomplete or contains unsupported state; profile/progression imported only."
+    if saved["mode"] not in ("follow", "wait", "assist"):
+        return "JavaScript companion mode is unsupported by Pygame; profile/progression imported only."
+    if type(saved["taskIndex"]) is not int or saved["taskIndex"] not in (0, 1):
+        raise ValueError("JavaScript companion task index is invalid.")
+    if type(saved["ownerIndex"]) is not int or saved["ownerIndex"] not in (0, 1):
+        raise ValueError("JavaScript companion owner index is invalid.")
+    if saved["ownerIndex"] == 1 and game.partner is None:
+        return "JavaScript companion is assigned to Player 2 but the active run is solo; profile/progression imported only."
+    min_x, max_x, min_y, max_y = puzzle.companion_bounds
+    x = _finite_number(saved["x"], "companion x")
+    y = _finite_number(saved["y"], "companion y")
+    wait_x = _finite_number(saved["waitX"], "companion wait x")
+    wait_y = _finite_number(saved["waitY"], "companion wait y")
+    if not (min_x <= x <= max_x and min_y <= y <= max_y
+            and min_x <= wait_x <= max_x and min_y <= wait_y <= max_y):
+        return "JavaScript companion position is outside the Pygame authored bounds; profile/progression imported only."
+    if saved["taskIndex"] == 1 and puzzle.states.get(task_device) is not True:
+        return "JavaScript companion task progress conflicts with the mapped device state; profile/progression imported only."
+    puzzle.companion_x, puzzle.companion_y = x, y
+    puzzle.companion_mode = saved["mode"]
+    puzzle.companion_wait_position = (wait_x, wait_y)
+    puzzle.companion_owner = game.partner if saved["ownerIndex"] == 1 else game.player
+    puzzle.companion_task_index = saved["taskIndex"]
+    if hasattr(puzzle, "companion_task_complete"):
+        puzzle.companion_task_complete = saved["taskIndex"] == 1
     return None
 
 
@@ -399,8 +482,9 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     school_error = _map_school_runtime(game, puzzle["schools"])
     if school_error:
         return school_error
-    if puzzle["companions"]:
-        return "JavaScript companion runtime state has no one-to-one Pygame adapter; profile/progression imported only."
+    companion_error = _map_companion_runtime(game, puzzle["companions"])
+    if companion_error:
+        return companion_error
     if puzzle.get("predatorPrey") not in (None, {}):
         return "JavaScript predator-prey runtime state has no active-save adapter; profile/progression imported only."
     hunts = puzzle.get("processedHuntEventIds", [])
