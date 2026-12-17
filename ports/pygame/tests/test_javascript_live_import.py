@@ -726,6 +726,8 @@ def test_javascript_live_import_maps_level_two_school_anchor():
     ({"id": "not-the-glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False}, "identity"),
     ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": True}, "lure-arrival"),
     ({"id": "glowfish-school", "x": 9000.0, "y": 340.0, "lureSatisfied": False}, "position"),
+    ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False,
+      "members": [{"id": "fish-1", "x": 460.0, "y": 340.0}]}, "member/scatter"),
 ])
 def test_javascript_live_import_rejects_unmapped_level_two_school_state(school, expected):
     source = javascript_live_save()
