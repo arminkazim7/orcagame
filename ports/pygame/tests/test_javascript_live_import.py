@@ -693,3 +693,55 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
     assert resume is None
     assert "pressure-depth" in note
     assert "profile/progression imported only" in note
+
+
+
+
+
+def test_javascript_live_import_maps_level_two_school_anchor():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [{
+        "id": "glowfish-school", "x": 460.0, "y": 340.0,
+        "lureSatisfied": False,
+    }]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["school"]
+    assert imported["anchor"] == {"x": 460.0, "y": 340.0}
+    assert imported["members"][0]["x"] == pytest.approx(442.0)
+    assert imported["members"][0]["y"] == pytest.approx(340.0)
+    assert imported["state"] == "schooling"
+
+
+@pytest.mark.parametrize("school,expected", [
+    ({"id": "not-the-glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False}, "identity"),
+    ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": True}, "lure-arrival"),
+    ({"id": "glowfish-school", "x": 9000.0, "y": 340.0, "lureSatisfied": False}, "position"),
+    ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False,
+      "members": [{"id": "fish-1", "x": 460.0, "y": 340.0}]}, "member/scatter"),
+])
+def test_javascript_live_import_rejects_unmapped_level_two_school_state(school, expected):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [school]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert expected in note.lower()
+    assert "profile/progression imported only" in note
