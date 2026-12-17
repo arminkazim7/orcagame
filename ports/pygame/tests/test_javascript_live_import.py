@@ -629,3 +629,67 @@ def test_javascript_live_import_rejects_invalid_norn_shade_recording_safely():
     assert resume is None
     assert "Norn shade trace is invalid" in note
     assert "profile/progression imported only" in note
+
+
+def test_javascript_live_import_maps_level_eighteen_pressure_depth_for_each_diver():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 18
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["pressureDepth"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+            {"playerIndex": 1, "exposure": 100.0, "graceRemainingMs": 2500.0,
+             "damageCooldownMs": 0.0, "warning": True},
+        ],
+    }
+    source["progression"]["unlockedLevels"] = [18]
+    source.pop("checkpoint", None)
+    source["gameplayState"]["playerCount"] = 2
+    game = Game(18, coop=True)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["pressure_state"]["player"] == {
+        "exposure": 72.0, "grace_remaining": 0.0,
+        "damage_cooldown": 1.25, "warning": True,
+    }
+    assert resume["pressure_state"]["partner"] == {
+        "exposure": 100.0, "grace_remaining": 2.5,
+        "damage_cooldown": 0.0, "warning": True,
+    }
+
+
+@pytest.mark.parametrize("field,value", [
+    ("exposure", 101.0),
+    ("graceRemainingMs", 6000.0),
+    ("damageCooldownMs", -1.0),
+    ("warning", False),
+])
+def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(field, value):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 18
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["pressureDepth"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+        ],
+    }
+    world["pressureDepth"]["players"][0][field] = value
+    source["progression"]["unlockedLevels"] = [18]
+    source.pop("checkpoint", None)
+    game = Game(18)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "pressure-depth" in note
+    assert "profile/progression imported only" in note
