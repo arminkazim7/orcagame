@@ -222,6 +222,8 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
             min_x, max_x, min_y, max_y = game.puzzle.school_bounds
             if not (min_x <= x <= max_x and min_y <= y <= max_y):
                 return "JavaScript Level 11 school position is outside Pygame bounds; profile/progression imported only."
+            if source["lureSatisfied"] and game.puzzle.states.get("glowfish-lure") is not True:
+                return "JavaScript Level 11 school lure flag conflicts with its device state; profile/progression imported only."
             game.puzzle.school_x, game.puzzle.school_y = x, y
             game.puzzle.school_lure_satisfied = source["lureSatisfied"]
             return None
@@ -277,9 +279,11 @@ def _map_companion_runtime(game: Game, companions: Any) -> str | None:
     """Map the JS companion checkpoint into the matching authored Pygame actor."""
     if not isinstance(companions, dict) or len(companions) > 4:
         raise ValueError("JavaScript companion snapshots are malformed.")
-    if not companions:
-        return None
     expected = _COMPANION_RUNTIME_BY_LEVEL.get(game.world.number)
+    if not companions:
+        if expected is not None:
+            return "JavaScript companion checkpoint is missing for the active campaign actor; profile/progression imported only."
+        return None
     if expected is None:
         return "JavaScript companion actors have no matching Pygame campaign runtime; profile/progression imported only."
     companion_id, task_device = expected
