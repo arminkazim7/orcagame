@@ -451,7 +451,7 @@ def test_campaign_stage_identity_mapping(level):
     source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
-        world["breath"] = {}
+        world["breath"] = {"version": 1, "players": []}
     if level in (16, 17, 18):
         world["pressureDepth"] = {}
     if level == 19:
