@@ -518,6 +518,10 @@ class BossSystem:
     def _tuple_state(value):
         return tuple(BossSystem._tuple_state(item) for item in value) if isinstance(value, list) else value
 
+    @staticmethod
+    def _list_state(value):
+        return [BossSystem._list_state(item) for item in value] if isinstance(value, tuple) else value
+
     def resume_state(self) -> dict[str, object]:
         """Serialize the active guardian, boss projectiles and attack RNG."""
         boss_state = None
@@ -541,7 +545,9 @@ class BossSystem:
             "boss": boss_state,
             "projectiles": [asdict(projectile) for projectile in self.projectiles],
             "last_defeated_id": self.last_defeated_id,
-            "rng_state": self.rng.getstate(),
+            # Resume snapshots are JSON-shaped; normalize Random's nested tuples
+            # just like WalkerSystem so direct round-trips compare consistently.
+            "rng_state": self._list_state(self.rng.getstate()),
         }
 
     def validate_resume_state(self, data: object) -> bool:
