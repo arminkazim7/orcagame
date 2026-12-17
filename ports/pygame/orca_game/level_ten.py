@@ -94,6 +94,7 @@ class LevelTenPuzzle:
         self.companion_x,self.companion_y = self.companion_recovery
         self.companion_mode = "follow"
         self.companion_task_complete = False
+        self.companion_task_index = 0
         self.companion_wait_position = self.companion_recovery
         self.fields = {field.id:field.initial_growth for field in LEVEL_TEN_FIELDS}
         self.kelp_contacts: set[str] = set()
@@ -183,6 +184,7 @@ class LevelTenPuzzle:
         if self.companion_mode=="assist" and math.hypot(3910-self.companion_x,340-self.companion_y)<=self.companion_task_range:
             if self.sequence_progress>=2 and self.states["kelp-fan"]==1:
                 self.states["heart-root-gate"]=True; self.companion_task_complete=True
+                self.companion_task_index=1
                 self.companion_mode="follow"
                 self.last_hint="The kelp sprite opens the heart root gate. All three root gates are open."
 
