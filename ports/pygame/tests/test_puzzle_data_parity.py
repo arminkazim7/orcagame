@@ -34,7 +34,7 @@ _REQUIRED_EXPORTS = {
     15: ("level_fifteen.py", "LEVEL_FIFTEEN_REQUIRED", "pairs"),
     16: ("level_sixteen.py", "LEVEL_SIXTEEN_REQUIRED", "pairs"),
     17: ("level_seventeen.py", "LEVEL_SEVENTEEN_REQUIRED", "pairs"),
-    18: ("level_eighteen.py", "LEVEL_EIGHTEEN_REQUIRED", "pairs"),
+    18: ("level_eighteen.py", "LevelEighteenPuzzle.required", "class_pairs"),
     19: ("level_nineteen.py", "LEVEL_NINETEEN_REQUIRED", "pairs"),
     20: ("level_twenty.py", "LEVEL_TWENTY_REQUIRED", "pairs"),
     21: ("level_twenty_one.py", "LEVEL_TWENTY_ONE_REQUIRED", "pairs"),
@@ -99,6 +99,19 @@ def _module_constant(tree: ast.Module, name: str):
 def _required_states(number: int) -> tuple[tuple[str, bool | int], ...]:
     relative_path, constant_name, representation = _REQUIRED_EXPORTS[number]
     tree = _module_tree(relative_path)
+    if representation == "class_pairs":
+        class_name, attribute = constant_name.split(".", 1)
+        class_node = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == class_name
+        )
+        assignment = next(
+            node for node in class_node.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == attribute
+                    for target in node.targets)
+        )
+        return tuple(ast.literal_eval(assignment.value))
     if representation == "device_calls":
         value = _module_expression(tree, constant_name)
         if isinstance(value, ast.Tuple):
