@@ -20,6 +20,7 @@ from .bosses import BOSS_DEFINITIONS, Boss, BossProjectile
 from .enemies import ENEMY_PALETTES, Walker
 from .game import Game
 from .models import Projectile
+from .level_nineteen import NornsShadeSystem
 from .resume_data import snapshot_game, validate_resume
 
 MAX_GAMEPLAY_BYTES = 1_000_000
