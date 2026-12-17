@@ -197,6 +197,54 @@ def _map_keyed_numeric(
     return None
 
 
+def _map_school_runtime(game: Game, schools: Any) -> str | None:
+    """Map the authored Level 2 school anchor where the runtimes overlap."""
+    if not isinstance(schools, list) or len(schools) > 32:
+        raise ValueError("JavaScript school snapshots are malformed.")
+    runtime = getattr(game.puzzle, "school_runtime", None)
+    if runtime is None:
+        if schools:
+            return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
+        return None
+    if len(schools) != 1:
+        return "JavaScript school roster does not match the Pygame Level 2 school; profile/progression imported only."
+    source = schools[0]
+    required = {"id", "x", "y", "lureSatisfied"}
+    if not isinstance(source, dict) or not required.issubset(source):
+        return "JavaScript school snapshot is incomplete; profile/progression imported only."
+    # The source campaign calls this 'glowfish-school'; the Pygame Level 2
+    # runtime has a separate internal ID for the same authored school.
+    if source["id"] != "glowfish-school" or runtime.school_id != "level-two-glowfish":
+        return "JavaScript school identity has no matching Pygame adapter; profile/progression imported only."
+    if type(source["lureSatisfied"]) is not bool:
+        raise ValueError("JavaScript school lure state is malformed.")
+    # Pygame does not currently model the source runtime's latched lure arrival.
+    if source["lureSatisfied"]:
+        return "JavaScript school lure-arrival state has no Pygame adapter; profile/progression imported only."
+    if source.get("members") is not None or source.get("scatterState") not in (None, "schooling"):
+        return "JavaScript school member/scatter state has no matching Pygame source roster; profile/progression imported only."
+    if source.get("scatterDestinations") not in (None, []):
+        return "JavaScript school scatter destinations have no matching Pygame adapter; profile/progression imported only."
+    x = _finite_number(source["x"], "school x")
+    y = _finite_number(source["y"], "school y")
+    # JavaScript's authored campaign school has no persisted member roster.
+    # Preserve the Pygame roster's relative formation while translating its
+    # anchor to the source position; do not fabricate scatter destinations.
+    dx, dy = x - runtime.anchor["x"], y - runtime.anchor["y"]
+    school_state = runtime.snapshot()
+    school_state["anchor"] = {"x": x, "y": y}
+    for member in school_state["members"]:
+        member["x"] += dx
+        member["y"] += dy
+    try:
+        probe = deepcopy(runtime)
+        probe.restore(school_state)
+    except (TypeError, ValueError, KeyError):
+        return "JavaScript school position is outside the Pygame school bounds; profile/progression imported only."
+    game._imported_school_state = probe.snapshot()
+    return None
+
+
 def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     expected_puzzle_id = (
         FINAL_PUZZLE_ID if game.bonus_stage == 8
@@ -348,8 +396,9 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
         if error:
             return error
 
-    if puzzle["schools"]:
-        return "JavaScript school-member runtime state has no one-to-one Pygame adapter; profile/progression imported only."
+    school_error = _map_school_runtime(game, puzzle["schools"])
+    if school_error:
+        return school_error
     if puzzle["companions"]:
         return "JavaScript companion runtime state has no one-to-one Pygame adapter; profile/progression imported only."
     if puzzle.get("predatorPrey") not in (None, {}):
@@ -1225,6 +1274,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         game.collected_ids = source_collected
 
         snapshot = snapshot_game(game)
+        imported_school = getattr(game, "_imported_school_state", None)
+        if imported_school is not None and "ecosystem_resume" in snapshot:
+            snapshot["ecosystem_resume"]["school"] = imported_school
         if getattr(game, "_imported_pressure_state", None) is not None:
             snapshot["pressure_state"] = game._imported_pressure_state
         snapshot["elapsed_seconds"] = elapsed
