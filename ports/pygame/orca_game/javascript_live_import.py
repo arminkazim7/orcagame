@@ -930,6 +930,50 @@ def _map_survival_state(game: Game, world: dict[str, Any], level: int) -> str | 
             return "JavaScript breath state is outside Pygame survival limits; profile/progression imported only."
         target.restore_resume_state(mapped, coop=game.partner is not None)
 
+    if "pressureDepth" in world:
+        source = world["pressureDepth"]
+        target = getattr(game, "pressure_depth", None)
+        partner_target = getattr(game, "pressure_depth_partner", None)
+        if not isinstance(source, dict) or set(source) != {"version", "players"}:
+            return "JavaScript pressure-depth snapshot is malformed; profile/progression imported only."
+        players = source.get("players")
+        if type(source.get("version")) is not int or source["version"] != 1 or not isinstance(players, list) or len(players) > 2:
+            return "JavaScript pressure-depth snapshot is unsupported; profile/progression imported only."
+        mapped: dict[str, dict[str, Any]] = {}
+        for saved in players:
+            if not isinstance(saved, dict) or set(saved) != {
+                "playerIndex", "exposure", "graceRemainingMs", "damageCooldownMs", "warning"
+            }:
+                return "JavaScript pressure-depth player state is malformed; profile/progression imported only."
+            index = saved["playerIndex"]
+            if type(index) is not int or index not in (0, 1) or str(index) in mapped:
+                return "JavaScript pressure-depth player index is invalid; profile/progression imported only."
+            exposure = _finite_number(saved["exposure"], "pressure exposure", minimum=0)
+            grace = _finite_number(saved["graceRemainingMs"], "pressure grace", minimum=0) / 1000.0
+            cooldown = _finite_number(saved["damageCooldownMs"], "pressure damage cooldown", minimum=0) / 1000.0
+            warning = saved["warning"]
+            if type(warning) is not bool:
+                return "JavaScript pressure warning flag is invalid; profile/progression imported only."
+            system = target if index == 0 else partner_target
+            if system is None:
+                return "This Pygame stage has no matching pressure-depth diver adapter; profile/progression imported only."
+            if (exposure > float(system.max_exposure)
+                    or grace > float(system.grace_seconds)
+                    or cooldown > float(system.damage_interval_seconds)
+                    or warning != (exposure >= float(system.warning_at))
+                    or (exposure < float(system.max_exposure) and (grace > 0 or cooldown > 0))
+                    or (grace > 0 and cooldown > 0)
+                    or (exposure >= float(system.max_exposure) and grace == 0 and cooldown == 0)):
+                return "JavaScript pressure-depth state is outside Pygame survival limits; profile/progression imported only."
+            mapped[str(index)] = {
+                "exposure": exposure, "grace_remaining": grace,
+                "damage_cooldown": cooldown, "warning": warning,
+            }
+        if mapped:
+            game._imported_pressure_state = {
+                "player": mapped.get("0"), "partner": mapped.get("1"),
+            }
+
     if level == 19 and "shadeTraces" in world:
         source_traces = world["shadeTraces"]
         shades = getattr(game, "shades", None)
@@ -1159,12 +1203,6 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         survival_error = _map_survival_state(game, world, level)
         if survival_error:
             return None, survival_error
-        pressure_state = world.get("pressureDepth")
-        if pressure_state not in (None, {}, []):
-            return None, (
-                "JavaScript pressure-depth state has no matching campaign Pygame adapter; "
-                "profile/progression imported only."
-            )
         collectibles = world.get("collectibles")
         if not isinstance(collectibles, list) or len(collectibles) > 100:
             raise ValueError("JavaScript live save has invalid collectible state.")
@@ -1187,6 +1225,8 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         game.collected_ids = source_collected
 
         snapshot = snapshot_game(game)
+        if getattr(game, "_imported_pressure_state", None) is not None:
+            snapshot["pressure_state"] = game._imported_pressure_state
         snapshot["elapsed_seconds"] = elapsed
         snapshot["badges"] = sorted(game.badges)
         snapshot["collected_ids"] = sorted(game.collected_ids)
