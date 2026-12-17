@@ -76,37 +76,46 @@ def _module_tree(relative_path: str) -> ast.Module:
     return ast.parse((PORT / relative_path).read_text(encoding="utf-8"))
 
 
-def _module_constant(tree: ast.Module, name: str):
+def _module_expression(tree: ast.Module, name: str) -> ast.expr:
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
             isinstance(target, ast.Name) and target.id == name
             for target in node.targets
         ):
-            return ast.literal_eval(node.value)
+            return node.value
         if (
             isinstance(node, ast.AnnAssign)
             and isinstance(node.target, ast.Name)
             and node.target.id == name
         ):
-            return ast.literal_eval(node.value)
+            return node.value
     raise AssertionError(f"Python puzzle constant {name!r} is missing")
+
+
+def _module_constant(tree: ast.Module, name: str):
+    return ast.literal_eval(_module_expression(tree, name))
 
 
 def _required_states(number: int) -> tuple[tuple[str, bool | int], ...]:
     relative_path, constant_name, representation = _REQUIRED_EXPORTS[number]
     tree = _module_tree(relative_path)
+    if representation == "device_calls":
+        value = _module_expression(tree, constant_name)
+        if isinstance(value, ast.Tuple):
+            items = value.elts
+        else:
+            raise AssertionError("LEVEL_THREE_DEVICES must be a tuple")
+        result = []
+        for item in items:
+            if not isinstance(item, ast.Call) or not item.args:
+                raise AssertionError("LEVEL_THREE_DEVICES must contain PuzzleDevice calls")
+            result.append((ast.literal_eval(item.args[0]), True))
+        return tuple(result)
     value = _module_constant(tree, constant_name)
     if representation == "ids":
         return tuple((device_id, True) for device_id in value)
     if representation == "pairs":
         return tuple((device_id, expected) for device_id, expected in value)
-    if representation == "device_calls":
-        result = []
-        for item in value:
-            if not isinstance(item, ast.Call) or not item.args:
-                raise AssertionError("LEVEL_THREE_DEVICES must contain PuzzleDevice calls")
-            result.append((ast.literal_eval(item.args[0]), True))
-        return tuple(result)
     raise AssertionError(f"unknown required-state representation: {representation}")
 
 
