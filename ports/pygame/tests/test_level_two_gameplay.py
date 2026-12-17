@@ -530,3 +530,17 @@ def test_level_two_whistle_lure_uses_shared_evaluator_without_changing_authored_
     assert puzzle.school_x == pytest.approx(453.0)
     assert puzzle.school_y == pytest.approx(320.0)
     assert puzzle.school_follow_seconds == pytest.approx(7.9)
+
+
+def test_level_two_whistle_lure_respects_school_response_tags():
+    puzzle = LevelTwoPuzzle(school_response_tags=("attractible",))
+    player = Game(level_number=2).player
+    player.x = 1000 - player.width / 2
+    player.y = 320 - player.height / 2
+    puzzle.school_follow_seconds = 8.0
+    start = (puzzle.school_x, puzzle.school_y)
+
+    puzzle.update(0.1, player)
+
+    assert (puzzle.school_x, puzzle.school_y) == start
+    assert puzzle.school_follow_seconds == pytest.approx(7.9)
