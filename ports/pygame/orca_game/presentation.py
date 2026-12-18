@@ -74,6 +74,7 @@ class Presentation:
         self.badges: set[int] = set()
         self.hard_completed_levels: set[int] = set()
         self.orcalord_unlocked = False
+        self.cheat_unlocked = False
         self.orcalord_notice_pending = False
         self.journal_species: set[str] = set()
         self.journal_realm_index = 0
@@ -152,6 +153,13 @@ class Presentation:
         """Echo content unlocks only after all 21 campaign badges are collected."""
         return set(range(1, 22)).issubset(self.badges)
 
+    def _apply_gta6_cheat(self) -> None:
+        """Grant access without fabricating campaign clears or Hard completions."""
+        self.cheat_unlocked = True
+        self.badges.update(range(1, 22))
+        self.echo_cleared.update(range(1, 8))
+        self.save_notice = "GTA6 CHEAT ENABLED — all campaign and bonus content unlocked."
+
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
         if not game.is_bonus and not game.is_tide_trial:
@@ -204,6 +212,7 @@ class Presentation:
             "badges": sorted(self.badges),
             "hard_completed_levels": sorted(self.hard_completed_levels),
             "orcalord_unlocked": self.orcalord_unlocked,
+            "cheat_unlocked": self.cheat_unlocked,
             "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
@@ -233,6 +242,7 @@ class Presentation:
         self.badges = set(data.get("badges", []))
         self.hard_completed_levels = set(data.get("hard_completed_levels", []))
         self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(range(1, 22))
+        self.cheat_unlocked = data.get("cheat_unlocked", False) is True
         self.orcalord_notice_pending = False
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
@@ -446,7 +456,7 @@ class Presentation:
                     self.pending_intro_level = None
                     self.mode = "atlas"
             elif self.mode == "atlas":
-                unlocked = unlocked_campaign_levels(self.completed_levels)
+                unlocked = unlocked_campaign_levels(self.completed_levels, all_unlocked=self.cheat_unlocked)
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.selected_level = unlocked[(unlocked.index(self.selected_level) - 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[-1]
                 elif key in (pygame.K_RIGHT, pygame.K_d):
@@ -522,6 +532,8 @@ class Presentation:
                         self.profile_name = ""
                     elif key in (pygame.K_RETURN, pygame.K_ESCAPE):
                         self.profile_name = self.profile_name.strip()[:24] or "Ocean Explorer"
+                        if key == pygame.K_RETURN and self.profile_name.upper() == "GTA6":
+                            self._apply_gta6_cheat()
                         self.editing_name = False
                         pygame.key.stop_text_input()
                     return None
@@ -710,7 +722,7 @@ class Presentation:
             if 0 <= row_index < min(7, len(self.custom_level_entries)):
                 self.custom_level_index = start + int(row_index)
         elif self.mode == "atlas":
-            selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
+            selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels, all_unlocked=self.cheat_unlocked)
             if selected is not None:
                 # A pointer click selects; Enter/Space is the explicit dive action.
                 # This mirrors the keyboard flow and gives screen-reader users time
@@ -957,7 +969,7 @@ class Presentation:
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
-            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked)
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked)
         elif self.mode == "journal":
             self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "badges":
