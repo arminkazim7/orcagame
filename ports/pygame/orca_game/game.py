@@ -317,7 +317,7 @@ class Game:
         # Keep the original P1 attribute for callers that only need the first trace.
         self.shade = self.shades[0] if self.shades else None
         # One shared encounter system owns all fifteen regular enemy types.
-        walker_world = replace(self.world, number=bonus_stage * 3) if self.is_bonus else self.world
+        walker_world = replace(self.world, number=min(bonus_stage, 7) * 3) if self.is_bonus else self.world
         self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
         self.bosses = BossSystem()
         self.bonus_encounter: EchoEncounter | None = None
