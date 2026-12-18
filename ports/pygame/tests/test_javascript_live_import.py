@@ -293,7 +293,7 @@ def test_javascript_live_import_rejects_unknown_projectile_owner_identity():
     source = javascript_live_save()
     source["gameplayState"]["world"]["encounter"]["projectiles"] = [{
         "id": 82, "x": 620.0, "y": 260.0, "vx": -140.0, "vy": 25.0,
-        "owner": "enemy", "ownerId": 999, "damage": 1, "radius": 6.0,
+        "owner": "enemy", "ownerId": "missing-guardian", "damage": 1, "radius": 6.0,
         "gravity": 120.0, "color": "#ff6b6b", "ttl": 4.0,
     }]
 
