@@ -88,6 +88,7 @@ class Renderer:
         self._draw_norns_shade(screen, game)
         self._draw_custom_companion(screen, game)
         self._draw_custom_school(screen, game)
+        self._draw_authored_school(screen, game)
         self._draw_custom_predator_prey(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
@@ -1870,6 +1871,27 @@ class Renderer:
             pygame.draw.circle(screen, (163, 247, 235), (centre_x, centre_y), 34, width=2)
         label = self.small_font.render("GLOWFISH SCHOOL", True, (201, 252, 240))
         screen.blit(label, (centre_x - label.get_width() // 2, centre_y - 31))
+
+    def _draw_authored_school(self, screen: pygame.Surface, game: Game) -> None:
+        """Render campaign/Echo school actors backed by the shared anchor runtime."""
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            return
+        x, y = game.camera.world_to_screen(school.x, school.y)
+        cx, cy = round(x), round(y)
+        pygame.draw.circle(screen, (24, 67, 82), (cx, cy), 21)
+        for index, offset in enumerate((-19, -10, 0, 10, 19)):
+            phase = game.elapsed_seconds * 2.8 + index * 0.7
+            fish_x = cx + offset + round(math.sin(phase) * 3)
+            fish_y = cy + round(math.cos(phase) * 5)
+            fish = pygame.Rect(fish_x - 8, fish_y - 4, 16, 8)
+            pygame.draw.ellipse(screen, (113, 231, 220), fish)
+            pygame.draw.polygon(screen, (113, 231, 220), [
+                (fish.left + 1, fish.centery),
+                (fish.left - 5, fish.top - 2),
+                (fish.left - 5, fish.bottom + 2),
+            ])
+            pygame.draw.circle(screen, (244, 255, 218), (fish.right - 4, fish.centery - 1), 1)
 
     def _draw_custom_predator_prey(self, screen: pygame.Surface, game: Game) -> None:
         """Render active custom-level creature actors and lifecycle states."""
