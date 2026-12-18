@@ -42,14 +42,14 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 ## Known gaps (reviewed 2026-12-18)
 1. Level 2's flee-light route and Level 11's school/current route have matching runtime code; their remaining status is hands-on desktop/browser acceptance.
 2. Source-authored anchor/route schools on campaign Levels 1 and 3 and Echo 1 and 4 now use `AuthoredSchoolRuntime` for movement, rendering, active-run import and validated checkpoint persistence. Level 2 and Level 11 school adapters remain in place. No per-school member/scatter roster is currently authored by the source.
-3. Echo/Convergence regular-enemy live import and checkpoint persistence have been added on branch `fix/pygame-echo-enemy-resume-parity`; this branch still needs CI verification. Campaign companion actors are currently authored only on Levels 10–12, which are mapped. The current source uses one timed Seedshot target, not multiple simultaneous shootable-device timers. Campaign boss creation currently fixes `vy=0`, `teleportCooldown=0`, `bonus=null`, and the authored dimensions match the Pygame definitions; non-default values remain guarded by fallback checks.
+3. Echo/Convergence regular-enemy live import and checkpoint persistence are on `main` (PR #242); PR #243 fixed the reported snapshot, restore-difficulty and school-timestep regressions. The latest uploaded full-suite report passes all 1,624 tests. Campaign companion actors are currently authored only on Levels 10–12, which are mapped. The current source uses one timed Seedshot target, not multiple simultaneous shootable-device timers. Campaign boss creation currently fixes `vy=0`, `teleportCooldown=0`, `bonus=null`, and the authored dimensions match the Pygame definitions; non-default values remain guarded by fallback checks.
 4. The puzzle-data drift guard covers device IDs, required states, named sequences and sonar ranges only (PP-5 items 5a–5c).
 5. Acceptance gates remain open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and the full source-vs-port review (PP-7).
 
 ## Verification record
-- Latest uploaded full-suite report: **2026-12-18 09:27 UTC**, tested commit `15c475a967c6d80402c1cbd378f8aa78b05f159e` (PR #242 merge), **1,618 tests: 1,604 passed, 14 failed, zero errors and zero skips**.
-- All 14 reported failures are addressed on PR #243: eight Echo enemy snapshot tests (one JSON projectile-colour round-trip mismatch and seven incorrect source-level assertions), four checkpoint tests restoring into the wrong difficulty, and two large-delta school updates.
-- PR #243 still needs a fresh full-suite run. This environment cannot reach GitHub from a local checkout, and GitHub currently exposes no workflow run for the PR head; no passing result is claimed.
+- Latest uploaded full-suite report: **2026-12-18 09:36:18 UTC**, tested commit `9dc6352d2f785c3e5b6e14d624bd44fbd603c185` (PR #243 merge), **1,624 tests: 1,624 passed, zero failures, zero errors and zero skips**.
+- PR #243 merged at 09:35 UTC. The fresh report confirms that all 14 regressions from the preceding report are resolved, including Echo enemy snapshot round-trips, checkpoint restore difficulty and large-delta school updates.
+- The report was generated against the merge commit; the subsequent `main` commit `c4cb9eb1b15dda5f97d835aaf00717c5bae2e6b5` only uploads the report artifacts. No separate GitHub Actions run is recorded here.
 - No desktop Pygame playthrough, Pygbag build/browser run or visual source-parity acceptance is recorded.
 
 ## Porting workflow for each level
