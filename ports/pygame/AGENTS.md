@@ -43,7 +43,7 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 1. Level 2's flee-light route and Level 11's school/current route have matching runtime code; their remaining status is hands-on desktop/browser acceptance.
 2. Source-authored anchor/route schools on campaign Levels 1 and 3 and Echo 1 and 4 now use `AuthoredSchoolRuntime` for movement, rendering, active-run import and validated checkpoint persistence. Level 2 and Level 11 school adapters remain in place. No per-school member/scatter roster is currently authored by the source.
 3. Echo/Convergence regular-enemy live import and checkpoint persistence are on `main` (PR #242); PR #243 fixed the reported snapshot, restore-difficulty and school-timestep regressions. The latest uploaded full-suite report passes all 1,624 tests. Campaign companion actors are currently authored only on Levels 10–12, which are mapped. The current source uses one timed Seedshot target, not multiple simultaneous shootable-device timers. Campaign boss creation currently fixes `vy=0`, `teleportCooldown=0`, `bonus=null`, and the authored dimensions match the Pygame definitions; non-default values remain guarded by fallback checks.
-4. The puzzle-data drift guard covers device IDs, required states, named sequences and sonar ranges only (PP-5 items 5a–5c).
+4. PP-5 now exports and checks the full authored source contract: campaign geometry, school/companion contracts, campaign and Echo light-network bindings, all guardian gameplay tuning and the Level 17/Echo 3/Echo 6 phase records. CI regenerates the source fixture on every relevant port or JS data change.
 5. Acceptance gates remain open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and the full source-vs-port review (PP-7).
 
 ## Verification record
@@ -247,12 +247,12 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-2 | Orcalord unlock, persistence, banner | — | implemented (included in the 1,594-test green baseline) |
 | PP-3 | Active-run JavaScript import: remaining state | — | implemented for current source-authored state on this branch; CI verification pending under PP-0 |
 | PP-4 | F-06 ecosystem completion | — | implemented; no campaign predator/prey roster is authored in JavaScript |
-| PP-5 | Puzzle-data parity guard | M | partial: device IDs, requirements, sequences and sonar guarded; extend 5a–5c |
+| PP-5 | Puzzle-data parity guard | — | implemented: 21 campaign layouts, puzzle requirements, actor contracts, light bindings, all 15 guardian definitions and three timed phase records guarded against live JS source |
 | PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
 | PP-7 | Source-vs-Python feature audit | M | open: subsystem audit not started |
 
 ### PP-0 — Green-suite gate
-The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 09:27 UTC) records **1,604 passed / 1,618 tests, 14 failed**, zero errors and zero skips on merge commit `15c475a967c6d80402c1cbd378f8aa78b05f159e` (PR #242). The failures are tracked on the current follow-up branch: Echo walker snapshot normalization/level expectations, resume fixtures using the wrong difficulty, and oversized school update deltas. PP-0 remains open until a fresh report confirms the fixes. No `xfail` without a package ID in its reason.
+The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 09:36:18 UTC) records **1,624 passed / 1,624 tests**, zero failures, errors or skips on merge commit `9dc6352d2f785c3e5b6e14d624bd44fbd603c185` (PR #243). This confirms the 14 regressions from the preceding report are resolved. PP-0 remains the green-suite gate for this follow-up change until its PR workflow runs; no `xfail` without a package ID in its reason.
 
 ### PP-1 / PP-2 — done; nothing to implement
 Score milestones (`Game.add_score`, one life per crossed 10,000 boundary, cap 99, no new save field) and the Orcalord unlock (`SAVE_VERSION` 11 stores `hard_completed_levels` and `orcalord_unlocked`; banner on the title, atlas and Journal; JS profile import preserves the flag) are implemented. The `orcalord-arena` platform stays non-playable because the JS source has no Orcalord fight.
@@ -271,7 +271,7 @@ Source limits: the standard JS save omits Player 2 and JS `Math.random` state; o
 Implemented: shared field evaluator, Level 2 school integration, simultaneous tagged fields with occlusion, combined lure and flee-light through the shared evaluator, custom-level predator/prey lifecycle, and validated Level 2 campaign ecosystem resume state. The JavaScript campaign authors no predator/prey roster, so there is no campaign roster to invent or port. Remaining checks are source-data drift coverage (PP-5) and desktop/browser acceptance.
 
 ### PP-5 — Puzzle-data parity guard: remaining coverage
-Implemented: `tools/export-puzzle-data-parity.mjs` writes `tests/fixtures/puzzle-data-parity.json` (device IDs, required states, named sequences, sonar ranges, blob SHA of `puzzle-data.js`); `test_puzzle_data_parity.py` fails with a refresh instruction when the source changes. Not covered, to add as further guards: **5a** platform and hazard geometry from `level-data.js`; **5b** school and companion rosters and light-network topology from `puzzle-data.js`; **5c** guardian tuning constants and the `phases` records (Level 17, Echo 3 and 6).
+Implemented: `tools/export-puzzle-data-parity.mjs` exports a versioned source fixture from `level-data.js`, `puzzle-data.js` and `bosses.js`; CI regenerates it before pytest and runs the same checks against current JS source. Tests cover **5a** every source-authored platform, hazard, decoration and enemy spawn on campaign Levels 1–21 (allowing port-only extra geometry); **5b** campaign/Echo school routes, all three companion contracts, and source light-network identifiers/topology references; **5c** gameplay tuning for all 15 guardians, defeat duration and the exact Level 17/Echo 3/Echo 6 phase timing records. The exporter normalizes checkout line endings before Git-blob hashing. Node is needed only to refresh the fixture; the Python test suite remains Node-free.
 
 ### PP-6 — complete
 Documentation only; see *Port-only features*.
