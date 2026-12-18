@@ -50,3 +50,27 @@ The following remain release gates, even after this static audit and green uploa
 - Record exact commit, commands, results and any remaining differences in the port agent file and README.
 
 **Completion rule:** the implementation changes in PR #247 and PR #249 are merged and the latest uploaded report is green, but this does not establish runtime equivalence. The Pygame port must not be called behaviourally equivalent or feature-complete until compile, desktop, browser and accessibility acceptance also have recorded evidence.
+
+## Second pass — constants and data review (2026-12-18, `main` after PR #250)
+Method: JavaScript values were extracted from `src/` (regex or by running the real module under Node 22) and compared with the Pygame values by script. Static comparison; no desktop playthrough.
+
+| Area | Compared | Result |
+|---|---|---|
+| Game config and respawn | `game-config.js`: camera lead 0.36, world height 840, ground 480, fall margin 120, defeat score 250, level-start invulnerability 0.9 s, respawn 1.5 s/0.75 s freeze, void fall 1.1 s/0.6 s freeze, score-life threshold 10,000 | All match (`config.py`, `game.py`). Port `WORLD_WIDTH` (4,800) differs from the JS `worldWidth` (24,000) by design: each port level defines its own width. |
+| Player physics | `OrcaPhysics.js`: move 250, accel 1,800, swim 230, swim accel 1,400, drag 8, step clamp 1/30, surf alignment ≥ 0.5 and clamp 1–1.4, exponential drag | All match (`physics.py`, `config.py`). |
+| Damage and power-ups | `Orca.js`: hit invulnerability 1,100 ms, shield hit 650 ms, knockback (−230, −facing×110), Sea Berry size 1.4, Golden Krill size 1.8 and jump 1.35, Bubble Shell absorb | All match (`game.py`). |
+| Difficulty presets | `difficulty.js`: speeds 55/45 and 80/65, projectile 230/300, fire-rate 1.0/0.7, count ×1.0/×1.5, contact damage 1/2 | All match (`enemies.py` `DIFFICULTY`). |
+| Regular enemies | `entities.js`: size, hit points and speed multiplier of all 15 types, plus hover, patrol and cooldown constants for the aerial types and the shooter | All 15 match (`enemies.py`). |
+| Campaign guardians | `bosses.js` `BOSS_DEFS`: world, size, easy health, walk speed, attack interval, pattern for all 7 | All match (`bosses.py`). |
+| Echo guardians and Convergence | `bosses.js` bonus entries: world, size, health, walk speed, attack interval, pattern, rule | All 8 match (`bonus/data.py`, `bonus/bosses.py`); the port names the Convergence rule `convergence-cycle` internally. |
+| Daily Tide Trials | Ran `generateDailyTideTrials` in Node for 2026-12-18, 2027-01-01 and 2026-02-28 (9 trials) | Seed, share code, realm and device IDs match for all 9 (`tide_trials.py`). |
+| Menu/HUD/UI features | `src/ui/AGENTS.md` requirement list | Differences below. |
+| Progression records | `ProgressionManager.js` records | Difference below. |
+
+### Confirmed implementation differences (new)
+1. **`GTA6` cheat name missing.** JS character setup unlocks all levels and the bonus campaign, grants all 21 badges and sets `cheatUnlocked` (persisted in the JS save and read by its validator); no `GTA6`, `cheat` or `unlock_all` exists in the port. → PP-8.
+2. **HUD next-life meter missing.** The JS score chip shows a progress bar and a "NEXT LIFE: n pts" tooltip; the port score chip shows the number only, although `Game.add_score` already tracks the 10,000-point milestones. → PP-9.
+3. **Per-level best time not recorded.** JS records `{ completions, bestScore, bestTime }` per level and mode; the port records `best_score` and `completions` only, so a JavaScript `bestTime` is dropped on profile import. The JS UI does not display it. → PP-10.
+
+### Not re-derived in this pass
+Attack timing, projectile trajectories and collision windows beyond the constants above, light and breath numerics, per-level authored geometry (covered by the PP-5 fixture where it exists) and all visual or audio output beyond the first pass remain a desktop comparison, not a static one.
