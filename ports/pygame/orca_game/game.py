@@ -978,6 +978,9 @@ class Game:
         elif self.is_bonus:
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update(dt, active_players, self.active_platforms)
+        elif self.world.number in (1, 3):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
         else:
             self.puzzle.update(dt)
         if self.world.number == 18 or self.is_custom:
