@@ -193,7 +193,7 @@ def _clamp_pan(pan: float) -> float:
         value = float(pan)
     except (TypeError, ValueError):
         value = 0.0
-    if not math.isfinite(value):
+    if math.isnan(value):
         return 0.0
     return max(-1.0, min(1.0, value))
 
