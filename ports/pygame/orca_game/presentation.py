@@ -157,7 +157,6 @@ class Presentation:
         """Grant access without fabricating campaign clears or Hard completions."""
         self.cheat_unlocked = True
         self.badges.update(range(1, 22))
-        self.echo_cleared.update(range(1, 8))
         self.save_notice = "GTA6 CHEAT ENABLED — all campaign and bonus content unlocked."
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
@@ -318,7 +317,7 @@ class Presentation:
                     f"Collect all 21 campaign badges to unlock the Echo bonus realms ({len(self.badges)}/21)."
                 )
                 return None
-            if self.stage_index == 7 and len(self.echo_cleared) < 7:
+            if self.stage_index == 7 and len(self.echo_cleared) < 7 and not self.cheat_unlocked:
                 self.save_notice = (
                     f"Defeat all seven Echo guardians to unlock The Convergence "
                     f"({len(self.echo_cleared)}/7)."
@@ -873,7 +872,8 @@ class Presentation:
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
         if self.mode == "stages":
             if self.echo_mode:
-                return f"Echo stage selection. Stage {self.stage_index + 1}. {len(self.echo_cleared)} of seven guardians cleared. Enter to play."
+                convergence = " The Convergence is unlocked by the GTA6 cheat." if self.cheat_unlocked else ""
+                return f"Echo stage selection. Stage {self.stage_index + 1}. {len(self.echo_cleared)} of seven guardians cleared.{convergence} Enter to play."
             first, last = WORLDS[self.world_index][1:]
             return f"{WORLDS[self.world_index][0]}. Stage {min(last, first + self.stage_index)} of {last}. Enter to play."
         if self.mode == "options":
