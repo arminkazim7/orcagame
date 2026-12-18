@@ -305,7 +305,7 @@ class AudioManager:
                           pan: float = 0.0) -> bool:
         if not self.sound_enabled or self.paused:
             return False
-         sound = self._tone(frequency, duration, volume * self.master_volume * 0.8, waveform, end_frequency)
+        sound = self._tone(frequency, duration, volume * self.master_volume * 0.8, waveform, end_frequency)
         if sound is None or not self._sfx_channels:
             return False
         channel = self._sfx_channels[self._sfx_index % len(self._sfx_channels)]
