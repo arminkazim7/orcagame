@@ -6,7 +6,7 @@ Scope: the active JavaScript runtime and authored source contracts versus the Py
 
 ## Outcome
 
-The subsystem inventory separates confirmed parity, intentional platform differences and implementation deltas. **The three confirmed differences from the initial audit are addressed in the follow-up implementation; CI and runtime acceptance are still pending.** This report distinguishes code changes from evidence of execution.
+The subsystem inventory separates confirmed parity, intentional platform differences and implementation deltas. The confirmed implementation deltas from the initial audit are addressed in merged PR #247, with the Player 2 interaction follow-up in merged PR #249. The latest uploaded full-suite report is green; desktop, browser and assistive-technology acceptance are still pending. This report distinguishes code changes from evidence of execution.
 
 ## Subsystem findings
 
@@ -24,10 +24,11 @@ The subsystem inventory separates confirmed parity, intentional platform differe
 
 ## Resolved differences in PR #247
 
-1. Source-authored base, boss, Echo-remix and Convergence music data and the half-beat scheduler are ported.
-2. Authored campaign/Echo adaptive motif data, device-value gating, overlay timing and completion cadences are ported.
-3. Multi-note Orca calls, note timing, pitch scaling and pan are ported; missing `B3`, `B5` and `D6` source constants are now defined.
-4. Player 2 defaults and key aliases match the JavaScript co-op actions; Player 1 R/T and Player 2 keypad-divide/keypad-5 shade controls are wired. The v11-to-v12 save migration updates only untouched old defaults and preserves user-customized bindings.
+1. Source-authored base, boss, Echo-remix and Convergence music data and the half-beat scheduler are ported (merged PR #247).
+2. Authored campaign/Echo adaptive motif data, device-value gating, overlay timing and completion cadences are ported (merged PR #247).
+3. Multi-note Orca calls, note timing, pitch scaling and pan are ported; missing `B3`, `B5` and `D6` source constants are now defined (merged PR #247).
+4. Player 2 defaults and key aliases match the JavaScript co-op actions; Player 1 R/T and Player 2 keypad-divide/keypad-5 shade controls are wired. The v11-to-v12 save migration updates only untouched old defaults and preserves user-customized bindings (merged PR #247).
+5. Player 2's runtime default map now also matches the current save-schema keypad layout while retaining built-in `E`/right-Shift interaction and right-Ctrl shooting aliases. This resolved the custom-level interaction, companion ownership and Level 19 sigil-recording regressions (merged PR #249).
 
 ## Intentional differences — not parity defects
 
@@ -38,15 +39,14 @@ The subsystem inventory separates confirmed parity, intentional platform differe
 
 ## Verification and remaining acceptance
 
-This review and follow-up implementation used source and Pygame code/documentation on GitHub. No repository checkout or executable desktop/browser session was available in this environment, so no tests, compile check, desktop run, Pygbag build, visual comparison or assistive-technology session has been executed here.
+This review and follow-up implementation used source and Pygame code/documentation on GitHub. The latest uploaded full-suite report (`ports/pygame/test-reports/REPORT.md`) was generated at **2026-12-18 11:35:56 UTC** against merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05` (PR #249) and records **1,645 passed, zero failures, zero errors and 8 skipped out of 1,653 tests**. This verifies the automated regression suite represented by that report; no separate GitHub Actions workflow result is recorded. No executable desktop/browser session or assistive-technology session has been executed as part of this review.
 
-The following remain release gates, even after this static audit is recorded complete:
+The following remain release gates, even after this static audit and green uploaded test report:
 
-- Verify the newly ported music, adaptive motif, SFX, Orca-call, co-op and save-migration regression tests on CI.
-- Run `python -m compileall -q main.py orca_game tests` and `python -m pytest` on the same candidate commit; attach a fresh report.
+- Run `python -m compileall -q main.py orca_game tests` on the release-candidate commit and record its result.
 - Play through Levels 1–21, all seven campaign guardians, Echo 1–7 and The Convergence.
 - Verify desktop controls, co-op, audio, visual parity, accessibility and save/restore.
 - Build and run Pygbag in a real browser; verify input, audio, layout, save/restore and accessibility there.
 - Record exact commit, commands, results and any remaining differences in the port agent file and README.
 
-**Completion rule:** the source/code deltas above are implemented in PR #247 but remain unverified until its CI passes. The Pygame port must not be called behaviourally equivalent or feature-complete until fresh automated checks and separate desktop/browser/accessibility acceptance have evidence.
+**Completion rule:** the implementation changes in PR #247 and PR #249 are merged and the latest uploaded report is green, but this does not establish runtime equivalence. The Pygame port must not be called behaviourally equivalent or feature-complete until compile, desktop, browser and accessibility acceptance also have recorded evidence.
