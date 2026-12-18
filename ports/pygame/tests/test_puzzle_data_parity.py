@@ -456,7 +456,6 @@ def test_source_companions_match_python_follow_and_task_contracts() -> None:
         "followDistance": "companion_follow_distance",
         "commandRadius": "companion_command_radius",
         "recoverDistance": "companion_recover_distance",
-        "task_range": "companion_task_range",
     }
     for number, (relative_path, class_name) in contracts.items():
         companions = fixture["campaign_actors"][str(number)]["companions"]
@@ -480,7 +479,9 @@ def test_source_companions_match_python_follow_and_task_contracts() -> None:
         task = source["tasks"][0]
         implementation = (PORT / relative_path).read_text(encoding="utf-8")
         assert task["deviceId"] in implementation
-        assert task["range"] == runtime["task_range"]
+        assert task["range"] == _class_constant(
+            relative_path, class_name, "companion_task_range"
+        )
 
 
 def test_campaign_and_bonus_light_networks_keep_their_authored_bindings() -> None:
