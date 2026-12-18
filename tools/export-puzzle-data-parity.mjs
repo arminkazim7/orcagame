@@ -24,7 +24,7 @@ const paths = {
 
 async function gitBlobSha(relativePath) {
   const workingCopy = await readFile(resolve(root, relativePath), "utf8");
-  const bytes = Buffer.from(workingCopy.replace(/\\r\\n/g, "\\n"), "utf8");
+  const bytes = Buffer.from(workingCopy.replace(/\r\n/g, "\n"), "utf8");
   return createHash("sha1")
     .update(Buffer.from(`blob ${bytes.length}\0`))
     .update(bytes)
