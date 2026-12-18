@@ -681,7 +681,7 @@ def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears(
     assert ui.cheat_unlocked is True
     assert ui.badges == set(range(1, 22))
     assert ui.bonus_unlocked is True
-    assert ui.echo_cleared == set(range(1, 8))
+    assert ui.echo_cleared == set()
     assert unlocked_campaign_levels(ui.completed_levels, all_unlocked=ui.cheat_unlocked) == list(range(1, 22))
     assert ui.completed_levels == set()
     assert ui.hard_completed_levels == set()
@@ -692,7 +692,7 @@ def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears(
     restored.restore_progress(ui.export_progress())
     assert restored.cheat_unlocked is True
     assert restored.badges == set(range(1, 22))
-    assert restored.echo_cleared == set(range(1, 8))
+    assert restored.echo_cleared == set()
     assert restored.hard_completed_levels == set()
     assert restored.orcalord_unlocked is False
 
