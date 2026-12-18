@@ -698,7 +698,8 @@ def test_javascript_live_import_restores_echo_regular_enemies_and_owned_projecti
 
     assert validate_resume(resume) == (True, ""), note
     assert len(resume["echo_walkers"]["enemies"]) == 1
-    assert resume["echo_walkers"]["level"] == 3
+    expected_source_level = stage * 3 if stage < 8 else 21
+    assert resume["echo_walkers"]["level"] == expected_source_level
     assert len(resume["echo_walkers"]["projectiles"]) == 1
     assert len(resume["echo_encounter"]["projectiles"]) == 1
 
@@ -950,7 +951,8 @@ def test_javascript_live_import_maps_authored_anchor_school_and_checkpoint(
     assert resume["authored_school_state"] == {
         "school_id": school_id, "x": x, "y": y,
     }
-    restored = Game(level) if bonus_stage is None else Game(bonus_stage=bonus_stage)
+    restored = (Game(level, difficulty="hard") if bonus_stage is None
+                else Game(bonus_stage=bonus_stage, difficulty="hard"))
     restore_game(restored, resume)
     assert restored.puzzle.school_actor.resume_state() == resume["authored_school_state"]
 
