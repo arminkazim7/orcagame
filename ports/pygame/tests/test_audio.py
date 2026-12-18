@@ -235,8 +235,10 @@ def test_orca_call_phrases_match_source_notes_pitch_and_pan():
     assert audio.play_call("pulse", pitch=1.1, pan=-0.5)
     audio._update_call_notes(0.0)
     audio._update_call_notes(0.11)
-    assert played[0] == pytest.approx((130.81 * 1.1, 0.17, 0.15, 0.0, -0.5))
-    assert played[1] == pytest.approx((196.00 * 1.1, 0.16, 0.11, 0.0, -0.5))
+    assert played[0][:3] == pytest.approx((130.81 * 1.1, 0.17, 0.15))
+    assert played[0][3:] == ("sine", -0.5)
+    assert played[1][:3] == pytest.approx((196.00 * 1.1, 0.16, 0.11))
+    assert played[1][3:] == ("sine", -0.5)
 
     played.clear()
     assert audio.play_call("whistle", pitch=1.0, pan=0.25)
