@@ -25,12 +25,23 @@ KEY_TO_ACTION = {
     "s": "down", "down": "down",
     "x": "shoot", "f": "shoot", "e": "interact", "q": "sonar",
     "c": "call_whistle", "v": "call_pulse", "b": "call_contact",
+    # Player 2's default keyboard is also accepted by an uncustomized input
+    # state, preserving the legacy shared InputState API used by game callers.
+    "right ctrl": "shoot", "right shift": "interact", "right alt": "sonar",
+    "1": "call_whistle", "2": "call_pulse", "3": "call_contact",
 }
 
 DEFAULT_ACTION_BINDINGS = {
     "left": "a", "right": "d", "up": "w", "down": "s",
     "shoot": "x", "interact": "e", "sonar": "q",
     "call_whistle": "c", "call_pulse": "v", "call_contact": "b",
+}
+
+# Keep this layout aligned with save_data.DEFAULT_CONTROL_BINDINGS["player2"].
+PLAYER_TWO_DEFAULT_ACTION_BINDINGS = {
+    "left": "left", "right": "right", "up": "up", "down": "down",
+    "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+    "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
 }
 
 
