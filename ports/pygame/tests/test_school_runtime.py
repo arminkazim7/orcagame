@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from orca_game.school_runtime import SchoolMemberRuntime
+from orca_game.school_runtime import AuthoredSchoolRuntime, SchoolMemberRuntime
 
 
 def make_school():
@@ -82,3 +82,54 @@ def test_authored_roster_and_safe_points_are_bounded_and_unique():
             school_id="bad", members=[{"id": "a", "x": 1, "y": 1}, {"id": "a", "x": 2, "y": 2}],
             safe_points=[{"id": "p", "x": 1, "y": 1}], bounds=(0, 0, 10, 10), anchor={"x": 5, "y": 5},
         )
+
+
+
+@pytest.mark.parametrize(("factory", "first_target"), [
+    (lambda: AuthoredSchoolRuntime.for_campaign_level(1), (620.0, 326.0)),
+    (lambda: AuthoredSchoolRuntime.for_campaign_level(3), (820.0, 205.0)),
+    (lambda: AuthoredSchoolRuntime.for_echo_stage(1), (650.0, 345.0)),
+    (lambda: AuthoredSchoolRuntime.for_echo_stage(4), (620.0, 340.0)),
+])
+def test_authored_school_actors_follow_their_source_device_or_route(factory, first_target):
+    school = factory()
+    assert school is not None
+    if school.follow_device:
+        states = {school.follow_device: False}
+        school.update(0.1, states, ())
+        assert (school.x, school.y) == pytest.approx((first_target[0], first_target[1]))
+        states[school.follow_device] = True
+        diver = type("Diver", (), {
+            "x": 500.0, "y": 260.0, "width": 66.0, "height": 43.0, "facing": 1,
+        })()
+        school.update(0.1, states, (diver,))
+        assert school.x < first_target[0]
+    else:
+        school.update(0.1, {}, ())
+        assert school.x > first_target[0] - 100
+        assert school.y > 250
+
+
+@pytest.mark.parametrize("factory", [
+    lambda: AuthoredSchoolRuntime.for_campaign_level(1),
+    lambda: AuthoredSchoolRuntime.for_campaign_level(3),
+    lambda: AuthoredSchoolRuntime.for_echo_stage(1),
+    lambda: AuthoredSchoolRuntime.for_echo_stage(4),
+])
+def test_authored_school_resume_validation_and_restore_are_bounded(factory):
+    source = factory()
+    assert source is not None
+    source.x += 12.5
+    source.y += 8.0
+    saved = source.resume_state()
+    restored = factory()
+    assert restored.validate_resume_state(saved)
+    assert restored.restore_resume_state(saved)
+    assert restored.resume_state() == saved
+
+    malformed = deepcopy(saved)
+    malformed["school_id"] = "wrong-school"
+    assert not restored.validate_resume_state(malformed)
+    malformed = deepcopy(saved)
+    malformed["x"] = 9000.0
+    assert not restored.validate_resume_state(malformed)
