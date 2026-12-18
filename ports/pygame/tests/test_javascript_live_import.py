@@ -886,6 +886,27 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
 
 
 
+@pytest.mark.parametrize(("school", "expected"), [
+    ({"id": "missing-school", "x": 620.0, "y": 326.0, "lureSatisfied": False}, "identity"),
+    ({"id": "reef-companion-school", "x": 9000.0, "y": 326.0, "lureSatisfied": False}, "position"),
+    ({"id": "reef-companion-school", "x": 620.0, "y": 326.0, "lureSatisfied": True}, "lure"),
+    ({"id": "reef-companion-school", "x": 620.0, "y": 326.0, "lureSatisfied": False,
+      "members": [{"id": "fish-1", "x": 620.0, "y": 326.0}]}, "member/scatter"),
+])
+def test_javascript_live_import_rejects_unsupported_authored_school_state(school, expected):
+    game = Game(1)
+    source = javascript_live_save()
+    _prime_puzzle_from_pygame(source, game)
+    source["gameplayState"]["world"]["puzzle"]["schools"] = [school]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert expected in note.lower()
+    assert "profile/progression imported only" in note
+
+
 @pytest.mark.parametrize(("level", "bonus_stage", "school_id", "x", "y"), [
     (1, None, "reef-companion-school", 740.0, 318.0),
     (3, None, "reef-heart-companion-school", 910.0, 210.0),
