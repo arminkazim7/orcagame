@@ -289,6 +289,20 @@ def test_javascript_live_import_restores_player_and_enemy_projectiles():
     assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 620.0
 
 
+def test_javascript_live_import_rejects_unknown_projectile_owner_identity():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"]["projectiles"] = [{
+        "id": 82, "x": 620.0, "y": 260.0, "vx": -140.0, "vy": 25.0,
+        "owner": "enemy", "ownerId": 999, "damage": 1, "radius": 6.0,
+        "gravity": 120.0, "color": "#ff6b6b", "ttl": 4.0,
+    }]
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert "unknown firing entity" in note
+    assert validate_resume(resume) == (True, "")
+
+
 def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
     game = Game(level_number=3, difficulty="easy")
     source = javascript_live_save()
