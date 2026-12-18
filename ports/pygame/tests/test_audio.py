@@ -351,3 +351,33 @@ def test_synthesized_effects_use_source_multi_note_phrases_and_offsets():
     assert [item[0] for item in played] == [523.25, 659.25, 783.99, 1046.5]
     assert audio.play_sound("unknown") is False
     audio.dispose()
+
+
+
+def test_pending_sound_phrases_pause_without_losing_remaining_notes():
+    audio = AudioManager()
+    played = []
+    audio._play_effect_tone = lambda frequency, duration, volume, waveform="sine", end_frequency=None, pan=0.0: played.append(frequency) or True
+    assert audio.play_sound("powerUp")
+    assert len(audio._pending_effect_notes) == 4
+
+    audio.set_paused(True)
+    audio.update(0.1)
+    assert audio._pending_effect_notes
+    assert played == []
+
+    audio.set_paused(False)
+    audio.update(0.001)
+    assert played == [523.25]
+    audio.dispose()
+
+
+def test_audio_event_dispatch_forwards_orca_call_pitch_and_pan():
+    game = Game(level_number=1)
+    game.audio_events.append(("call", {"call": "whistle", "pitch": 1.2, "pan": -0.4}))
+    audio = AudioManager()
+    observed = []
+    audio.play_call = lambda call_id, *, pitch=1.0, pan=0.0: observed.append((call_id, pitch, pan))
+    audio._dispatch_events(game)
+    assert observed == [("whistle", 1.2, -0.4)]
+    audio.dispose()
