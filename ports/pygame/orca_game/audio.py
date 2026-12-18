@@ -193,7 +193,7 @@ def _clamp_pan(pan: float) -> float:
         value = float(pan)
     except (TypeError, ValueError):
         value = 0.0
-    if math.isnan(value):
+    if not math.isfinite(value):
         return 0.0
     return max(-1.0, min(1.0, value))
 
@@ -342,7 +342,8 @@ class AudioManager:
         pending = []
         for remaining, frequency, duration, waveform, volume, pan in self._pending_effect_notes:
             remaining -= delta_time
-            if remaining <= 0:
+            # Treat sub-nanosecond arithmetic residue as the scheduled boundary.
+            if remaining <= 1e-9:
                 self._play_effect_tone(frequency, duration, volume, waveform, None, pan)
             else:
                 pending.append((remaining, frequency, duration, waveform, volume, pan))
@@ -377,7 +378,7 @@ class AudioManager:
         pending = []
         for remaining, frequency, duration, volume, pan in self._pending_call_notes:
             remaining -= delta_time
-            if remaining <= 0:
+            if remaining <= 1e-9:
                 self._play_effect_tone(frequency, duration, volume, "sine", None, pan)
             else:
                 pending.append((remaining, frequency, duration, volume, pan))
