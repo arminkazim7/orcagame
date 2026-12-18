@@ -393,16 +393,20 @@ def test_level_two_and_level_eleven_school_routes_match_source() -> None:
     from_level_two = fixture["campaign_actors"]["2"]["schools"]
     assert len(from_level_two) == 1
     school_two = from_level_two[0]
-    tree = _module_tree("puzzle.py")
     actual_route = _class_constant("puzzle.py", "LevelTwoPuzzle", "school_route")
     assert tuple(actual_route) == tuple(
         (point["x"], point["y"], device_id)
         for point, device_id in zip(school_two["route"], school_two["routeDevices"])
     )
-    assert (school_two["x"], school_two["y"], school_two["speed"]) == (430, 320, 145)
-    assert tuple(school_two["responseTags"]) == (
-        "attractible", "flee_light"
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_anchor") == (
+        school_two["x"], school_two["y"]
     )
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_speed") == school_two["speed"]
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_follow_speed") == school_two["followSpeed"]
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_follow_distance") == school_two["followDistance"]
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_follow_height") == school_two["followHeight"]
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_call_radius") == school_two["callRadius"]
+    assert _class_constant("puzzle.py", "LevelTwoPuzzle", "school_call_duration_seconds") == school_two["callDurationMs"] / 1000
     assert "garden-ecosystem-plate" in (PORT / "puzzle.py").read_text(encoding="utf-8")
 
     source_eleven = fixture["campaign_actors"]["11"]["schools"]
