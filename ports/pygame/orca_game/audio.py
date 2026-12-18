@@ -233,6 +233,7 @@ class AudioManager:
         self._motif_keys: tuple[str, ...] = ()
         self._motif_definition: dict | None = None
         self._motif_solved: set[str] = set()
+        self._motif_completion_pending = False
         self._motif_notes: list[float] = []
         self._puzzle_was_completed = False
         self._level_was_completed = False
@@ -487,6 +488,7 @@ class AudioManager:
         elif self.current_track is not None:
             self._step = 0
             self._music_countdown = 0.0
+            self._start_motif_completion_cadence()
 
     def set_sound_enabled(self, enabled: bool) -> None:
         self.sound_enabled = bool(enabled)
@@ -516,6 +518,8 @@ class AudioManager:
         if not paused and self.music_enabled and self.current_track:
             # JavaScript resumeAudio restarts the active track and its motif clock.
             self.play_music(self.current_track)
+        if not paused:
+            self._start_motif_completion_cadence()
 
     def start_stage(self, game) -> None:
         """Start the stage's realm/Echo theme and prime adaptive motif state."""
@@ -525,6 +529,7 @@ class AudioManager:
             self._motif_channel.stop()
         self._fanfare_notes.clear()
         self._fanfare_countdown = 0.0
+        self._motif_completion_pending = False
         self._motif_notes.clear()
         self.played_motif_notes.clear()
         states = getattr(game.puzzle, "states", {})
@@ -576,6 +581,18 @@ class AudioManager:
         except pygame.error:
             pass
 
+    def _start_motif_completion_cadence(self) -> None:
+        definition = self._motif_definition
+        if not self._motif_completion_pending or definition is None or not self.music_enabled or self.paused:
+            return
+        self._fanfare_notes = list(definition["completion"])
+        beat = 60.0 / definition["bpm"]
+        self._fanfare_interval = beat * 0.42
+        self._fanfare_duration = beat * 0.38
+        self._fanfare_volume = 0.075
+        self._fanfare_countdown = 0.0
+        self._motif_completion_pending = False
+
     def _sync_motif(self, game) -> None:
         states = getattr(game.puzzle, "states", {})
         if not isinstance(states, dict):
@@ -590,12 +607,8 @@ class AudioManager:
         self._motif_keys = tuple(states)
         completed = bool(getattr(game.puzzle, "completed", False))
         if completed and not self._puzzle_was_completed and definition is not None:
-            self._fanfare_notes = list(definition["completion"])
-            beat = 60.0 / definition["bpm"]
-            self._fanfare_interval = beat * 0.42
-            self._fanfare_duration = beat * 0.38
-            self._fanfare_volume = 0.075
-            self._fanfare_countdown = 0.0
+            self._motif_completion_pending = True
+            self._start_motif_completion_cadence()
         self._puzzle_was_completed = completed
 
     def _dispatch_events(self, game) -> None:
@@ -648,6 +661,7 @@ class AudioManager:
         if game is not None:
             self._dispatch_events(game)
             self._sync_motif(game)
+            self._start_motif_completion_cadence()
             acoustic_events = getattr(game.puzzle, "audio_events", None)
             if isinstance(acoustic_events, list) and acoustic_events:
                 for signature, intensity in list(acoustic_events):
