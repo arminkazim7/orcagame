@@ -181,7 +181,8 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         or type(value.get("completions")) is not int or not 1 <= value["completions"] <= 2_000_000_000
         or ("best_time" in value and value["best_time"] is not None and (
             type(value["best_time"]) not in (int, float)
-            or not math.isfinite(value["best_time"]) or value["best_time"] < 0
+            or value["best_time"] < 0
+            or (type(value["best_time"]) is float and not math.isfinite(value["best_time"]))
         ))
         for key, value in records.items()
     ):
@@ -283,7 +284,7 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
         for level in sorted(completed_ids):
             score_values: list[int] = []
             completion_values: list[int] = []
-            best_time_values: list[float] = []
+            best_time_values: list[int | float] = []
             for mode in ("easy", "hard"):
                 table = raw_records.get(mode, {})
                 record = table.get(str(level), table.get(level)) if isinstance(table, dict) else None
@@ -295,9 +296,9 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
                         score_values.append(best)
                     if type(count) is int and 0 <= count <= 2_000_000_000:
                         completion_values.append(count)
-                    if (type(best_time) in (int, float) and math.isfinite(best_time)
-                            and best_time >= 0):
-                        best_time_values.append(float(best_time))
+                    if (type(best_time) in (int, float) and best_time >= 0
+                            and (type(best_time) is int or math.isfinite(best_time))):
+                        best_time_values.append(best_time)
             if score_values or completion_values:
                 merged_records[str(level)] = {
                     "best_score": max(score_values, default=0),
