@@ -134,3 +134,23 @@ def test_authored_school_resume_validation_and_restore_are_bounded(factory):
     malformed = deepcopy(saved)
     malformed["x"] = 9000.0
     assert not restored.validate_resume_state(malformed)
+
+
+@pytest.mark.parametrize("delta", [0.5, 1.0, 13.9])
+def test_authored_school_clamps_large_update_deltas_instead_of_rejecting_them(delta):
+    large_step = AuthoredSchoolRuntime.for_echo_stage(1)
+    bounded_step = AuthoredSchoolRuntime.for_echo_stage(1)
+    assert large_step is not None and bounded_step is not None
+
+    large_step.update(delta, {}, ())
+    bounded_step.update(0.1, {}, ())
+
+    assert large_step.resume_state() == bounded_step.resume_state()
+
+
+@pytest.mark.parametrize("delta", [-0.01, float("nan"), float("inf")])
+def test_authored_school_rejects_negative_or_non_finite_update_deltas(delta):
+    school = AuthoredSchoolRuntime.for_campaign_level(1)
+    assert school is not None
+    with pytest.raises(ValueError, match="invalid authored school timestep"):
+        school.update(delta, {}, ())
