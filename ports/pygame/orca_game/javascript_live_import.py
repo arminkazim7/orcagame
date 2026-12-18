@@ -1010,7 +1010,9 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
             ))
         elif owner_id is None:
             hostile_source.append(mapped)
-        elif type(owner_id) is int and owner_id in {enemy.id for enemy in mapped_enemies}:
+        elif type(owner_id) is int:
+            # Enemy shots may outlive their source actor; numeric owner IDs
+            # still identify the regular-enemy projectile runtime.
             hostile_enemy_source.append(mapped)
         elif isinstance(owner_id, str) and any(
             isinstance(boss, dict) and boss.get("id") == owner_id for boss in encounter["bosses"]
@@ -1055,8 +1057,6 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     boss_active = bool(bosses)
     if hostile_boss_source and not boss_active:
         return "JavaScript hostile projectile references a guardian that is not active; profile/progression imported only."
-    if hostile_enemy_source and not mapped_enemies:
-        return "JavaScript hostile projectile references an enemy that is not active; profile/progression imported only."
     if boss_active:
         if hostile_source and mapped_enemies and any(
             enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine", "frostWisp"}
