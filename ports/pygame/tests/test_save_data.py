@@ -479,7 +479,7 @@ def test_v11_default_coop_controls_migrate_to_javascript_layout():
         "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
     }
     migrated = migrate_save(legacy)
-    assert migrated["version"] == SAVE_VERSION == 12
+    assert migrated["version"] == SAVE_VERSION == 13
     assert migrated["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
     assert validate_save(migrated) == (True, [])
 
@@ -493,7 +493,7 @@ def test_v11_custom_coop_controls_are_preserved_during_migration():
 
 
 
-def test_browser_v11_default_coop_controls_migrate_to_v12_key():
+def test_browser_v11_default_coop_controls_migrate_to_v13_key():
     from orca_game.save_data import BROWSER_PROGRESS_KEY, DEFAULT_CONTROL_BINDINGS
 
     storage = FakeLocalStorage()
@@ -508,10 +508,10 @@ def test_browser_v11_default_coop_controls_migrate_to_v12_key():
 
     loaded = SaveDataStore(browser_storage=storage).load()
 
-    assert loaded["version"] == SAVE_VERSION == 12
+    assert loaded["version"] == SAVE_VERSION == 13
     assert loaded["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
     assert BROWSER_PROGRESS_KEY in storage.items
-    assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == 12
+    assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == 13
 
 def test_version_twelve_migrates_cheat_flag_to_false():
     old = default_save()
@@ -553,3 +553,8 @@ def test_javascript_cheat_flag_is_imported_without_fabricating_hard_clears():
     assert migrated["badges"] == [1, 4]
     assert migrated["hard_completed_levels"] == [1]
     assert migrated["orcalord_unlocked"] is False
+
+    source["cheatUnlocked"] = "true"
+    import pytest
+    with pytest.raises(ValueError, match="cheatUnlocked must be boolean"):
+        migrate_save(source)
