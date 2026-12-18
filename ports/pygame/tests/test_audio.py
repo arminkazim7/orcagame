@@ -214,9 +214,9 @@ def test_audio_event_dispatch_forwards_normalized_spatial_pan():
             "source_x": 160.0, "listener_x": 320.0, "pan_range": 320.0,
         }))
         observed.clear()
-        audio.play_sonar_ping = lambda *, intensity=1.0, pan=0.0: observed.append((intensity, pan))
+        audio.play_sonar_ping = lambda *, intensity=1.0, pan=0.0, delay=0.0: observed.append((intensity, pan, delay))
         audio._dispatch_events(game)
-        assert observed == [(1.0, -0.5)]
+        assert observed == [(1.0, -0.5, 0.0)]
         audio.dispose()
     finally:
         pygame.quit()
@@ -383,4 +383,20 @@ def test_audio_event_dispatch_forwards_orca_call_pitch_and_pan():
     audio.play_call = lambda call_id, *, pitch=1.0, pan=0.0: observed.append((call_id, pitch, pan))
     audio._dispatch_events(game)
     assert observed == [("whistle", 1.2, -0.4)]
+    audio.dispose()
+
+
+
+def test_sonar_ping_matches_source_frequency_duration_intensity_and_delay():
+    audio = AudioManager()
+    played = []
+    audio._play_effect_tone = lambda frequency, duration, volume, waveform="sine", end_frequency=None, pan=0.0: played.append(
+        (frequency, duration, volume, waveform, pan)
+    ) or True
+
+    assert audio.play_sonar_ping(intensity=0.5, pan=0.25, delay=0.2)
+    audio._update_effect_notes(0.19)
+    assert played == []
+    audio._update_effect_notes(0.01)
+    assert played == [(1130.0, 0.045, pytest.approx(0.0625), "sine", 0.25)]
     audio.dispose()
