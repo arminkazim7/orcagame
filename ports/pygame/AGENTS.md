@@ -236,20 +236,20 @@ Use the same viewport and game state in both builds. Capture at 960×540 and 128
 - [ ] No sustained frame-time drop occurs during the busiest multi-enemy and guardian projectile patterns.
 
 ## Remaining implementation work
-Implementation packages only. Full playthroughs, guardian visuals, desktop input/audio and Pygbag acceptance are listed separately under *User trying out*. Reviewed 2026-12-18 against the implementation branch `fix/pygame-echo-enemy-resume-parity`; the new branch code still requires its CI run. The report baseline and verification limits are in *Verification record*.
+Implementation packages only. Full playthroughs, guardian visuals, desktop input/audio and Pygbag acceptance are listed separately under *User trying out*. Reviewed 2026-12-18; the PP-7 parity fixes and regression tests are in follow-up PR #247 and require a fresh CI run. The report baseline and verification limits are in *Verification record*.
 
 **How to use a package.** One package = one branch/PR that an agent can finish alone. Change its status line in the same PR and remove a package only when its acceptance holds on a green CI run with a fresh uploaded report. Sizes: S ≈ a day, M ≈ several days, L ≈ a week or more.
 
 | ID | Package | Size | Status |
 |---|---|---|---|
-| PP-0 | Green-suite gate | S | latest report red (1,604/1,618); fixes on PR #243, fresh report required |
-| PP-1 | Score-based extra life | — | implemented (included in the 1,594-test green baseline) |
-| PP-2 | Orcalord unlock, persistence, banner | — | implemented (included in the 1,594-test green baseline) |
+| PP-0 | Green-suite gate | S | PR #243 baseline green (1,624/1,624); fresh PR #247 report required |
+| PP-1 | Score-based extra life | — | implemented (included in the 1,624-test green baseline) |
+| PP-2 | Orcalord unlock, persistence, banner | — | implemented (included in the 1,624-test green baseline) |
 | PP-3 | Active-run JavaScript import: remaining state | — | implemented for current source-authored state on this branch; CI verification pending under PP-0 |
 | PP-4 | F-06 ecosystem completion | — | implemented; no campaign predator/prey roster is authored in JavaScript |
 | PP-5 | Puzzle-data parity guard | — | implemented: 21 campaign layouts, puzzle requirements, actor contracts, light bindings, all 15 guardian definitions and three timed phase records guarded against live JS source |
 | PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
-| PP-7 | Source-vs-Python feature audit | M | static audit complete; confirmed audio/control deltas implemented in PR #247; CI pending |
+| PP-7 | Source-vs-Python feature audit | M | static audit and audio/control parity fixes implemented in PR #247; CI pending |
 
 ### PP-0 — Green-suite gate
 The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 09:36:18 UTC) records **1,624 passed / 1,624 tests**, zero failures, errors or skips on merge commit `9dc6352d2f785c3e5b6e14d624bd44fbd603c185` (PR #243). This is a pre-PR-247 baseline only. PP-0 remains the green-suite gate for this follow-up change until its PR workflow runs; no `xfail` without a package ID in its reason.
