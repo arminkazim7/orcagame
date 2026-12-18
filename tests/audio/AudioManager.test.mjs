@@ -103,6 +103,8 @@ test('orca calls are synthesized, spatially panned and respect audio lock and mu
   assert.equal(panner.pan.value, -0.75);
   assert.ok(audio.context.nodes.some(node => node.frequency?.value > 0),
     'the whistle is synthesized with oscillator tones');
+  assert.ok(audio.context.nodes.some(node => Math.abs(node.frequency?.value - 1174.66 * 1.1) < 0.01),
+    'the authored third whistle note (D6) has a defined frequency');
   assert.equal(audio.playCall('pulse'), true);
   assert.equal(audio.playCall('contact'), true);
   assert.equal(audio.playCall('unknown'), false);
