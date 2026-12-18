@@ -504,6 +504,10 @@ def test_campaign_and_bonus_light_networks_keep_their_authored_bindings() -> Non
         assert bonus_data[int(stage)].get("lightNetwork") == source_network, (
             f"Echo {stage} light-network topology drifted from source"
         )
+    final_data = _mapping_constant("bonus/data.py", "FINAL_CONVERGENCE_PUZZLE")
+    assert final_data.get("lightNetwork") == fixture["final_convergence"]["light_network"], (
+        "Convergence light-network topology drifted from source"
+    )
 
 
 def test_all_guardian_gameplay_tuning_matches_javascript_definitions() -> None:
