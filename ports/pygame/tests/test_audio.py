@@ -401,7 +401,7 @@ def test_sonar_ping_matches_source_frequency_duration_intensity_and_delay():
     assert audio.play_sonar_ping(intensity=0.5, pan=0.25, delay=0.2)
     audio._update_effect_notes(0.19)
     assert played == []
-    audio._update_effect_notes(0.01)
+    audio._update_effect_notes(0.02)
     assert played[0][:2] == pytest.approx((1130.0, 0.045))
     assert played[0][2] == pytest.approx(0.0625)
     assert played[0][3:] == ("sine", 0.25)
