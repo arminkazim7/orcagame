@@ -2,7 +2,7 @@
 
 Scope: everything under `ports/pygame/`. The root `AGENTS.md` rules still apply (code wins over docs, never claim an unrun test passed, small commits). The JavaScript game in `src/` is the **behavioural reference**: its requirements live in `src/AGENTS.md` and `src/<module>/AGENTS.md`. This file records, per JS module, where the port implements it, what differs, and what is port-only. It is the single agent file for the port; the bonus package keeps `orca_game/bonus/AGENTS.md`.
 
-Reviewed against `main` at `1ae3fe57` (2026-12-16); remaining implementation work re-reviewed against `d1b00ed0` with a full local test run (see *Remaining implementation work*): version constants, the Level 2 platform and the gap list were checked in code. The module map is not a substitute for feature-by-feature source review; keep automated-test, desktop and browser acceptance as separate gates.
+Reviewed 2026-12-18 against `main`: version constants (`SAVE_VERSION` 11, `RESUME_VERSION` 1, `PORTABLE_FORMAT_VERSION` 1), the live-import adapter, the Level 2 platform and the remaining-work list were checked in code. The module map is not a substitute for feature-by-feature source review (PP-7); keep automated-test, desktop and browser acceptance as separate gates.
 
 ## Rules for port work
 1. **Parity target.** When the port and `src/` disagree, `src/` is right unless this file lists the difference as deliberate. Change JS and port together, or record the gap in the gap table below.
@@ -42,14 +42,14 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 ## Known gaps (verified in code)
 These were confirmed against the code on 2026-12-15; the longer, older *Not yet ported* checklist further down complements them.
 1. Level 2: the flee-light lamp, glowfish school fields and the `garden-flee-light-baffle` platform (3350, 330, 20×26, non-one-way) match the JS data (`puzzle-data.js`, `level-data.js`); only live acceptance of the route is open.
-2. JS active-run import remains intentionally partial where the source save omits equivalent state: the standard format does not serialize the co-op partner or JavaScript RNG state. Remaining source-backed adapter gaps include school anchors outside Levels 2 and 11, predator/prey snapshots outside Level 2 and legacy hostile projectile snapshots without firing-entity identity (see save row). Current authored school definitions do not include serialized member rosters. Package PP-3.
-3. F-06 ecosystem puzzles are partial; package PP-4 under *Remaining implementation work* is the to-do.
+2. JS active-run import is partial: school member/scatter state, several temporary-device timers, some campaign-guardian fields, Echo stages with regular enemies and companions outside Levels 10–12 still fall back to profile-only (PP-3). The standard JS save omits Player 2 and JS RNG state, so those cannot be imported exactly.
+3. The puzzle-data drift guard covers device IDs, required states, named sequences and sonar ranges only (PP-5 items 5a–5c).
 4. Acceptance gates are open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and a full source-vs-port review (migration checklist below).
 
 ## Verification record
-- 2026-12-16: PP-1 score milestones implemented on `feat/pygame-score-extra-life`; focused boundary, cap, validation and resume regressions added. Execution is pending the PP-0 green-suite gate.
-- 2026-12-16: full suite run locally on `d1b00ed0` with pygame-ce 2.5.8 and SDL dummy drivers: **1,518 tests, 15 failing** (listed in package PP-0), matching the uploaded report for `cc265425`.
-- Run on 2026-12-15 with `pytest --noconftest` (pygame-free modules only): `test_save_data`, `test_ecosystem_fields`, `test_predator_prey`, `test_javascript_live_import`, `test_resume_data`, `test_import_transaction`, `test_tide_trials` → **187 passed**; `test_surface` 22, `test_light_beams` 5, `test_school_runtime` 5 → all passed. The pygame-dependent tests did not run.
+- Latest uploaded full-suite report: 2026-12-17 12:24 UTC on `bfc3779d`, **1,548 tests, 1,543 passed, 5 failed** (details and current status in PP-0).
+- 2026-12-18 (authoring sandbox, no pygame-ce, `pytest --noconftest`): `test_resume_data` 31 passed after the walker-palette fix; `test_puzzle_data_parity`, `test_save_data`, `test_ecosystem_fields`, `test_predator_prey` and `test_school_runtime` passed; the level-number branch audit was re-run by script and matches. Pygame-dependent tests did not run here.
+- Nothing in this file claims a desktop, Pygbag or browser acceptance run.
 
 ## Porting workflow for each level
 1. **Identify it.** Record campaign number, stable ID, display name, owning world ID/name, guardian (if any), and puzzle/runtime dependencies. Never derive a world index from a shortcut or treat a world as a level.
@@ -235,93 +235,58 @@ Use the same viewport and game state in both builds. Capture at 960×540 and 128
 - [ ] No sustained frame-time drop occurs during the busiest multi-enemy and guardian projectile patterns.
 
 ## Remaining implementation work
-<!-- port-packages-2026-12-16 -->
-Implementation only: acceptance gates (full playthroughs, guardian visuals, desktop input/audio, Pygbag) stay in the sections below and are not packages. Re-reviewed on 2026-12-16 against `d1b00ed0`: every "Evidence" line below was checked in code or by running the suite (pygame-ce 2.5.8, SDL dummy drivers: **1,518 tests, 15 failing**, identical to the owner's uploaded report for `cc265425`). Anything marked *not verified* was not checked.
+Implementation only. Acceptance gates (full playthroughs, guardian visuals, desktop input/audio, Pygbag) are in *Open acceptance work* below and are not packages. Reviewed 2026-12-18 against `main` at `731e5b7d`; every item was checked in code. Not verified here: the full suite (pygame-ce is not installed in the authoring sandbox, so only pygame-free tests were run; see *Verification record*).
 
-**How to use a package.** One package = one branch/PR that an agent can finish alone. Start with PP-0 (the gate); the others are independent unless a package lists a dependency. Change the package's status line in the same PR, and remove a package only when its acceptance holds on a **green full run** (CI plus a fresh uploaded report). Sizes are rough estimates (S ≈ a day, M ≈ several days, L ≈ a week or more).
+**How to use a package.** One package = one branch/PR that an agent can finish alone. Change its status line in the same PR and remove a package only when its acceptance holds on a green CI run with a fresh uploaded report. Sizes: S ≈ a day, M ≈ several days, L ≈ a week or more.
 
-| ID | Package | Size | Depends on | Status |
-|---|---|---|---|---|
-| PP-0 | Restore a green suite (gate) | M | — | open: 15 failing tests |
-| PP-1 | Score-based extra life | S | PP-0 | implemented; awaiting PP-0 green-suite gate |
-| PP-2 | Orcalord unlock, persistence and banner | M | PP-0 | implemented; awaiting PP-0 green-suite gate |
-| PP-3 | Active-run JavaScript import: remaining categories | L | PP-0 (group A) | open: partial, tests red |
-| PP-4 | F-06 ecosystem completion (audit first) | L | — | implementation added; automated verification pending |
-| PP-5 | Puzzle-data parity guard (decision + test) | M | — | Option A implemented; automated verification pending |
-| PP-6 | The Surface: record the contract | S | — | complete: intentionally Pygame-only |
-| PP-7 | Source-vs-Python feature audit | M | — | open: not started |
+| ID | Package | Size | Status |
+|---|---|---|---|
+| PP-0 | Green-suite gate | S | open: confirm the last two fixes on CI (see below) |
+| PP-1 | Score-based extra life | — | implemented (tests passed in the 2026-12-17 report) |
+| PP-2 | Orcalord unlock, persistence, banner | — | implemented (tests passed in the 2026-12-17 report) |
+| PP-3 | Active-run JavaScript import: remaining state | M | open: items 3a–3e below |
+| PP-4 | F-06 ecosystem completion | — | implemented; only the unauthored-roster item below is open |
+| PP-5 | Puzzle-data parity guard | — | implemented (Option A); extend coverage, items 5a–5c |
+| PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
+| PP-7 | Source-vs-Python feature audit | M | open: not started |
 
-If PP-1 and PP-2 both change a save format, land them one after the other and bump `SAVE_VERSION`/`RESUME_VERSION` once per PR with a migration test, as the data rules require.
+### PP-0 — Green-suite gate
+The latest uploaded report (`test-reports/REPORT.md`, 2026-12-17 12:24 UTC, `bfc3779d`) records **1,548 tests, 1,543 passed, 5 failed**. Status of each failure at `731e5b7d`:
+- `test_game_level_number_branches_are_fully_audited`: `javascript_live_import.py` now has 4 campaign-only level branches (Level 2/10/11 school and companion cursors, Level 17 phase); the test expected 2. Expectation updated (commit `38c5ab34`); the comparison was re-run on this commit and matches.
+- `test_level_two_campaign_ecosystem_state_round_trips_…`: `WalkerSystem.resume_state()` returned the enemy palette as a tuple while the snapshot (JSON-shaped) holds a list. `resume_state` now emits a list (commit `731e5b7d`); `tests/test_resume_data.py` passes (31 tests, run without pygame).
+- `test_fixture_is_fresh_from_javascript_source`: the fixture blob SHA now equals `git hash-object src/worlds/puzzle-data.js` (`2fcca62a`); fixed upstream.
+- `test_campaign_hud_shows_profile_wide_badge_total_on_new_level` (commit `c8f96662`) and `test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls` (commit `c9fb73f3`): upstream fixes exist; **not verified** because they need pygame.
+**Work left:** run the full suite on CI, upload the report, and update the totals in this file from it. No `xfail` without a package ID in its reason.
 
-### PP-0 — Restore a green suite (gate)
-**Evidence.** The owner's uploaded report (`cc265425`, 15:00 UTC) and a local run on `d1b00ed0` both show **15 failures**; in the same three test files there were 23 failures at the "close EP-7" commit (`fcc55082`), falling to 15 after `c640cdba`/`2df1dd11`, so the branch merged red.
-- **A. JavaScript live import (13)**, `tests/test_javascript_live_import.py`: the adapter returns `(False, "Unsupported … snapshot.")` where the tests expect `(True, "")` for the regular guardian snapshot, the two legacy-encounter/boss-ID cases and the eight Echo/Convergence guardian cases; two further assertions fail on message text (`"validated encounter entities"` is missing from the success message; the unmapped-object message says "object" where the test expects "objects"). The EP-6 contract in `orca_game/editor/AGENTS.md` says these snapshots are supported, so the likely defect is over-strict validation, but decide test-versus-code per test.
-- **B. Kelp gate (1)**, `test_editor_places_and_inspects_kelp_growth_and_gate_fields`: the typed gate width/height control **stores `-3.0` instead of rejecting a non-positive value** with a "positive" message. This is a real editor defect (invalid data reaches the document).
-- **C. Typed collection inspector (1)**, `test_puzzle_device_transitions_and_light_network_nodes_use_typed_controls`: adding a transition to an imported authored device adds nothing (`len([]) == 0`). The test seeds `objective["authored_puzzle"]`; check whether the test or the editor reads the wrong location.
+### PP-1 / PP-2 — done; nothing to implement
+Score milestones (`Game.add_score`, one life per crossed 10,000 boundary, cap 99, no new save field) and the Orcalord unlock (`SAVE_VERSION` 11 stores `hard_completed_levels` and `orcalord_unlocked`; banner on the title, atlas and Journal; JS profile import preserves the flag) are implemented. The `orcalord-arena` platform stays non-playable because the JS source has no Orcalord fight.
 
-**Steps.** Fix groups A–C (each failing test either gets a code fix or a justified expectation change recorded in the PR); re-run the full suite locally and on CI; upload the new report. **Acceptance.** 0 failures in the full suite on CI and in the uploaded report; README/AGENTS status text regenerated from that report; no `xfail` without a package ID in its reason.
+### PP-3 — Active-run JavaScript import: remaining state
+Source of truth: `orca_game/javascript_live_import.py` (reasons returned with `(None, reason)`; the profile and progression still import and existing resume data is never touched). Already mapped: puzzle device and object state by ID, sequence cursors (generic, Level 2, Level 10), Level 14 floe angles and water levels, Level 10 kelp growth, plate dwell, one temporary-device timer, Level 17 smoker phase and the Echo 3 and 6 phases (the only three authored `phases` in `puzzle-data.js`), Level 2 and 11 school anchors, Levels 10–12 companion state, regular enemies of all 15 types, projectiles with firing-entity identity, the campaign guardian, Echo/Convergence guardians (deterministic seed), Level 13 breath, Level 18 pressure depth, Level 19 shade traces and co-op by the JS restore rule. Still falling back, each with its own validated adapter to write (translate by stable ID, bound sizes, reject unknown IDs, no partial write):
+- **3a. School members and scatter (Levels 2 and 11).** Fallback when the snapshot has `members`, a `scatterState` other than `schooling`, non-empty `scatterDestinations`, a lure-arrival flag on Level 2, or a roster that differs from the authored Pygame school. Port the JS member positions/scatter timers into `school_runtime.py` (`SchoolMemberRuntime`) resume data and extend the resume validator; the authored Pygame school definitions currently serialise no member roster, which has to be added first.
+- **3b. Temporary-device timers beyond one.** Only a single `shootableTimers` entry whose device is active, with `shootable_remaining`, is mapped; add a per-device timer map to the puzzle resume DTO for levels with several shootable devices.
+- **3c. Campaign guardian state not represented in `BossSystem`.** Fallback for bonus-rule state, a teleport cooldown, vertical motion and mismatched dimensions. Add the missing fields to the boss resume DTO and the `_restore_regular_boss` mapping, or record each as an accepted difference.
+- **3d. Echo stages with regular enemies or enemy-owned projectiles.** Fallback because the Pygame Echo stage has no regular-enemy runtime. Add an Echo-stage enemy adapter (or record that the JS stage never spawns them).
+- **3e. Companion actors outside Levels 10–12.** Any other companion record falls back ("no matching Pygame campaign runtime"); check which JS levels author `companions` in `puzzle-data.js` and map each, or reject it explicitly.
+Source limits, not implementable: the standard JS save omits Player 2, JS `Math.random` state, and the firing entity of older hostile-projectile snapshots (ambiguous cases fall back); predator/prey checkpoints import only where the target level has an authored predator runtime, and the campaign has none.
+**Acceptance.** Per adapter: a supported snapshot restores exactly; an unknown ID, an out-of-range value and an ambiguous snapshot each return the fallback. Update the conversion contract section of this file. Fixtures must come from the real JS `SaveManager` (record how) so Python tests do not need Node.
 
-### PP-1 — Score-based extra life
-**Evidence.** JS `ScoreManager.addScore` uses the 10,000-point threshold from `src/game-config.js`, awards once for every crossed boundary, and delegates to the shared `LifeManager`. The JS runtime composes one score manager for the run; Pygame likewise has one shared run score for local co-op. Pygame resume snapshots already persist `score` and `lives`.
-**Implementation.** `Game.add_score` is the sole scoring entry point for enemy-defeat awards. It floors finite non-negative points, grants one life per crossed 10,000-point boundary (capped at 99), and emits the bonus-life audio event. Defeat feedback names the milestone. The next boundary is derived from the restored score, so no new resume field or version bump is needed and pre-feature snapshots do not retroactively grant lives.
-**Verification.** Added deterministic coverage for 9,999 → 10,000, multiple boundaries in one award, the 99-life cap, invalid scores, both difficulties, resume round-trips and pre-feature resume snapshots. Tests have not yet been run; PP-1 remains pending the PP-0 green full-suite gate.
-**Acceptance (tests).** All focused tests pass and the full Pygame suite is green on CI with a fresh uploaded report.
+### PP-4 — F-06 ecosystem completion: what remains
+Implemented: shared field evaluator, Level 2 school integration, simultaneous tagged fields with occlusion, combined lure and flee-light through the shared evaluator, and campaign Level 2 ecosystem state in resume snapshots (validated IDs, transient acceleration recomputed). Open implementation: none known except that predator/prey remains Pygame-only because the JS campaign authors no roster. Do not invent a campaign roster.
 
-### PP-2 — Orcalord unlock, persistence and banner
-**Source contract.** JS `ProgressionManager.js:51` unlocks Orcalord permanently once every level (21) has a hard completion (`orcalordRequiresAllHard`), emits `orcalord.unlocked`, stores `orcalordUnlocked` in `SaveManager`, shows "ORCALORD ACCESS UNLOCKED" (`UIManager.js:198`) and an Orcalord indicator on the world map (`src/ui/AGENTS.md`). The Pygame `orcalord-arena` platform (`world.py:856`, `bonus/data.py:1223`) remains an arena platform identifier only; this package ports the progression flag and UI, not a playable fight.
-**Implementation.** `Presentation` tracks hard-cleared campaign level IDs and permanently unlocks Orcalord only when all 21 have a hard clear. The one-time unlock notice is narrated once; the title keeps a permanent banner, and the atlas and Journal show the unlock state. `SAVE_VERSION` 11 persists `hard_completed_levels` and `orcalord_unlocked`; v10 and older progress migrates forward, deriving the flag from any retained hard-clear IDs. JavaScript SaveManager v1–v3 profile imports preserve `progression.orcalordUnlocked` and derive the flag from `completedLevels[*].hard`. Portable JSON envelopes reuse the validated progress document, so both fields round-trip with the existing transfer path. The `orcalord-arena` platform remains non-playable; a new fight is out of scope.
+### PP-5 — Puzzle-data parity guard: remaining coverage
+Implemented: `tools/export-puzzle-data-parity.mjs` writes `tests/fixtures/puzzle-data-parity.json` (device IDs, required states, named sequences, sonar ranges, blob SHA of `puzzle-data.js`); `test_puzzle_data_parity.py` fails with a refresh instruction when the source changes. Not covered, to add as further guards: **5a** platform and hazard geometry from `level-data.js`; **5b** school and companion rosters and light-network topology from `puzzle-data.js`; **5c** guardian tuning constants and the `phases` records (Level 17, Echo 3 and 6).
 
-**Verification.** Added deterministic coverage for easy-only rejection, the final hard-clear transition, permanent restore, one-shot narration, Journal narration, title/map indicator rendering, v10 migration, JavaScript profile import and portable JSON round-trip. Tests have not yet been run; PP-2 remains pending the PP-0 green full-suite gate.
-**Out of scope.** Any playable Orcalord fight: the JS source has none, only the flag, the banner and the platform id.
-**Acceptance (tests).** Unlock only with hard completions of all 21 levels (easy-only does not); permanent once set; migration of a save with all hard completions; export/import and JavaScript-profile-import round trips; banner and indicator render; narration emits the notice once.
-
-### PP-3 — Active-run JavaScript import: remaining categories
-**Evidence.** The EP-6 adapter (`javascript_live_import.py`) maps puzzle progress by ID, regular enemies, campaign guardians, projectiles and Echo/Convergence guardians, and co-op by the JS restore rule. Level 13 breath timers, Level 18 pressure-depth state and Level 19 Norn's Shade traces have explicit validated adapters; non-empty school/companion/predator-prey state still falls back to profile-only (see `orca_game/editor/AGENTS.md`, EP-6). **Depends on PP-0 group A**: the existing categories must be green first.
-**Scope.** One validated adapter per remaining category, each translating by stable ID, rejecting unknown IDs, bounding collection sizes and failing closed (no partial write): (a) breath/pressure state, (b) Norn's Shade traces, (c) school/companion state, (d) predator-prey/phase state. Add JSON fixtures produced by the JavaScript `SaveManager` (record how they were produced; Python tests must not need Node).
-**Acceptance (tests).** Per category: a supported snapshot restores exactly; an unknown ID, an out-of-range value and an ambiguous snapshot each fall back without touching existing resume data. Update the conversion contract in this file. A real browser-save hand test is recorded separately as acceptance.
-
-### PP-4 — F-06 ecosystem completion (audit updated 2026-12-16)
-**Evidence and audit.** The current implementation and tests establish the following status:
-
-| Sub-item | Status | Evidence / remaining proof |
-|---|---|---|
-| Shared evaluator and Level 2 school integration | **Implemented** | `test_ecosystem_fields.py` covers falloff, stable additive vectors, source gating, field immunity, flee-light occlusion, Level 2 school steering and the creature-only plate. The school adapter passes its transient whistle-follow state as `lure_active`. |
-| Tagged movable objects: simultaneous fields and solid-geometry occlusion | **Implemented in this slice** | Tests cover deterministic competing fields, wall-blocked flee-light, and a combined same-object fixture proving an occluded flee-light field is removed while the simultaneous attraction field still acts (`test_tagged_movable_object_combines_attraction_and_occluded_flee_light`). |
-| Combined lure + flee-light and response-tag filtering | **Implemented; tests added** | The default Level 2 whistle-follow target now contributes a transient `lure` FieldSpec through the shared evaluator, alongside authored attract/flee-light fields. The original 230 px/s follow travel is preserved when the lure acts alone. Tests cover deterministic combined lure/attraction vectors, inactive lure and incompatible response tags. |
-| Campaign (non-custom) field-control/puzzle/encounter save-resume | **Implemented; tests added** | Campaign Level 2 snapshots now include the validated school-member runtime, stable field-controller IDs/states and the pearl-shell object identity/position alongside existing puzzle and encounter snapshots. Restore validates controller, creature and object IDs, restores the school atomically, and recomputes transient field acceleration from restored source states and geometry rather than serializing vectors. |
-| Predator/prey campaign parity | **Port-only by design** | The JavaScript campaign data authors no predator/prey roster (0 references in `level-data.js`/`puzzle-data.js`); custom-level authored rosters remain optional Pygame content until the source game authors campaign data. |
-
-The predator/prey runtime is wired into `Game` (`game.py`) and custom-level ecosystem checkpoint/resume is implemented (`resume_data.py`, `ecosystem_state`). Do not fabricate campaign predator rosters or migrate the legacy Level 2 whistle route until the tagged-field and save/resume acceptance gaps above have deterministic coverage.
-**Remaining steps.** The two implementation slices above are committed on the PP-4 branch with deterministic regressions. Run the focused and full Pygame suites and review CI before closing the package; desktop route/solo-plate and Pygbag acceptance remain separate gates. Keep predator/prey port-only until source-authored campaign rosters exist.
-**Acceptance (tests).** One deterministic regression per remaining item, including occluded paths, incompatible response tags, invalid controller/creature/object IDs on restore, and a pre/post restore equivalence check for derived field acceleration.
-
-### PP-5 — Puzzle-data parity guard (Option A)
-**Evidence.** Each campaign level module transcribes `src/worlds/puzzle-data.js` by hand, so a JavaScript puzzle-data change can silently drift from the Python implementation.
-
-**Decision.** Option A: retain the existing per-level Python modules and guard their authored contract with a checked-in JSON reference exported from the JavaScript data. Option B (loading shared records at runtime) is not used; it would be a larger runtime/data-model migration.
-
-**Implementation.** `tools/export-puzzle-data-parity.mjs` imports the source `PUZZLE_LEVELS` object and writes `ports/pygame/tests/fixtures/puzzle-data-parity.json`. The fixture covers all 21 campaign levels: stable level IDs/titles, every source device ID, required device/value pairs, ordered sequences and the authored sonar-range constant where present. The Python test suite consumes only the fixture; Node is required only when intentionally regenerating it. A Git blob SHA for `src/worlds/puzzle-data.js` makes the test fail with a refresh instruction whenever the source file changes, even if the Python fixture was not updated.
-
-**Parity assertions.** The regression test checks every source device ID is represented in the corresponding Python level module; compares required device IDs and values for all 21 levels; compares the named ordered-sequence constants for Levels 2, 10, 11, 12 and 15; and compares sonar ranges for Levels 3, 7, 8, 9, 13 and 15–21. Level 2 now exposes its authored required value for the movable shell weight as an explicit `LEVEL_TWO_REQUIRED_STATES` tuple, while the existing key-only runtime list is derived from it. Level 20's sonar range is now a named class constant and its sonar check uses that value.
-
-**Deliberate exclusions.** This is a focused puzzle-data drift guard, not a full level-layout diff. It does not assert platform geometry, currents, school/actor rosters, light-network topology, boss tuning, optional devices' runtime behavior, bonus stages or the complete `level-data.js` layout. Those remain covered by their feature-specific tests/reviews. The exporter includes only campaign Levels 1–21.
-
-**Verification.** Tests are added but have not been executed in this environment. Automated verification, desktop play and Pygbag/browser acceptance remain separate gates.
-
-### PP-6 — The Surface: record the contract
-**Decision.** The Surface is permanently an intentional Pygame-only Arctic traversal extension. No JavaScript parity work is requested by this package; any future request to add equivalent behavior to the JavaScript game must be scoped as a separate source-side feature.
-**Implementation.** The canonical contract is recorded once in *Port-only features* above. The module map, PP-6 status and F-05 checklist now refer to that decision rather than listing source parity as pending. The F-05 handoff has been aligned with the same scope.
-**Acceptance.** Documentation only: the contract appears once; the PP-6 decision is closed; neither Known gaps nor the F-05 checklist implies a pending parity task.
+### PP-6 — complete
+Documentation only; see *Port-only features*.
 
 ### PP-7 — Source-vs-Python feature audit
-**Evidence.** The checklist item "Source-vs-Python feature audit" is unchecked; the module map is explicitly not a substitute for it.
-**Scope.** For each `src/<module>/AGENTS.md` (player/physics, input, UI, audio, puzzle/environment, progression, persistence, encounters) review the JavaScript requirement list against the port and record each difference as a row with JavaScript file and port file references, the review date and the commit.
-**Acceptance.** Every JS module has a reviewed row; each new difference becomes a Known-gaps entry and a package stub (or an accepted-difference note). Output is documentation, not code.
+Not started. For each `src/<module>/AGENTS.md` (player/physics, input, UI, audio, worlds/puzzle, progression, save, enemies/encounters), review the JavaScript requirement list against the port and record one row per difference with the JS file, the port file, the review date and the commit. Each difference becomes a *Known gaps* entry and a package stub, or an accepted-difference note. Output is documentation.
 
 ## Open acceptance work and port status table
 Implementation-gap inventory last code-reviewed on 2026-12-10; test/report status refreshed on 2026-12-15 after PR #192. This table lists only features with known implementation gaps. Features whose implementation is present and only need automated-test execution or manual playtest/acceptance are listed under **User trying out** below.
 
-The latest uploaded full-suite report was generated 2026-12-16 at 15:00 UTC against merge commit `cc26542599ffa84e607df208356a7434687ed934` (PR #235): **1,518 tests executed, 1,503 passed, 15 failed, 0 errors and 0 skipped** (13 in `test_javascript_live_import.py`, one kelp-gate editor test and one typed-inspector test; package PP-0). A local run on `d1b00ed0` reproduced exactly these 15. The report verifies the automated suite only; it does not establish desktop, Pygbag/browser, assistive-technology or full source-parity acceptance. See `test-reports/REPORT.md` for details. “No related failure reported” does not establish complete gameplay or platform acceptance.
+The latest uploaded full-suite report is summarised in *Verification record*; this table lists only features with known implementation gaps.
 
 | Area / feature | Pygame implementation / port status | Automated verification recorded | Playtests / acceptance still needed | Implementation gaps |
 |---|---|---|---|---|
