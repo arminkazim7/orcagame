@@ -558,3 +558,49 @@ def test_javascript_cheat_flag_is_imported_without_fabricating_hard_clears():
     import pytest
     with pytest.raises(ValueError, match="cheatUnlocked must be boolean"):
         migrate_save(source)
+
+def test_level_best_time_is_optional_validated_and_portable():
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    progress = default_save()
+    progress["completed_levels"] = [4]
+    progress["records"] = {"4": {"best_score": 2100, "completions": 2}}
+    assert validate_save(progress) == (True, [])
+
+    progress["records"]["4"]["best_time"] = 42.75
+    envelope = create_portable_save(progress)
+    restored, resume, _source = parse_portable_save(json.dumps(envelope))
+    assert resume is None
+    assert restored["records"]["4"]["best_time"] == 42.75
+
+    for invalid in (-0.01, float("inf"), float("nan"), True, "42"):
+        progress["records"]["4"]["best_time"] = invalid
+        valid, errors = validate_save(progress)
+        assert not valid
+        assert any("records" in error for error in errors)
+
+    progress["records"]["4"]["best_time"] = None
+    assert validate_save(progress) == (True, [])
+
+
+def test_old_version_records_without_best_time_migrate_unchanged():
+    old = default_save()
+    old["version"] = 12
+    old["completed_levels"] = [4]
+    old["records"] = {"4": {"best_score": 2100, "completions": 2}}
+
+    migrated = migrate_save(old)
+
+    assert migrated["records"] == {"4": {"best_score": 2100, "completions": 2}}
+    assert validate_save(migrated) == (True, [])
+
+
+def test_javascript_best_time_import_uses_fastest_finite_mode_time():
+    source = javascript_save()
+    source["progression"]["records"]["hard"]["1"]["bestTime"] = 68.5
+    source["progression"]["records"]["easy"]["3"]["bestTime"] = None
+
+    migrated = migrate_save(source)
+
+    assert migrated["records"]["1"]["best_time"] == 68.5
+    assert migrated["records"]["3"]["best_time"] == 90.0
