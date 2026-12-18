@@ -61,7 +61,10 @@ def javascript_live_save():
                     "shootableTimers": {},
                     "phases": {},
                     "plateHoldTimes": {},
-                    "schools": [],
+                    "schools": [{
+                        "id": "reef-companion-school", "x": 620.0, "y": 326.0,
+                        "lureSatisfied": False,
+                    }],
                     "companions": {},
                     "sequenceProgress": 0,
                     "completed": False,
