@@ -502,20 +502,20 @@ class AudioManager:
         if self.paused == paused:
             return
         self.paused = paused
-        if not self._ensure_channels():
-            return
-        channels = list(self._sfx_channels)
-        if self._music_channels:
-            channels.extend(self._music_channels)
-        if self._motif_channel:
-            channels.append(self._motif_channel)
-        for channel in channels:
-            if paused:
-                channel.pause()
-            else:
-                channel.unpause()
-        if not paused:
-            self._music_countdown = min(self._music_countdown, 0.0)
+        if self._ensure_channels():
+            channels = list(self._sfx_channels)
+            if self._music_channels:
+                channels.extend(self._music_channels)
+            if self._motif_channel:
+                channels.append(self._motif_channel)
+            for channel in channels:
+                if paused:
+                    channel.pause()
+                else:
+                    channel.unpause()
+        if not paused and self.music_enabled and self.current_track:
+            # JavaScript resumeAudio restarts the active track and its motif clock.
+            self.play_music(self.current_track)
 
     def start_stage(self, game) -> None:
         """Start the stage's realm/Echo theme and prime adaptive motif state."""
