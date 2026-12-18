@@ -512,3 +512,44 @@ def test_browser_v11_default_coop_controls_migrate_to_v12_key():
     assert loaded["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == 12
+
+def test_version_twelve_migrates_cheat_flag_to_false():
+    old = default_save()
+    old["version"] = 12
+    old.pop("cheat_unlocked", None)
+
+    migrated = migrate_save(old)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["cheat_unlocked"] is False
+    assert validate_save(migrated) == (True, [])
+
+
+def test_cheat_flag_is_validated_and_round_trips_in_portable_progress():
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    progress = default_save()
+    progress["cheat_unlocked"] = True
+    envelope = create_portable_save(progress)
+    restored, resume, source = parse_portable_save(envelope)
+
+    assert restored["cheat_unlocked"] is True
+    assert resume is None
+    assert source == "Pygame transfer"
+
+    progress["cheat_unlocked"] = 1
+    valid, errors = validate_save(progress)
+    assert not valid
+    assert any("cheat_unlocked" in error for error in errors)
+
+
+def test_javascript_cheat_flag_is_imported_without_fabricating_hard_clears():
+    source = javascript_save()
+    source["cheatUnlocked"] = True
+
+    migrated = migrate_save(source)
+
+    assert migrated["cheat_unlocked"] is True
+    assert migrated["badges"] == [1, 4]
+    assert migrated["hard_completed_levels"] == [1]
+    assert migrated["orcalord_unlocked"] is False
