@@ -18,6 +18,7 @@ from .models import Platform, Player, Projectile
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
 from .light_beams import trace_light_network
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .school_runtime import AuthoredSchoolRuntime
 
 
 @dataclass(slots=True)
@@ -97,6 +98,7 @@ class EchoPuzzle:
     def __init__(self, index: int) -> None:
         self.index = index
         self.level = create_final_level() if index == 8 else create_bonus_level(index)
+        self.school_actor = AuthoredSchoolRuntime.for_echo_stage(index)
         raw = self.level["puzzle"]
         self.definition = raw
         self.devices = [
@@ -211,6 +213,10 @@ class EchoPuzzle:
             )
             for object_id, stop in resting.items():
                 self.states[object_id] = stop
+        # School route gates observe the fully-updated object/device state for
+        # this simulation tick, matching the source puzzle update ordering.
+        if self.school_actor is not None:
+            self.school_actor.update(dt, self.states, players)
         phases = self.definition.get("phases", ())
         if phases:
             phase = phases[0]

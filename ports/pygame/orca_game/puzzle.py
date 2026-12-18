@@ -8,7 +8,7 @@ import math
 from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
-from .school_runtime import SchoolMemberRuntime
+from .school_runtime import AuthoredSchoolRuntime, SchoolMemberRuntime
 from .predator_prey import (
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
@@ -104,6 +104,7 @@ class LevelOnePuzzle:
     def __init__(self) -> None:
         self.devices = LEVEL_ONE_DEVICES
         self.states = {device.id: False for device in self.devices}
+        self.school_actor = AuthoredSchoolRuntime.for_campaign_level(1)
         self.shootable_remaining = 0.0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
@@ -196,10 +197,12 @@ class LevelOnePuzzle:
     def is_boss_vulnerable(self) -> bool:
         return self.boss_window_ms > 0.0
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, players=()) -> None:
         self.boss_window_ms = max(
             0.0, self.boss_window_ms - max(0.0, delta_time) * 1000.0
         )
+        if self.school_actor is not None:
+            self.school_actor.update(delta_time, self.states, players)
         if self.shootable_remaining > 0:
             self.shootable_remaining = max(0.0, self.shootable_remaining - delta_time)
             if self.shootable_remaining == 0:
@@ -1042,6 +1045,7 @@ class LevelThreePuzzle:
         self.boss_window_ms = 0.0
         self.boss_weakness_window_ms = 2200.0
         self.boss_weakness_label = "Coral Warden core"
+        self.school_actor = AuthoredSchoolRuntime.for_campaign_level(3)
 
     @property
     def required(self) -> tuple[tuple[str, bool], ...]:
@@ -1056,10 +1060,12 @@ class LevelThreePuzzle:
     def progress(self) -> tuple[int, int]:
         return sum(self.states.values()), len(self.devices)
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, players=()) -> None:
         elapsed_ms = max(0.0, float(delta_time)) * 1000.0
         remaining_ms = self.boss_window_ms - elapsed_ms
         self.boss_window_ms = 0.0 if remaining_ms <= 1e-6 else remaining_ms
+        if self.school_actor is not None:
+            self.school_actor.update(delta_time, self.states, players)
 
     def is_boss_vulnerable(self) -> bool:
         return self.boss_window_ms > 0.0

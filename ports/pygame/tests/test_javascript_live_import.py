@@ -6,7 +6,7 @@ import pytest
 from orca_game.bonus_runtime import EchoEncounter
 from orca_game.game import Game
 from orca_game.javascript_live_import import convert_javascript_live_save
-from orca_game.resume_data import restore_game, validate_resume
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.save_data import default_save
 
 
@@ -61,7 +61,10 @@ def javascript_live_save():
                     "shootableTimers": {},
                     "phases": {},
                     "plateHoldTimes": {},
-                    "schools": [],
+                    "schools": [{
+                        "id": "reef-companion-school", "x": 620.0, "y": 326.0,
+                        "lureSatisfied": False,
+                    }],
                     "companions": {},
                     "sequenceProgress": 0,
                     "completed": False,
@@ -87,6 +90,24 @@ def _prime_puzzle_from_pygame(source, game):
         getattr(game.puzzle, "sequence_progress", 0),
     )
     puzzle["completed"] = bool(game.puzzle.completed)
+    puzzle["schools"] = []
+    school = getattr(game.puzzle, "school_actor", None)
+    if school is not None:
+        puzzle["schools"] = [{
+            "id": school.school_id, "x": school.x, "y": school.y,
+            "lureSatisfied": False,
+        }]
+    elif getattr(game.puzzle, "school_runtime", None) is not None:
+        puzzle["schools"] = [{
+            "id": "glowfish-school", "x": game.puzzle.school_x,
+            "y": game.puzzle.school_y, "lureSatisfied": False,
+        }]
+    elif game.world.number == 11 and hasattr(game.puzzle, "school_x"):
+        puzzle["schools"] = [{
+            "id": "spore-glowfish", "x": game.puzzle.school_x,
+            "y": game.puzzle.school_y,
+            "lureSatisfied": bool(game.puzzle.school_lure_satisfied),
+        }]
 
 
 def _js_enemy(enemy):
@@ -569,6 +590,7 @@ def test_convergence_finale_identity_mapping():
     world.pop("bonusIndex", None)
     world["puzzle"]["id"] = "final-convergence-heart"
     target_game = Game(bonus_stage=8, difficulty="hard")
+    assert target_game.walkers.level.number == 21
     _prime_puzzle_from_pygame(source, target_game)
     source.pop("checkpoint", None)
     progress = default_save()
@@ -625,6 +647,68 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     assert resume["bonus_stage"] == stage
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
+
+@pytest.mark.parametrize("stage", range(1, 9))
+def test_javascript_live_import_restores_echo_regular_enemies_and_owned_projectiles(stage):
+    game = Game(bonus_stage=stage, difficulty="hard")
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = stage * 3 if stage < 8 else 21
+    world["bonusIndex"] = stage if stage < 8 else None
+    if stage == 8:
+        world["finalStage"] = True
+        world.pop("bonusIndex", None)
+        source["progression"]["completedBonusLevels"] = list(range(1, 8))
+        source["progression"]["unlockedLevels"] = list(range(1, 22))
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+        progress["echo_cleared"] = list(range(1, 8))
+    else:
+        world.pop("finalStage", None)
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+    world["puzzle"]["id"] = (
+        "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
+    )
+    source.pop("checkpoint", None)
+    source["progression"]["bonusCampaignUnlocked"] = True
+    source["player"]["badges"] = list(range(1, 22))
+    _prime_puzzle_from_pygame(source, game)
+
+    enemy = game.walkers.enemies[0]
+    source_enemy = _js_enemy(enemy)
+    world["encounter"]["enemies"] = [source_enemy]
+    boss_state = _js_echo_boss(stage, game)
+    world["encounter"]["bosses"] = [boss_state]
+    world["encounter"]["activeBossId"] = boss_state["id"]
+    world["encounter"]["projectiles"] = [
+        {
+            "id": 80, "x": 410.0, "y": 220.0, "vx": 20.0, "vy": 0.0,
+            "owner": "enemy", "ownerId": enemy.id, "damage": 1, "radius": 5.0,
+            "gravity": 0.0, "color": "#8ef08e", "ttl": 2.0,
+        },
+        {
+            "id": 81, "x": 620.0, "y": 260.0, "vx": -20.0, "vy": 0.0,
+            "owner": "enemy", "ownerId": boss_state["id"], "damage": 1, "radius": 6.0,
+            "gravity": 0.0, "color": "#ff6b6b", "ttl": 2.0,
+        },
+    ]
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, ""), note
+    assert len(resume["echo_walkers"]["enemies"]) == 1
+    assert resume["echo_walkers"]["level"] == 3
+    assert len(resume["echo_walkers"]["projectiles"]) == 1
+    assert len(resume["echo_encounter"]["projectiles"]) == 1
+
+    restored = Game(bonus_stage=stage, difficulty="hard")
+    restore_game(restored, resume)
+    assert restored.walkers.resume_state() == resume["echo_walkers"]
+    checkpoint = snapshot_game(restored)
+    assert validate_resume(checkpoint) == (True, "")
+    assert checkpoint["echo_walkers"] == resume["echo_walkers"]
+
 
 def test_javascript_live_import_derives_repeatable_rng_from_echo_snapshot():
     game = Game(bonus_stage=1, difficulty="hard")
@@ -800,6 +884,75 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
 
 
 
+
+
+@pytest.mark.parametrize(("school", "expected"), [
+    ({"id": "missing-school", "x": 620.0, "y": 326.0, "lureSatisfied": False}, "identity"),
+    ({"id": "reef-companion-school", "x": 9000.0, "y": 326.0, "lureSatisfied": False}, "position"),
+    ({"id": "reef-companion-school", "x": 620.0, "y": 326.0, "lureSatisfied": True}, "lure"),
+    ({"id": "reef-companion-school", "x": 620.0, "y": 326.0, "lureSatisfied": False,
+      "members": [{"id": "fish-1", "x": 620.0, "y": 326.0}]}, "member/scatter"),
+])
+def test_javascript_live_import_rejects_unsupported_authored_school_state(school, expected):
+    game = Game(1)
+    source = javascript_live_save()
+    _prime_puzzle_from_pygame(source, game)
+    source["gameplayState"]["world"]["puzzle"]["schools"] = [school]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert expected in note.lower()
+    assert "profile/progression imported only" in note
+
+
+@pytest.mark.parametrize(("level", "bonus_stage", "school_id", "x", "y"), [
+    (1, None, "reef-companion-school", 740.0, 318.0),
+    (3, None, "reef-heart-companion-school", 910.0, 210.0),
+    (None, 1, "tidal-chorus-school", 390.0, 290.0),
+    (None, 4, "thornheart-glowfish", 330.0, 275.0),
+])
+def test_javascript_live_import_maps_authored_anchor_school_and_checkpoint(
+    level, bonus_stage, school_id, x, y
+):
+    if bonus_stage is None:
+        game = Game(level)
+        source_level = level
+        puzzle_id = CAMPAIGN_PUZZLE_IDS[level - 1]
+    else:
+        game = Game(bonus_stage=bonus_stage)
+        source_level = bonus_stage * 3
+        puzzle_id = ECHO_PUZZLE_IDS[bonus_stage - 1]
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = source_level
+    world["puzzle"]["id"] = puzzle_id
+    if bonus_stage is not None:
+        world["bonusIndex"] = bonus_stage
+        source["progression"]["bonusCampaignUnlocked"] = True
+        source["progression"]["unlockedLevels"] = list(range(1, 22))
+        source["player"]["badges"] = list(range(1, 22))
+        source["progression"]["completedBonusLevels"] = list(range(1, bonus_stage))
+    else:
+        world.pop("bonusIndex", None)
+        source["progression"]["currentLevel"] = level
+        source["progression"]["unlockedLevels"] = [level]
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [{
+        "id": school_id, "x": x, "y": y, "lureSatisfied": False,
+    }]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["authored_school_state"] == {
+        "school_id": school_id, "x": x, "y": y,
+    }
+    restored = Game(level) if bonus_stage is None else Game(bonus_stage=bonus_stage)
+    restore_game(restored, resume)
+    assert restored.puzzle.school_actor.resume_state() == resume["authored_school_state"]
 
 
 def test_javascript_live_import_maps_level_two_school_anchor():

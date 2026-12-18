@@ -11,7 +11,7 @@ import math
 import os
 import tempfile
 import sys
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +106,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "puzzle_state": puzzle_state,
         **({"companion_state": _safe(_companion_resume_state(game))}
            if _companion_resume_state(game) is not None else {}),
+        **({"authored_school_state": _safe(game.puzzle.school_actor.resume_state())}
+           if getattr(game.puzzle, "school_actor", None) is not None else {}),
         **({"surface_state": _safe(game.surface_system.resume_state())} if getattr(game, "surface_system", None) is not None else {}),
         **({"breath_state": _safe(game.breath_system.resume_state())} if getattr(game, "breath_system", None) is not None else {}),
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
@@ -117,6 +119,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             "bosses": game.bosses.resume_state(),
             "boss_started": bool(game.boss_started),
         })} if not game.is_bonus else {}),
+        **({"echo_walkers": _safe(game.walkers.resume_state())} if game.is_bonus else {}),
         **({"ecosystem_resume": _safe({
             "version": 1,
             "school": game.puzzle.school_runtime.snapshot(),
@@ -373,6 +376,25 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
+    if "authored_school_state" in data:
+        from .school_runtime import AuthoredSchoolRuntime
+        school_probe = (
+            AuthoredSchoolRuntime.for_echo_stage(bonus)
+            if bonus is not None else AuthoredSchoolRuntime.for_campaign_level(level)
+        )
+        if school_probe is None or not school_probe.validate_resume_state(data["authored_school_state"]):
+            return False, "Invalid authored school resume state."
+    if "echo_walkers" in data:
+        if bonus is None:
+            return False, "Echo enemy snapshots cannot be attached to a campaign level."
+        from .enemies import WalkerSystem
+        from .bonus_runtime import create_echo_world
+        source_level = replace(create_echo_world(bonus), number=min(bonus, 7) * 3)
+        walker_probe = WalkerSystem.__new__(WalkerSystem)
+        walker_probe.level = source_level
+        walker_probe.difficulty = data["difficulty"]
+        if not walker_probe.validate_resume_state(data["echo_walkers"]):
+            return False, "Invalid Echo regular-enemy resume state."
     if "encounters" in data:
         if bonus is not None:
             return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
@@ -485,6 +507,11 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "authored_school_state" in data:
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            raise ValueError("This level has no authored school actor to restore.")
+        school.restore_resume_state(data["authored_school_state"])
     if "companion_state" in data:
         companion = data["companion_state"]
         game.puzzle.companion_x = float(companion["x"])
@@ -519,6 +546,8 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         game.bosses.restore_resume_state(data["encounters"]["bosses"])
         game.boss_started = data["encounters"]["boss_started"]
     if game.is_bonus:
+        if "echo_walkers" in data:
+            game.walkers.restore_resume_state(data["echo_walkers"])
         if "echo_encounter" in data:
             if game.bonus_encounter is None:
                 if game.boss_arena is None:
