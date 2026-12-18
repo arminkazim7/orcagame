@@ -72,6 +72,7 @@ for (const [key, level] of Object.entries(PUZZLE_LEVELS)) {
     schools: level.schools ?? [],
     companions: level.companions ?? [],
     light_network: level.lightNetwork ?? null,
+    entity_groups: level.entityGroups ?? [],
     phases: level.phases ?? [],
   };
 }
