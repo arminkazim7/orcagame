@@ -283,6 +283,8 @@ class AudioManager:
                 raw = 1.0 if sine >= 0 else -1.0
             elif waveform == "triangle":
                 raw = 2.0 / math.pi * math.asin(sine)
+            elif waveform == "sawtooth":
+                raw = 2.0 * ((phase / math.tau) % 1.0) - 1.0
             else:
                 raw = sine
             attack = min(1.0, progress * 24.0)
@@ -392,12 +394,16 @@ class AudioManager:
         amount = max(0.0, min(1.0, float(intensity)))
         return self._play_effect_tone(start, duration, 0.22 * amount, "sine", end, pan)
 
-    def play_victory_fanfare(self) -> None:
-        self._fanfare_notes = [523.25, 659.25, 783.99, 1046.5]
-        self._fanfare_countdown = 0.0
-        self._fanfare_interval = 0.17
-        self._fanfare_duration = 0.15
-        self._fanfare_volume = 0.17
+    def play_victory_fanfare(self) -> bool:
+        """Queue the source six-note victory phrase on the effects bus."""
+        if not self.sound_enabled or self.paused:
+            return False
+        notes = (NOTE["C5"], NOTE["E5"], NOTE["G5"], NOTE["C6"], NOTE["G5"], NOTE["C6"])
+        self._pending_effect_notes.extend(
+            (index * 0.105, frequency, 0.42 if index == 5 else 0.085, "square", 0.24, 0.0)
+            for index, frequency in enumerate(notes)
+        )
+        return True
 
     def _play_music_note(self, channel: pygame.mixer.Channel | None,
                          frequency: float, duration: float, volume: float,
