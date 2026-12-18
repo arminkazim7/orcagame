@@ -630,7 +630,7 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
         "id": source["id"], "type": source["type"],
         "x": _finite_number(source["x"], "enemy x"),
         "y": _finite_number(source["y"], "enemy y"),
-        "level": game.world.number, "difficulty_key": game.difficulty,
+        "level": game.walkers.level.number, "difficulty_key": game.difficulty,
         "palette": _rgb_colour(source["palette"], "enemy"),
     }
     for source_key, value in source.items():
@@ -1048,12 +1048,46 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     if bosses and active_boss_id != bosses[0].get("id"):
         return "JavaScript encounter guardian reference is ambiguous; profile/progression imported only."
 
+    def restore_walker_runtime(enemy_projectiles: list[dict[str, Any]]) -> str | None:
+        walker_state = {
+            "version": 1,
+            "level": game.walkers.level.number,
+            "difficulty": game.difficulty,
+            "enemies": [
+                {
+                    **{
+                        item.name: getattr(enemy, item.name)
+                        for item in fields(Walker)
+                    },
+                    "palette": list(enemy.palette),
+                }
+                for enemy in mapped_enemies
+            ],
+            "projectiles": enemy_projectiles,
+            "rng_state": rng_state,
+        }
+        try:
+            game.walkers.restore_resume_state(walker_state)
+        except (TypeError, ValueError, KeyError) as error:
+            return "JavaScript enemy state is not compatible with the Pygame walker adapter: " + str(error)
+        return None
+
     if game.is_bonus:
-        if hostile_enemy_source:
-            return "JavaScript Echo enemy-owned projectiles have no matching Pygame enemy runtime; profile/progression imported only."
+        # Echo and Convergence reuse the campaign enemy runtime. Their stage
+        # numbers are presentation IDs; walker levels follow the source
+        # campaign level from which each Echo was authored (3, 6, ..., 21).
+        error = restore_walker_runtime(hostile_enemy_source)
+        if error:
+            return error
+        if hostile_source and mapped_enemies and any(
+            enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine", "frostWisp"}
+            for enemy in mapped_enemies
+        ):
+            return (
+                "JavaScript Echo hostile projectiles do not identify whether they belong "
+                "to the active guardian or a firing enemy; profile/progression imported only."
+            )
         hostile_source.extend(hostile_boss_source)
-        if mapped_enemies:
-            return "JavaScript Echo stage contains regular enemies without a Pygame Echo-stage enemy adapter; profile/progression imported only."
         if bosses:
             if active_boss_id is None:
                 return "JavaScript Echo guardian state has no active guardian reference; profile/progression imported only."
@@ -1082,27 +1116,9 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         boss_projectiles = []
         enemy_projectiles = [*hostile_source, *hostile_enemy_source]
 
-    walker_state = {
-        "version": 1,
-        "level": game.world.number,
-        "difficulty": game.difficulty,
-        "enemies": [
-            {
-                **{
-                    item.name: getattr(enemy, item.name)
-                    for item in fields(Walker)
-                },
-                "palette": list(enemy.palette),
-            }
-            for enemy in mapped_enemies
-        ],
-        "projectiles": enemy_projectiles,
-        "rng_state": rng_state,
-    }
-    try:
-        game.walkers.restore_resume_state(walker_state)
-    except (TypeError, ValueError, KeyError) as error:
-        return "JavaScript enemy state is not compatible with the Pygame walker adapter: " + str(error)
+    error = restore_walker_runtime(enemy_projectiles)
+    if error:
+        return error
 
     if boss_active:
         error = _restore_regular_boss(game, bosses[0], boss_projectiles, rng_state)
@@ -1118,6 +1134,7 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         except (AttributeError, TypeError, ValueError):
             return "Pygame guardian random state could not be initialized; profile/progression imported only."
     return None
+
 
 def _map_survival_state(game: Game, world: dict[str, Any], level: int) -> str | None:
     """Translate JS per-diver survival timers into validated Pygame resume DTOs."""
