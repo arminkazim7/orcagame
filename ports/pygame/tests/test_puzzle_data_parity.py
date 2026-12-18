@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -251,11 +252,16 @@ def _extended_fixture() -> dict:
         "bonus_levels", "boss_definitions", "phase_records",
     }
     if not required_sections.issubset(fixture):
-        pytest.skip(
-            "extended source contract is refreshed by Pygame CI; run "
+        message = (
+            "extended source contract is missing; run "
             "node --experimental-default-type=module "
-            "tools/export-puzzle-data-parity.mjs to enable it locally"
+            "tools/export-puzzle-data-parity.mjs to refresh it locally"
         )
+        if os.environ.get("ORCA_REQUIRE_EXTENDED_PUZZLE_PARITY") == "1":
+            raise AssertionError(
+                f"{message}; CI must never skip extended source-parity checks"
+            )
+        pytest.skip(message)
     return fixture
 
 
