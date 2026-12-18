@@ -490,3 +490,25 @@ def test_v11_custom_coop_controls_are_preserved_during_migration():
     legacy["control_bindings"]["player2"]["shoot"] = "u"
     migrated = migrate_save(legacy)
     assert migrated["control_bindings"]["player2"]["shoot"] == "u"
+
+
+
+def test_browser_v11_default_coop_controls_migrate_to_v12_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY, DEFAULT_CONTROL_BINDINGS
+
+    storage = FakeLocalStorage()
+    legacy = default_save()
+    legacy["version"] = 11
+    legacy["control_bindings"]["player2"] = {
+        "left": "left", "right": "right", "up": "up", "down": "down",
+        "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+        "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+    }
+    storage.items["orca-adventure:pygame:progress:v11"] = json.dumps(legacy)
+
+    loaded = SaveDataStore(browser_storage=storage).load()
+
+    assert loaded["version"] == SAVE_VERSION == 12
+    assert loaded["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
+    assert BROWSER_PROGRESS_KEY in storage.items
+    assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == 12
