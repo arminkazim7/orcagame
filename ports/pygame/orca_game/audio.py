@@ -11,96 +11,49 @@ import math
 import pygame
 
 
-REALM_SCALES = (
-    (523.25, 587.33, 659.25, 783.99, 880.00, 1046.50),
-    (493.88, 587.33, 659.25, 739.99, 880.00, 987.77),
-    (440.00, 523.25, 587.33, 659.25, 783.99, 880.00),
-    (392.00, 493.88, 587.33, 659.25, 783.99, 987.77),
-    (523.25, 622.25, 698.46, 783.99, 932.33, 1046.50),
-    (392.00, 466.16, 587.33, 698.46, 783.99, 932.33),
-    (440.00, 493.88, 587.33, 659.25, 880.00, 987.77),
-)
-ECHO_SCALES = (
-    (587.33, 698.46, 783.99, 987.77, 1174.66, 1396.91),
-    (523.25, 622.25, 739.99, 880.00, 1046.50, 1244.51),
-    (440.00, 554.37, 659.25, 830.61, 987.77, 1174.66),
-    (493.88, 587.33, 739.99, 880.00, 1046.50, 1318.51),
-    (523.25, 659.25, 783.99, 932.33, 1108.73, 1318.51),
-    (466.16, 587.33, 698.46, 830.61, 987.77, 1174.66),
-    (440.00, 523.25, 659.25, 783.99, 932.33, 1108.73),
-)
-MELODY_STEPS = (0, 3, 4, 2, 1, 4, 3, -1, 0, 2, 4, 5, 4, 2, 1, -1)
-BASS_STEPS = (0, 0, 3, 3, 4, 4, 3, 3, 0, 0, 3, 3, 4, 4, 3, 3)
-BOSS_IDS = {
-    "coral-warden": 1,
-    "ruin-colossus": 2,
-    "abyss-emperor": 3,
-    "kelp-guardian": 4,
-    "ice-leviathan": 5,
-    "hadal-sovereign": 6,
-    "frost-jotunn": 7,
-    "primordial-convergence": 8,
-    "coral-warden-ascendant": "echo-1",
-    "ruin-colossus-echo": "echo-2",
-    "abyss-emperor-void": "echo-3",
-    "kelp-guardian-thorn": "echo-4",
-    "ice-leviathan-whiteout": "echo-5",
-    "hadal-sovereign-pressure": "echo-6",
-    "frost-jotunn-ragnarok": "echo-7",
+NOTE = {
+ "B2":123.47,"B3":246.94,"C3":130.81,"D3":146.83,"E3":164.81,"F3":174.61,"G3":196.00,"A3":220.00,
+ "C4":261.63,"D4":293.66,"E4":329.63,"F4":349.23,"G4":392.00,"A4":440.00,"B4":493.88,
+ "C5":523.25,"D5":587.33,"E5":659.25,"F5":698.46,"G5":783.99,"A5":880.00,"B5":987.77,"C6":1046.50,"D6":1174.66,"REST":0.0,
 }
-ACOUSTIC_TONES = {
-    "pulse": (260.0, 720.0),
-    "sharp": (980.0, 760.0),
-    "ring": (540.0, 880.0),
-    "damped": (190.0, 130.0),
-    "stone": (760.0, 520.0),
-    "hollow": (470.0, 930.0),
-    "absorbing": (210.0, 125.0),
+def _track(bpm, melody, bass):
+ return {"bpm":bpm,"melody":tuple(melody),"bass":tuple(bass)}
+BASE_TRACKS = {
+"gameplay":_track(112,[NOTE[n] for n in ("C5 G4 A4 E4 G4 E4 D4 REST C5 G4 A4 E4 D5 C5 G4 REST").split()],
+ [NOTE[n] for n in ("C3 C3 G3 G3 A3 A3 G3 G3 F3 F3 E3 E3 D3 D3 G3 G3").split()]),
+"boss-1":_track(142,[NOTE[n] for n in ("C5 C5 G4 C5 D5 C5 A4 G4 C5 E5 D5 C5 G4 A4 G4 REST").split()],[NOTE[n] for n in ("C3 C3 G3 C3 F3 F3 G3 G3 A3 A3 E3 E3 G3 G3 C3 C3").split()]),
+"boss-2":_track(154,[NOTE[n] for n in ("A4 E5 D5 E5 G5 E5 D5 C5 A4 C5 E5 G5 E5 D5 C5 REST").split()],[NOTE[n] for n in ("A3 A3 E3 E3 G3 G3 D3 D3 F3 F3 C3 C3 E3 E3 A3 A3").split()]),
+"boss-3":_track(132,[NOTE[n] for n in ("E5 D5 C5 G4 E5 G5 E5 D5 C5 D5 E5 C5 A4 G4 E4 REST").split()],[NOTE[n] for n in ("E3 E3 B2 B2 C3 C3 G3 G3 A3 A3 E3 E3 D3 D3 E3 E3").split()]),
+"boss-4":_track(166,[NOTE[n] for n in ("G5 E5 G5 A5 G5 E5 D5 E5 C5 E5 G5 E5 D5 C5 A4 REST").split()],[NOTE[n] for n in ("G3 G3 D3 D3 E3 E3 B2 B2 C3 C3 G3 G3 A3 A3 D3 D3").split()]),
+"boss-5":_track(124,[NOTE[n] for n in ("C6 G5 A5 E5 F5 C5 D5 G5 A5 E5 G5 C6 B4 G5 C6 REST").split()],[NOTE[n] for n in ("C3 G3 A3 E3 F3 C3 D3 G3 A3 E3 G3 C3 G3 G3 C3 C3").split()]),
+"boss-6":_track(148,[NOTE[n] for n in ("F5 C5 G4 B4 D5 B4 G4 REST E5 G5 D5 B4 A4 G4 E4 REST").split()],[NOTE[n] for n in ("E3 E3 B2 B2 G3 G3 D3 D3 E3 E3 B2 B2 A3 A3 E3 E3").split()]),
+"boss-7":_track(160,[NOTE[n] for n in ("D5 A4 D5 F5 E5 D5 A4 REST D5 F5 A5 G5 F5 E5 D5 REST").split()],[NOTE[n] for n in ("D3 D3 A3 A3 F3 F3 C3 C3 D3 D3 A3 A3 G3 G3 D3 D3").split()]),
 }
-SOUND_SPECS = {
-    "jump": (390.0, 710.0, 0.12, "sine"),
-    "shoot": (720.0, 250.0, 0.09, "square"),
-    "enemyDefeat": (380.0, 820.0, 0.19, "triangle"),
-    "powerUp": (560.0, 1050.0, 0.24, "sine"),
-    "bonusLife": (660.0, 1320.0, 0.32, "sine"),
-    "playerDamage": (210.0, 85.0, 0.2, "triangle"),
-    "checkpoint": (440.0, 880.0, 0.22, "sine"),
-    "currentSurf": (250.0, 390.0, 0.12, "sine"),
-    "seedshotGrow": (270.0, 640.0, 0.16, "triangle"),
-    "seedshotRetract": (640.0, 260.0, 0.16, "triangle"),
-    "callResponse": (820.0, 620.0, 0.19, "sine"),
-    "bossDamage": (150.0, 95.0, 0.11, "square"),
-    "bossDefeat": (240.0, 960.0, 0.34, "triangle"),
-    "levelComplete": (520.0, 1040.0, 0.28, "sine"),
-    "victory": (523.25, 1046.5, 0.3, "sine"),
-}
-
-
-def _make_track(scale: tuple[float, ...], bpm: int, rotation: int = 0) -> dict:
-    melody = tuple(
-        0.0 if step < 0 else scale[(step + rotation) % len(scale)] * (2 if index >= 8 else 1)
-        for index, step in enumerate(MELODY_STEPS)
-    )
-    bass = tuple(scale[(step + rotation) % len(scale)] / 4 for step in BASS_STEPS)
-    return {"bpm": bpm, "melody": melody, "bass": bass}
-
-
-def _build_tracks() -> dict[str, dict]:
-    tracks: dict[str, dict] = {}
-    for index, scale in enumerate(REALM_SCALES, 1):
-        tracks[f"realm-{index}"] = _make_track(scale, 88 + index * 3, index - 1)
-    for index, scale in enumerate(ECHO_SCALES, 1):
-        tracks[f"echo-{index}"] = _make_track(scale, 116 + index * 3, index % len(scale))
-    for index, scale in enumerate(REALM_SCALES, 1):
-        tracks[f"boss-{index}"] = _make_track(scale, 132 + index * 4, (index + 2) % len(scale))
-    tracks["boss-6"] = _make_track(ECHO_SCALES[5], 148, 2)
-    tracks["boss-7"] = _make_track(ECHO_SCALES[6], 160, 1)
-    tracks["convergence"] = _make_track((523.25, 659.25, 783.99, 987.77, 1174.66, 1396.91), 174, 0)
-    return tracks
-
-
-TRACKS = _build_tracks()
-
+ECHO_MOTIF_ORDER=(0,2,1,3,4,6,5,7,8,10,9,11,12,14,13,15)
+def _make_echo_track(source,bpm,semitones):
+ ratio=2**(semitones/12)
+ def remix(notes):
+  return tuple(0.0 if notes[i]==0 else notes[i]*ratio*(2 if step%8==7 else 1) for step,i in enumerate(ECHO_MOTIF_ORDER))
+ melody=remix(source["melody"]); bass=tuple(0.0 if n==0 else n/2 for n in remix(source["bass"]))
+ return _track(bpm,melody,bass)
+FINAL_TRACK=_track(174,[NOTE[n] for n in ("C6 G5 E5 C5 D5 A5 F5 D5 E5 B5 G5 E5 F5 C6 A5 REST").split()],
+ [NOTE[n] for n in ("C3 G3 C4 G3 D3 A3 D4 A3 E3 B3 E4 B3 F3 C4 F4 C4").split()])
+TRACKS={**BASE_TRACKS,"convergence":FINAL_TRACK,
+ "echo-1":_make_echo_track(BASE_TRACKS["boss-1"],158,2),"echo-2":_make_echo_track(BASE_TRACKS["boss-2"],168,-2),
+ "echo-3":_make_echo_track(BASE_TRACKS["boss-3"],146,3),"echo-4":_make_echo_track(BASE_TRACKS["boss-4"],176,-2),
+ "echo-5":_make_echo_track(BASE_TRACKS["boss-5"],138,-3),"echo-6":_make_echo_track(BASE_TRACKS["boss-6"],154,2),
+ "echo-7":_make_echo_track(BASE_TRACKS["boss-7"],166,-1)}
+BOSS_IDS={"coral-warden":"boss-1","ruin-colossus":"boss-2","abyss-emperor":"boss-3","kelp-guardian":"boss-4",
+ "ice-leviathan":"boss-5","hadal-sovereign":"boss-6","frost-jotunn":"boss-7","primordial-convergence":"convergence",
+ "coral-warden-ascendant":"echo-1","ruin-colossus-echo":"echo-2","abyss-emperor-void":"echo-3","kelp-guardian-thorn":"echo-4",
+ "ice-leviathan-whiteout":"echo-5","hadal-sovereign-pressure":"echo-6","frost-jotunn-ragnarok":"echo-7"}
+ACOUSTIC_TONES={"pulse":(260.0,720.0),"sharp":(980.0,760.0),"ring":(540.0,880.0),"damped":(190.0,130.0),"stone":(760.0,520.0),"hollow":(470.0,930.0),"absorbing":(210.0,125.0)}
+SOUND_SPECS={
+"jump":(392.0,523.25,.09,"square"),"shoot":(783.99,1046.50,.045,"square"),"enemyDefeat":(659.25,392.0,.12,"sine"),
+"powerUp":(523.25,1046.50,.15,"sine"),"bonusLife":(392.0,1046.50,.22,"sine"),"playerDamage":(392.0,261.63,.20,"triangle"),
+"checkpoint":(523.25,783.99,.15,"sine"),"currentSurf":(659.25,783.99,.07,"sine"),"seedshotGrow":(392.0,783.99,.09,"sine"),
+"seedshotRetract":(783.99,587.33,.09,"sine"),"callResponse":(1046.50,783.99,.08,"sine"),"bossDamage":(523.25,392.0,.09,"triangle"),
+"bossDefeat":(392.0,783.99,.24,"sine"),"levelComplete":(523.25,1046.50,.24,"sine"),"victory":(523.25,1046.50,.34,"sine")}
 
 def _clamp_pan(pan: float) -> float:
     """Normalize a source position to the mixer pan interval [-1, 1]."""
