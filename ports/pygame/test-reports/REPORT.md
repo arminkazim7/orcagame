@@ -1,16 +1,27 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-18T09:36:18+00:00
-- Commit: `9dc6352d2f785c3e5b6e14d624bd44fbd603c185` (`main`)
-- Commit subject: Merge pull request #243 from testuserforme123777-byte/fix/pygame-report-dec18-echo-resume-regressions
-- Total: 1624  ·  passed 1624  ·  failed 0  ·  errors 0  ·  skipped 0
+- Generated: 2026-12-18T10:44:29+00:00
+- Commit: `57226df66909f0f8770cd957f6eda0bac22c14f9` (`main`)
+- Commit subject: Merge pull request #246 from testuserforme123777-byte/docs/pygame-pp7-behavioural-parity-audit
+- Total: 1632  ·  passed 1624  ·  failed 0  ·  errors 0  ·  skipped 8
 - Result: **PASS**
 
 ## Slowest tests
 
-- 4.63s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 3.51s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 2.67s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
-- 2.56s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
-- 1.86s  tests.test_editor_fuzz :: test_seeded_mouse_keyboard_and_wheel_sequences_do_not_crash_editor[313]
+- 4.37s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 3.17s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 2.54s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 2.52s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
+- 1.77s  tests.test_editor_fuzz :: test_seeded_mouse_keyboard_and_wheel_sequences_do_not_crash_editor[313]
+
+## Skipped (8)
+
+- tests.test_puzzle_data_parity :: test_all_21_source_layouts_are_present_in_the_python_campaign
+- tests.test_puzzle_data_parity :: test_authored_campaign_school_anchors_and_routes_match_python
+- tests.test_puzzle_data_parity :: test_level_two_and_level_eleven_school_routes_match_source
+- tests.test_puzzle_data_parity :: test_source_companions_match_python_follow_and_task_contracts
+- tests.test_puzzle_data_parity :: test_campaign_and_bonus_light_networks_keep_their_authored_bindings
+- tests.test_puzzle_data_parity :: test_all_guardian_gameplay_tuning_matches_javascript_definitions
+- tests.test_puzzle_data_parity :: test_campaign_and_echo_phase_records_match_python_tuning
+- tests.test_puzzle_data_parity :: test_echo_and_convergence_puzzle_contracts_match_python_data
 
