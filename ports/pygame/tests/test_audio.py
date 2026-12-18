@@ -420,3 +420,27 @@ def test_audio_resume_restarts_active_source_track():
     assert not audio.paused
     assert restarted == ["echo-4"]
     audio.dispose()
+
+
+
+def test_authored_adaptive_motif_definitions_cover_all_campaign_and_echo_stages():
+    from types import SimpleNamespace
+    from orca_game.audio import CAMPAIGN_MOTIF_DEVICE_IDS, ECHO_MOTIF_DEVICE_IDS, _build_motif_definition
+
+    for level in range(1, 22):
+        game = SimpleNamespace(
+            is_convergence=False,
+            is_bonus=False,
+            world=SimpleNamespace(number=level),
+        )
+        definition = _build_motif_definition(game)
+        assert definition is not None, level
+        assert 4 <= len(definition["notes"]) <= 16, level
+        expected_count = len(CAMPAIGN_MOTIF_DEVICE_IDS[level])
+        assert len(definition["notes"]) == expected_count, level
+
+    for stage in range(1, 8):
+        game = SimpleNamespace(is_convergence=False, is_bonus=True, bonus_stage=stage)
+        definition = _build_motif_definition(game)
+        assert definition is not None, stage
+        assert len(definition["notes"]) == len(ECHO_MOTIF_DEVICE_IDS[stage])
