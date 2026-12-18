@@ -328,3 +328,28 @@ def test_puzzle_completion_uses_authored_motif_cadence():
     assert audio._fanfare_duration == pytest.approx(beat * 0.38)
     assert audio._fanfare_volume == 0.075
     audio.dispose()
+
+
+
+def test_synthesized_effects_use_source_multi_note_phrases_and_offsets():
+    audio = AudioManager()
+    played = []
+    audio._play_effect_tone = lambda frequency, duration, volume, waveform="sine", end_frequency=None, pan=0.0: played.append(
+        (frequency, duration, volume, waveform, pan)
+    ) or True
+
+    assert audio.play_sound("shoot", pan=0.4)
+    audio._update_effect_notes(0.0)
+    audio._update_effect_notes(0.035)
+    assert [item[0] for item in played] == [783.99, 1046.5]
+    assert [item[1] for item in played] == [0.045, 0.045]
+    assert [item[3] for item in played] == ["square", "square"]
+    assert [item[4] for item in played] == [0.4, 0.4]
+
+    played.clear()
+    assert audio.play_sound("powerUp")
+    for step in (0.0, 0.07, 0.07, 0.07):
+        audio._update_effect_notes(step)
+    assert [item[0] for item in played] == [523.25, 659.25, 783.99, 1046.5]
+    assert audio.play_sound("unknown") is False
+    audio.dispose()
