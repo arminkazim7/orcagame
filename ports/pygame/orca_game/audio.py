@@ -168,12 +168,24 @@ def _motif_for_game(game) -> dict | None:
 
 
 ACOUSTIC_TONES={"pulse":(260.0,720.0),"sharp":(980.0,760.0),"ring":(540.0,880.0),"damped":(190.0,130.0),"stone":(760.0,520.0),"hollow":(470.0,930.0),"absorbing":(210.0,125.0)}
-SOUND_SPECS={
-"jump":(392.0,523.25,.09,"square"),"shoot":(783.99,1046.50,.045,"square"),"enemyDefeat":(659.25,392.0,.12,"sine"),
-"powerUp":(523.25,1046.50,.15,"sine"),"bonusLife":(392.0,1046.50,.22,"sine"),"playerDamage":(392.0,261.63,.20,"triangle"),
-"checkpoint":(523.25,783.99,.15,"sine"),"currentSurf":(659.25,783.99,.07,"sine"),"seedshotGrow":(392.0,783.99,.09,"sine"),
-"seedshotRetract":(783.99,587.33,.09,"sine"),"callResponse":(1046.50,783.99,.08,"sine"),"bossDamage":(523.25,392.0,.09,"triangle"),
-"bossDefeat":(392.0,783.99,.24,"sine"),"levelComplete":(523.25,1046.50,.24,"sine"),"victory":(523.25,1046.50,.34,"sine")}
+SOUND_SEQUENCES = {
+    "jump": ((NOTE["G4"], 0.00, 0.09, "square", 0.22), (NOTE["C5"], 0.07, 0.10, "square", 0.22)),
+    "shoot": ((NOTE["G5"], 0.00, 0.045, "square", 0.22), (NOTE["C6"], 0.035, 0.045, "square", 0.22)),
+    "enemyDefeat": ((NOTE["E5"], 0.00, 0.07, "square", 0.22), (NOTE["C5"], 0.07, 0.08, "square", 0.22), (NOTE["G4"], 0.15, 0.12, "square", 0.22)),
+    "powerUp": ((NOTE["C5"], 0.00, 0.07, "square", 0.22), (NOTE["E5"], 0.07, 0.07, "square", 0.22), (NOTE["G5"], 0.14, 0.07, "square", 0.22), (NOTE["C6"], 0.21, 0.15, "square", 0.22)),
+    "bonusLife": ((NOTE["G4"], 0.00, 0.08, "square", 0.22), (NOTE["C5"], 0.08, 0.08, "square", 0.22), (NOTE["E5"], 0.16, 0.08, "square", 0.22), (NOTE["G5"], 0.24, 0.08, "square", 0.22), (NOTE["C6"], 0.32, 0.22, "square", 0.22)),
+    "playerDamage": ((NOTE["G4"], 0.00, 0.12, "sawtooth", 0.22), (NOTE["C4"], 0.10, 0.20, "sawtooth", 0.22)),
+    "checkpoint": ((NOTE["C5"], 0.00, 0.08, "square", 0.22), (NOTE["G5"], 0.09, 0.15, "square", 0.22)),
+    "currentSurf": ((NOTE["E5"], 0.00, 0.055, "sine", 0.12), (NOTE["G5"], 0.06, 0.07, "sine", 0.12)),
+    "seedshotGrow": ((NOTE["G4"], 0.00, 0.06, "sine", 0.10), (NOTE["C5"], 0.06, 0.07, "sine", 0.12), (NOTE["G5"], 0.13, 0.09, "sine", 0.10)),
+    "seedshotRetract": ((NOTE["G5"], 0.00, 0.06, "sine", 0.08), (NOTE["D5"], 0.07, 0.09, "sine", 0.08)),
+    "callResponse": ((NOTE["C6"], 0.00, 0.055, "sine", 0.12), (NOTE["G5"], 0.07, 0.08, "sine", 0.10)),
+    "bossDamage": ((NOTE["C5"], 0.00, 0.05, "sawtooth", 0.22), (NOTE["G4"], 0.05, 0.09, "sawtooth", 0.22)),
+    "bossDefeat": ((NOTE["G4"], 0.00, 0.09, "square", 0.22), (NOTE["C5"], 0.10, 0.09, "square", 0.22), (NOTE["E5"], 0.20, 0.09, "square", 0.22), (NOTE["G5"], 0.30, 0.24, "square", 0.22)),
+    "levelComplete": ((NOTE["C5"], 0.00, 0.08, "square", 0.22), (NOTE["E5"], 0.09, 0.08, "square", 0.22), (NOTE["G5"], 0.18, 0.08, "square", 0.22), (NOTE["C6"], 0.27, 0.24, "square", 0.22)),
+    "victory": ((NOTE["C5"], 0.00, 0.10, "square", 0.22), (NOTE["E5"], 0.11, 0.10, "square", 0.22), (NOTE["G5"], 0.22, 0.10, "square", 0.22), (NOTE["C6"], 0.33, 0.34, "square", 0.22)),
+}
+SOUND_SPECS = SOUND_SEQUENCES
 
 def _clamp_pan(pan: float) -> float:
     """Normalize a source position to the mixer pan interval [-1, 1]."""
@@ -211,6 +223,7 @@ class AudioManager:
         self._music_channels: tuple[pygame.mixer.Channel, ...] | None = None
         self._music_voice_index = [0, 0]
         self._pending_call_notes: list[tuple[float, float, float, float, float]] = []
+        self._pending_effect_notes: list[tuple[float, float, float, str, float, float]] = []
         self._motif_channel: pygame.mixer.Channel | None = None
         self._sfx_channels: list[pygame.mixer.Channel] = []
         self._sfx_index = 0
@@ -309,11 +322,28 @@ class AudioManager:
             return False
 
     def play_sound(self, sound_id: str, *, pan: float = 0.0) -> bool:
-        spec = SOUND_SPECS.get(sound_id)
-        if spec is None:
+        """Queue the same authored multi-note effect phrase as the JavaScript audio manager."""
+        sequence = SOUND_SEQUENCES.get(sound_id)
+        if sequence is None or not self.sound_enabled or self.paused:
             return False
-        start, end, duration, waveform = spec
-        return self._play_effect_tone(start, duration, 0.22, waveform, end, pan)
+        normalized_pan = _clamp_pan(pan)
+        self._pending_effect_notes.extend(
+            (offset, frequency, duration, waveform, volume, normalized_pan)
+            for frequency, offset, duration, waveform, volume in sequence
+        )
+        return True
+
+    def _update_effect_notes(self, delta_time: float) -> None:
+        if not self._pending_effect_notes or not self.sound_enabled or self.paused:
+            return
+        pending = []
+        for remaining, frequency, duration, waveform, volume, pan in self._pending_effect_notes:
+            remaining -= delta_time
+            if remaining <= 0:
+                self._play_effect_tone(frequency, duration, volume, waveform, None, pan)
+            else:
+                pending.append((remaining, frequency, duration, waveform, volume, pan))
+        self._pending_effect_notes = pending
 
     def play_call(self, call_id: str, *, pitch: float = 1.0, pan: float = 0.0) -> bool:
         """Queue the source-authored multi-note Orca phrase with pitch and stereo pan."""
@@ -438,6 +468,7 @@ class AudioManager:
         self.sound_enabled = bool(enabled)
         if not self.sound_enabled:
             self._pending_call_notes.clear()
+            self._pending_effect_notes.clear()
         if not self.sound_enabled and self._ensure_channels():
             for channel in self._sfx_channels:
                 channel.stop()
@@ -449,6 +480,7 @@ class AudioManager:
         self.paused = paused
         if paused:
             self._pending_call_notes.clear()
+            self._pending_effect_notes.clear()
         if not self._ensure_channels():
             return
         channels = list(self._sfx_channels)
@@ -608,6 +640,7 @@ class AudioManager:
         if self.paused:
             return
         self._update_call_notes(dt)
+        self._update_effect_notes(dt)
         if self._fanfare_notes:
             if not self.music_enabled:
                 self._fanfare_notes.clear()
