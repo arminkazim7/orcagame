@@ -86,23 +86,27 @@ def test_source_authored_track_data_and_echo_remixes_match_reference_contract():
     assert len(TRACKS) == 16
 
 
-def test_puzzle_device_changes_generate_adaptive_motif_notes():
+def test_puzzle_device_changes_schedule_authored_adaptive_motif_notes():
     pygame.init()
     try:
         game = Game(level_number=1)
         audio = AudioManager()
         audio.start_stage(game)
-        device_id = next(
-            key for key, value in game.puzzle.states.items()
-            if isinstance(value, bool) and value is False
-        )
-        observed = []
-        audio._play_motif_note = observed.append
-        game.puzzle.states[device_id] = True
+        game.puzzle.states["outer-bud"] = True
         audio._sync_motif(game)
-        assert len(observed) == 1
-        assert observed[0] > 0
-        assert audio.played_motif_notes == []
+        assert audio._motif_solved == {"outer-bud"}
+
+        observed = []
+        audio._ensure_channels = lambda: True
+        audio._music_channels = tuple(object() for _ in range(8))
+        audio._play_music_note = lambda *args, **kwargs: None
+        audio._play_motif_note = lambda frequency, duration=0.25, volume=0.13: observed.append(
+            (frequency, duration, volume)
+        )
+        audio.update(1 / 60, game)
+        beat = 60 / 112
+        assert observed == [(523.25, beat * 0.42, 0.045)]
+        audio._ensure_channels = lambda: False
         audio.dispose()
     finally:
         pygame.quit()
