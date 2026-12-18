@@ -201,8 +201,6 @@ class EchoPuzzle:
         solids = args[1] if len(args) > 1 else ()
         if not isinstance(players, (list, tuple)):
             players = (players,) if players is not None else ()
-        if self.school_actor is not None:
-            self.school_actor.update(dt, self.states, players)
         solid_records = tuple(
             (float(p.x), float(p.y), float(p.width), float(p.height), bool(p.one_way))
             for p in solids
@@ -215,6 +213,10 @@ class EchoPuzzle:
             )
             for object_id, stop in resting.items():
                 self.states[object_id] = stop
+        # School route gates observe the fully-updated object/device state for
+        # this simulation tick, matching the source puzzle update ordering.
+        if self.school_actor is not None:
+            self.school_actor.update(dt, self.states, players)
         phases = self.definition.get("phases", ())
         if phases:
             phase = phases[0]
