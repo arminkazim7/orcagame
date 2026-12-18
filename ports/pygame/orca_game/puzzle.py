@@ -255,8 +255,8 @@ class LevelTwoPuzzle:
     interaction_radius = 112.0
     shell_stops = ((2870.0, 430.0), (2970.0, 430.0), (3070.0, 430.0))
     school_anchor = (430.0, 320.0)
-    school_speed = self.school_speed
-    school_follow_speed = self.school_follow_speed
+    school_speed = 145.0
+    school_follow_speed = 230.0
     school_follow_distance = 50.0
     school_follow_height = 0.0
     school_call_radius = 900.0
@@ -720,7 +720,7 @@ class LevelTwoPuzzle:
             facing = player.facing
             target_x = player.center_x - facing * self.school_follow_distance
             target_y = player.center_y + self.school_follow_height
-            speed = 230.0
+            speed = self.school_follow_speed
         else:
             next_route = next(((x, y, device_id) for x, y, device_id in self.school_route
                                if not self.states.get(device_id, False)), None)
@@ -734,7 +734,7 @@ class LevelTwoPuzzle:
                     target_x, target_y = 3650.0, 420.0
                 target = (target_x, target_y)
             target_x, target_y = target
-            speed = 145.0
+            speed = self.school_speed
         dx, dy = target_x - self.school_x, target_y - self.school_y
         distance = math.hypot(dx, dy)
         active_fields = list(self.ecosystem_fields)
