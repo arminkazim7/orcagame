@@ -18,6 +18,17 @@ def test_local_coop_is_opt_in_and_creates_second_diver():
     assert coop.partner_input is not coop.input
 
 
+def test_partner_input_starts_with_player_two_default_bindings():
+    game = Game(level_number=1, coop=True)
+    partner_input = game.partner_input
+    assert partner_input.bindings["left"] == "left"
+    assert partner_input.bindings["shoot"] == "right ctrl"
+    assert partner_input.bindings["interact"] == "right shift"
+    assert partner_input.bindings["sonar"] == "right alt"
+    assert partner_input.bindings["call_whistle"] == "1"
+    assert partner_input.bindings["call_pulse"] == "2"
+
+
 def test_player_two_has_separate_movement_and_action_bindings():
     controls = InputState()
     controls.press_key("right")
