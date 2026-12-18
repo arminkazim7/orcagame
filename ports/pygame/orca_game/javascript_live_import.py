@@ -201,6 +201,34 @@ def _map_school_runtime(game: Game, schools: Any) -> str | None:
     """Map the authored Level 2 school anchor where the runtimes overlap."""
     if not isinstance(schools, list) or len(schools) > 32:
         raise ValueError("JavaScript school snapshots are malformed.")
+    anchor_runtime = getattr(game.puzzle, "school_actor", None)
+    if anchor_runtime is not None:
+        if len(schools) != 1:
+            return "JavaScript school snapshot does not match the authored Pygame school actor; profile/progression imported only."
+        source = schools[0]
+        required = {"id", "x", "y", "lureSatisfied"}
+        if not isinstance(source, dict) or not required.issubset(source):
+            return "JavaScript school snapshot is incomplete; profile/progression imported only."
+        if source["id"] != anchor_runtime.school_id:
+            return "JavaScript school identity has no matching Pygame adapter; profile/progression imported only."
+        if type(source["lureSatisfied"]) is not bool:
+            raise ValueError("JavaScript authored-school lure flag is malformed.")
+        if source["lureSatisfied"]:
+            return "JavaScript authored school has a latched lure state without a matching Pygame rule; profile/progression imported only."
+        if (source.get("members") is not None
+                or source.get("scatterState") not in (None, "schooling")
+                or source.get("scatterDestinations") not in (None, [])):
+            return "JavaScript authored school member/scatter state has no matching Pygame adapter; profile/progression imported only."
+        x = _finite_number(source["x"], "authored school x")
+        y = _finite_number(source["y"], "authored school y")
+        probe = deepcopy(anchor_runtime)
+        try:
+            probe.restore_source_anchor(x, y)
+        except (TypeError, ValueError, KeyError):
+            return "JavaScript authored school position is outside Pygame bounds; profile/progression imported only."
+        anchor_runtime.restore_resume_state(probe.resume_state())
+        return None
+
     runtime = getattr(game.puzzle, "school_runtime", None)
     if runtime is None:
         if not schools:
