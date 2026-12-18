@@ -266,4 +266,5 @@ def test_music_scheduler_uses_source_half_beat_and_instrument_envelopes():
         (TRACKS["gameplay"]["bass"][0], beat * 0.90, 0.10, "triangle"),
     ]
     assert audio._music_countdown == pytest.approx(beat * 0.5 - 0.001)
+    audio._ensure_channels = lambda: False
     audio.dispose()
