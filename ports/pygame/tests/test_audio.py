@@ -11,7 +11,7 @@ from orca_game.game import Game
 
 def test_generated_tracks_cover_campaign_echo_boss_and_convergence():
     expected = {
-        *(f"realm-{i}" for i in range(1, 8)),
+        "gameplay",
         *(f"echo-{i}" for i in range(1, 8)),
         *(f"boss-{i}" for i in range(1, 8)),
         "convergence",
@@ -49,7 +49,7 @@ def test_stage_music_is_selected_for_campaign_echo_and_convergence():
         audio = AudioManager()
         campaign = Game(level_number=14)
         audio.start_stage(campaign)
-        assert audio.current_track == "realm-5"
+        assert audio.current_track == "gameplay"
 
         echo = Game(bonus_stage=4)
         audio.start_stage(echo)
@@ -61,6 +61,28 @@ def test_stage_music_is_selected_for_campaign_echo_and_convergence():
         audio.dispose()
     finally:
         pygame.quit()
+
+
+def test_source_authored_track_data_and_echo_remixes_match_reference_contract():
+    from orca_game.audio import BASE_TRACKS, ECHO_MOTIF_ORDER, FINAL_TRACK, NOTE
+
+    assert TRACKS["gameplay"]["bpm"] == 112
+    assert TRACKS["gameplay"]["melody"][:4] == (NOTE["C5"], NOTE["G4"], NOTE["A4"], NOTE["E4"])
+    assert TRACKS["boss-1"]["bpm"] == 142
+    assert TRACKS["boss-7"]["bpm"] == 160
+    assert TRACKS["convergence"] is FINAL_TRACK
+    assert NOTE["B3"] == 246.94
+    assert NOTE["B5"] == 987.77
+    assert NOTE["D6"] == 1174.66
+    source = BASE_TRACKS["boss-1"]
+    ratio = 2 ** (2 / 12)
+    expected = tuple(
+        0.0 if source["melody"][index] == 0 else source["melody"][index] * ratio * (2 if step % 8 == 7 else 1)
+        for step, index in enumerate(ECHO_MOTIF_ORDER)
+    )
+    assert TRACKS["echo-1"]["bpm"] == 158
+    assert TRACKS["echo-1"]["melody"] == expected
+    assert len(TRACKS) == 16
 
 
 def test_puzzle_device_changes_generate_adaptive_motif_notes():
@@ -199,3 +221,49 @@ def test_audio_event_dispatch_forwards_normalized_spatial_pan():
         audio.dispose()
     finally:
         pygame.quit()
+
+
+
+def test_orca_call_phrases_match_source_notes_pitch_and_pan():
+    audio = AudioManager()
+    played = []
+    audio._play_effect_tone = lambda frequency, duration, volume, waveform="sine", end_frequency=None, pan=0.0: played.append(
+        (frequency, duration, volume, waveform, pan)
+    ) or True
+
+    assert audio.play_call("pulse", pitch=1.1, pan=-0.5)
+    audio._update_call_notes(0.0)
+    audio._update_call_notes(0.11)
+    assert played == [
+        (round(130.81 * 1.1, 2), 0.17, 0.15, "sine", -0.5),
+        (round(196.00 * 1.1, 2), 0.16, 0.11, "sine", -0.5),
+    ]
+
+    played.clear()
+    assert audio.play_call("whistle", pitch=1.0, pan=0.25)
+    audio._update_call_notes(0.0)
+    audio._update_call_notes(0.10)
+    audio._update_call_notes(0.13)
+    assert [item[0] for item in played] == [659.25, 880.0, 1174.66]
+    assert [item[4] for item in played] == [0.25, 0.25, 0.25]
+    assert audio.play_call("unknown") is False
+    audio.dispose()
+
+
+def test_music_scheduler_uses_source_half_beat_and_instrument_envelopes():
+    audio = AudioManager()
+    audio.current_track = "gameplay"
+    audio._ensure_channels = lambda: True
+    audio._music_channels = tuple(object() for _ in range(8))
+    observed = []
+    audio._play_music_note = lambda channel, frequency, duration, volume, waveform="sine": observed.append(
+        (frequency, duration, volume, waveform)
+    )
+    audio.update(0.001)
+    beat = 60 / TRACKS["gameplay"]["bpm"]
+    assert observed == [
+        (TRACKS["gameplay"]["melody"][0], beat * 0.78, 0.12, "square"),
+        (TRACKS["gameplay"]["bass"][0], beat * 0.90, 0.10, "triangle"),
+    ]
+    assert audio._music_countdown == pytest.approx(beat * 0.5 - 0.001)
+    audio.dispose()
