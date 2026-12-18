@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 11
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v11"
+SAVE_VERSION = 12
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v12"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v11",
     "orca-adventure:pygame:progress:v10",
     "orca-adventure:pygame:progress:v9",
     "orca-adventure:pygame:progress:v8",
@@ -47,7 +48,12 @@ VICTORY_EFFECTS = {"aurora", "burst", "bubbles"}
 PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
 DEFAULT_CONTROL_BINDINGS = {
     "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b"},
-    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt", "call_whistle": "1", "call_pulse": "2", "call_contact": "3"},
+    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal", "call_whistle": "keypad multiply", "call_pulse": "keypad add", "call_contact": "keypad subtract"},
+}
+LEGACY_DEFAULT_PLAYER2_BINDINGS = {
+    "left": "left", "right": "right", "up": "up", "down": "down",
+    "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+    "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
 }
 DEFAULT_TOUCH_LAYOUT = {"left": [0.09, 0.88], "right": [0.21, 0.88], "down": [0.66, 0.88], "up": [0.78, 0.88], "shoot": [0.90, 0.88], "interact": [0.84, 0.74], "sonar": [0.34, 0.88]}
 DEFAULT_TOUCH_LAYOUT_PLAYER2 = {"left": [0.91, 0.66], "right": [0.79, 0.66], "down": [0.34, 0.66], "up": [0.22, 0.66], "shoot": [0.10, 0.66], "interact": [0.16, 0.52], "sonar": [0.66, 0.66]}
@@ -306,7 +312,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
@@ -315,6 +321,10 @@ def migrate_save(data: Any) -> dict[str, Any]:
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))
+        if isinstance(data.get("control_bindings"), dict):
+            old_player2 = data["control_bindings"].get("player2")
+            if old_player2 == LEGACY_DEFAULT_PLAYER2_BINDINGS:
+                migrated["control_bindings"]["player2"] = json.loads(json.dumps(DEFAULT_CONTROL_BINDINGS["player2"]))
         if isinstance(data.get("options"), dict):
             migrated["options"].update(data["options"])
         migrated["orcalord_unlocked"] = (
