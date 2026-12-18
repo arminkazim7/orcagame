@@ -200,11 +200,6 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
-    if "authored_school_state" in data:
-        school = getattr(game.puzzle, "school_actor", None)
-        if school is None:
-            raise ValueError("This level has no authored school actor to restore.")
-        school.restore_resume_state(data["authored_school_state"])
     if "companion_state" in data:
         companion = data["companion_state"]
         expected = _COMPANION_RESUME.get(level)
@@ -512,6 +507,11 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "authored_school_state" in data:
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            raise ValueError("This level has no authored school actor to restore.")
+        school.restore_resume_state(data["authored_school_state"])
     if "companion_state" in data:
         companion = data["companion_state"]
         game.puzzle.companion_x = float(companion["x"])
