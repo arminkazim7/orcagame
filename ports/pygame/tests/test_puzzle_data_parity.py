@@ -275,7 +275,6 @@ def _light_network_ids(network: dict | None) -> set[str]:
         item["deviceId"] for item in network.get("mirrors", ()) if item.get("deviceId")
     )
     result.update(item["id"] for item in network.get("receivers", ()) if item.get("id"))
-    result.update(item["id"] for item in network.get("prisms", ()) if item.get("id"))
     return result
 
 
