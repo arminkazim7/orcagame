@@ -90,7 +90,7 @@ class AuthoredSchoolRuntime:
 
     def update(self, dt, states, players=()):
         """Advance toward the next route stop or the owner diver's follow position."""
-        if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 <= dt <= 0.25:
+        if type(dt) not in (int, float) or not math.isfinite(dt) or dt < 0:
             raise ValueError("invalid authored school timestep")
         if not isinstance(states, dict):
             raise ValueError("invalid authored school puzzle states")
@@ -123,6 +123,8 @@ class AuthoredSchoolRuntime:
         if distance <= 1e-9:
             self.x, self.y = target_x, target_y
             return
+        # Puzzle updates may receive large wall-clock deltas in tests and paused
+        # frames; mirror the source runtime's bounded 100 ms movement step.
         travel = min(distance, speed * min(float(dt), 0.1))
         self.x += dx / distance * travel
         self.y += dy / distance * travel

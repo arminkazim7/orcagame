@@ -995,7 +995,10 @@ class WalkerSystem:
             "enemies": [
                 {**asdict(enemy), "palette": list(enemy.palette)} for enemy in self.enemies
             ],
-            "projectiles": [asdict(projectile) for projectile in self.projectiles],
+            "projectiles": [
+                {**asdict(projectile), "colour": list(projectile.colour)}
+                for projectile in self.projectiles
+            ],
             # Minimal deterministic RNGs used by embedders/tests may only
             # implement random(), not the full Random state protocol.
             "rng_state": (

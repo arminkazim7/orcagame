@@ -47,8 +47,9 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 5. Acceptance gates remain open: full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and the full source-vs-port review (PP-7).
 
 ## Verification record
-- Latest uploaded full-suite report: **2026-12-18 08:37 UTC**, tested commit `39c9ec075c95dbc0adf9e05ea25e3b4ee0793b62`, **1,594 tests, 1,594 passed, zero failures/errors/skips**.
-- That report is the green baseline before the current Echo enemy import/checkpoint branch. The current branch's new and existing tests still require a CI run; no pass is claimed for its commits yet.
+- Latest uploaded full-suite report: **2026-12-18 09:27 UTC**, tested commit `15c475a967c6d80402c1cbd378f8aa78b05f159e` (PR #242 merge), **1,618 tests: 1,604 passed, 14 failed, zero errors and zero skips**.
+- All 14 reported failures are addressed on PR #243: eight Echo enemy snapshot tests (one JSON projectile-colour round-trip mismatch and seven incorrect source-level assertions), four checkpoint tests restoring into the wrong difficulty, and two large-delta school updates.
+- PR #243 still needs a fresh full-suite run. This environment cannot reach GitHub from a local checkout, and GitHub currently exposes no workflow run for the PR head; no passing result is claimed.
 - No desktop Pygame playthrough, Pygbag build/browser run or visual source-parity acceptance is recorded.
 
 ## Porting workflow for each level
@@ -241,7 +242,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 
 | ID | Package | Size | Status |
 |---|---|---|---|
-| PP-0 | Green-suite gate | S | baseline green at 39c9ec0; current branch CI pending |
+| PP-0 | Green-suite gate | S | latest report red (1,604/1,618); fixes on PR #243, fresh report required |
 | PP-1 | Score-based extra life | — | implemented (included in the 1,594-test green baseline) |
 | PP-2 | Orcalord unlock, persistence, banner | — | implemented (included in the 1,594-test green baseline) |
 | PP-3 | Active-run JavaScript import: remaining state | — | implemented for current source-authored state on this branch; CI verification pending under PP-0 |
@@ -251,7 +252,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-7 | Source-vs-Python feature audit | M | open: subsystem audit not started |
 
 ### PP-0 — Green-suite gate
-The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 08:37 UTC) records **1,594/1,594 passing tests**, zero failures, zero errors and zero skips on commit `39c9ec075c95dbc0adf9e05ea25e3b4ee0793b62`. This closes the baseline suite gate. The Echo-enemy/checkpoint changes on the current branch are newer than that report and must be run through CI before PP-0 is closed for this PR. No `xfail` without a package ID in its reason.
+The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 09:27 UTC) records **1,604 passed / 1,618 tests, 14 failed**, zero errors and zero skips on merge commit `15c475a967c6d80402c1cbd378f8aa78b05f159e` (PR #242). The failures are tracked on the current follow-up branch: Echo walker snapshot normalization/level expectations, resume fixtures using the wrong difficulty, and oversized school update deltas. PP-0 remains open until a fresh report confirms the fixes. No `xfail` without a package ID in its reason.
 
 ### PP-1 / PP-2 — done; nothing to implement
 Score milestones (`Game.add_score`, one life per crossed 10,000 boundary, cap 99, no new save field) and the Orcalord unlock (`SAVE_VERSION` 11 stores `hard_completed_levels` and `orcalord_unlocked`; banner on the title, atlas and Journal; JS profile import preserves the flag) are implemented. The `orcalord-arena` platform stays non-playable because the JS source has no Orcalord fight.
