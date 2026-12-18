@@ -665,7 +665,7 @@ def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str, in
     if source["owner"] not in {"player", "enemy"}:
         raise ValueError("JavaScript live save has an unsupported projectile owner.")
     owner_id = source.get("ownerId")
-    if owner_id is not None and (
+    if "ownerId" in source and (
         source["owner"] != "enemy"
         or not (
             (type(owner_id) is int and owner_id >= 0)
