@@ -297,11 +297,11 @@ def _light_network_ids(network: dict | None) -> set[str]:
     if not network:
         return set()
     result = set()
-    result.update(item["id"] for item in network.get("sources", ()) if item.get("id"))
     result.update(
         item["deviceId"] for item in network.get("mirrors", ()) if item.get("deviceId")
     )
     result.update(item["id"] for item in network.get("receivers", ()) if item.get("id"))
+    result.update(item["id"] for item in network.get("prisms", ()) if item.get("id"))
     return result
 
 
@@ -419,6 +419,28 @@ def test_level_two_and_level_eleven_school_routes_match_source() -> None:
         school_eleven["routeDevices"]
     )
     assert (school_eleven["x"], school_eleven["y"], school_eleven["speed"]) == (330, 270, 150)
+    assert _class_constant("level_eleven.py", "LevelElevenPuzzle", "school_bounds") == (
+        school_eleven["bounds"]["minX"], school_eleven["bounds"]["maxX"],
+        school_eleven["bounds"]["minY"], school_eleven["bounds"]["maxY"],
+    )
+    assert _class_constant("level_eleven.py", "LevelElevenPuzzle", "school_recovery") == (
+        school_eleven["recovery"]["x"], school_eleven["recovery"]["y"],
+    )
+    assert _class_constant("level_eleven.py", "LevelElevenPuzzle", "lure_radius") == school_eleven["lureRadius"]
+    assert _class_constant("level_eleven.py", "LevelElevenPuzzle", "lure_arrival_radius") == school_eleven["lureArrivalRadius"]
+    groups = fixture["campaign_actors"]["11"]["entity_groups"]
+    assert len(groups) == 1
+    from orca_game.level_eleven import GARDEN_ENTITY_GROUP, GARDEN_ENTITY_GROUP_ID
+    assert GARDEN_ENTITY_GROUP_ID == groups[0]["id"]
+    runtime_members = {
+        (member.type, member.id, member.mass, member.drag)
+        for member in GARDEN_ENTITY_GROUP
+    }
+    source_members = {
+        (member["type"], member["id"], member["mass"], member["drag"])
+        for member in groups[0]["members"]
+    }
+    assert runtime_members == source_members
     assert tree is not None
 
 
