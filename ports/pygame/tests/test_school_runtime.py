@@ -105,9 +105,10 @@ def test_authored_school_actors_follow_their_source_device_or_route(factory, fir
         school.update(0.1, states, (diver,))
         assert school.x < first_target[0]
     else:
+        start = (school.x, school.y)
         school.update(0.1, {}, ())
-        assert school.x > first_target[0] - 100
-        assert school.y > 250
+        assert school.x > start[0]
+        assert school.y > start[1]
 
 
 @pytest.mark.parametrize("factory", [
