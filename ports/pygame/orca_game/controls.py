@@ -39,9 +39,11 @@ DEFAULT_ACTION_BINDINGS = {
 
 # Keep this layout aligned with save_data.DEFAULT_CONTROL_BINDINGS["player2"].
 PLAYER_TWO_DEFAULT_ACTION_BINDINGS = {
+    # Current source-compatible keypad layout from save_data.DEFAULT_CONTROL_BINDINGS.
     "left": "left", "right": "right", "up": "up", "down": "down",
-    "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
-    "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+    "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal",
+    "call_whistle": "keypad multiply", "call_pulse": "keypad add",
+    "call_contact": "keypad subtract",
 }
 
 
@@ -76,8 +78,9 @@ class InputState:
         for action, binding in self.bindings.items():
             if binding == key:
                 return action
-        # Keep legacy aliases for callers using an uncustomized default map.
-        if self.bindings == DEFAULT_ACTION_BINDINGS:
+        # Preserve the source runtime's cross-player aliases for either built-in
+        # default layout. Custom remaps remain strict and never inherit aliases.
+        if self.bindings in (DEFAULT_ACTION_BINDINGS, PLAYER_TWO_DEFAULT_ACTION_BINDINGS):
             return KEY_TO_ACTION.get(key)
         return None
 
