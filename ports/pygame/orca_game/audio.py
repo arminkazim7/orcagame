@@ -88,7 +88,9 @@ class AudioManager:
         self._sample_rate = 22050
         self._mixer_channels = 1
         self._channels_ready = False
-        self._music_channels: tuple[pygame.mixer.Channel, pygame.mixer.Channel] | None = None
+        self._music_channels: tuple[pygame.mixer.Channel, ...] | None = None
+        self._music_voice_index = [0, 0]
+        self._pending_call_notes: list[tuple[float, float, float, float, float]] = []
         self._motif_channel: pygame.mixer.Channel | None = None
         self._sfx_channels: list[pygame.mixer.Channel] = []
         self._sfx_index = 0
@@ -113,9 +115,9 @@ class AudioManager:
             self._mixer_channels = max(1, int(mixer_info[2]))
             if not self._channels_ready:
                 pygame.mixer.set_num_channels(max(16, pygame.mixer.get_num_channels()))
-                self._music_channels = (pygame.mixer.Channel(0), pygame.mixer.Channel(1))
-                self._motif_channel = pygame.mixer.Channel(2)
-                self._sfx_channels = [pygame.mixer.Channel(i) for i in range(3, 16)]
+                self._music_channels = tuple(pygame.mixer.Channel(i) for i in range(8))
+                self._motif_channel = pygame.mixer.Channel(8)
+                self._sfx_channels = [pygame.mixer.Channel(i) for i in range(9, 16)]
                 self._channels_ready = True
             return True
         except pygame.error:
@@ -189,12 +191,37 @@ class AudioManager:
         return self._play_effect_tone(start, duration, 0.22, waveform, end, pan)
 
     def play_call(self, call_id: str, *, pitch: float = 1.0, pan: float = 0.0) -> bool:
-        frequencies = {"pulse": 270.0, "whistle": 920.0, "contact": 540.0}
-        if call_id not in frequencies:
+        """Queue the source-authored multi-note Orca phrase with pitch and stereo pan."""
+        phrases = {
+            "pulse": ((NOTE["C3"], 0.00, 0.17, 0.15), (NOTE["G3"], 0.11, 0.16, 0.11)),
+            "whistle": ((NOTE["E5"], 0.00, 0.12, 0.12), (NOTE["A5"], 0.10, 0.15, 0.12), (NOTE["D6"], 0.23, 0.12, 0.09)),
+            "contact": ((NOTE["C4"], 0.00, 0.12, 0.12), (NOTE["G4"], 0.11, 0.12, 0.11), (NOTE["C5"], 0.22, 0.17, 0.10)),
+        }
+        if not self.sound_enabled or self.paused or call_id not in phrases:
             return False
-        multiplier = max(0.75, min(1.35, float(pitch)))
-        base = frequencies[call_id] * multiplier
-        return self._play_effect_tone(base, 0.18, 0.24, "sine", base * (1.25 if call_id != "pulse" else 2.1), pan)
+        try:
+            raw_pitch = float(pitch)
+            rate = max(0.75, min(1.35, raw_pitch if math.isfinite(raw_pitch) else 1.0))
+        except (TypeError, ValueError):
+            rate = 1.0
+        normalized_pan = _clamp_pan(pan)
+        self._pending_call_notes.extend(
+            (offset, frequency * rate, duration, volume, normalized_pan)
+            for frequency, offset, duration, volume in phrases[call_id]
+        )
+        return True
+
+    def _update_call_notes(self, delta_time: float) -> None:
+        if not self._pending_call_notes or not self.sound_enabled or self.paused:
+            return
+        pending = []
+        for remaining, frequency, duration, volume, pan in self._pending_call_notes:
+            remaining -= delta_time
+            if remaining <= 0:
+                self._play_effect_tone(frequency, duration, volume, "sine", None, pan)
+            else:
+                pending.append((remaining, frequency, duration, volume, pan))
+        self._pending_call_notes = pending
 
     def play_sonar_ping(self, *, intensity: float = 1.0, pan: float = 0.0) -> bool:
         amount = max(0.12, min(1.0, float(intensity)))
@@ -215,10 +242,11 @@ class AudioManager:
         self._fanfare_countdown = 0.0
 
     def _play_music_note(self, channel: pygame.mixer.Channel | None,
-                         frequency: float, duration: float, volume: float) -> None:
+                         frequency: float, duration: float, volume: float,
+                         waveform: str = "sine") -> None:
         if channel is None or frequency <= 0 or not self.music_enabled or self.paused:
             return
-        sound = self._tone(frequency, duration, volume * self.master_volume, "sine")
+        sound = self._tone(frequency, duration, volume * self.master_volume, waveform)
         if sound is None:
             return
         try:
@@ -233,6 +261,7 @@ class AudioManager:
         self.current_boss_id = None
         self._step = 0
         self._music_countdown = 0.0
+        self._music_voice_index = [0, 0]
         if not self._ensure_channels() or self._music_channels is None:
             return False
         for channel in self._music_channels:
@@ -279,6 +308,8 @@ class AudioManager:
 
     def set_sound_enabled(self, enabled: bool) -> None:
         self.sound_enabled = bool(enabled)
+        if not self.sound_enabled:
+            self._pending_call_notes.clear()
         if not self.sound_enabled and self._ensure_channels():
             for channel in self._sfx_channels:
                 channel.stop()
@@ -288,6 +319,8 @@ class AudioManager:
         if self.paused == paused:
             return
         self.paused = paused
+        if paused:
+            self._pending_call_notes.clear()
         if not self._ensure_channels():
             return
         channels = list(self._sfx_channels)
@@ -323,7 +356,7 @@ class AudioManager:
         elif game.is_bonus:
             track = f"echo-{int(game.bonus_stage)}"
         else:
-            track = f"realm-{(int(game.world.number) - 1) // 3 + 1}"
+            track = "gameplay"
         self.play_music(track)
         if game.boss_started:
             boss_id = self._active_boss_id(game)
@@ -401,7 +434,7 @@ class AudioManager:
                         "bossDamage", "bossDefeat", "levelComplete"):
                 self.play_sound(name, pan=pan)
             elif name == "call":
-                self.play_call(str(details.get("call", "pulse")), pan=pan)
+                self.play_call(str(details.get("call", "pulse")), pitch=float(details.get("pitch", 1.0)), pan=pan)
             elif name == "sonar":
                 self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)), pan=pan)
             elif name == "sonarReturn":
@@ -415,7 +448,7 @@ class AudioManager:
                     self.play_music(
                         "convergence" if self._stage_key[0] == "echo" and self._stage_key[1] == 8
                         else f"echo-{self._stage_key[1]}" if self._stage_key[0] == "echo"
-                        else f"realm-{(self._stage_key[1] - 1) // 3 + 1}"
+                        else "gameplay"
                     )
                 self.play_victory_fanfare()
             elif name == "acoustic":
@@ -439,6 +472,7 @@ class AudioManager:
                 self._level_was_completed = True
         if self.paused:
             return
+        self._update_call_notes(dt)
         if self._fanfare_notes:
             if not self.music_enabled:
                 self._fanfare_notes.clear()
@@ -462,10 +496,14 @@ class AudioManager:
         self._music_countdown -= dt
         while self._music_countdown <= 0:
             index = self._step % len(track["melody"])
-            self._play_music_note(self._music_channels[0], track["melody"][index], beat * 0.76, 0.12)
-            self._play_music_note(self._music_channels[1], track["bass"][index], beat * 0.82, 0.11)
+            melody_channel = self._music_channels[self._music_voice_index[0] % 4]
+            bass_channel = self._music_channels[4 + self._music_voice_index[1] % 4]
+            self._music_voice_index[0] += 1
+            self._music_voice_index[1] += 1
+            self._play_music_note(melody_channel, track["melody"][index], beat * 0.78, 0.12, "square")
+            self._play_music_note(bass_channel, track["bass"][index], beat * 0.90, 0.10, "triangle")
             self._step += 1
-            self._music_countdown += beat
+            self._music_countdown += beat * 0.5
 
     def dispose(self) -> None:
         self.stop_music()
@@ -476,3 +514,4 @@ class AudioManager:
                 self._motif_channel.stop()
         self._sound_cache.clear()
         self._fanfare_notes.clear()
+        self._pending_call_notes.clear()
