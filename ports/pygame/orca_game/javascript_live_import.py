@@ -485,6 +485,26 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
             game.puzzle.phase_active = (
                 game.puzzle.elapsed_phase_seconds < game.puzzle.phase_active_seconds
             )
+        elif game.is_bonus and game.bonus_stage in (3, 6):
+            expected_phase = {3: "void-tide", 6: "deep-pressure-pulse"}[game.bonus_stage]
+            definitions = getattr(game.puzzle, "definition", {}).get("phases", ())
+            if len(definitions) != 1 or definitions[0].get("id") != expected_phase or set(phases) != {expected_phase}:
+                return (
+                    f"JavaScript Echo {game.bonus_stage} phase IDs do not match the authored Pygame cycle; "
+                    "profile/progression imported only."
+                )
+            phase = definitions[0]
+            phase_ms = _finite_number(phases[expected_phase], f"Echo {game.bonus_stage} phase", minimum=0)
+            period_ms = _finite_number(phase.get("periodMs"), "Echo phase period", minimum=1)
+            active_ms = _finite_number(phase.get("activeMs"), "Echo phase active window", minimum=0)
+            offset_ms = _finite_number(phase.get("offsetMs", 0), "Echo phase offset")
+            if active_ms > period_ms or phase_ms >= period_ms:
+                raise ValueError(f"JavaScript Echo {game.bonus_stage} phase is outside its authored period.")
+            # EchoPuzzle advances a local elapsed clock and derives the phase
+            # from (elapsed + offset) modulo period. The JS snapshot stores the
+            # already-offset phase cursor, so invert the authored offset here.
+            game.puzzle.elapsed = ((phase_ms - offset_ms) % period_ms) / 1000.0
+            game.puzzle.phase_active = phase_ms < active_ms
         else:
             target_phases = getattr(game.puzzle, "phase_times", None)
             error = _map_keyed_numeric(phases, target_phases, "phases", minimum=0)
