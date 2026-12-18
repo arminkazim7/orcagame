@@ -1010,6 +1010,65 @@ def test_javascript_live_import_maps_level_seventeen_smoker_phase(phase_ms, expe
     assert resume["puzzle_state"]["phase_active"] is expected_active
 
 
+@pytest.mark.parametrize(("stage", "phase_id"), [
+    (3, "void-tide"),
+    (6, "deep-pressure-pulse"),
+])
+@pytest.mark.parametrize(("phase_ms", "expected_active"), [
+    (0.0, True),
+    (1399.0, True),
+    (1450.0, False),
+    (3599.0, False),
+])
+def test_javascript_live_import_maps_echo_puzzle_phase(stage, phase_id, phase_ms, expected_active):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = stage * 3
+    world["bonusIndex"] = stage
+    world.pop("finalStage", None)
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    world["puzzle"]["phases"] = {phase_id: phase_ms}
+    source.pop("checkpoint", None)
+    source["player"]["badges"] = list(range(1, 22))
+    source["progression"]["bonusCampaignUnlocked"] = True
+    progress = default_save()
+    progress["badges"] = list(range(1, 22))
+    game = Game(bonus_stage=stage, difficulty="hard")
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["puzzle_state"]["elapsed"] == pytest.approx(phase_ms / 1000.0)
+    assert resume["puzzle_state"]["phase_active"] is expected_active
+    restored = Game(bonus_stage=stage, difficulty="hard")
+    restore_game(restored, resume)
+    restored.puzzle.update(0.0)
+    assert restored.puzzle.phase_active is expected_active
+
+
+@pytest.mark.parametrize(("stage", "phase_id"), [
+    (3, "void-tide"),
+    (6, "deep-pressure-pulse"),
+])
+def test_javascript_live_import_rejects_echo_phase_outside_period(stage, phase_id):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = stage * 3
+    world["bonusIndex"] = stage
+    world.pop("finalStage", None)
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    world["puzzle"]["phases"] = {phase_id: 3600.0}
+    source.pop("checkpoint", None)
+    source["player"]["badges"] = list(range(1, 22))
+    source["progression"]["bonusCampaignUnlocked"] = True
+    progress = default_save()
+    progress["badges"] = list(range(1, 22))
+
+    with pytest.raises(ValueError, match="outside its authored period"):
+        convert_javascript_live_save(source, progress)
+
+
 def test_javascript_live_import_rejects_level_seventeen_phase_outside_period():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
