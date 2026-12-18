@@ -91,6 +91,21 @@ def test_player_two_defaults_match_javascript_coop_keyboard_layout():
         assert player_two.is_down("shoot")
 
 
+def test_default_player_two_layout_keeps_legacy_interaction_aliases():
+    from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+
+    player_two = InputState()
+    player_two.configure_bindings(DEFAULT_CONTROL_BINDINGS["player2"])
+    for key in ("e", "right shift"):
+        player_two.release_all()
+        player_two.press_key(key)
+        assert player_two.is_down("interact")
+
+    player_two.release_all()
+    player_two.press_key("right ctrl")
+    assert player_two.is_down("shoot")
+
+
 def test_player_two_keypad_aliases_are_normalized_consistently():
     player_two = InputState()
     player_two.configure_bindings({
