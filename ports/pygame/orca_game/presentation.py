@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
@@ -79,7 +80,7 @@ class Presentation:
         self.journal_species: set[str] = set()
         self.journal_realm_index = 0
         self.journal_scroll = 0
-        self.records: dict[str, dict[str, int]] = {}
+        self.records: dict[str, dict[str, int | float | None]] = {}
         self.save_notice = ""
         self.resume_available = False
         self.character_index = 0
@@ -276,9 +277,16 @@ class Presentation:
                 if game.difficulty == "hard":
                     self.hard_completed_levels.add(level)
                 key = str(level)
-                record = self.records.setdefault(key, {"best_score": 0, "completions": 0})
+                record = self.records.setdefault(
+                    key, {"best_score": 0, "completions": 0, "best_time": None}
+                )
+                record.setdefault("best_time", None)
                 record["best_score"] = max(record["best_score"], int(game.score))
                 record["completions"] += 1
+                elapsed = game.elapsed_seconds
+                if type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0:
+                    best_time = record["best_time"]
+                    record["best_time"] = elapsed if best_time is None else min(best_time, elapsed)
             if not self.orcalord_unlocked and self.hard_completed_levels == set(range(1, 22)):
                 self.orcalord_unlocked = True
                 self.orcalord_notice_pending = True
