@@ -141,10 +141,11 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui = Presentation()
     game = ui.begin(level=1)
     game.score = 1250
+    game.elapsed_seconds = 18.25
     game.level_complete = True
     ui.observe(game)
     assert ui.completed_levels == {1}
-    assert ui.records["1"] == {"best_score": 1250, "completions": 1}
+    assert ui.records["1"] == {"best_score": 1250, "completions": 1, "best_time": 18.25}
 
     ui.mode = "playing"
     echo = ui.begin(bonus=3)
