@@ -90,11 +90,23 @@ def _prime_puzzle_from_pygame(source, game):
         getattr(game.puzzle, "sequence_progress", 0),
     )
     puzzle["completed"] = bool(game.puzzle.completed)
+    puzzle["schools"] = []
     school = getattr(game.puzzle, "school_actor", None)
     if school is not None:
         puzzle["schools"] = [{
             "id": school.school_id, "x": school.x, "y": school.y,
             "lureSatisfied": False,
+        }]
+    elif getattr(game.puzzle, "school_runtime", None) is not None:
+        puzzle["schools"] = [{
+            "id": "glowfish-school", "x": game.puzzle.school_x,
+            "y": game.puzzle.school_y, "lureSatisfied": False,
+        }]
+    elif game.world.number == 11 and hasattr(game.puzzle, "school_x"):
+        puzzle["schools"] = [{
+            "id": "spore-glowfish", "x": game.puzzle.school_x,
+            "y": game.puzzle.school_y,
+            "lureSatisfied": bool(game.puzzle.school_lure_satisfied),
         }]
 
 
