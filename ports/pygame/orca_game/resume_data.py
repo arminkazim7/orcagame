@@ -11,7 +11,7 @@ import math
 import os
 import tempfile
 import sys
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -388,8 +388,8 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         if bonus is None:
             return False, "Echo enemy snapshots cannot be attached to a campaign level."
         from .enemies import WalkerSystem
-        from .world import create_campaign_level
-        source_level = create_campaign_level(min(bonus, 7) * 3)
+        from .bonus_runtime import create_echo_world
+        source_level = replace(create_echo_world(bonus), number=min(bonus, 7) * 3)
         walker_probe = WalkerSystem.__new__(WalkerSystem)
         walker_probe.level = source_level
         walker_probe.difficulty = data["difficulty"]
