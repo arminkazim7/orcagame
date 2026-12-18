@@ -245,6 +245,9 @@ def test_orca_call_phrases_match_source_notes_pitch_and_pan():
     audio._update_call_notes(0.13)
     assert [item[0] for item in played] == [659.25, 880.0, 1174.66]
     assert [item[4] for item in played] == [0.25, 0.25, 0.25]
+    assert audio.play_call("pulse", pitch=0.0)
+    assert audio._pending_call_notes[-2][1] == 130.81
+    assert audio._pending_call_notes[-1][1] == 196.0
     assert audio.play_call("unknown") is False
     audio.dispose()
 
