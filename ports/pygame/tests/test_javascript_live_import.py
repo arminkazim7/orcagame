@@ -627,20 +627,31 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
 
-def test_javascript_live_import_restores_echo_regular_enemies_and_owned_projectiles():
-    stage = 1
+@pytest.mark.parametrize("stage", range(1, 9))
+def test_javascript_live_import_restores_echo_regular_enemies_and_owned_projectiles(stage):
     game = Game(bonus_stage=stage, difficulty="hard")
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
-    world["level"] = 3
-    world["bonusIndex"] = stage
-    world.pop("finalStage", None)
-    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    world["level"] = stage * 3 if stage < 8 else 21
+    world["bonusIndex"] = stage if stage < 8 else None
+    if stage == 8:
+        world["finalStage"] = True
+        world.pop("bonusIndex", None)
+        source["progression"]["completedBonusLevels"] = list(range(1, 8))
+        source["progression"]["unlockedLevels"] = list(range(1, 22))
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+        progress["echo_cleared"] = list(range(1, 8))
+    else:
+        world.pop("finalStage", None)
+        progress = default_save()
+        progress["badges"] = list(range(1, 22))
+    world["puzzle"]["id"] = (
+        "final-convergence-heart" if stage == 8 else ECHO_PUZZLE_IDS[stage - 1]
+    )
     source.pop("checkpoint", None)
     source["progression"]["bonusCampaignUnlocked"] = True
     source["player"]["badges"] = list(range(1, 22))
-    progress = default_save()
-    progress["badges"] = list(range(1, 22))
     _prime_puzzle_from_pygame(source, game)
 
     enemy = game.walkers.enemies[0]
