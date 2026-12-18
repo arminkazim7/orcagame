@@ -305,7 +305,7 @@ class AudioManager:
                           pan: float = 0.0) -> bool:
         if not self.sound_enabled or self.paused:
             return False
-        sound = self._tone(frequency, duration, volume * self.master_volume, waveform, end_frequency)
+         sound = self._tone(frequency, duration, volume * self.master_volume * 0.8, waveform, end_frequency)
         if sound is None or not self._sfx_channels:
             return False
         channel = self._sfx_channels[self._sfx_index % len(self._sfx_channels)]
@@ -404,7 +404,7 @@ class AudioManager:
                          waveform: str = "sine") -> None:
         if channel is None or frequency <= 0 or not self.music_enabled or self.paused:
             return
-        sound = self._tone(frequency, duration, volume * self.master_volume, waveform)
+        sound = self._tone(frequency, duration, volume * self.master_volume * 0.24, waveform)
         if sound is None:
             return
         try:
@@ -547,7 +547,7 @@ class AudioManager:
             return
         self._motif_notes.append(frequency)
         self.played_motif_notes.append(frequency)
-        sound = self._tone(frequency, duration, volume * self.master_volume, "sine")
+        sound = self._tone(frequency, duration, volume * self.master_volume * 0.24, "sine")
         if sound is None or self._motif_channel is None:
             return
         try:
@@ -648,7 +648,7 @@ class AudioManager:
                 self._fanfare_countdown -= dt
                 if self._fanfare_countdown <= 0:
                     note = self._fanfare_notes.pop(0)
-                    sound = self._tone(note, self._fanfare_duration, self._fanfare_volume * self.master_volume, "sine")
+                    sound = self._tone(note, self._fanfare_duration, self._fanfare_volume * self.master_volume * 0.24, "sine")
                     if sound is not None and self._motif_channel is not None:
                         try:
                             self._motif_channel.play(sound)
@@ -693,3 +693,4 @@ class AudioManager:
         self._sound_cache.clear()
         self._fanfare_notes.clear()
         self._pending_call_notes.clear()
+        self._pending_effect_notes.clear()
