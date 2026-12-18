@@ -10,6 +10,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 PORT = ROOT / "ports" / "pygame" / "orca_game"
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "puzzle-data-parity.json"
@@ -166,8 +168,18 @@ def test_fixture_is_fresh_from_javascript_source() -> None:
     git_blob = hashlib.sha1(
         b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
     ).hexdigest()
-    assert fixture["format_version"] == 1
+    assert fixture["format_version"] in (1, 2)
     assert fixture["source_path"] == "src/worlds/puzzle-data.js"
+    if fixture["format_version"] >= 2:
+        for relative_path, expected_sha in fixture["source_blob_shas"].items():
+            source = (ROOT / relative_path).read_bytes().replace(b"\\r\\n", b"\\n")
+            actual_sha = hashlib.sha1(
+                b"blob " + str(len(source)).encode("ascii") + b"\\0" + source
+            ).hexdigest()
+            assert actual_sha == expected_sha, (
+                f"{relative_path} changed; refresh the reference with "
+                "tools/export-puzzle-data-parity.mjs"
+            )
     assert fixture["source_blob_sha"] == git_blob, (
         "puzzle-data.js changed; refresh the reference with "
         "tools/export-puzzle-data-parity.mjs"
@@ -224,4 +236,322 @@ def test_authored_sonar_ranges_match_python_level_constants() -> None:
         assert python_value == source_value, (
             f"level {number} sonar range drifted: "
             f"Python={python_value!r}, JavaScript={source_value!r}"
+        )
+
+
+
+# The extended fixture is rebuilt by the Pygame workflow from the current JS
+# source. Keeping the original compact fixture still lets contributors run
+# pytest without Node; the extended checks activate whenever that exporter has
+# been run locally or by CI.
+def _extended_fixture() -> dict:
+    fixture = _load_fixture()
+    required_sections = {
+        "campaign_layouts", "campaign_actors", "bonus_actors",
+        "bonus_levels", "boss_definitions", "phase_records",
+    }
+    if not required_sections.issubset(fixture):
+        pytest.skip(
+            "extended source contract is refreshed by Pygame CI; run "
+            "node --experimental-default-type=module "
+            "tools/export-puzzle-data-parity.mjs to enable it locally"
+        )
+    return fixture
+
+
+def _class_expression(relative_path: str, class_name: str, attribute: str) -> ast.expr:
+    tree = _module_tree(relative_path)
+    class_node = next(
+        (
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == class_name
+        ),
+        None,
+    )
+    if class_node is None:
+        raise AssertionError(f"Python class {class_name!r} is missing in {relative_path}")
+    for node in class_node.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == attribute
+            for target in node.targets
+        ):
+            return node.value
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == attribute
+        ):
+            return node.value
+    raise AssertionError(f"{class_name}.{attribute} is missing in {relative_path}")
+
+
+def _mapping_constant(relative_path: str, name: str) -> dict:
+    return ast.literal_eval(_module_expression(_module_tree(relative_path), name))
+
+
+def _hex_rgb(value: str) -> tuple[int, int, int]:
+    return tuple(int(value[index:index + 2], 16) for index in (1, 3, 5))
+
+
+def _light_network_ids(network: dict | None) -> set[str]:
+    if not network:
+        return set()
+    result = set()
+    result.update(item["id"] for item in network.get("sources", ()) if item.get("id"))
+    result.update(
+        item["deviceId"] for item in network.get("mirrors", ()) if item.get("deviceId")
+    )
+    result.update(item["id"] for item in network.get("receivers", ()) if item.get("id"))
+    return result
+
+
+def test_all_21_source_layouts_are_present_in_the_python_campaign() -> None:
+    fixture = _extended_fixture()
+    from orca_game.world import create_campaign_level
+
+    for number in range(1, 22):
+        source = fixture["campaign_layouts"][str(number)]
+        runtime = create_campaign_level(number)
+
+        platforms = {
+            item.id: (item.x, item.y, item.width, item.height, item.one_way)
+            for item in runtime.platforms
+        }
+        for item in source["platforms"]:
+            expected = (item["x"], item["y"], item["w"], item["h"], item["one_way"])
+            assert platforms.get(item["id"]) == expected, (
+                f"campaign level {number} platform {item['id']!r} drifted: "
+                f"Python={platforms.get(item['id'])!r}, JavaScript={expected!r}"
+            )
+
+        hazards = {
+            item.id: (item.kind, item.x, item.y, item.width, item.height)
+            for item in runtime.hazards
+        }
+        for item in source["hazards"]:
+            expected = (item["type"], item["x"], item["y"], item["w"], item["h"])
+            assert hazards.get(item["id"]) == expected, (
+                f"campaign level {number} hazard {item['id']!r} drifted"
+            )
+
+        decorations = {
+            (item.kind, item.x, item.y, item.scale)
+            for item in runtime.decorations
+        }
+        for item in source["decorations"]:
+            expected = (item["type"], item["x"], item["y"], item["scale"])
+            assert expected in decorations, (
+                f"campaign level {number} decoration {expected!r} is missing"
+            )
+
+        spawns = {
+            (item.x, item.y, item.platform_index)
+            for item in runtime.enemy_spawn_points
+        }
+        for item in source["enemy_spawn_points"]:
+            expected = (item["x"], item["y"], item["platform"])
+            assert expected in spawns, (
+                f"campaign level {number} enemy spawn {expected!r} is missing"
+            )
+
+
+def test_authored_campaign_school_anchors_and_routes_match_python() -> None:
+    fixture = _extended_fixture()
+    campaign_schools = fixture["campaign_actors"]
+    runtime_campaign = _mapping_constant("school_runtime.py", "_CAMPAIGN_ANCHOR_SCHOOLS")
+    runtime_echo = _mapping_constant("school_runtime.py", "_ECHO_ANCHOR_SCHOOLS")
+
+    for number in (1, 3):
+        source = campaign_schools[str(number)]["schools"]
+        assert len(source) == 1
+        school = source[0]
+        runtime = runtime_campaign[number]
+        assert (runtime["id"], runtime["x"], runtime["y"], runtime["speed"]) == (
+            school["id"], school["x"], school["y"], school["speed"]
+        )
+        assert runtime["follow_device"] == school["followPlayerAfterDevice"]
+        assert runtime["follow_speed"] == school["followSpeed"]
+        assert runtime["follow_distance"] == school["followDistance"]
+        assert runtime["follow_height"] == school["followHeight"]
+
+    for stage in (1, 4):
+        source = fixture["bonus_actors"][str(stage)]["schools"]
+        assert len(source) == 1
+        school = source[0]
+        runtime = runtime_echo[stage]
+        assert (runtime["id"], runtime["x"], runtime["y"], runtime["speed"]) == (
+            school["id"], school["x"], school["y"], school["speed"]
+        )
+        assert runtime["route"] == tuple(
+            (point["x"], point["y"]) for point in school["route"]
+        )
+        assert runtime["route_devices"] == tuple(school["routeDevices"])
+
+
+def test_level_two_and_level_eleven_school_routes_match_source() -> None:
+    fixture = _extended_fixture()
+    from_level_two = fixture["campaign_actors"]["2"]["schools"]
+    assert len(from_level_two) == 1
+    school_two = from_level_two[0]
+    tree = _module_tree("puzzle.py")
+    actual_route = _class_constant("puzzle.py", "LevelTwoPuzzle", "school_route")
+    assert tuple(actual_route) == tuple(
+        (point["x"], point["y"], device_id)
+        for point, device_id in zip(school_two["route"], school_two["routeDevices"])
+    )
+    assert (school_two["x"], school_two["y"], school_two["speed"]) == (430, 320, 145)
+    assert tuple(school_two["responseTags"]) == (
+        "attractible", "flee_light"
+    )
+    assert "garden-ecosystem-plate" in (PORT / "puzzle.py").read_text(encoding="utf-8")
+
+    source_eleven = fixture["campaign_actors"]["11"]["schools"]
+    assert len(source_eleven) == 1
+    school_eleven = source_eleven[0]
+    assert tuple(_module_constant(_module_tree("level_eleven.py"), "GLOWFISH_ROUTE")) == tuple(
+        (point["x"], point["y"]) for point in school_eleven["route"]
+    )
+    assert tuple(_module_constant(_module_tree("level_eleven.py"), "GLOWFISH_ROUTE_DEVICES")) == tuple(
+        school_eleven["routeDevices"]
+    )
+    assert (school_eleven["x"], school_eleven["y"], school_eleven["speed"]) == (330, 270, 150)
+    assert tree is not None
+
+
+def test_source_companions_match_python_follow_and_task_contracts() -> None:
+    fixture = _extended_fixture()
+    contracts = {
+        10: ("level_ten.py", "LevelTenPuzzle"),
+        11: ("level_eleven.py", "LevelElevenPuzzle"),
+        12: ("level_twelve.py", "LevelTwelvePuzzle"),
+    }
+    attributes = {
+        "speed": "companion_speed",
+        "followDistance": "companion_follow_distance",
+        "commandRadius": "companion_command_radius",
+        "recoverDistance": "companion_recover_distance",
+        "task_range": "companion_task_range",
+    }
+    for number, (relative_path, class_name) in contracts.items():
+        companions = fixture["campaign_actors"][str(number)]["companions"]
+        assert len(companions) == 1, f"source level {number} companion roster changed"
+        source = companions[0]
+        runtime = {
+            name: _class_constant(relative_path, class_name, attribute)
+            for name, attribute in attributes.items()
+        }
+        for source_name, runtime_value in runtime.items():
+            assert source[source_name] == runtime_value, (
+                f"level {number} companion {source['id']} {source_name} drifted"
+            )
+        recovery = _class_constant(relative_path, class_name, "companion_recovery")
+        assert (source["x"], source["y"]) == recovery
+        bounds = source["bounds"]
+        expected_bounds = (
+            bounds["minX"], bounds["maxX"], bounds["minY"], bounds["maxY"]
+        )
+        assert _class_constant(relative_path, class_name, "companion_bounds") == expected_bounds
+        task = source["tasks"][0]
+        implementation = (PORT / relative_path).read_text(encoding="utf-8")
+        assert task["deviceId"] in implementation
+        assert task["range"] == runtime["task_range"]
+
+
+def test_campaign_and_bonus_light_networks_keep_their_authored_bindings() -> None:
+    fixture = _extended_fixture()
+    runtime_sources = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in PORT.rglob("*.py")
+    )
+    for number, actor_data in fixture["campaign_actors"].items():
+        network = actor_data["light_network"]
+        missing = sorted(identifier for identifier in _light_network_ids(network)
+                         if f'"{identifier}"' not in runtime_sources
+                         and f"'{identifier}'" not in runtime_sources)
+        assert not missing, (
+            f"campaign level {number} light-network bindings are missing in Python: {missing}"
+        )
+
+    bonus_data = _mapping_constant("bonus/data.py", "BONUS_PUZZLE_LEVELS")
+    for stage, actor_data in fixture["bonus_actors"].items():
+        source_network = actor_data["light_network"]
+        assert bonus_data[int(stage)].get("lightNetwork") == source_network, (
+            f"Echo {stage} light-network topology drifted from source"
+        )
+
+
+def test_all_guardian_gameplay_tuning_matches_javascript_definitions() -> None:
+    fixture = _extended_fixture()
+    source_definitions = fixture["boss_definitions"]
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.bonus.bosses import (
+        CONVERGENCE_BOSS_DEF, DEFEAT_ANIMATION_DURATION,
+    )
+    from orca_game.bonus.data import BONUS_BOSS_DEFS
+
+    campaign_ids = set(BOSS_DEFINITIONS)
+    for boss_id in campaign_ids:
+        source = source_definitions[boss_id]
+        runtime = BOSS_DEFINITIONS[boss_id]
+        expected = {
+            "id": source["id"], "name": source["name"], "world": source["world"],
+            "width": source["w"], "height": source["h"],
+            "easy_health": source["easyHealth"], "walk_speed": source["walkSpeed"],
+            "attack_interval": source["attackInterval"], "pattern": source["pattern"],
+            "projectile_colour": _hex_rgb(source["projectile"]["color"]),
+            "projectile_damage": source["projectile"]["damage"],
+            "projectile_gravity": source["projectile"]["gravity"],
+            "projectile_speed": source["projectile"]["speed"],
+            "pressure_interruptible": source.get("pressureInterruptible", False),
+        }
+        actual = {
+            "id": runtime.id, "name": runtime.name, "world": runtime.world,
+            "width": runtime.width, "height": runtime.height,
+            "easy_health": runtime.easy_health, "walk_speed": runtime.walk_speed,
+            "attack_interval": runtime.attack_interval, "pattern": runtime.pattern,
+            "projectile_colour": runtime.projectile_colour,
+            "projectile_damage": runtime.projectile_damage,
+            "projectile_gravity": runtime.projectile_gravity,
+            "projectile_speed": runtime.projectile_speed,
+            "pressure_interruptible": runtime.pressure_interruptible,
+        }
+        assert actual == expected, f"campaign guardian {boss_id} gameplay tuning drifted"
+
+    echo_ids = set(source_definitions) - campaign_ids - {"primordial-convergence"}
+    assert echo_ids == set(BONUS_BOSS_DEFS)
+    for boss_id in echo_ids:
+        assert BONUS_BOSS_DEFS[boss_id] == source_definitions[boss_id], (
+            f"Echo guardian {boss_id} definition drifted"
+        )
+
+    convergence = source_definitions["primordial-convergence"]
+    for key in ("id", "world", "name", "shape", "color", "accent", "eyeColor",
+                "w", "h", "easyHealth", "walkSpeed", "attackInterval", "pattern",
+                "projectile"):
+        assert CONVERGENCE_BOSS_DEF[key] == convergence[key], (
+            f"Convergence guardian {key} tuning drifted"
+        )
+    from orca_game.bosses import BOSS_DEFEAT_DURATION
+    assert fixture["defeat_animation_duration"] == BOSS_DEFEAT_DURATION == DEFEAT_ANIMATION_DURATION
+
+
+def test_campaign_and_echo_phase_records_match_python_tuning() -> None:
+    fixture = _extended_fixture()
+    campaign_phase = fixture["phase_records"]["campaign_17"]
+    assert len(campaign_phase) == 1
+    phase = campaign_phase[0]
+    assert phase["id"] == "smoker-pulse"
+    assert _class_constant(
+        "level_seventeen.py", "LevelSeventeenPuzzle", "phase_period_seconds"
+    ) == phase["periodMs"] / 1000
+    assert _class_constant(
+        "level_seventeen.py", "LevelSeventeenPuzzle", "phase_active_seconds"
+    ) == phase["activeMs"] / 1000
+
+    bonus_data = _mapping_constant("bonus/data.py", "BONUS_PUZZLE_LEVELS")
+    for stage, phase_key in ((3, "echo_3"), (6, "echo_6")):
+        source_phases = fixture["phase_records"][phase_key]
+        assert source_phases, f"source Echo {stage} phase record is missing"
+        assert bonus_data[stage].get("phases") == source_phases, (
+            f"Echo {stage} phase records drifted from JavaScript"
         )
