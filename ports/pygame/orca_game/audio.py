@@ -121,7 +121,7 @@ MOTIF_REQUIRED_VALUES = {
 }
 CORAL_MOTIF_NOTES = {
     1: (("outer-bud", True, 523.25), ("bubble-vent", True, 659.25), ("shell-organism", True, 783.99), ("nursery-bud", True, 659.25), ("reef-anemone", True, 880.0), ("gate-bud", True, 1046.5)),
-    2: (("blue-anemone", True, 587.33), ("crosscurrent-anemone", True, 698.46), ("hollow-anemone", True, 880.0), ("garden-lantern", True, 698.46), ("garden-shell-weight", 2, 783.99), ("shell-plate", True, 1174.66)),
+    2: (("blue-anemone", True, 587.33), ("crosscurrent-anemone", True, 698.46), ("hollow-anemone", True, 880.0), ("garden-shell-weight", 2, 698.46), ("shell-plate", True, 783.99), ("garden-lantern", True, 1174.66)),
     3: (("tide-heart", True, 523.25), ("glow-heart", True, 659.25), ("deep-echo-shell", True, 783.99), ("root-heart", True, 1046.5)),
 }
 
@@ -218,11 +218,16 @@ class AudioManager:
         self._stage_key: tuple | None = None
         self._motif_previous: dict[str, object] = {}
         self._motif_keys: tuple[str, ...] = ()
+        self._motif_definition: dict | None = None
+        self._motif_solved: set[str] = set()
         self._motif_notes: list[float] = []
         self._puzzle_was_completed = False
         self._level_was_completed = False
         self._fanfare_notes: list[float] = []
         self._fanfare_countdown = 0.0
+        self._fanfare_interval = 0.17
+        self._fanfare_duration = 0.15
+        self._fanfare_volume = 0.17
         self.played_motif_notes: list[float] = []
         self._ensure_channels()
 
@@ -360,6 +365,9 @@ class AudioManager:
     def play_victory_fanfare(self) -> None:
         self._fanfare_notes = [523.25, 659.25, 783.99, 1046.5]
         self._fanfare_countdown = 0.0
+        self._fanfare_interval = 0.17
+        self._fanfare_duration = 0.15
+        self._fanfare_volume = 0.17
 
     def _play_music_note(self, channel: pygame.mixer.Channel | None,
                          frequency: float, duration: float, volume: float,
@@ -469,6 +477,11 @@ class AudioManager:
         states = getattr(game.puzzle, "states", {})
         self._motif_previous = dict(states) if isinstance(states, dict) else {}
         self._motif_keys = tuple(self._motif_previous)
+        self._motif_definition = _motif_for_game(game)
+        self._motif_solved = {
+            device_id for device_id, expected, _frequency in (self._motif_definition or {}).get("notes", ())
+            if states.get(device_id) == expected
+        }
         self._puzzle_was_completed = bool(getattr(game.puzzle, "completed", False))
         self._level_was_completed = bool(game.level_complete)
         if game.is_convergence:
@@ -496,12 +509,13 @@ class AudioManager:
             boss = getattr(getattr(game, "bosses", None), "boss", None)
         return getattr(boss, "id", None)
 
-    def _play_motif_note(self, frequency: float) -> None:
+    def _play_motif_note(self, frequency: float, duration: float = 0.25,
+                         volume: float = 0.13) -> None:
         if not self.music_enabled or self.paused:
             return
         self._motif_notes.append(frequency)
         self.played_motif_notes.append(frequency)
-        sound = self._tone(frequency, 0.25, 0.13 * self.master_volume, "sine")
+        sound = self._tone(frequency, duration, volume * self.master_volume, "sine")
         if sound is None or self._motif_channel is None:
             return
         try:
@@ -513,20 +527,21 @@ class AudioManager:
         states = getattr(game.puzzle, "states", {})
         if not isinstance(states, dict):
             return
-        keys = tuple(states)
-        scale = ECHO_SCALES[(int(game.bonus_stage) - 1) % 7] if game.is_bonus else REALM_SCALES[(int(game.world.number) - 1) // 3]
-        for index, device_id in enumerate(keys):
-            if device_id in self._motif_previous and states[device_id] != self._motif_previous[device_id]:
-                frequency = scale[index % len(scale)]
-                if index >= len(scale):
-                    frequency *= 2.0
-                self._play_motif_note(frequency)
+        definition = self._motif_definition
+        if definition is not None:
+            self._motif_solved = {
+                device_id for device_id, expected, _frequency in definition["notes"]
+                if states.get(device_id) == expected
+            }
         self._motif_previous = dict(states)
-        self._motif_keys = keys
+        self._motif_keys = tuple(states)
         completed = bool(getattr(game.puzzle, "completed", False))
-        if completed and not self._puzzle_was_completed:
-            cadence = self._motif_notes[-4:] or list(scale[:4])
-            self._fanfare_notes = cadence
+        if completed and not self._puzzle_was_completed and definition is not None:
+            self._fanfare_notes = list(definition["completion"])
+            beat = 60.0 / definition["bpm"]
+            self._fanfare_interval = beat * 0.42
+            self._fanfare_duration = beat * 0.38
+            self._fanfare_volume = 0.075
             self._fanfare_countdown = 0.0
         self._puzzle_was_completed = completed
 
@@ -600,19 +615,23 @@ class AudioManager:
                 self._fanfare_countdown -= dt
                 if self._fanfare_countdown <= 0:
                     note = self._fanfare_notes.pop(0)
-                    sound = self._tone(note, 0.15, 0.17 * self.master_volume, "sine")
+                    sound = self._tone(note, self._fanfare_duration, self._fanfare_volume * self.master_volume, "sine")
                     if sound is not None and self._motif_channel is not None:
                         try:
                             self._motif_channel.play(sound)
                         except pygame.error:
                             pass
-                    self._fanfare_countdown = 0.17
+                    self._fanfare_countdown = self._fanfare_interval
         if not self.music_enabled or self.current_track is None:
             return
         if not self._ensure_channels() or self._music_channels is None:
             return
         track = TRACKS[self.current_track]
-        beat = 60.0 / track["bpm"]
+        motif_active = self._motif_definition is not None and (
+            (self._stage_key and self._stage_key[0] == "campaign" and self.current_track == "gameplay")
+            or (self._stage_key and self._stage_key[0] == "echo" and self.current_track == f"echo-{self._stage_key[1]}")
+        )
+        beat = 60.0 / (self._motif_definition["bpm"] if motif_active else track["bpm"])
         self._music_countdown -= dt
         while self._music_countdown <= 0:
             index = self._step % len(track["melody"])
@@ -622,6 +641,12 @@ class AudioManager:
             self._music_voice_index[1] += 1
             self._play_music_note(melody_channel, track["melody"][index], beat * 0.78, 0.12, "square")
             self._play_music_note(bass_channel, track["bass"][index], beat * 0.90, 0.10, "triangle")
+            if motif_active:
+                motif_notes = self._motif_definition["notes"]
+                phrase_length = 16 if len(motif_notes) > 8 else 8
+                for note_index, (device_id, _expected, frequency) in enumerate(motif_notes):
+                    if device_id in self._motif_solved and self._step % phrase_length == note_index:
+                        self._play_motif_note(frequency, beat * 0.42, 0.045)
             self._step += 1
             self._music_countdown += beat * 0.5
 
