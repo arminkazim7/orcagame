@@ -334,7 +334,7 @@ def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
     assert len(resume["encounters"]["walkers"]["projectiles"]) == 1
     assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 410.0
     assert len(resume["encounters"]["bosses"]["projectiles"]) == 1
-    assert resume["encounters"]["bosses"]["coral-warden"]["projectiles"][0]["x"] == 620.0
+    assert resume["encounters"]["bosses"]["projectiles"][0]["x"] == 620.0
 
 
 def test_javascript_live_import_restores_regular_guardian_snapshot():
