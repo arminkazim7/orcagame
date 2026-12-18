@@ -117,6 +117,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             "bosses": game.bosses.resume_state(),
             "boss_started": bool(game.boss_started),
         })} if not game.is_bonus else {}),
+        **({"echo_walkers": _safe(game.walkers.resume_state())} if game.is_bonus else {}),
         **({"ecosystem_resume": _safe({
             "version": 1,
             "school": game.puzzle.school_runtime.snapshot(),
@@ -373,6 +374,17 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
+    if "echo_walkers" in data:
+        if bonus is None:
+            return False, "Echo enemy snapshots cannot be attached to a campaign level."
+        from .enemies import WalkerSystem
+        from .world import create_campaign_level
+        source_level = create_campaign_level(min(bonus, 7) * 3)
+        walker_probe = WalkerSystem.__new__(WalkerSystem)
+        walker_probe.level = source_level
+        walker_probe.difficulty = data["difficulty"]
+        if not walker_probe.validate_resume_state(data["echo_walkers"]):
+            return False, "Invalid Echo regular-enemy resume state."
     if "encounters" in data:
         if bonus is not None:
             return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
@@ -519,6 +531,8 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         game.bosses.restore_resume_state(data["encounters"]["bosses"])
         game.boss_started = data["encounters"]["boss_started"]
     if game.is_bonus:
+        if "echo_walkers" in data:
+            game.walkers.restore_resume_state(data["echo_walkers"])
         if "echo_encounter" in data:
             if game.bonus_encounter is None:
                 if game.boss_arena is None:
