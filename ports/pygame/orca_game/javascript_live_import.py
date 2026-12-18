@@ -656,7 +656,7 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
     return Walker(**kwargs)
 
 
-def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str]:
+def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str, int | str | None]:
     if not isinstance(source, dict):
         raise ValueError(f"JavaScript live save contains a malformed {label} projectile.")
     required = {"id", "x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl"}
@@ -664,9 +664,18 @@ def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str]:
         raise ValueError(f"JavaScript live save has an incomplete {label} projectile.")
     if source["owner"] not in {"player", "enemy"}:
         raise ValueError("JavaScript live save has an unsupported projectile owner.")
+    owner_id = source.get("ownerId")
+    if "ownerId" in source and (
+        source["owner"] != "enemy"
+        or not (
+            (type(owner_id) is int and owner_id >= 0)
+            or (isinstance(owner_id, str) and 0 < len(owner_id) <= 128)
+        )
+    ):
+        raise ValueError("JavaScript live save has an invalid projectile owner identity.")
     if type(source["id"]) is not int or source["id"] < 0:
         raise ValueError("JavaScript live save has an invalid projectile ID.")
-    if set(source) - required:
+    if set(source) - (required | {"ownerId"}):
         raise ValueError("JavaScript live save has unknown encounter projectile fields.")
     values = {
         key: _finite_number(source[key], f"{label} projectile {key}")
@@ -680,7 +689,7 @@ def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str]:
     colour = _rgb_colour(source["color"], f"{label} projectile")
     return {
         **values, "damage": damage, "colour": colour, "alive": True,
-    }, source["owner"]
+    }, source["owner"], owner_id
 
 
 def _boss_arena_matches(game: Game, source: Any) -> tuple[float, float, float, float] | None:
@@ -985,9 +994,11 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     mapped_enemies = [_map_js_enemy(game, item) for item in encounter["enemies"]]
     player_projectiles: list[Projectile] = []
     hostile_source: list[dict[str, Any]] = []
+    hostile_enemy_source: list[dict[str, Any]] = []
+    hostile_boss_source: list[dict[str, Any]] = []
     source_entity_ids = {enemy.id for enemy in mapped_enemies}
     for raw in encounter["projectiles"]:
-        mapped, owner = _map_js_projectile(raw, "encounter")
+        mapped, owner, owner_id = _map_js_projectile(raw, "encounter")
         source_id = raw["id"]
         if source_id in source_entity_ids:
             raise ValueError("JavaScript encounter entity IDs are not unique.")
@@ -997,8 +1008,18 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
                 mapped["x"], mapped["y"], mapped["vx"], mapped["vy"],
                 mapped["radius"], mapped["alive"], mapped["damage"],
             ))
-        else:
+        elif owner_id is None:
             hostile_source.append(mapped)
+        elif type(owner_id) is int:
+            # Enemy shots may outlive their source actor; numeric owner IDs
+            # still identify the regular-enemy projectile runtime.
+            hostile_enemy_source.append(mapped)
+        elif isinstance(owner_id, str) and any(
+            isinstance(boss, dict) and boss.get("id") == owner_id for boss in encounter["bosses"]
+        ):
+            hostile_boss_source.append(mapped)
+        else:
+            return "JavaScript hostile projectile references an unknown firing entity; profile/progression imported only."
     for particle in encounter["particles"]:
         if not isinstance(particle, dict) or set(particle) != {
             "x", "y", "vx", "vy", "life", "maxLife", "size", "color"
@@ -1018,6 +1039,9 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         return "JavaScript encounter guardian reference is ambiguous; profile/progression imported only."
 
     if game.is_bonus:
+        if hostile_enemy_source:
+            return "JavaScript Echo enemy-owned projectiles have no matching Pygame enemy runtime; profile/progression imported only."
+        hostile_source.extend(hostile_boss_source)
         if mapped_enemies:
             return "JavaScript Echo stage contains regular enemies without a Pygame Echo-stage enemy adapter; profile/progression imported only."
         if bosses:
@@ -1031,20 +1055,22 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         return None
 
     boss_active = bool(bosses)
+    if hostile_boss_source and not boss_active:
+        return "JavaScript hostile projectile references a guardian that is not active; profile/progression imported only."
     if boss_active:
-        if mapped_enemies and any(
-            enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine"}
+        if hostile_source and mapped_enemies and any(
+            enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine", "frostWisp"}
             for enemy in mapped_enemies
-        ) and hostile_source:
+        ):
             return (
                 "JavaScript hostile projectiles do not identify whether they belong to the active guardian "
                 "or a firing enemy; profile/progression imported only."
             )
-        boss_projectiles = hostile_source
-        enemy_projectiles: list[dict[str, Any]] = []
+        boss_projectiles = [*hostile_source, *hostile_boss_source]
+        enemy_projectiles: list[dict[str, Any]] = [*hostile_enemy_source]
     else:
         boss_projectiles = []
-        enemy_projectiles = hostile_source
+        enemy_projectiles = [*hostile_source, *hostile_enemy_source]
 
     walker_state = {
         "version": 1,
