@@ -382,9 +382,25 @@ class AudioManager:
                 pending.append((remaining, frequency, duration, volume, pan))
         self._pending_call_notes = pending
 
-    def play_sonar_ping(self, *, intensity: float = 1.0, pan: float = 0.0) -> bool:
-        amount = max(0.12, min(1.0, float(intensity)))
-        return self._play_effect_tone(840.0, 0.13, 0.12 + amount * 0.16, "sine", 620.0, pan)
+    def play_sonar_ping(self, *, intensity: float = 1.0, pan: float = 0.0,
+                        delay: float = 0.0) -> bool:
+        """Queue the source positional sonar tick with its authored delay and intensity."""
+        if not self.sound_enabled or self.paused:
+            return False
+        try:
+            raw_intensity = float(intensity)
+            amount = max(0.12, min(1.0, raw_intensity if math.isfinite(raw_intensity) else 0.0))
+        except (TypeError, ValueError):
+            amount = 0.12
+        try:
+            raw_delay = float(delay)
+            offset = max(0.0, min(0.6, raw_delay if not math.isnan(raw_delay) else 0.0))
+        except (TypeError, ValueError):
+            offset = 0.0
+        frequency = 920.0 + amount * 420.0
+        volume = 0.035 + amount * 0.055
+        self._pending_effect_notes.append((offset, frequency, 0.045, "sine", volume, _clamp_pan(pan)))
+        return True
 
     def play_sonar_return(self, *, intensity: float = 1.0, pan: float = 0.0) -> bool:
         amount = max(0.12, min(1.0, float(intensity)))
@@ -608,7 +624,7 @@ class AudioManager:
             elif name == "call":
                 self.play_call(str(details.get("call", "pulse")), pitch=float(details.get("pitch", 1.0)), pan=pan)
             elif name == "sonar":
-                self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)), pan=pan)
+                self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)), pan=pan, delay=float(details.get("delay", 0.0)))
             elif name == "sonarReturn":
                 self.play_sonar_return(intensity=float(details.get("intensity", 1.0)), pan=pan)
             elif name == "bossStarted":
