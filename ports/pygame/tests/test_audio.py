@@ -269,3 +269,62 @@ def test_music_scheduler_uses_source_half_beat_and_instrument_envelopes():
     assert audio._music_countdown == pytest.approx(beat * 0.5 - 0.001)
     audio._ensure_channels = lambda: False
     audio.dispose()
+
+
+
+def test_campaign_and_echo_adaptive_motifs_match_authored_required_device_order():
+    from orca_game.audio import _build_motif_definition
+
+    level_two = _build_motif_definition(Game(level_number=2))
+    assert level_two["bpm"] == 116
+    assert level_two["notes"][3] == ("garden-shell-weight", 2, 698.46)
+    assert level_two["notes"][4] == ("shell-plate", True, 783.99)
+    assert level_two["notes"][5] == ("garden-lantern", True, 1174.66)
+    assert level_two["completion"] == (587.33, 698.46, 880.0, 1174.66)
+
+    echo_one = _build_motif_definition(Game(bonus_stage=1))
+    assert echo_one["bpm"] == 119
+    assert echo_one["notes"][0] == ("echo-pearl-a", True, 783.99)
+    assert echo_one["completion"] == tuple(note[2] for note in reversed(echo_one["notes"][:4]))
+
+
+def test_adaptive_motif_plays_solved_device_note_on_authored_music_step():
+    pygame.init()
+    try:
+        game = Game(level_number=1)
+        audio = AudioManager()
+        audio.start_stage(game)
+        game.puzzle.states["outer-bud"] = True
+        audio._sync_motif(game)
+        assert audio._motif_solved == {"outer-bud"}
+
+        observed = []
+        audio._ensure_channels = lambda: True
+        audio._music_channels = tuple(object() for _ in range(8))
+        audio._play_music_note = lambda *args, **kwargs: None
+        audio._play_motif_note = lambda frequency, duration=0.25, volume=0.13: observed.append(
+            (frequency, duration, volume)
+        )
+        audio.update(0.001, game)
+        beat = 60 / 112
+        assert observed == [(523.25, beat * 0.42, 0.045)]
+
+        audio._ensure_channels = lambda: False
+        audio.dispose()
+    finally:
+        pygame.quit()
+
+
+def test_puzzle_completion_uses_authored_motif_cadence():
+    game = Game(level_number=1)
+    audio = AudioManager()
+    audio.start_stage(game)
+    for device_id in ("outer-bud", "bubble-vent", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"):
+        game.puzzle.states[device_id] = True
+    audio._sync_motif(game)
+    beat = 60 / 112
+    assert audio._fanfare_notes == [523.25, 659.25, 783.99, 1046.5]
+    assert audio._fanfare_interval == pytest.approx(beat * 0.42)
+    assert audio._fanfare_duration == pytest.approx(beat * 0.38)
+    assert audio._fanfare_volume == 0.075
+    audio.dispose()
