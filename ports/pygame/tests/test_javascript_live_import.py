@@ -502,12 +502,31 @@ def test_campaign_stage_identity_mapping(level):
     world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[level - 1]
     target_game = Game(level_number=level, difficulty="hard")
     _prime_puzzle_from_pygame(source, target_game)
+    # Supply the extra live actor records required by stages whose JS save
+    # snapshots carry an ecosystem school or a companion actor.
+    if level == 2:
+        world["puzzle"]["schools"] = [{
+            "id": "glowfish-school", "x": 460.0, "y": 340.0,
+            "lureSatisfied": False,
+        }]
+    if level in (10, 11, 12):
+        companion_ids = {
+            10: "kelp-sprite", 11: "spore-sprite", 12: "cathedral-sprite",
+        }
+        world["puzzle"]["companions"] = {
+            companion_ids[level]: {
+                "x": 510.0, "y": 260.0, "mode": "follow", "taskIndex": 0,
+                "ownerIndex": 0, "waitX": 520.0, "waitY": 270.0,
+            }
+        }
     source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
         world["breath"] = {"version": 1, "players": []}
     if level in (16, 17, 18):
-        world["pressureDepth"] = {}
+        # The source survival snapshot is versioned even when no diver has
+        # accumulated pressure exposure yet.
+        world["pressureDepth"] = {"version": 1, "players": []}
     if level == 19:
         world["shadeTraces"] = [None, None]
     progress = default_save()
@@ -1012,6 +1031,10 @@ def test_javascript_live_import_falls_back_for_unauthored_campaign_predator_prey
     game = Game(2)
     assert game.puzzle.predator_prey_runtime is None
     _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [{
+        "id": "glowfish-school", "x": 460.0, "y": 340.0,
+        "lureSatisfied": False,
+    }]
 
     # The JavaScript campaign does not author a Level 2 predator/prey roster.
     # Do not invent a target runtime just to resume an unsupported extension.
@@ -1042,6 +1065,7 @@ def test_javascript_live_import_maps_level_seventeen_smoker_phase(phase_ms, expe
     world["puzzle"]["phases"] = {"smoker-pulse": phase_ms}
     game = Game(17)
     _prime_puzzle_from_pygame(source, game)
+    world["pressureDepth"] = {"version": 1, "players": []}
     source["progression"]["unlockedLevels"] = [17]
     source.pop("checkpoint", None)
 
@@ -1100,6 +1124,8 @@ def test_javascript_live_import_rejects_echo_phase_outside_period(stage, phase_i
     world["bonusIndex"] = stage
     world.pop("finalStage", None)
     world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    game = Game(bonus_stage=stage, difficulty="hard")
+    _prime_puzzle_from_pygame(source, game)
     world["puzzle"]["phases"] = {phase_id: 3600.0}
     source.pop("checkpoint", None)
     source["player"]["badges"] = list(range(1, 22))
