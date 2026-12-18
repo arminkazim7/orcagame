@@ -141,6 +141,12 @@ const output = {
   final_convergence: {
     id: FINAL_CONVERGENCE_PUZZLE.id,
     title: FINAL_CONVERGENCE_PUZZLE.title,
+    device_ids: (FINAL_CONVERGENCE_PUZZLE.devices ?? []).map((device) => device.id),
+    required: (FINAL_CONVERGENCE_PUZZLE.required ?? []).map(({ deviceId, value }) => ({
+      device_id: deviceId,
+      value,
+    })),
+    sequence: FINAL_CONVERGENCE_PUZZLE.sequence ?? [],
     light_network: FINAL_CONVERGENCE_PUZZLE.lightNetwork ?? null,
     phases: FINAL_CONVERGENCE_PUZZLE.phases ?? [],
   },
