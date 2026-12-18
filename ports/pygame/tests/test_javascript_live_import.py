@@ -1004,7 +1004,7 @@ def test_javascript_live_import_maps_completed_companion_task_cursor(
     assert resume["puzzle_state"]["states"][task_device] is True
 
 
-def test_javascript_live_import_falls_back_for_unautored_campaign_predator_prey_state():
+def test_javascript_live_import_falls_back_for_unauthored_campaign_predator_prey_state():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 2
