@@ -444,3 +444,36 @@ def test_authored_adaptive_motif_definitions_cover_all_campaign_and_echo_stages(
         definition = _build_motif_definition(game)
         assert definition is not None, stage
         assert len(definition["notes"]) == len(ECHO_MOTIF_DEVICE_IDS[stage])
+
+
+
+def test_motif_completion_cadence_waits_for_music_enable_or_resume():
+    expected = [523.25, 659.25, 783.99, 1046.5]
+
+    muted_game = Game(level_number=1)
+    muted = AudioManager(music_enabled=False)
+    muted.start_stage(muted_game)
+    for device_id in ("outer-bud", "bubble-vent", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"):
+        muted_game.puzzle.states[device_id] = True
+    muted._sync_motif(muted_game)
+    assert muted._motif_completion_pending
+    assert muted._fanfare_notes == []
+    muted.set_music_enabled(True)
+    assert not muted._motif_completion_pending
+    assert muted._fanfare_notes == expected
+    muted.dispose()
+
+    paused_game = Game(level_number=1)
+    paused = AudioManager()
+    paused.start_stage(paused_game)
+    paused._ensure_channels = lambda: False
+    paused.set_paused(True)
+    for device_id in ("outer-bud", "bubble-vent", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"):
+        paused_game.puzzle.states[device_id] = True
+    paused._sync_motif(paused_game)
+    assert paused._motif_completion_pending
+    paused.set_paused(False)
+    assert not paused._motif_completion_pending
+    assert paused._fanfare_notes == expected
+    paused._ensure_channels = lambda: False
+    paused.dispose()
