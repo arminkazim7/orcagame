@@ -7,6 +7,7 @@ are rejected without overwriting the user's file.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
@@ -178,6 +179,10 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         or not isinstance(value, dict)
         or type(value.get("best_score")) is not int or not 0 <= value["best_score"] <= 2_000_000_000
         or type(value.get("completions")) is not int or not 1 <= value["completions"] <= 2_000_000_000
+        or ("best_time" in value and value["best_time"] is not None and (
+            type(value["best_time"]) not in (int, float)
+            or not math.isfinite(value["best_time"]) or value["best_time"] < 0
+        ))
         for key, value in records.items()
     ):
         errors.append("records must map campaign levels 1–21 to valid score/completion records.")
@@ -273,25 +278,31 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     )
 
     raw_records = progression.get("records", {})
-    merged_records: dict[str, dict[str, int]] = {}
+    merged_records: dict[str, dict[str, int | float | None]] = {}
     if isinstance(raw_records, dict):
         for level in sorted(completed_ids):
             score_values: list[int] = []
             completion_values: list[int] = []
+            best_time_values: list[float] = []
             for mode in ("easy", "hard"):
                 table = raw_records.get(mode, {})
                 record = table.get(str(level), table.get(level)) if isinstance(table, dict) else None
                 if isinstance(record, dict):
                     best = record.get("bestScore", record.get("best_score"))
                     count = record.get("completions", 0)
+                    best_time = record.get("bestTime", record.get("best_time"))
                     if type(best) is int and 0 <= best <= 2_000_000_000:
                         score_values.append(best)
                     if type(count) is int and 0 <= count <= 2_000_000_000:
                         completion_values.append(count)
+                    if (type(best_time) in (int, float) and math.isfinite(best_time)
+                            and best_time >= 0):
+                        best_time_values.append(float(best_time))
             if score_values or completion_values:
                 merged_records[str(level)] = {
                     "best_score": max(score_values, default=0),
                     "completions": max(1, sum(completion_values)),
+                    "best_time": min(best_time_values) if best_time_values else None,
                 }
     result["records"] = merged_records
 
