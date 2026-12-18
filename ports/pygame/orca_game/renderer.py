@@ -2411,6 +2411,52 @@ class Renderer:
             pygame.draw.rect(screen, (7, 29, 48), background, border_radius=5)
             screen.blit(text, (text_x, text_y))
 
+    @staticmethod
+    def _draw_hud_icon(screen: pygame.Surface, kind: str, centre: tuple[int, int], size: int, colour: tuple[int, int, int]) -> None:
+        """Draw crisp status pictograms with vector primitives, never font glyphs."""
+        x, y = centre
+        s = max(5, size // 2)
+        w = max(2, size // 7)
+        dark = (12, 49, 67)
+        if kind == "heart":
+            pygame.draw.polygon(screen, colour, [(x,y+s),(x-s,y),(x-s,y-s//2),(x-s//2,y-s),(x,y-s//3),(x+s//2,y-s),(x+s,y-s//2),(x+s,y)])
+        elif kind in {"star", "badge"}:
+            pts = [(round(x+math.cos(-math.pi/2+i*math.tau/10)*(s if i%2==0 else s*.48)), round(y+math.sin(-math.pi/2+i*math.tau/10)*(s if i%2==0 else s*.48))) for i in range(10)]
+            pygame.draw.polygon(screen, colour, pts)
+            if kind == "badge": pygame.draw.circle(screen, dark, centre, max(2,s//3), 1)
+        elif kind in {"player", "easy"}:
+            pygame.draw.circle(screen, colour, (x,y-s//2), max(2,s//3))
+            pygame.draw.rect(screen, colour, pygame.Rect(x-s//2,y,s,s), border_radius=3)
+        elif kind == "hard":
+            pygame.draw.line(screen, colour, (x-s,y+s), (x+s,y-s), w)
+            pygame.draw.line(screen, colour, (x-s//2,y-s), (x+s//2,y+s), w)
+        elif kind == "skull":
+            pygame.draw.circle(screen, colour, (x,y-1), s-2)
+            pygame.draw.rect(screen, colour, pygame.Rect(x-s//2,y+s//3,s,s//2), border_radius=2)
+            pygame.draw.circle(screen,dark,(x-s//3,y-1),2); pygame.draw.circle(screen,dark,(x+s//3,y-1),2)
+        elif kind == "lightning":
+            pygame.draw.polygon(screen,colour,[(x+1,y-s),(x-s//2,y),(x,y),(x-s//4,y+s),(x+s,y-s//3),(x+s//4,y-s//3)])
+        elif kind in {"objective", "trial"}:
+            pygame.draw.polygon(screen,colour,[(x,y-s),(x+s,y),(x,y+s),(x-s,y)]); pygame.draw.circle(screen,dark,centre,max(2,s//3))
+        elif kind == "air":
+            pygame.draw.circle(screen,colour,centre,s-2,w); pygame.draw.circle(screen,colour,(x-s//3,y-s//3),2)
+        elif kind == "pressure":
+            pygame.draw.arc(screen,colour,pygame.Rect(x-s,y-s,2*s,2*s),math.pi,math.tau,w); pygame.draw.line(screen,colour,centre,(x+s//2,y-s//2),w)
+        elif kind == "shade":
+            pygame.draw.circle(screen,colour,centre,s-1); pygame.draw.circle(screen,dark,(x+s//2,y-s//3),s-2)
+        elif kind == "guardian":
+            pygame.draw.polygon(screen,colour,[(x-s,y-s//2),(x-s//2,y),(x,y-s),(x+s//2,y),(x+s,y-s//2),(x+s//2,y+s//2),(x-s//2,y+s//2)]); pygame.draw.line(screen,colour,(x-s,y+s),(x+s,y+s),w)
+        elif kind in {"snowflake", "rune"}:
+            for a in (0,math.pi/3,2*math.pi/3):
+                dx,dy=math.cos(a)*s,math.sin(a)*s; pygame.draw.line(screen,colour,(round(x-dx),round(y-dy)),(round(x+dx),round(y+dy)),w)
+        elif kind in {"leaf", "coral"}:
+            pygame.draw.ellipse(screen,colour,pygame.Rect(x-s,y-s//2,2*s,s),w); pygame.draw.line(screen,colour,(x-s//2,y+s//3),(x+s//2,y-s//3),w)
+            if kind == "coral": pygame.draw.line(screen,colour,(x,y+s//3),(x,y+s),w); pygame.draw.line(screen,colour,(x,y+s//2),(x-s//2,y+s//4),w); pygame.draw.line(screen,colour,(x,y+s//2),(x+s//2,y+s//4),w)
+        elif kind in {"shell", "wave"}:
+            pygame.draw.arc(screen,colour,pygame.Rect(x-s,y-s,2*s,2*s),math.pi,math.tau,w); pygame.draw.lines(screen,colour,False,[(x-s,y+s//3),(x-s//3,y),(x+s//3,y+s//3),(x+s,y)],w)
+        else:
+            pygame.draw.circle(screen,colour,centre,s-2,w); pygame.draw.line(screen,colour,(x-s,y),(x+s,y),w); pygame.draw.line(screen,colour,(x,y-s),(x,y+s),w)
+
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         """Draw the gameplay status as a compact, wrapping strip of icon chips."""
         settings = getattr(game, "accessibility", {})
@@ -2420,26 +2466,26 @@ class Renderer:
         icon_colour = (255, 245, 90) if high else (143, 227, 238)
         border_colour = (255, 255, 255) if high else (50, 137, 154)
         chip_font = pygame.font.Font(None, round(19 * scale))
-        icon_font = pygame.font.SysFont("dejavusans", round(18 * scale), bold=True)
         small = pygame.font.Font(None, round(17 * scale))
         pad_x, gap, chip_height = round(7 * scale), round(5 * scale), round(29 * scale)
         x, y = round(10 * scale), round(8 * scale)
         right = self.width - round(10 * scale)
 
         for icon, value, label in build_hud_chips(game):
-            icon_surface = icon_font.render(icon, True, icon_colour)
+            icon_size = round(19 * scale)
             value_surface = chip_font.render(value, True, text_colour)
-            chip_width = pad_x * 2 + icon_surface.get_width() + round(5 * scale) + value_surface.get_width()
+            chip_width = pad_x * 2 + icon_size + round(7 * scale) + value_surface.get_width()
             if x > round(10 * scale) and x + chip_width > right:
                 x = round(10 * scale)
                 y += chip_height + gap
             rect = pygame.Rect(x, y, min(chip_width, right - x), chip_height)
             pygame.draw.rect(screen, (3, 30, 53, 225), rect, border_radius=6)
             pygame.draw.rect(screen, border_colour, rect, width=1, border_radius=6)
-            icon_y = y + (chip_height - icon_surface.get_height()) // 2
+            icon_x = x + pad_x + icon_size // 2
+            icon_y = y + chip_height // 2
             value_y = y + (chip_height - value_surface.get_height()) // 2
-            screen.blit(icon_surface, (x + pad_x, icon_y))
-            screen.blit(value_surface, (x + pad_x + icon_surface.get_width() + round(5 * scale), value_y))
+            self._draw_hud_icon(screen, icon, (icon_x, icon_y), icon_size, icon_colour)
+            screen.blit(value_surface, (x + pad_x + icon_size + round(7 * scale), value_y))
             x += chip_width + gap
 
         # Keep the transient gameplay hint, but constrain it to a single line.

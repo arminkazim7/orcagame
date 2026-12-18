@@ -6,7 +6,7 @@ import pytest
 from orca_game.bonus_runtime import EchoEncounter
 from orca_game.game import Game
 from orca_game.javascript_live_import import convert_javascript_live_save
-from orca_game.resume_data import validate_resume
+from orca_game.resume_data import restore_game, validate_resume
 from orca_game.save_data import default_save
 
 
@@ -298,13 +298,14 @@ def test_javascript_live_import_restores_regular_guardian_snapshot():
     source.pop("checkpoint", None)
     world = source["gameplayState"]["world"]
     world["level"] = 3
+    world["puzzle"]["id"] = "heart-of-the-reef"
     _prime_puzzle_from_pygame(source, game)
     world["encounter"]["bosses"] = [_js_campaign_boss(game.bosses.boss)]
     world["encounter"]["activeBossId"] = game.bosses.boss.id
 
-    resume, _ = convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["encounters"]["bosses"]["boss"]["id"] == game.world.boss_id
     assert resume["encounters"]["boss_started"] is True
 
@@ -320,6 +321,7 @@ def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_v
     source.pop("checkpoint", None)
     world = source["gameplayState"]["world"]
     world["level"] = 3
+    world["puzzle"]["id"] = "heart-of-the-reef"
     _prime_puzzle_from_pygame(source, game)
     boss_state = _js_campaign_boss(game.bosses.boss)
     boss_state["id"] = "boss-w1"
@@ -330,9 +332,9 @@ def test_javascript_live_import_normalizes_legacy_encounters_and_boss_ids(save_v
     encounter.pop("activeBossId", None)
     encounter["activeBossWorld"] = 1
 
-    resume, _ = convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["encounters"]["bosses"]["boss"]["id"] == "coral-warden"
     assert resume["encounters"]["boss_started"] is True
 
@@ -449,7 +451,7 @@ def test_campaign_stage_identity_mapping(level):
     source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
-        world["breath"] = {}
+        world["breath"] = {"version": 1, "players": []}
     if level in (16, 17, 18):
         world["pressureDepth"] = {}
     if level == 19:
@@ -516,6 +518,9 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = stage * 3 if stage < 8 else 21
+    # The fixture starts at campaign level 1; an Echo snapshot must not carry
+    # its level-1 checkpoint into a different stage.
+    source.pop("checkpoint", None)
     world["bonusIndex"] = stage if stage < 8 else None
     if stage == 8:
         world["finalStage"] = True
@@ -543,7 +548,478 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
 
     resume, note = convert_javascript_live_save(source, progress)
 
-    assert validate_resume(resume) == (True, "")
+    assert validate_resume(resume) == (True, ""), note
     assert resume["bonus_stage"] == stage
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
+
+def test_javascript_live_import_derives_repeatable_rng_from_echo_snapshot():
+    game = Game(bonus_stage=1, difficulty="hard")
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    world["bonusIndex"] = 1
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[0]
+    source["progression"]["bonusCampaignUnlocked"] = True
+    source["player"]["badges"] = list(range(1, 22))
+    source.pop("checkpoint", None)
+    _prime_puzzle_from_pygame(source, game)
+    boss_state = _js_echo_boss(1, game)
+    world["encounter"]["bosses"] = [boss_state]
+    world["encounter"]["activeBossId"] = boss_state["id"]
+
+    first, first_note = convert_javascript_live_save(copy.deepcopy(source), default_save())
+    repeated, repeated_note = convert_javascript_live_save(copy.deepcopy(source), default_save())
+
+    assert validate_resume(first) == (True, ""), first_note
+    assert validate_resume(repeated) == (True, ""), repeated_note
+    assert first["echo_encounter"]["rng_state"] == repeated["echo_encounter"]["rng_state"]
+    assert "deterministic snapshot-derived seed" in first_note
+
+    changed = copy.deepcopy(source)
+    changed["gameplayState"]["world"]["encounter"]["bosses"][0]["attackTimer"] += 0.25
+    changed_resume, changed_note = convert_javascript_live_save(changed, default_save())
+
+    assert validate_resume(changed_resume) == (True, ""), changed_note
+    assert changed_resume["echo_encounter"]["rng_state"] != first["echo_encounter"]["rng_state"]
+
+
+def test_javascript_live_import_maps_arctic_breath_timers_for_each_diver():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 13
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[12]
+    world["breath"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "air": 42.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+        ],
+    }
+    source["progression"]["unlockedLevels"] = [13]
+    source.pop("checkpoint", None)
+    game = Game(13)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["breath_state"]["states"]["0"] == {
+        "air": 42.0, "grace_remaining": 0.0,
+        "damage_remaining": 1.25, "warning_shown": True,
+    }
+
+
+def test_javascript_live_import_maps_norn_shade_recordings():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 19
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[18]
+    world["shadeTraces"] = [
+        {"version": 1, "frames": [
+            {"t": 0.0, "x": 1000.0, "y": 220.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": None},
+            {"t": 50.0, "x": 1050.0, "y": 225.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": "shade-memory-sigil"},
+        ]},
+        None,
+    ]
+    source["progression"]["unlockedLevels"] = [19]
+    source.pop("checkpoint", None)
+    game = Game(19)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["shade_traces"][0]["frames"][1]["interactDeviceId"] == "shade-memory-sigil"
+    assert resume["shade_traces"][1] is None
+
+
+def test_javascript_live_import_rejects_invalid_norn_shade_recording_safely():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 19
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[18]
+    world["shadeTraces"] = [
+        {"version": 1, "frames": [
+            {"t": 0.0, "x": 1000.0, "y": 220.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": "not-an-authored-device"},
+            {"t": 50.0, "x": 1050.0, "y": 225.0, "w": 42.0, "h": 42.0,
+             "interactDeviceId": None},
+        ]},
+        None,
+    ]
+    source["progression"]["unlockedLevels"] = [19]
+    source.pop("checkpoint", None)
+    game = Game(19)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "Norn shade trace is invalid" in note
+    assert "profile/progression imported only" in note
+
+
+def test_javascript_live_import_maps_level_eighteen_pressure_depth_for_each_diver():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 18
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["pressureDepth"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+            {"playerIndex": 1, "exposure": 100.0, "graceRemainingMs": 2500.0,
+             "damageCooldownMs": 0.0, "warning": True},
+        ],
+    }
+    source["progression"]["unlockedLevels"] = [18]
+    source.pop("checkpoint", None)
+    source["gameplayState"]["playerCount"] = 2
+    game = Game(18, coop=True)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["pressure_state"]["player"] == {
+        "exposure": 72.0, "grace_remaining": 0.0,
+        "damage_cooldown": 1.25, "warning": True,
+    }
+    assert resume["pressure_state"]["partner"] == {
+        "exposure": 100.0, "grace_remaining": 2.5,
+        "damage_cooldown": 0.0, "warning": True,
+    }
+
+
+@pytest.mark.parametrize("field,value", [
+    ("exposure", 101.0),
+    ("graceRemainingMs", 6000.0),
+    ("damageCooldownMs", 3000.0),
+    ("warning", False),
+])
+def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(field, value):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 18
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["pressureDepth"] = {
+        "version": 1,
+        "players": [
+            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+             "damageCooldownMs": 1250.0, "warning": True},
+        ],
+    }
+    world["pressureDepth"]["players"][0][field] = value
+    source["progression"]["unlockedLevels"] = [18]
+    source.pop("checkpoint", None)
+    game = Game(18)
+    _prime_puzzle_from_pygame(source, game)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "pressure-depth" in note
+    assert "profile/progression imported only" in note
+
+
+
+
+
+def test_javascript_live_import_maps_level_two_school_anchor():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [{
+        "id": "glowfish-school", "x": 460.0, "y": 340.0,
+        "lureSatisfied": False,
+    }]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["school"]
+    assert imported["anchor"] == {"x": 460.0, "y": 340.0}
+    assert imported["members"][0]["x"] == pytest.approx(442.0)
+    assert imported["members"][0]["y"] == pytest.approx(340.0)
+    assert imported["state"] == "schooling"
+
+
+@pytest.mark.parametrize("school,expected", [
+    ({"id": "not-the-glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False}, "identity"),
+    ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": True}, "lure-arrival"),
+    ({"id": "glowfish-school", "x": 9000.0, "y": 340.0, "lureSatisfied": False}, "position"),
+    ({"id": "glowfish-school", "x": 460.0, "y": 340.0, "lureSatisfied": False,
+      "members": [{"id": "fish-1", "x": 460.0, "y": 340.0}]}, "member/scatter"),
+])
+def test_javascript_live_import_rejects_unmapped_level_two_school_state(school, expected):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [school]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert expected in note.lower()
+    assert "profile/progression imported only" in note
+
+
+
+@pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device", "school"), [
+    (10, "tangled-forest", "kelp-sprite", "heart-root-gate", None),
+    (11, "spore-gardens", "spore-sprite", "central-bloom",
+     {"id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False}),
+    (12, "kelp-cathedral", "cathedral-sprite", "root-current-switch", None),
+])
+def test_javascript_live_import_maps_campaign_companion_runtime(
+    level, puzzle_id, companion_id, task_device, school
+):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        companion_id: {
+            "x": 510.0, "y": 260.0, "mode": "wait", "taskIndex": 0,
+            "ownerIndex": 0, "waitX": 520.0, "waitY": 270.0,
+        }
+    }
+    if school is not None:
+        world["puzzle"]["schools"] = [school]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["companion_state"] == {
+        "id": companion_id, "x": 510.0, "y": 260.0, "mode": "wait",
+        "task_index": 0, "owner_index": 0, "wait_x": 520.0, "wait_y": 270.0,
+    }
+    assert resume["puzzle_state"]["companion_wait_position"] == [520.0, 270.0]
+    if school is not None:
+        assert resume["puzzle_state"]["school_x"] == school["x"]
+
+    restored_game = Game(level)
+    restore_game(restored_game, resume)
+    assert restored_game.puzzle.companion_position == (510.0, 260.0)
+    assert restored_game.puzzle.companion_mode == "wait"
+    assert restored_game.puzzle.companion_wait_position == (520.0, 270.0)
+    assert restored_game.puzzle.companion_owner is restored_game.player
+
+
+@pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device"), [
+    (10, "tangled-forest", "kelp-sprite", "heart-root-gate"),
+    (11, "spore-gardens", "spore-sprite", "central-bloom"),
+    (12, "kelp-cathedral", "cathedral-sprite", "root-current-switch"),
+])
+def test_javascript_live_import_rejects_invalid_campaign_companion_checkpoint(
+    level, puzzle_id, companion_id, task_device
+):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        companion_id: {
+            "x": 510.0, "y": 260.0, "mode": "teleport", "taskIndex": 0,
+            "ownerIndex": 0, "waitX": 520.0, "waitY": 270.0,
+        }
+    }
+    if level == 11:
+        world["puzzle"]["schools"] = [{
+            "id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False,
+        }]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "companion mode" in note.lower()
+    assert "profile/progression imported only" in note
+
+
+
+def test_javascript_live_import_preserves_companion_player_two_ownership():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 10
+    world["puzzle"]["id"] = "tangled-forest"
+    source["gameplayState"]["playerCount"] = 2
+    game = Game(10, coop=True)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["companions"] = {
+        "kelp-sprite": {
+            "x": 510.0, "y": 260.0, "mode": "follow", "taskIndex": 0,
+            "ownerIndex": 1, "waitX": 510.0, "waitY": 260.0,
+        }
+    }
+    source["progression"]["currentLevel"] = 10
+    source["progression"]["unlockedLevels"] = [10]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["coop"] is True
+    assert resume["companion_state"]["owner_index"] == 1
+
+
+
+@pytest.mark.parametrize(("level", "puzzle_id"), [
+    (10, "tangled-forest"),
+    (11, "spore-gardens"),
+    (12, "kelp-cathedral"),
+])
+def test_javascript_live_import_rejects_missing_campaign_companion_checkpoint(level, puzzle_id):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    if level == 11:
+        world["puzzle"]["schools"] = [{
+            "id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False,
+        }]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "companion checkpoint is missing" in note.lower()
+    assert "profile/progression imported only" in note
+
+
+
+@pytest.mark.parametrize(("level", "puzzle_id", "companion_id", "task_device", "school"), [
+    (10, "tangled-forest", "kelp-sprite", "heart-root-gate", None),
+    (11, "spore-gardens", "spore-sprite", "central-bloom",
+     {"id": "spore-glowfish", "x": 410.0, "y": 285.0, "lureSatisfied": False}),
+    (12, "kelp-cathedral", "cathedral-sprite", "root-current-switch", None),
+])
+def test_javascript_live_import_maps_completed_companion_task_cursor(
+    level, puzzle_id, companion_id, task_device, school
+):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world["puzzle"]["id"] = puzzle_id
+    game = Game(level)
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["states"][task_device] = True
+    world["puzzle"]["companions"] = {
+        companion_id: {
+            "x": 510.0, "y": 260.0, "mode": "follow", "taskIndex": 1,
+            "ownerIndex": 0, "waitX": 510.0, "waitY": 260.0,
+        }
+    }
+    if school is not None:
+        world["puzzle"]["schools"] = [school]
+    source["progression"]["currentLevel"] = level
+    source["progression"]["unlockedLevels"] = [level]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["companion_state"]["task_index"] == 1
+    assert resume["puzzle_state"]["states"][task_device] is True
+
+
+def test_javascript_live_import_restores_level_two_predator_prey_checkpoint():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 2
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    game = Game(2)
+    runtime = game.puzzle.predator_prey_runtime
+    assert runtime is not None
+    _prime_puzzle_from_pygame(source, game)
+
+    checkpoint = runtime.snapshot_state()
+    checkpoint["tick_id"] = 17
+    if checkpoint["roster"]:
+        checkpoint["roster"][0]["x"] += 1.0
+    world["puzzle"]["predatorPrey"] = {
+        "roster": checkpoint["roster"],
+        "assignments": checkpoint["assignments"],
+        "huntStates": checkpoint["hunt_states"],
+        "tickId": checkpoint["tick_id"],
+    }
+    world["puzzle"]["processedHuntEventIds"] = ["hunt-event-1"]
+    source["progression"]["unlockedLevels"] = [2]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    imported = resume["ecosystem_resume"]["predator_prey"]
+    assert imported["tick_id"] == 17
+    assert imported["processed_event_ids"] == ["hunt-event-1"]
+
+    restored = Game(2)
+    restore_game(restored, resume)
+    assert restored.puzzle.predator_prey_runtime.snapshot_state() == imported
+
+
+@pytest.mark.parametrize(("phase_ms", "expected_active"), [
+    (0.0, True),
+    (1799.0, True),
+    (1800.0, False),
+    (4199.0, False),
+])
+def test_javascript_live_import_maps_level_seventeen_smoker_phase(phase_ms, expected_active):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 17
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["phases"] = {"smoker-pulse": phase_ms}
+    game = Game(17)
+    _prime_puzzle_from_pygame(source, game)
+    source["progression"]["unlockedLevels"] = [17]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["puzzle_state"]["elapsed_phase_seconds"] == pytest.approx(phase_ms / 1000.0)
+    assert resume["puzzle_state"]["phase_active"] is expected_active
+
+
+def test_javascript_live_import_rejects_level_seventeen_phase_outside_period():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 17
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["phases"] = {"smoker-pulse": 4200.0}
+    game = Game(17)
+    _prime_puzzle_from_pygame(source, game)
+    source["progression"]["unlockedLevels"] = [17]
+    source.pop("checkpoint", None)
+
+    with pytest.raises(ValueError, match="outside its authored period"):
+        convert_javascript_live_save(source, default_save())

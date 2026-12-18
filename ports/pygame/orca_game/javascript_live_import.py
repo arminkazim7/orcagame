@@ -20,6 +20,7 @@ from .bosses import BOSS_DEFINITIONS, Boss, BossProjectile
 from .enemies import ENEMY_PALETTES, Walker
 from .game import Game
 from .models import Projectile
+from .level_nineteen import NornsShadeSystem
 from .resume_data import snapshot_game, validate_resume
 
 MAX_GAMEPLAY_BYTES = 1_000_000
@@ -196,6 +197,137 @@ def _map_keyed_numeric(
     return None
 
 
+def _map_school_runtime(game: Game, schools: Any) -> str | None:
+    """Map the authored Level 2 school anchor where the runtimes overlap."""
+    if not isinstance(schools, list) or len(schools) > 32:
+        raise ValueError("JavaScript school snapshots are malformed.")
+    runtime = getattr(game.puzzle, "school_runtime", None)
+    if runtime is None:
+        if not schools:
+            return None
+        if game.world.number == 11 and len(schools) == 1:
+            source = schools[0]
+            if (not isinstance(source, dict)
+                    or not {"id", "x", "y", "lureSatisfied"}.issubset(source)
+                    or source["id"] != "spore-glowfish"):
+                return "JavaScript Level 11 school identity has no matching Pygame adapter; profile/progression imported only."
+            if (source.get("members") is not None
+                    or source.get("scatterState") not in (None, "schooling")
+                    or source.get("scatterDestinations") not in (None, [])):
+                return "JavaScript Level 11 school member/scatter state has no matching Pygame adapter; profile/progression imported only."
+            if type(source["lureSatisfied"]) is not bool:
+                raise ValueError("JavaScript Level 11 school lure state is malformed.")
+            x = _finite_number(source["x"], "Level 11 school x")
+            y = _finite_number(source["y"], "Level 11 school y")
+            min_x, max_x, min_y, max_y = game.puzzle.school_bounds
+            if not (min_x <= x <= max_x and min_y <= y <= max_y):
+                return "JavaScript Level 11 school position is outside Pygame bounds; profile/progression imported only."
+            if source["lureSatisfied"] and game.puzzle.states.get("glowfish-lure") is not True:
+                return "JavaScript Level 11 school lure flag conflicts with its device state; profile/progression imported only."
+            game.puzzle.school_x, game.puzzle.school_y = x, y
+            game.puzzle.school_lure_satisfied = source["lureSatisfied"]
+            return None
+        return "JavaScript school state has no matching Pygame adapter; profile/progression imported only."
+    if len(schools) != 1:
+        return "JavaScript school roster does not match the Pygame Level 2 school; profile/progression imported only."
+    source = schools[0]
+    required = {"id", "x", "y", "lureSatisfied"}
+    if not isinstance(source, dict) or not required.issubset(source):
+        return "JavaScript school snapshot is incomplete; profile/progression imported only."
+    # The source campaign calls this 'glowfish-school'; the Pygame Level 2
+    # runtime has a separate internal ID for the same authored school.
+    if source["id"] != "glowfish-school" or runtime.school_id != "level-two-glowfish":
+        return "JavaScript school identity has no matching Pygame adapter; profile/progression imported only."
+    if type(source["lureSatisfied"]) is not bool:
+        raise ValueError("JavaScript school lure state is malformed.")
+    # Pygame does not currently model the source runtime's latched lure arrival.
+    if source["lureSatisfied"]:
+        return "JavaScript school lure-arrival state has no Pygame adapter; profile/progression imported only."
+    if source.get("members") is not None or source.get("scatterState") not in (None, "schooling"):
+        return "JavaScript school member/scatter state has no matching Pygame source roster; profile/progression imported only."
+    if source.get("scatterDestinations") not in (None, []):
+        return "JavaScript school scatter destinations have no matching Pygame adapter; profile/progression imported only."
+    x = _finite_number(source["x"], "school x")
+    y = _finite_number(source["y"], "school y")
+    # JavaScript's authored campaign school has no persisted member roster.
+    # Preserve the Pygame roster's relative formation while translating its
+    # anchor to the source position; do not fabricate scatter destinations.
+    dx, dy = x - runtime.anchor["x"], y - runtime.anchor["y"]
+    school_state = runtime.snapshot()
+    school_state["anchor"] = {"x": x, "y": y}
+    for member in school_state["members"]:
+        member["x"] += dx
+        member["y"] += dy
+    try:
+        probe = deepcopy(runtime)
+        probe.restore(school_state)
+    except (TypeError, ValueError, KeyError):
+        return "JavaScript school position is outside the Pygame school bounds; profile/progression imported only."
+    game._imported_school_state = probe.snapshot()
+    return None
+
+
+
+_COMPANION_RUNTIME_BY_LEVEL = {
+    10: ("kelp-sprite", "heart-root-gate"),
+    11: ("spore-sprite", "central-bloom"),
+    12: ("cathedral-sprite", "root-current-switch"),
+}
+
+
+def _map_companion_runtime(game: Game, companions: Any) -> str | None:
+    """Map the JS companion checkpoint into the matching authored Pygame actor."""
+    if not isinstance(companions, dict) or len(companions) > 4:
+        raise ValueError("JavaScript companion snapshots are malformed.")
+    expected = _COMPANION_RUNTIME_BY_LEVEL.get(game.world.number)
+    if not companions:
+        if expected is not None:
+            return "JavaScript companion checkpoint is missing for the active campaign actor; profile/progression imported only."
+        return None
+    if expected is None:
+        return "JavaScript companion actors have no matching Pygame campaign runtime; profile/progression imported only."
+    companion_id, task_device = expected
+    if set(companions) != {companion_id}:
+        return "JavaScript companion IDs do not match the active Pygame campaign actor; profile/progression imported only."
+    puzzle = game.puzzle
+    required_attrs = (
+        "companion_x", "companion_y", "companion_mode",
+        "companion_wait_position", "companion_owner",
+    )
+    if any(not hasattr(puzzle, name) for name in required_attrs):
+        return "The active Pygame level has no compatible companion runtime; profile/progression imported only."
+    saved = companions[companion_id]
+    required = {"x", "y", "mode", "taskIndex", "ownerIndex", "waitX", "waitY"}
+    if not isinstance(saved, dict) or set(saved) != required:
+        return "JavaScript companion checkpoint is incomplete or contains unsupported state; profile/progression imported only."
+    if saved["mode"] not in ("follow", "wait", "assist"):
+        return "JavaScript companion mode is unsupported by Pygame; profile/progression imported only."
+    if type(saved["taskIndex"]) is not int or saved["taskIndex"] not in (0, 1):
+        raise ValueError("JavaScript companion task index is invalid.")
+    if type(saved["ownerIndex"]) is not int or saved["ownerIndex"] not in (0, 1):
+        raise ValueError("JavaScript companion owner index is invalid.")
+    if saved["ownerIndex"] == 1 and game.partner is None:
+        return "JavaScript companion is assigned to Player 2 but the active run is solo; profile/progression imported only."
+    min_x, max_x, min_y, max_y = puzzle.companion_bounds
+    x = _finite_number(saved["x"], "companion x")
+    y = _finite_number(saved["y"], "companion y")
+    wait_x = _finite_number(saved["waitX"], "companion wait x")
+    wait_y = _finite_number(saved["waitY"], "companion wait y")
+    if not (min_x <= x <= max_x and min_y <= y <= max_y
+            and min_x <= wait_x <= max_x and min_y <= wait_y <= max_y):
+        return "JavaScript companion position is outside the Pygame authored bounds; profile/progression imported only."
+    if saved["taskIndex"] == 1 and puzzle.states.get(task_device) is not True:
+        return "JavaScript companion task progress conflicts with the mapped device state; profile/progression imported only."
+    puzzle.companion_x, puzzle.companion_y = x, y
+    puzzle.companion_mode = saved["mode"]
+    puzzle.companion_wait_position = (wait_x, wait_y)
+    puzzle.companion_owner = game.partner if saved["ownerIndex"] == 1 else game.player
+    puzzle.companion_task_index = saved["taskIndex"]
+    if hasattr(puzzle, "companion_task_complete"):
+        puzzle.companion_task_complete = saved["taskIndex"] == 1
+    return None
+
+
 def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     expected_puzzle_id = (
         FINAL_PUZZLE_ID if game.bonus_stage == 8
@@ -284,7 +416,7 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
         ]
         if len(matches) != 1:
             return (
-                f"JavaScript movable object '{object_id}' does not resolve to exactly one Pygame object; "
+                f"JavaScript puzzle objects entry '{object_id}' does not resolve to exactly one Pygame object; "
                 "profile/progression imported only."
             )
         if not (0 <= x <= game.world.width and 0 <= y <= game.world.height):
@@ -342,20 +474,62 @@ def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     if not isinstance(phases, dict):
         raise ValueError("JavaScript puzzle phases are malformed.")
     if phases:
-        target_phases = getattr(game.puzzle, "phase_times", None)
-        error = _map_keyed_numeric(phases, target_phases, "phases", minimum=0)
-        if error:
-            return error
+        if game.world.number == 17:
+            if set(phases) != {"smoker-pulse"}:
+                return "JavaScript Level 17 phase IDs do not match the Pygame smoker cycle; profile/progression imported only."
+            phase_ms = _finite_number(phases["smoker-pulse"], "smoker pulse phase", minimum=0)
+            period_ms = game.puzzle.phase_period_seconds * 1000.0
+            if phase_ms >= period_ms:
+                raise ValueError("JavaScript smoker pulse phase is outside its authored period.")
+            game.puzzle.elapsed_phase_seconds = phase_ms / 1000.0
+            game.puzzle.phase_active = (
+                game.puzzle.elapsed_phase_seconds < game.puzzle.phase_active_seconds
+            )
+        else:
+            target_phases = getattr(game.puzzle, "phase_times", None)
+            error = _map_keyed_numeric(phases, target_phases, "phases", minimum=0)
+            if error:
+                return error
 
-    if puzzle["schools"]:
-        return "JavaScript school-member runtime state has no one-to-one Pygame adapter; profile/progression imported only."
-    if puzzle["companions"]:
-        return "JavaScript companion runtime state has no one-to-one Pygame adapter; profile/progression imported only."
-    if puzzle.get("predatorPrey") not in (None, {}):
-        return "JavaScript predator-prey runtime state has no active-save adapter; profile/progression imported only."
+    school_error = _map_school_runtime(game, puzzle["schools"])
+    if school_error:
+        return school_error
+    companion_error = _map_companion_runtime(game, puzzle["companions"])
+    if companion_error:
+        return companion_error
+    predator_prey_state = puzzle.get("predatorPrey")
     hunts = puzzle.get("processedHuntEventIds", [])
-    if hunts not in (None, []):
-        return "JavaScript hunt-event history has no Pygame adapter; profile/progression imported only."
+    if not isinstance(hunts, list) or len(hunts) > 512 or any(
+        not isinstance(item, str) or not item.strip() or len(item) > 128 for item in hunts
+    ) or len(set(hunts)) != len(hunts):
+        raise ValueError("JavaScript hunt-event history is malformed.")
+    predator_runtime = getattr(game.puzzle, "predator_prey_runtime", None)
+    if predator_prey_state not in (None, {}):
+        if predator_runtime is None:
+            return "JavaScript predator-prey state has no matching authored Pygame runtime; profile/progression imported only."
+        if not isinstance(predator_prey_state, dict) or set(predator_prey_state) != {
+            "roster", "assignments", "huntStates", "tickId"
+        }:
+            raise ValueError("JavaScript predator-prey checkpoint is malformed.")
+        checkpoint = {
+            "schema_version": 1,
+            "roster": predator_prey_state["roster"],
+            "assignments": predator_prey_state["assignments"],
+            "hunt_states": predator_prey_state["huntStates"],
+            "processed_event_ids": hunts,
+            "tick_id": predator_prey_state["tickId"],
+        }
+        try:
+            probe = deepcopy(predator_runtime)
+            probe.restore_state(checkpoint)
+        except (TypeError, ValueError, KeyError) as error:
+            return (
+                "JavaScript predator-prey checkpoint does not match the authored Pygame ecosystem: "
+                f"{error}; profile/progression imported only."
+            )
+        game.puzzle._imported_predator_prey_state = probe.snapshot_state()
+    elif hunts:
+        return "JavaScript hunt-event history has no matching Pygame predator-prey runtime; profile/progression imported only."
 
     target_completed = getattr(game.puzzle, "completed", None)
     if type(target_completed) is bool and target_completed != puzzle["completed"]:
@@ -889,6 +1063,111 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
             return "Pygame guardian random state could not be initialized; profile/progression imported only."
     return None
 
+def _map_survival_state(game: Game, world: dict[str, Any], level: int) -> str | None:
+    """Translate JS per-diver survival timers into validated Pygame resume DTOs."""
+    if level == 13 and "breath" in world:
+        source = world["breath"]
+        target = getattr(game, "breath_system", None)
+        if not isinstance(source, dict) or set(source) != {"version", "players"}:
+            return "JavaScript breath snapshot is malformed; profile/progression imported only."
+        players = source.get("players")
+        if type(source.get("version")) is not int or source["version"] != 1 or not isinstance(players, list):
+            return "JavaScript breath snapshot is unsupported; profile/progression imported only."
+        if target is None:
+            return "This Pygame stage has no breath survival adapter; profile/progression imported only."
+        states: dict[str, dict[str, Any]] = {}
+        for saved in players:
+            if not isinstance(saved, dict) or set(saved) != {
+                "playerIndex", "air", "graceRemainingMs", "damageCooldownMs", "warning"
+            }:
+                return "JavaScript breath player state is malformed; profile/progression imported only."
+            index = saved["playerIndex"]
+            if type(index) is not int or index not in (0, 1) or str(index) in states:
+                return "JavaScript breath player index is invalid; profile/progression imported only."
+            air = _finite_number(saved["air"], "breath air", minimum=0)
+            grace_ms = _finite_number(saved["graceRemainingMs"], "breath grace", minimum=0)
+            damage_ms = _finite_number(saved["damageCooldownMs"], "breath damage cooldown", minimum=0)
+            warning = saved["warning"]
+            if type(warning) is not bool:
+                return "JavaScript breath warning flag is invalid; profile/progression imported only."
+            states[str(index)] = {
+                "air": air,
+                "grace_remaining": grace_ms / 1000.0,
+                "damage_remaining": damage_ms / 1000.0,
+                # The Pygame field is a one-shot warning latch; JS stores the
+                # equivalent active low-air condition.
+                "warning_shown": warning,
+            }
+        mapped = {"version": 1, "states": states}
+        if not target.validate_resume_state(mapped, coop=game.partner is not None):
+            return "JavaScript breath state is outside Pygame survival limits; profile/progression imported only."
+        target.restore_resume_state(mapped, coop=game.partner is not None)
+
+    if "pressureDepth" in world:
+        source = world["pressureDepth"]
+        target = getattr(game, "pressure_depth", None)
+        partner_target = getattr(game, "pressure_depth_partner", None)
+        if not isinstance(source, dict) or set(source) != {"version", "players"}:
+            return "JavaScript pressure-depth snapshot is malformed; profile/progression imported only."
+        players = source.get("players")
+        if type(source.get("version")) is not int or source["version"] != 1 or not isinstance(players, list) or len(players) > 2:
+            return "JavaScript pressure-depth snapshot is unsupported; profile/progression imported only."
+        mapped: dict[str, dict[str, Any]] = {}
+        for saved in players:
+            if not isinstance(saved, dict) or set(saved) != {
+                "playerIndex", "exposure", "graceRemainingMs", "damageCooldownMs", "warning"
+            }:
+                return "JavaScript pressure-depth player state is malformed; profile/progression imported only."
+            index = saved["playerIndex"]
+            if type(index) is not int or index not in (0, 1) or str(index) in mapped:
+                return "JavaScript pressure-depth player index is invalid; profile/progression imported only."
+            exposure = _finite_number(saved["exposure"], "pressure exposure", minimum=0)
+            grace = _finite_number(saved["graceRemainingMs"], "pressure grace", minimum=0) / 1000.0
+            cooldown = _finite_number(saved["damageCooldownMs"], "pressure damage cooldown", minimum=0) / 1000.0
+            warning = saved["warning"]
+            if type(warning) is not bool:
+                return "JavaScript pressure warning flag is invalid; profile/progression imported only."
+            system = target if index == 0 else partner_target
+            if system is None:
+                return "This Pygame stage has no matching pressure-depth diver adapter; profile/progression imported only."
+            if (exposure > float(system.max_exposure)
+                    or grace > float(system.grace_seconds)
+                    or cooldown > float(system.damage_interval_seconds)
+                    or warning != (exposure >= float(system.warning_at))
+                    or (exposure < float(system.max_exposure) and (grace > 0 or cooldown > 0))
+                    or (grace > 0 and cooldown > 0)
+                    or (exposure >= float(system.max_exposure) and grace == 0 and cooldown == 0)):
+                return "JavaScript pressure-depth state is outside Pygame survival limits; profile/progression imported only."
+            mapped[str(index)] = {
+                "exposure": exposure, "grace_remaining": grace,
+                "damage_cooldown": cooldown, "warning": warning,
+            }
+        if mapped:
+            game._imported_pressure_state = {
+                "player": mapped.get("0"), "partner": mapped.get("1"),
+            }
+
+    if level == 19 and "shadeTraces" in world:
+        source_traces = world["shadeTraces"]
+        shades = getattr(game, "shades", None)
+        if not isinstance(source_traces, list) or len(source_traces) != 2 or not isinstance(shades, list) or len(shades) != 2:
+            return "JavaScript Norn shade trace roster is unsupported; profile/progression imported only."
+        mapped_traces = []
+        for trace in source_traces:
+            if trace is None:
+                mapped_traces.append(None)
+                continue
+            if not isinstance(trace, dict) or not NornsShadeSystem.validate_resume_state(trace):
+                return "JavaScript Norn shade trace is invalid; profile/progression imported only."
+            mapped_traces.append(trace)
+        if not game.partner and mapped_traces[1] is not None:
+            return "A solo JavaScript run cannot import a Player 2 Norn shade trace; profile/progression imported only."
+        for shade, trace in zip(shades, mapped_traces):
+            if trace is not None:
+                shade.restore_resume_state(trace)
+    return None
+
+
 def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """Return a validated Pygame resume snapshot and a user-facing conversion note.
 
@@ -1094,19 +1373,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                     f"JavaScript stage {level} is missing its {field} snapshot; "
                     "profile/progression imported only."
                 )
-        for field in ("breath", "pressureDepth"):
-            value = world.get(field)
-            if value not in (None, {}, []):
-                return None, (
-                    f"JavaScript {field} state has no Pygame import adapter yet; profile/progression imported only."
-                )
-        if "shadeTraces" in world:
-            traces = world["shadeTraces"]
-            if not isinstance(traces, list) or len(traces) != 2 or any(trace is not None for trace in traces):
-                return None, (
-                    "JavaScript Norn shade traces have live state with no Pygame import adapter; "
-                    "profile/progression imported only."
-                )
+        survival_error = _map_survival_state(game, world, level)
+        if survival_error:
+            return None, survival_error
         collectibles = world.get("collectibles")
         if not isinstance(collectibles, list) or len(collectibles) > 100:
             raise ValueError("JavaScript live save has invalid collectible state.")
@@ -1129,6 +1398,14 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         game.collected_ids = source_collected
 
         snapshot = snapshot_game(game)
+        imported_school = getattr(game, "_imported_school_state", None)
+        if imported_school is not None and "ecosystem_resume" in snapshot:
+            snapshot["ecosystem_resume"]["school"] = imported_school
+        imported_predator_prey = getattr(game.puzzle, "_imported_predator_prey_state", None)
+        if imported_predator_prey is not None and "ecosystem_resume" in snapshot:
+            snapshot["ecosystem_resume"]["predator_prey"] = imported_predator_prey
+        if getattr(game, "_imported_pressure_state", None) is not None:
+            snapshot["pressure_state"] = game._imported_pressure_state
         snapshot["elapsed_seconds"] = elapsed
         snapshot["badges"] = sorted(game.badges)
         snapshot["collected_ids"] = sorted(game.collected_ids)
@@ -1141,7 +1418,7 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
             raise ValueError("Converted JavaScript live state is not a valid Pygame resume: " + reason)
         note = (
             f"{'Co-op' if coop else 'Solo'} stage {level} imported with all saved actor states, "
-            "ID-mapped puzzle progress, validated enemy/guardian state, counters and collectible IDs. "
+            "ID-mapped puzzle progress, validated encounter entities, counters and collectible IDs. "
             "The source does not persist Math.random state, so Pygame encounter RNG continues from "
             "a deterministic snapshot-derived seed rather than the original JavaScript RNG stream. "
             "Transient visual particles are discarded."

@@ -154,6 +154,53 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     pygame.quit()
 
 
+def test_orcalord_unlock_requires_all_hard_clears_and_is_permanent():
+    pygame.init()
+    ui = Presentation()
+    ui.hard_completed_levels.update(range(1, 21))
+    ui.mode = "playing"
+    final = ui.begin(level=21)
+    final.difficulty = "easy"
+    final.level_complete = True
+    ui.observe(final)
+    assert ui.orcalord_unlocked is False
+
+    ui.mode = "playing"
+    final_hard = ui.begin(level=21)
+    final_hard.difficulty = "hard"
+    final_hard.level_complete = True
+    ui.observe(final_hard)
+    assert ui.orcalord_unlocked is True
+    assert ui.orcalord_notice_pending is True
+    assert "Orcalord access unlocked" in ui.narration_text()
+    assert ui.orcalord_notice_pending is False
+    assert "Every campaign level has now been completed" not in ui.narration_text()
+    saved = ui.export_progress()
+    restored = Presentation()
+    restored.restore_progress(saved)
+    assert restored.orcalord_unlocked is True
+    assert restored.hard_completed_levels == set(range(1, 22))
+    pygame.quit()
+
+
+def test_title_banner_renders_when_orcalord_is_unlocked():
+    pygame.init()
+    ui = Presentation()
+    ui.orcalord_unlocked = True
+    screen = pygame.Surface((960, 540))
+    ui.draw(screen)
+    assert len(set(screen.get_at((x, y))[:3] for x in range(300, 660, 5) for y in range(140, 158, 3))) > 1
+    pygame.quit()
+
+
+def test_journal_narration_reports_orcalord_unlock_state():
+    ui = Presentation()
+    ui.mode = "journal"
+    assert "21 campaign levels on Hard" in ui.narration_text()
+    ui.orcalord_unlocked = True
+    assert "Orcalord access unlocked" in ui.narration_text()
+
+
 def test_profile_customization_round_trips_palette_and_title():
     pygame.init()
     source = Presentation()

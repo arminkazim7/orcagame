@@ -80,6 +80,7 @@ def _dashed_line(surface: pygame.Surface, colour: tuple[int, int, int],
 def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
     selected: int = 1, *, high_contrast: bool = False, reduced_motion: bool = False,
+    orcalord_unlocked: bool = False,
 ) -> None:
     """Draw the campaign atlas with realm cartography, route, progress and guardian seals."""
     width, height = screen.get_size()
@@ -111,6 +112,9 @@ def draw_world_map(
     _text(screen, title_font, "EXPEDITION ATLAS", gold, (width // 2, round(height * 0.055)))
     _text(screen, tiny_font, "THE SEVEN REALMS  ·  FIELD CHART 07",
           muted, (width // 2, round(height * 0.125)))
+    if orcalord_unlocked:
+        _text(screen, micro_font, "ORCALORD ACCESS UNLOCKED", gold,
+              (width // 2, round(height * 0.165)))
 
     # Floating specks and faint depth contour rings; fixed positions keep the screen calm.
     for i in range(38):

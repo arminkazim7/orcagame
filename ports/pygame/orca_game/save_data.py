@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 10
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v10"
+SAVE_VERSION = 11
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v11"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v10",
     "orca-adventure:pygame:progress:v9",
     "orca-adventure:pygame:progress:v8",
     "orca-adventure:pygame:progress:v7",
@@ -69,6 +70,8 @@ def default_save() -> dict[str, Any]:
         "touch_layout": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT)),
         "touch_layout_player2": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT_PLAYER2)),
         "completed_levels": [],
+        "hard_completed_levels": [],
+        "orcalord_unlocked": False,
         "badges": [],
         "journal_species": [],
         "echo_cleared": [],
@@ -132,6 +135,15 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
                    or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
                    for point in touch2.values())):
         errors.append("touch_layout_player2 must contain normalized screen positions for all seven controls.")
+    hard_completed = data.get("hard_completed_levels")
+    if (not isinstance(hard_completed, list) or len(hard_completed) > 21
+            or any(type(value) is not int or not 1 <= value <= 21 for value in hard_completed)
+            or len(set(hard_completed)) != len(hard_completed)):
+        errors.append("hard_completed_levels must contain unique campaign level IDs from 1–21.")
+    if type(data.get("orcalord_unlocked")) is not bool:
+        errors.append("orcalord_unlocked must be boolean.")
+    elif isinstance(hard_completed, list) and set(hard_completed) == set(range(1, 22)) and not data["orcalord_unlocked"]:
+        errors.append("orcalord_unlocked must be true after all 21 hard completions.")
     badges = data.get("badges")
     if (not isinstance(badges, list) or len(badges) > 21
             or any(type(value) is not int or not 1 <= value <= 21 for value in badges)
@@ -221,6 +233,17 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     elif isinstance(completed, list):
         completed_ids.update(v for v in completed if type(v) is int and 1 <= v <= 21)
     result["completed_levels"] = sorted(completed_ids)
+    hard_completed_ids = (
+        {int(level_id) for level_id, modes in completed.items()
+         if str(level_id).isdigit() and 1 <= int(level_id) <= 21
+         and isinstance(modes, dict) and modes.get("hard") is True}
+        if isinstance(completed, dict) else set()
+    )
+    result["hard_completed_levels"] = sorted(hard_completed_ids)
+    result["orcalord_unlocked"] = (
+        progression.get("orcalordUnlocked") is True
+        or hard_completed_ids == set(range(1, 22))
+    )
     raw_badges = player.get("badges", [])
     if isinstance(raw_badges, list):
         result["badges"] = sorted({value for value in raw_badges if type(value) is int and 1 <= value <= 21})
@@ -283,16 +306,21 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
             "echo_cleared", "convergence_complete", "records", "badges", "journal_species", "control_bindings", "touch_layout", "touch_layout_player2",
+            "hard_completed_levels", "orcalord_unlocked",
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))
         if isinstance(data.get("options"), dict):
             migrated["options"].update(data["options"])
+        migrated["orcalord_unlocked"] = (
+            migrated.get("orcalord_unlocked") is True
+            or set(migrated.get("hard_completed_levels", [])) == set(range(1, 22))
+        )
     elif "version" not in data:
         migrated = default_save()
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
@@ -305,6 +333,11 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated["character"] = data.get("character", migrated["character"])
         migrated["difficulty"] = data.get("difficulty", migrated["difficulty"])
         migrated["completed_levels"] = data.get("completed_levels", [])
+        migrated["hard_completed_levels"] = data.get("hard_completed_levels", [])
+        migrated["orcalord_unlocked"] = (
+            data.get("orcalord_unlocked") is True
+            or set(migrated["hard_completed_levels"]) == set(range(1, 22))
+        )
         migrated["badges"] = data.get("badges", [])
         migrated["echo_cleared"] = data.get("echo_cleared", [])
         from .journal import sanitize_species_ids

@@ -113,6 +113,7 @@ class LevelElevenPuzzle:
         self.sequence_progress = 0
         self.companion_x, self.companion_y = self.companion_recovery
         self.companion_mode = "follow"
+        self.companion_task_index = 0
         self.companion_wait_position = self.companion_recovery
         self.school_x, self.school_y = self.school_recovery
         self.school_lure_satisfied = False
@@ -237,6 +238,7 @@ class LevelElevenPuzzle:
         else:
             target = (4200.0, 320.0)
             if self.states["central-bloom"]:
+                self.companion_task_index = 1
                 self.companion_mode = "follow"
                 return
         min_x, max_x, min_y, max_y = self.companion_bounds
@@ -247,6 +249,7 @@ class LevelElevenPuzzle:
         if self.companion_mode == "assist" and math.hypot(4200 - self.companion_x, 320 - self.companion_y) <= self.companion_task_range:
             if self.sequence_progress >= 3 and self.states["mooncap-frond"]:
                 self.states["central-bloom"] = True
+                self.companion_task_index = 1
                 self.companion_mode = "follow"
                 self.last_hint = "The spore sprite wakes the Mooncap Bloom."
 

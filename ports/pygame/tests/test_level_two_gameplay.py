@@ -512,3 +512,35 @@ def test_pygame_return_to_school_relationship_requires_authored_recovery_anchor(
     }
     with pytest.raises(ValueError, match="require an authored target"):
         LevelTwoPuzzle(predator_prey=predator_prey)
+
+
+def test_level_two_whistle_lure_uses_shared_evaluator_without_changing_authored_follow_speed():
+    puzzle = LevelTwoPuzzle()
+    player = Game(level_number=2).player
+    player.x = 1000 - player.width / 2
+    player.y = 320 - player.height / 2
+    player.facing = 1
+    puzzle.school_x, puzzle.school_y = 430.0, 320.0
+
+    assert puzzle.emit_call(player, "whistle", 0)
+    puzzle.update(0.1, player)
+
+    # The transient evaluator lure points at the same follow target as the
+    # source-authored 230 px/s follow rule, so a clear step retains 23 px travel.
+    assert puzzle.school_x == pytest.approx(453.0)
+    assert puzzle.school_y == pytest.approx(320.0)
+    assert puzzle.school_follow_seconds == pytest.approx(7.9)
+
+
+def test_level_two_whistle_lure_respects_school_response_tags():
+    puzzle = LevelTwoPuzzle(school_response_tags=("attractible",))
+    player = Game(level_number=2).player
+    player.x = 1000 - player.width / 2
+    player.y = 320 - player.height / 2
+    puzzle.school_follow_seconds = 8.0
+    start = (puzzle.school_x, puzzle.school_y)
+
+    puzzle.update(0.1, player)
+
+    assert (puzzle.school_x, puzzle.school_y) == start
+    assert puzzle.school_follow_seconds == pytest.approx(7.9)

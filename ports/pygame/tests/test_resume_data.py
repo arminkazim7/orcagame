@@ -662,3 +662,92 @@ def test_custom_pressure_depth_resume_keeps_older_snapshots_compatible():
     snapshot.pop("pressure_depth", None)
     restored = _custom_resume_game(coop=False)
     restore_custom_game(restored, snapshot, level_id)
+
+
+def test_score_milestone_crossing_survives_resume_without_extra_saved_state():
+    source = Game(1)
+    source.score = 9_999
+    snapshot = snapshot_game(source)
+
+    restored = Game(1)
+    restore_game(restored, snapshot)
+    assert restored.add_score(1) == (10_000,)
+    assert restored.lives == 4
+
+    # A second resume after the award derives the next boundary from score.
+    after_award = snapshot_game(restored)
+    resumed_again = Game(1)
+    restore_game(resumed_again, after_award)
+    assert resumed_again.add_score(1) == ()
+    assert resumed_again.lives == 4
+
+
+def test_pre_feature_resume_at_a_milestone_does_not_grant_a_retroactive_life():
+    # This is the shape of an older resume: it has score/lives but no separate
+    # milestone bookkeeping because the threshold rule did not exist yet.
+    old_snapshot = snapshot_game(Game(1))
+    old_snapshot["score"] = 10_000
+    old_snapshot["lives"] = 3
+
+    restored = Game(1)
+    restore_game(restored, old_snapshot)
+
+    assert restored.add_score(1) == ()
+    assert restored.lives == 3
+    assert restored.add_score(9_999) == (20_000,)
+    assert restored.lives == 4
+
+
+def test_level_two_campaign_ecosystem_state_round_trips_with_encounters_and_recomputes_fields():
+    source = Game(2)
+    puzzle = source.puzzle
+    puzzle.states["garden-flee-lamp"] = True
+    puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
+    puzzle.update(0.0, source.player)
+    puzzle.states["garden-ecosystem-plate"] = True
+    puzzle.school_follow_seconds = 3.0
+    puzzle.school_owner_index = 0
+    puzzle.school_plate_seconds = 0.25
+
+    snapshot = snapshot_game(source)
+    assert "ecosystem_resume" in snapshot
+    assert "encounters" in snapshot
+    assert validate_resume(snapshot) == (True, "")
+
+    restored = Game(2)
+    restore_game(restored, snapshot)
+    assert restored.puzzle.states["garden-flee-lamp"] is True
+    assert restored.puzzle.states["shell-plate"] is True
+    assert restored.puzzle.states["garden-ecosystem-plate"] is True
+    assert restored.puzzle.school_follow_seconds == 3.0
+    assert restored.puzzle.school_owner_index == 0
+    assert restored.puzzle.school_plate_seconds == 0.25
+    assert restored.puzzle.school_runtime.snapshot() == snapshot["ecosystem_resume"]["school"]
+    assert restored.walkers.resume_state() == snapshot["encounters"]["walkers"]
+    assert restored.bosses.resume_state()["rng_state"] == snapshot["encounters"]["bosses"]["rng_state"]
+
+    # Neither the school field acceleration nor its vector is serialized. Both
+    # runs derive the same next step from restored source states and geometry.
+    source.puzzle.update(0.1, source.player)
+    restored.puzzle.update(0.1, restored.player)
+    assert restored.puzzle.school_x == source.puzzle.school_x
+    assert restored.puzzle.school_y == source.puzzle.school_y
+
+
+def test_level_two_campaign_ecosystem_resume_rejects_unknown_controller_creature_and_object_ids():
+    snapshot = snapshot_game(Game(2))
+    assert validate_resume(snapshot) == (True, "")
+
+    invalid_controller = copy.deepcopy(snapshot)
+    invalid_controller["ecosystem_resume"]["field_sources"]["unknown-lamp"] = True
+    assert not validate_resume(invalid_controller)[0]
+
+    invalid_creature = copy.deepcopy(snapshot)
+    invalid_creature["ecosystem_resume"]["school"]["members"][0]["id"] = "unknown-glowfish"
+    assert not validate_resume(invalid_creature)[0]
+
+    invalid_object = copy.deepcopy(snapshot)
+    invalid_object["ecosystem_resume"]["movable_objects"] = {
+        "unknown-shell": {"x": 2870.0, "y": 430.0}
+    }
+    assert not validate_resume(invalid_object)[0]

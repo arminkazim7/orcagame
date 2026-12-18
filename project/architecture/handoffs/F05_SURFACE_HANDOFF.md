@@ -11,6 +11,6 @@
 - Test command: `python -m pytest tests/test_surface.py tests/test_environment.py` from `ports/pygame/`.
 - Tests actually executed: Not run in this environment; GitHub Actions has no run for the current feature head.
 - Passed / failed / not run: Not run; no test result is claimed.
-- Requirement status: Integrated implementation with regression coverage added; runtime acceptance remains pending.
-- Source parity limitation: The JavaScript reference currently defines Arctic breath zones but not waterline crossing, breach, ballistic re-entry or spyhop. This work is a Pygame-side extension until corresponding source behavior is defined and matched.
-- Remaining acceptance: Run focused and full pytest suites, inspect the desktop build, package and run Pygbag in a browser, and perform a source-side parity review when the JavaScript behavior exists.
+- Requirement status: Intentional Pygame-only Arctic traversal extension; its scope is documented in `ports/pygame/AGENTS.md` under *Port-only features*. This is not a pending source-parity feature.
+- Source parity decision: The JavaScript reference defines under-ice breath zones but no waterline crossing, breach, ballistic re-entry or spyhop. Pygame owns these additional actions; no JavaScript behavior is implied or required.
+- Remaining acceptance: Run focused and full pytest suites, inspect the desktop build, and package/run Pygbag in a browser. These are runtime-quality gates, not PP-6 documentation or source-parity gates.

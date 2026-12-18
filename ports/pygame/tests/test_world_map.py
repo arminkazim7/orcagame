@@ -47,6 +47,14 @@ def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():
 
 
 
+def test_atlas_renders_orcalord_unlock_indicator():
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(surface, set(range(1, 22)), selected=21, orcalord_unlocked=True)
+    assert surface.get_size() == (960, 540)
+    assert len(set(surface.get_at((x, y))[:3] for x in range(400, 560, 8) for y in range(75, 100, 4))) > 1
+
+
 def test_atlas_renders_accessible_modes_without_relying_on_motion():
     pygame.font.init()
     for size in ((640, 480), (960, 540), (1280, 720)):

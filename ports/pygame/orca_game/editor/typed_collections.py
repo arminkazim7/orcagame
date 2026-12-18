@@ -567,7 +567,9 @@ def _install_specs(Editor: type) -> None:
                 }
             ]
             _append_predator_profile(self, specs)
-            _append_light_network(self, specs)
+        # Network obstacles are level-wide controls, so keep them visible even
+        # while a source or mirror is selected for its own typed properties.
+        _append_light_network(self, specs)
         # Unknown nested legacy values remain round-trippable but are not
         # exposed as editable JSON text.
         converted = []
@@ -599,10 +601,11 @@ def _selected_item(editor: Any) -> dict[str, Any] | None:
         return item
     if key == "authored_puzzle_devices":
         authored = editor.doc.get("authored_puzzle", {})
-        if not isinstance(authored, dict) or not isinstance(authored.get("devices"), list):
-            objective = editor.doc.get("objective", {})
-            authored = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
         collection = authored.get("devices", []) if isinstance(authored, dict) else []
+        if not isinstance(collection, list) or not (0 <= index < len(collection)):
+            objective = editor.doc.get("objective", {})
+            nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+            collection = nested.get("devices", []) if isinstance(nested, dict) else []
     elif key in {"light_sources", "light_mirrors", "light_receivers"}:
         section = {"light_sources": "sources", "light_mirrors": "mirrors",
                    "light_receivers": "receivers"}[key]
@@ -676,7 +679,7 @@ def _new_collection_item(self: Any, scope: str, path: str, option: str | None = 
         self.message = f"{path.replace('_', ' ')} is at its supported limit"
         return None
     if scope == "selected":
-        item = self._property_item()
+        item = _selected_item(self)
         key = self.selected[0] if self.selected else ""
         if not isinstance(item, dict):
             return None
@@ -921,13 +924,31 @@ def install_typed_collection_inspector(Editor: type) -> None:
                         item["normals"] = normals
                     elif key == "kelp_fields" and path.startswith("gate."):
                         gate = item.get("gate")
-                        if not isinstance(gate, list) or len(gate) != 4:
-                            gate = [float(item.get("x", 0.0)), float(item.get("y", 0.0)), 28.0, float(item.get("h", 120.0))]
+                        if isinstance(gate, (list, tuple)) and len(gate) == 4:
+                            # Never mutate the document's existing list until all
+                            # validation has succeeded; rejected edits must be atomic.
+                            gate = list(gate)
+                        else:
+                            gate = [
+                                float(item.get("x", 0.0)), float(item.get("y", 0.0)),
+                                28.0, float(item.get("h", 120.0)),
+                            ]
                         component = int(path.rsplit(".", 1)[1])
-                        gate[component] = float(value)
-                        if component >= 2 and gate[component] <= 0:
+                        if component not in range(4):
+                            self.message = "Kelp gate component is invalid"
+                            return
+                        try:
+                            numeric = float(value)
+                        except (TypeError, ValueError):
+                            self.message = "Kelp gate geometry must be numeric"
+                            return
+                        if not math.isfinite(numeric):
+                            self.message = "Kelp gate geometry must be finite"
+                            return
+                        if component >= 2 and numeric <= 0:
                             self.message = "Kelp gate width and height must be positive"
                             return
+                        gate[component] = numeric
                         item["gate"] = gate
                     else:
                         _path_set(item, path, value)
@@ -943,7 +964,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
                 _, scope, path = parts
                 enabled = bool(value)
                 if scope == "selected":
-                    item = self._property_item()
+                    item = _selected_item(self)
                     key = self.selected[0] if self.selected else ""
                     if key == "moving_platforms" and path in {"water.enabled", "current.enabled"}:
                         section = path.split(".", 1)[0]
@@ -1056,7 +1077,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
         if field == "field_response_tags" or field == "targets":
             key = self.selected[0] if self.selected else ""
             if key in {"movable_objects", "ecosystem_fields"}:
-                item = self._property_item()
+                item = _selected_item(self)
                 if isinstance(item, dict):
                     values = list(item.get(field, []))
                     if option in values:
