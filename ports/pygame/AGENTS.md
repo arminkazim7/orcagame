@@ -235,7 +235,7 @@ Use the same viewport and game state in both builds. Capture at 960×540 and 128
 - [ ] No sustained frame-time drop occurs during the busiest multi-enemy and guardian projectile patterns.
 
 ## Remaining implementation work
-Implementation only. Acceptance gates (full playthroughs, guardian visuals, desktop input/audio, Pygbag) are in *Open acceptance work* below and are not packages. Reviewed 2026-12-18 against `main` at `731e5b7d`; every item was checked in code. Not verified here: the full suite (pygame-ce is not installed in the authoring sandbox, so only pygame-free tests were run; see *Verification record*).
+Implementation packages only. Full playthroughs, guardian visuals, desktop input/audio and Pygbag acceptance are listed separately under *User trying out*. Reviewed 2026-12-18 against the implementation branch `fix/pygame-echo-enemy-resume-parity`; the new branch code still requires its CI run. The report baseline and verification limits are in *Verification record*.
 
 **How to use a package.** One package = one branch/PR that an agent can finish alone. Change its status line in the same PR and remove a package only when its acceptance holds on a green CI run with a fresh uploaded report. Sizes: S ≈ a day, M ≈ several days, L ≈ a week or more.
 
@@ -244,7 +244,7 @@ Implementation only. Acceptance gates (full playthroughs, guardian visuals, desk
 | PP-0 | Green-suite gate | S | baseline green at 39c9ec0; current branch CI pending |
 | PP-1 | Score-based extra life | — | implemented (included in the 1,594-test green baseline) |
 | PP-2 | Orcalord unlock, persistence, banner | — | implemented (included in the 1,594-test green baseline) |
-| PP-3 | Active-run JavaScript import: remaining state | M | in progress: Echo walker restore added on current branch; Levels 1, 3, 19 and 20 school actors remain |
+| PP-3 | Active-run JavaScript import: remaining state | — | implemented for current source-authored state on this branch; CI verification pending under PP-0 |
 | PP-4 | F-06 ecosystem completion | — | implemented; no campaign predator/prey roster is authored in JavaScript |
 | PP-5 | Puzzle-data parity guard | M | partial: device IDs, requirements, sequences and sonar guarded; extend 5a–5c |
 | PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
@@ -278,16 +278,6 @@ Documentation only; see *Port-only features*.
 ### PP-7 — Source-vs-Python feature audit
 Not started. For each `src/<module>/AGENTS.md` (player/physics, input, UI, audio, worlds/puzzle, progression, save, enemies/encounters), review the JavaScript requirement list against the port and record one row per difference with the JS file, the port file, the review date and the commit. Each difference becomes a *Known gaps* entry and a package stub, or an accepted-difference note. Output is documentation.
 
-## Open acceptance work and port status table
-Implementation-gap inventory last code-reviewed on 2026-12-18; test/report status refreshed against the 2026-12-18 08:37 UTC full-suite baseline. This table lists only features with known implementation gaps. Features whose implementation is present and only need automated-test execution or manual playtest/acceptance are listed under **User trying out** below.
-
-The latest uploaded full-suite report is summarised in *Verification record*; this table lists only features with known implementation gaps.
-
-| Area / feature | Pygame implementation / port status | Automated verification recorded | Playtests / acceptance still needed | Implementation gaps |
-|---|---|---|---|---|
-| Save portability and JavaScript live-save import | Pygame progression migration, JavaScript profile/progression import, strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; unsupported or ambiguous states fall back to profile/progression import while preserving the existing Pygame resume. | Profile/progression migration, browser-storage adapters, portable JSON transfer and Pygame campaign/guardian resume have regression coverage in the uploaded 2026-12-15 full-suite report (1,484/1,484 passed). | Test supported imports, invalid/ambiguous snapshots, fallback to profile/progression import, and preservation of an existing Pygame resume. Verify that unsupported states fail safely and that documented fallback behaviour is clear. | The active-run importer is incomplete. Implement and validate adapters for puzzle state, campaign encounter/boss state, Echo/Convergence guardian state and co-op partner state. Add migration tests for each newly supported snapshot type. Document JavaScript runtime states that remain unsupported. |
-
-
 ### User trying out
 
 The remaining hands-on checks are grouped by area to avoid repeating the same campaign levels across separate entries.
@@ -307,18 +297,15 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 - Daily Tide Trials.
 - Save portability and JavaScript live-save import, including supported cases and safe fallback behaviour.
 
-##### F-06 predator/prey ecosystem
+##### F-06 predator/prey ecosystem — acceptance only
 
-Remaining implementation and acceptance work:
-- Complete live Level 2 acceptance: playtest the lamp switch, creature-plate dwell/latching and route stability; confirm the coral-baffle shadow remains legible and does not obscure the glowfish route.
-- Expand tagged movable-object coverage for simultaneous/competing fields and solid-geometry occlusion. Verify deterministic steering, collision and recovery outcomes.
-- Validate combined lure and flee-light behavior, source activation, response-tag filtering and recovery. Migrate any remaining legacy whistle-lure path only after the shared implementation is stable.
-- Verify authored ecosystem fields are wired through the complete predator/prey encounter and population update in both runtimes. Playtest pursuit, prey evasion, refuge behavior, speed limits, world bounds and solid-geometry collision.
-- Validate save/resume for authored field controls, puzzle latches and relevant encounter state. Recompute transient acceleration after restore; reject invalid field IDs, controller states and creature/object references safely.
-- Run matching JavaScript and Pygame fixtures and gameplay scenarios for field direction, falloff, source gating, occlusion, collision and puzzle completion. Keep update ordering deterministic and compare outcomes within documented numeric tolerances.
-- Run the full JavaScript/Node and Pygame test suites (including `py -m pytest` for Pygame), then complete browser and desktop playthroughs of the affected levels and predator/prey encounters.
+The shared field evaluator, Level 2 school integration, custom-level predator/prey lifecycle and validated campaign ecosystem checkpoint state are implemented. Remaining hands-on checks:
+- Play Level 2 on desktop and browser: test the lamp switch, creature-plate dwell/latching and route stability; confirm the coral-baffle shadow remains legible without obscuring the glowfish route.
+- Play simultaneous/competing field scenarios and verify occlusion, steering, collision, recovery, pursuit, prey evasion, refuge behavior, speed limits and world bounds.
+- Test combined lure/flee-light activation and response-tag filtering during the complete predator/prey encounter.
+- Save and resume during the relevant encounter; verify field controls, puzzle latches and creature/object references remain valid and transient acceleration is recomputed.
 
-F-06 is not complete until these remaining implementation checks and gameplay acceptance tasks pass in both runtimes. See the [authored behavior contract](../../project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](../../project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
+Source-data drift checks belong to PP-5; matching-runtime behavior comparison belongs to PP-7. See the [authored behavior contract](../../project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](../../project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
 
 #### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
