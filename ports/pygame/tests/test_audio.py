@@ -158,26 +158,24 @@ def test_effect_catalog_and_audio_mute_controls_are_independent():
 
 
 
-def test_music_fanfare_uses_music_toggle_not_sound_effect_toggle():
-    class FakeChannel:
-        def __init__(self):
-            self.played = []
+def test_victory_fanfare_uses_effect_toggle_and_source_six_note_phrase():
+    audio = AudioManager(music_enabled=False, sound_enabled=True)
+    played = []
+    audio._play_effect_tone = lambda frequency, duration, volume, waveform="sine", end_frequency=None, pan=0.0: played.append(
+        (frequency, duration, volume, waveform, pan)
+    ) or True
 
-        def play(self, sound):
-            self.played.append(sound)
+    assert audio.play_victory_fanfare()
+    audio._update_effect_notes(0.0)
+    for _ in range(5):
+        audio._update_effect_notes(0.105)
 
-    audio = AudioManager(music_enabled=True, sound_enabled=False)
-    channel = FakeChannel()
-    audio._motif_channel = channel
-    audio._tone = lambda *args, **kwargs: object()
-
-    audio.play_victory_fanfare()
-    audio.update(0.01)
-
-    assert len(channel.played) == 1
-    assert audio.play_sound("shoot") is False
-    audio.set_music_enabled(False)
-    assert audio._fanfare_notes == []
+    assert [item[0] for item in played] == [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5]
+    assert [item[1] for item in played] == [0.085, 0.085, 0.085, 0.085, 0.085, 0.42]
+    assert all(item[3] == "square" for item in played)
+    audio.set_sound_enabled(False)
+    assert audio.play_victory_fanfare() is False
+    assert audio._pending_effect_notes == []
     audio.dispose()
 
 
