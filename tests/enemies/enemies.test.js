@@ -247,7 +247,7 @@ test('undertow eel, bubble mine and frost wisp have unique attacks and valid sav
   assert.ok(serializeEncounter().projectiles.every(item => item.ownerId === mine.id),
     'enemy projectiles retain their firing enemy identity');
   const invalidOwner = serializeEncounter();
-  invalidOwner.projectiles[0].ownerId = 999999;
+  invalidOwner.projectiles[0].ownerId = "missing-guardian";
   assert.throws(() => validateEncounterSnapshot(invalidOwner), /owner identity/);
 
   clearEnemies();
