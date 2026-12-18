@@ -667,3 +667,38 @@ def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
     )
     assert reward_pixels > 8
     pygame.quit()
+
+def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears():
+    from orca_game.world_map import unlocked_campaign_levels
+
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    ui.editing_name = True
+    ui.profile_name = "gta6"
+    ui.handle_event(key(pygame.K_RETURN))
+
+    assert ui.cheat_unlocked is True
+    assert ui.badges == set(range(1, 22))
+    assert ui.bonus_unlocked is True
+    assert ui.echo_cleared == set()
+    assert unlocked_campaign_levels(ui.completed_levels, all_unlocked=ui.cheat_unlocked) == list(range(1, 22))
+    assert ui.completed_levels == set()
+    assert ui.hard_completed_levels == set()
+    assert ui.orcalord_unlocked is False
+
+    ui.mode = "playing"
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.cheat_unlocked is True
+    assert restored.badges == set(range(1, 22))
+    assert restored.echo_cleared == set()
+    assert restored.hard_completed_levels == set()
+    assert restored.orcalord_unlocked is False
+
+    ui.mode = "stages"
+    ui.echo_mode = True
+    ui.stage_index = 7
+    convergence = ui._start_selected_stage()
+    assert convergence is not None and convergence.is_convergence
+    pygame.quit()

@@ -68,7 +68,7 @@ Method: JavaScript values were extracted from `src/` (regex or by running the re
 | Progression records | `ProgressionManager.js` records | Difference below. |
 
 ### Confirmed implementation differences (new)
-1. **`GTA6` cheat name missing.** JS character setup unlocks all levels and the bonus campaign, grants all 21 badges and sets `cheatUnlocked` (persisted in the JS save and read by its validator); no `GTA6`, `cheat` or `unlock_all` exists in the port. → PP-8.
+1. **`GTA6` cheat name — resolved in PP-8.** Pygame now grants all campaign badges and access to every campaign node, the Echo campaign and The Convergence, persists `cheat_unlocked` in save v13 and imports JavaScript `cheatUnlocked`. Access does not fabricate campaign or Echo clears; Orcalord still requires genuine Hard clears.
 2. **HUD next-life meter missing.** The JS score chip shows a progress bar and a "NEXT LIFE: n pts" tooltip; the port score chip shows the number only, although `Game.add_score` already tracks the 10,000-point milestones. → PP-9.
 3. **Per-level best time not recorded.** JS records `{ completions, bestScore, bestTime }` per level and mode; the port records `best_score` and `completions` only, so a JavaScript `bestTime` is dropped on profile import. The JS UI does not display it. → PP-10.
 
