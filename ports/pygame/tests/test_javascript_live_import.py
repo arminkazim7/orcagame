@@ -333,7 +333,7 @@ def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
     assert validate_resume(resume) == (True, ""), note
     assert len(resume["encounters"]["walkers"]["projectiles"]) == 1
     assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 410.0
-    assert len(resume["encounters"]["bosses"]["coral-warden"]["projectiles"]) == 1
+    assert len(resume["encounters"]["bosses"]["projectiles"]) == 1
     assert resume["encounters"]["bosses"]["coral-warden"]["projectiles"][0]["x"] == 620.0
 
 
