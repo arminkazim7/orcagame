@@ -389,7 +389,7 @@ class AudioManager:
             return False
         try:
             raw_intensity = float(intensity)
-            amount = max(0.12, min(1.0, raw_intensity if math.isfinite(raw_intensity) else 0.0))
+            amount = max(0.12, min(1.0, 0.0 if math.isnan(raw_intensity) else raw_intensity))
         except (TypeError, ValueError):
             amount = 0.12
         try:
