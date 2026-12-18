@@ -724,7 +724,7 @@ def test_javascript_live_import_maps_level_eighteen_pressure_depth_for_each_dive
     world["pressureDepth"] = {
         "version": 1,
         "players": [
-            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+            {"playerIndex": 0, "exposure": 100.0, "graceRemainingMs": 0.0,
              "damageCooldownMs": 1250.0, "warning": True},
             {"playerIndex": 1, "exposure": 100.0, "graceRemainingMs": 2500.0,
              "damageCooldownMs": 0.0, "warning": True},
@@ -740,7 +740,7 @@ def test_javascript_live_import_maps_level_eighteen_pressure_depth_for_each_dive
 
     assert validate_resume(resume) == (True, ""), note
     assert resume["pressure_state"]["player"] == {
-        "exposure": 72.0, "grace_remaining": 0.0,
+        "exposure": 100.0, "grace_remaining": 0.0,
         "damage_cooldown": 1.25, "warning": True,
     }
     assert resume["pressure_state"]["partner"] == {
@@ -763,7 +763,7 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
     world["pressureDepth"] = {
         "version": 1,
         "players": [
-            {"playerIndex": 0, "exposure": 72.0, "graceRemainingMs": 0.0,
+            {"playerIndex": 0, "exposure": 100.0, "graceRemainingMs": 0.0,
              "damageCooldownMs": 1250.0, "warning": True},
         ],
     }
@@ -818,7 +818,7 @@ def test_javascript_live_import_rejects_unmapped_level_two_school_state(school, 
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 2
-    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[1]
     game = Game(2)
     _prime_puzzle_from_pygame(source, game)
     world["puzzle"]["schools"] = [school]
@@ -1004,25 +1004,19 @@ def test_javascript_live_import_maps_completed_companion_task_cursor(
     assert resume["puzzle_state"]["states"][task_device] is True
 
 
-def test_javascript_live_import_restores_level_two_predator_prey_checkpoint():
+def test_javascript_live_import_falls_back_for_unauthored_campaign_predator_prey_state():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 2
-    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[1]
     game = Game(2)
-    runtime = game.puzzle.predator_prey_runtime
-    assert runtime is not None
+    assert game.puzzle.predator_prey_runtime is None
     _prime_puzzle_from_pygame(source, game)
 
-    checkpoint = runtime.snapshot_state()
-    checkpoint["tick_id"] = 17
-    if checkpoint["roster"]:
-        checkpoint["roster"][0]["x"] += 1.0
+    # The JavaScript campaign does not author a Level 2 predator/prey roster.
+    # Do not invent a target runtime just to resume an unsupported extension.
     world["puzzle"]["predatorPrey"] = {
-        "roster": checkpoint["roster"],
-        "assignments": checkpoint["assignments"],
-        "huntStates": checkpoint["hunt_states"],
-        "tickId": checkpoint["tick_id"],
+        "roster": [], "assignments": [], "huntStates": [], "tickId": 17,
     }
     world["puzzle"]["processedHuntEventIds"] = ["hunt-event-1"]
     source["progression"]["unlockedLevels"] = [2]
@@ -1030,15 +1024,9 @@ def test_javascript_live_import_restores_level_two_predator_prey_checkpoint():
 
     resume, note = convert_javascript_live_save(source, default_save())
 
-    assert validate_resume(resume) == (True, ""), note
-    imported = resume["ecosystem_resume"]["predator_prey"]
-    assert imported["tick_id"] == 17
-    assert imported["processed_event_ids"] == ["hunt-event-1"]
-
-    restored = Game(2)
-    restore_game(restored, resume)
-    assert restored.puzzle.predator_prey_runtime.snapshot_state() == imported
-
+    assert resume is None
+    assert "no matching authored Pygame runtime" in note
+    assert "profile/progression imported only" in note
 
 @pytest.mark.parametrize(("phase_ms", "expected_active"), [
     (0.0, True),
@@ -1127,7 +1115,7 @@ def test_javascript_live_import_rejects_level_seventeen_phase_outside_period():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 17
-    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[16]
     world["puzzle"]["phases"] = {"smoker-pulse": 4200.0}
     game = Game(17)
     _prime_puzzle_from_pygame(source, game)

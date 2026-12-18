@@ -331,8 +331,8 @@ def _map_companion_runtime(game: Game, companions: Any) -> str | None:
 def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     expected_puzzle_id = (
         FINAL_PUZZLE_ID if game.bonus_stage == 8
-        else ECHO_PUZZLE_IDS[game.bonus_stage - 1] if game.bonus_stage is not None
-        else CAMPAIGN_PUZZLE_IDS[game.world.number - 1]
+        else ECHO_PUZZLE_IDS[game.bonus_stage] if game.bonus_stage is not None
+        else CAMPAIGN_PUZZLE_IDS[game.world.number]
     )
     if not isinstance(puzzle, dict):
         return "JavaScript stage puzzle snapshot is missing; profile/progression imported only."
