@@ -106,6 +106,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "puzzle_state": puzzle_state,
         **({"companion_state": _safe(_companion_resume_state(game))}
            if _companion_resume_state(game) is not None else {}),
+        **({"authored_school_state": _safe(game.puzzle.school_actor.resume_state())}
+           if getattr(game.puzzle, "school_actor", None) is not None else {}),
         **({"surface_state": _safe(game.surface_system.resume_state())} if getattr(game, "surface_system", None) is not None else {}),
         **({"breath_state": _safe(game.breath_system.resume_state())} if getattr(game, "breath_system", None) is not None else {}),
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
@@ -198,6 +200,11 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if "authored_school_state" in data:
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            raise ValueError("This level has no authored school actor to restore.")
+        school.restore_resume_state(data["authored_school_state"])
     if "companion_state" in data:
         companion = data["companion_state"]
         expected = _COMPANION_RESUME.get(level)
@@ -374,6 +381,14 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
+    if "authored_school_state" in data:
+        from .school_runtime import AuthoredSchoolRuntime
+        school_probe = (
+            AuthoredSchoolRuntime.for_echo_stage(bonus)
+            if bonus is not None else AuthoredSchoolRuntime.for_campaign_level(level)
+        )
+        if school_probe is None or not school_probe.validate_resume_state(data["authored_school_state"]):
+            return False, "Invalid authored school resume state."
     if "echo_walkers" in data:
         if bonus is None:
             return False, "Echo enemy snapshots cannot be attached to a campaign level."
