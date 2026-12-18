@@ -452,7 +452,8 @@ def test_game_dispatches_source_shade_keys_for_both_coop_players():
 
     assert game.handle_shade_key("r")
     assert game.shades[0].is_recording
-    game.shades[0].record(0.10, game.player)
+    for _ in range(3):
+        game.shades[0].record(0.05, game.player)
     assert game.handle_shade_key("r")
     assert not game.shades[0].is_recording
     assert game.shades[0].has_trace
@@ -461,7 +462,8 @@ def test_game_dispatches_source_shade_keys_for_both_coop_players():
 
     assert game.handle_shade_key("keypad /")
     assert game.shades[1].is_recording
-    game.shades[1].record(0.10, game.partner)
+    for _ in range(3):
+        game.shades[1].record(0.05, game.partner)
     assert game.handle_shade_key("keypad divide")
     assert not game.shades[1].is_recording
     assert game.shades[1].has_trace
