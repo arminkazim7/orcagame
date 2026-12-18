@@ -484,9 +484,6 @@ class AudioManager:
         if self.paused == paused:
             return
         self.paused = paused
-        if paused:
-            self._pending_call_notes.clear()
-            self._pending_effect_notes.clear()
         if not self._ensure_channels():
             return
         channels = list(self._sfx_channels)
