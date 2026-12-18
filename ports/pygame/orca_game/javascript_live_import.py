@@ -656,7 +656,7 @@ def _map_js_enemy(game: Game, source: Any) -> Walker:
     return Walker(**kwargs)
 
 
-def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str]:
+def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str, int | str | None]:
     if not isinstance(source, dict):
         raise ValueError(f"JavaScript live save contains a malformed {label} projectile.")
     required = {"id", "x", "y", "vx", "vy", "owner", "damage", "radius", "gravity", "color", "ttl"}
