@@ -6,7 +6,7 @@ import pytest
 from orca_game.bonus_runtime import EchoEncounter
 from orca_game.game import Game
 from orca_game.javascript_live_import import convert_javascript_live_save
-from orca_game.resume_data import restore_game, validate_resume
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.save_data import default_save
 
 
@@ -569,6 +569,7 @@ def test_convergence_finale_identity_mapping():
     world.pop("bonusIndex", None)
     world["puzzle"]["id"] = "final-convergence-heart"
     target_game = Game(bonus_stage=8, difficulty="hard")
+    assert target_game.walkers.level.number == 21
     _prime_puzzle_from_pygame(source, target_game)
     source.pop("checkpoint", None)
     progress = default_save()
@@ -625,6 +626,57 @@ def test_javascript_live_import_restores_echo_and_convergence_guardians(stage):
     assert resume["bonus_stage"] == stage
     assert resume["echo_encounter"]["boss"]["id"] == boss_state["id"]
     assert "deterministic snapshot-derived seed" in note
+
+def test_javascript_live_import_restores_echo_regular_enemies_and_owned_projectiles():
+    stage = 1
+    game = Game(bonus_stage=stage, difficulty="hard")
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    world["bonusIndex"] = stage
+    world.pop("finalStage", None)
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    source.pop("checkpoint", None)
+    source["progression"]["bonusCampaignUnlocked"] = True
+    source["player"]["badges"] = list(range(1, 22))
+    progress = default_save()
+    progress["badges"] = list(range(1, 22))
+    _prime_puzzle_from_pygame(source, game)
+
+    enemy = game.walkers.enemies[0]
+    source_enemy = _js_enemy(enemy)
+    world["encounter"]["enemies"] = [source_enemy]
+    boss_state = _js_echo_boss(stage, game)
+    world["encounter"]["bosses"] = [boss_state]
+    world["encounter"]["activeBossId"] = boss_state["id"]
+    world["encounter"]["projectiles"] = [
+        {
+            "id": 80, "x": 410.0, "y": 220.0, "vx": 20.0, "vy": 0.0,
+            "owner": "enemy", "ownerId": enemy.id, "damage": 1, "radius": 5.0,
+            "gravity": 0.0, "color": "#8ef08e", "ttl": 2.0,
+        },
+        {
+            "id": 81, "x": 620.0, "y": 260.0, "vx": -20.0, "vy": 0.0,
+            "owner": "enemy", "ownerId": boss_state["id"], "damage": 1, "radius": 6.0,
+            "gravity": 0.0, "color": "#ff6b6b", "ttl": 2.0,
+        },
+    ]
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, ""), note
+    assert len(resume["echo_walkers"]["enemies"]) == 1
+    assert resume["echo_walkers"]["level"] == 3
+    assert len(resume["echo_walkers"]["projectiles"]) == 1
+    assert len(resume["echo_encounter"]["projectiles"]) == 1
+
+    restored = Game(bonus_stage=stage, difficulty="hard")
+    restore_game(restored, resume)
+    assert restored.walkers.resume_state() == resume["echo_walkers"]
+    checkpoint = snapshot_game(restored)
+    assert validate_resume(checkpoint) == (True, "")
+    assert checkpoint["echo_walkers"] == resume["echo_walkers"]
+
 
 def test_javascript_live_import_derives_repeatable_rng_from_echo_snapshot():
     game = Game(bonus_stage=1, difficulty="hard")
