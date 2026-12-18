@@ -702,3 +702,49 @@ def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears(
     convergence = ui._start_selected_stage()
     assert convergence is not None and convergence.is_convergence
     pygame.quit()
+
+def test_campaign_best_time_tracks_fastest_completion_and_round_trips():
+    pygame.init()
+    ui = Presentation()
+
+    first = ui.begin(level=4)
+    first.score = 2100
+    first.elapsed_seconds = 42.75
+    first.level_complete = True
+    ui.observe(first)
+    assert ui.records["4"] == {
+        "best_score": 2100, "completions": 1, "best_time": 42.75,
+    }
+
+    ui.mode = "playing"
+    slower = ui.begin(level=4)
+    slower.score = 1900
+    slower.elapsed_seconds = 51.0
+    slower.level_complete = True
+    ui.observe(slower)
+    assert ui.records["4"]["best_time"] == 42.75
+    assert ui.records["4"]["completions"] == 2
+
+    ui.mode = "playing"
+    faster = ui.begin(level=4)
+    faster.score = 2400
+    faster.elapsed_seconds = 37.5
+    faster.level_complete = True
+    ui.observe(faster)
+    assert ui.records["4"]["best_time"] == 37.5
+    assert ui.records["4"]["best_score"] == 2400
+    assert ui.records["4"]["completions"] == 3
+
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.records["4"]["best_time"] == 37.5
+    pygame.quit()
+
+
+def test_old_campaign_record_without_best_time_remains_compatible():
+    ui = Presentation()
+    ui.completed_levels = {2}
+    ui.records = {"2": {"best_score": 900, "completions": 1}}
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.records["2"] == {"best_score": 900, "completions": 1}
