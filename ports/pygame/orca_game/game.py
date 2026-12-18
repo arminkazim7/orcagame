@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
-from .controls import InputState
+from .controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
 from .enemies import WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
@@ -108,7 +108,7 @@ class Game:
         self.player.invulnerability_seconds = 0.9
         self.coop_enabled = bool(coop)
         self.partner: Player | None = None
-        self.partner_input = InputState()
+        self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
         self.partner_shoot_cooldown = 0.0
         self.partner_interact_was_held = False
         self.partner_sonar_was_held = False
