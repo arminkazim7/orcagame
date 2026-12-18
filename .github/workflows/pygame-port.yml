@@ -5,11 +5,19 @@ on:
     branches: [main]
     paths:
       - "ports/pygame/**"
+      - "src/worlds/level-data.js"
+      - "src/worlds/puzzle-data.js"
+      - "src/enemies/bosses.js"
+      - "tools/export-puzzle-data-parity.mjs"
       - ".github/workflows/pygame-port.yml"
   pull_request:
     branches: [main]
     paths:
       - "ports/pygame/**"
+      - "src/worlds/level-data.js"
+      - "src/worlds/puzzle-data.js"
+      - "src/enemies/bosses.js"
+      - "tools/export-puzzle-data-parity.mjs"
       - ".github/workflows/pygame-port.yml"
 
 jobs:
@@ -22,6 +30,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,6 +43,8 @@ jobs:
       - name: Verify editor package imports
         working-directory: ports/pygame
         run: python -c "import orca_game.editor"
+      - name: Export current JavaScript source parity contract
+        run: node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > ports/pygame/tests/fixtures/puzzle-data-parity.json
       - name: Run Pygame tests
         working-directory: ports/pygame
         run: python -m pytest -q -rA

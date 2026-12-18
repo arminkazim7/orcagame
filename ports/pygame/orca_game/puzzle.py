@@ -254,6 +254,13 @@ class LevelTwoPuzzle:
 
     interaction_radius = 112.0
     shell_stops = ((2870.0, 430.0), (2970.0, 430.0), (3070.0, 430.0))
+    school_anchor = (430.0, 320.0)
+    school_speed = 145.0
+    school_follow_speed = 230.0
+    school_follow_distance = 50.0
+    school_follow_height = 0.0
+    school_call_radius = 900.0
+    school_call_duration_seconds = 8.0
     school_route = (
         (700.0, 390.0, "blue-anemone"),
         (2100.0, 255.0, "crosscurrent-anemone"),
@@ -277,11 +284,11 @@ class LevelTwoPuzzle:
         self.sequence_index = 0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
-        self.school_x, self.school_y = 430.0, 320.0
+        self.school_x, self.school_y = self.school_anchor
         self.school_runtime = SchoolMemberRuntime(
             school_id="level-two-glowfish",
             members=[
-                {"id": f"glowfish-{index}", "x": 430.0 + (index - 2) * 9, "y": 320.0}
+                {"id": f"glowfish-{index}", "x": self.school_anchor[0] + (index - 2) * 9, "y": self.school_anchor[1]}
                 for index in range(5)
             ],
             safe_points=[
@@ -292,7 +299,7 @@ class LevelTwoPuzzle:
                 {"id": "garden-deep", "x": 3650.0, "y": 600.0},
             ],
             bounds=(0.0, 0.0, 4500.0, 720.0),
-            anchor={"x": 430.0, "y": 320.0},
+            anchor={"x": self.school_anchor[0], "y": self.school_anchor[1]},
         )
         self.school_follow_seconds = 0.0
         self.school_owner_index: int | None = None
@@ -711,9 +718,9 @@ class LevelTwoPuzzle:
         if self.school_follow_seconds > 0 and player is not None:
             self.school_follow_seconds = max(0.0, self.school_follow_seconds - dt)
             facing = player.facing
-            target_x = player.center_x - facing * 50
-            target_y = player.center_y
-            speed = 230.0
+            target_x = player.center_x - facing * self.school_follow_distance
+            target_y = player.center_y + self.school_follow_height
+            speed = self.school_follow_speed
         else:
             next_route = next(((x, y, device_id) for x, y, device_id in self.school_route
                                if not self.states.get(device_id, False)), None)
@@ -727,7 +734,7 @@ class LevelTwoPuzzle:
                     target_x, target_y = 3650.0, 420.0
                 target = (target_x, target_y)
             target_x, target_y = target
-            speed = 145.0
+            speed = self.school_speed
         dx, dy = target_x - self.school_x, target_y - self.school_y
         distance = math.hypot(dx, dy)
         active_fields = list(self.ecosystem_fields)
@@ -738,9 +745,9 @@ class LevelTwoPuzzle:
             # supplies the steering vector and composes it with other active fields.
             active_fields.append(FieldSpec(
                 id="garden-whistle-lure", type="lure",
-                center=(target_x, target_y), radius=900.0, strength=230.0,
+                center=(target_x, target_y), radius=self.school_call_radius, strength=self.school_follow_speed,
                 falloff="smoothstep", targets=frozenset({"lureable"}),
-                max_acceleration=230.0,
+                max_acceleration=self.school_follow_speed,
             ))
         if distance > 1 or active_fields:
             if not active_fields:
@@ -897,8 +904,8 @@ class LevelTwoPuzzle:
         self.call_history.append((actor_index, call, self.elapsed_ms))
         self.call_waves.append((player.center_x, player.center_y, call, actor_index, 720.0))
         if call == "whistle":
-            if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= 900:
-                self.school_follow_seconds = 8.0
+            if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= self.school_call_radius:
+                self.school_follow_seconds = self.school_call_duration_seconds
                 self.school_owner_index = actor_index
                 self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
             if (not self.states["garden-resonator"] and self.states["blue-anemone"]
