@@ -289,6 +289,40 @@ def test_javascript_live_import_restores_player_and_enemy_projectiles():
     assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 620.0
 
 
+def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
+    game = Game(level_number=3, difficulty="easy")
+    source = javascript_live_save()
+    source["difficulty"] = "easy"
+    world = source["gameplayState"]["world"]
+    world["level"] = 3
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    _prime_puzzle_from_pygame(source, game)
+    source.pop("checkpoint", None)
+    enemy = _js_enemy(game.walkers.enemies[0])
+    enemy["id"] = 73
+    world["encounter"]["enemies"] = [enemy]
+    boss = game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
+    world["encounter"]["bosses"] = [_js_campaign_boss(boss)]
+    world["encounter"]["activeBossId"] = boss.id
+    world["encounter"]["projectiles"] = [
+        {"id": 80, "x": 410.0, "y": 220.0, "vx": 20.0, "vy": 0.0,
+         "owner": "enemy", "ownerId": 73, "damage": 1, "radius": 5.0,
+         "gravity": 0.0, "color": "#8ef08e", "ttl": 2.0},
+        {"id": 81, "x": 620.0, "y": 260.0, "vx": -20.0, "vy": 0.0,
+         "owner": "enemy", "ownerId": boss.id, "damage": 1, "radius": 6.0,
+         "gravity": 0.0, "color": "#ff6b6b", "ttl": 2.0},
+    ]
+    source["progression"]["unlockedLevels"] = [3]
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert len(resume["encounters"]["walkers"]["projectiles"]) == 1
+    assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 410.0
+    assert len(resume["encounters"]["bosses"]["coral-warden"]["projectiles"]) == 1
+    assert resume["encounters"]["bosses"]["coral-warden"]["projectiles"][0]["x"] == 620.0
+
+
 def test_javascript_live_import_restores_regular_guardian_snapshot():
     game = Game(level_number=3, difficulty="easy")
     game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
