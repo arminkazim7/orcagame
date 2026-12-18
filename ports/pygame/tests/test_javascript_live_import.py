@@ -787,7 +787,7 @@ def test_javascript_live_import_maps_level_two_school_anchor():
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 2
-    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[2]
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[1]
     game = Game(2)
     _prime_puzzle_from_pygame(source, game)
     world["puzzle"]["schools"] = [{
@@ -871,7 +871,7 @@ def test_javascript_live_import_maps_campaign_companion_runtime(
     if school is not None:
         assert resume["puzzle_state"]["school_x"] == school["x"]
 
-    restored_game = Game(level)
+    restored_game = Game(level, difficulty="hard")
     restore_game(restored_game, resume)
     assert restored_game.puzzle.companion_position == (510.0, 260.0)
     assert restored_game.puzzle.companion_mode == "wait"
@@ -1050,7 +1050,7 @@ def test_javascript_live_import_maps_level_seventeen_smoker_phase(phase_ms, expe
     source = javascript_live_save()
     world = source["gameplayState"]["world"]
     world["level"] = 17
-    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[17]
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[16]
     world["puzzle"]["phases"] = {"smoker-pulse": phase_ms}
     game = Game(17)
     _prime_puzzle_from_pygame(source, game)

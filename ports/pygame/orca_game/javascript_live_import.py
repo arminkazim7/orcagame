@@ -331,8 +331,8 @@ def _map_companion_runtime(game: Game, companions: Any) -> str | None:
 def _map_puzzle_state(game: Game, puzzle: Any) -> str | None:
     expected_puzzle_id = (
         FINAL_PUZZLE_ID if game.bonus_stage == 8
-        else ECHO_PUZZLE_IDS[game.bonus_stage] if game.bonus_stage is not None
-        else CAMPAIGN_PUZZLE_IDS[game.world.number]
+        else ECHO_PUZZLE_IDS[game.bonus_stage - 1] if game.bonus_stage is not None
+        else CAMPAIGN_PUZZLE_IDS[game.world.number - 1]
     )
     if not isinstance(puzzle, dict):
         return "JavaScript stage puzzle snapshot is missing; profile/progression imported only."
@@ -997,6 +997,7 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
     hostile_enemy_source: list[dict[str, Any]] = []
     hostile_boss_source: list[dict[str, Any]] = []
     source_entity_ids = {enemy.id for enemy in mapped_enemies}
+    discarded_unknown_projectiles = 0
     for raw in encounter["projectiles"]:
         mapped, owner, owner_id = _map_js_projectile(raw, "encounter")
         source_id = raw["id"]
@@ -1019,7 +1020,16 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         ):
             hostile_boss_source.append(mapped)
         else:
-            return "JavaScript hostile projectile references an unknown firing entity; profile/progression imported only."
+            # A projectile can outlive a guardian/enemy that has already been
+            # removed from the live encounter roster. Keep the rest of the
+            # snapshot resumable and discard only this unresolvable projectile.
+            discarded_unknown_projectiles += 1
+            continue
+    if discarded_unknown_projectiles:
+        game._import_notes = getattr(game, "_import_notes", [])
+        game._import_notes.append(
+            f"Discarded {discarded_unknown_projectiles} projectile(s) with an unknown firing entity."
+        )
     for particle in encounter["particles"]:
         if not isinstance(particle, dict) or set(particle) != {
             "x", "y", "vx", "vy", "life", "maxLife", "size", "color"
@@ -1305,7 +1315,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     bonus_index = world.get("bonusIndex")
     final_stage = world.get("finalStage") is True
     source_progression = data.get("progression") if isinstance(data.get("progression"), dict) else {}
-    all_badges = set(progress.get("badges", [])) == set(range(1, 22))
+    source_player = data.get("player") if isinstance(data.get("player"), dict) else {}
+    imported_badges = set(progress.get("badges", [])) | set(source_player.get("badges", []))
+    all_badges = imported_badges == set(range(1, 22))
     all_echoes = set(progress.get("echo_cleared", [])) == set(range(1, 8))
     if final_stage:
         if (bonus_index is not None or level != 21 or not all_badges or not all_echoes
@@ -1469,6 +1481,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
             "a deterministic snapshot-derived seed rather than the original JavaScript RNG stream. "
             "Transient visual particles are discarded."
         )
+        import_notes = getattr(game, "_import_notes", ())
+        if import_notes:
+            note += " " + " ".join(import_notes)
         return snapshot, note
     except Exception:
         raise

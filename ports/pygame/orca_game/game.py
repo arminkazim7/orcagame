@@ -147,7 +147,7 @@ class Game:
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
-            else LevelTwoPuzzle() if level_number == 2
+            else LevelTwoPuzzle(predator_prey=self.world.predator_prey) if level_number == 2
             else LevelThreePuzzle() if level_number == 3
             else LevelFourPuzzle() if level_number == 4
             else LevelFivePuzzle() if level_number == 5
