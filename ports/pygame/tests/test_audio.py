@@ -402,3 +402,21 @@ def test_sonar_ping_matches_source_frequency_duration_intensity_and_delay():
     assert played[0][2] == pytest.approx(0.0625)
     assert played[0][3:] == ("sine", 0.25)
     audio.dispose()
+
+
+
+def test_audio_resume_restarts_active_source_track():
+    audio = AudioManager()
+    audio.current_track = "echo-4"
+    audio.music_enabled = True
+    audio._ensure_channels = lambda: False
+    restarted = []
+    audio.play_music = lambda track_id: restarted.append(track_id)
+
+    audio.set_paused(True)
+    assert audio.paused
+    audio.set_paused(False)
+
+    assert not audio.paused
+    assert restarted == ["echo-4"]
+    audio.dispose()
