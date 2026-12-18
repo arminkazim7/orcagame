@@ -172,9 +172,9 @@ def test_fixture_is_fresh_from_javascript_source() -> None:
     assert fixture["source_path"] == "src/worlds/puzzle-data.js"
     if fixture["format_version"] >= 2:
         for relative_path, expected_sha in fixture["source_blob_shas"].items():
-            source = (ROOT / relative_path).read_bytes().replace(b"\\r\\n", b"\\n")
+            source = (ROOT / relative_path).read_bytes().replace(b"\r\n", b"\n")
             actual_sha = hashlib.sha1(
-                b"blob " + str(len(source)).encode("ascii") + b"\\0" + source
+                b"blob " + str(len(source)).encode("ascii") + b"\0" + source
             ).hexdigest()
             assert actual_sha == expected_sha, (
                 f"{relative_path} changed; refresh the reference with "
