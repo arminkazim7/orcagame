@@ -675,7 +675,7 @@ def _map_js_projectile(source: Any, label: str) -> tuple[dict[str, Any], str, in
         raise ValueError("JavaScript live save has an invalid projectile owner identity.")
     if type(source["id"]) is not int or source["id"] < 0:
         raise ValueError("JavaScript live save has an invalid projectile ID.")
-    if set(source) - required:
+    if set(source) - (required | {"ownerId"}):
         raise ValueError("JavaScript live save has unknown encounter projectile fields.")
     values = {
         key: _finite_number(source[key], f"{label} projectile {key}")
