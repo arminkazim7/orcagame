@@ -1057,14 +1057,6 @@ def _restore_encounters(game: Game, encounter: Any) -> str | None:
         return "JavaScript hostile projectile references a guardian that is not active; profile/progression imported only."
     if hostile_enemy_source and not mapped_enemies:
         return "JavaScript hostile projectile references an enemy that is not active; profile/progression imported only."
-    if hostile_source and boss_active and mapped_enemies and any(
-        enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine", "frostWisp"}
-        for enemy in mapped_enemies
-    ):
-        return (
-            "JavaScript legacy hostile projectiles do not identify their firing entity; "
-            "profile/progression imported only."
-        )
     if boss_active:
         if hostile_source and mapped_enemies and any(
             enemy.type in {"shooter", "electricRay", "lionfish", "lanternfish", "bubbleMine", "frostWisp"}
