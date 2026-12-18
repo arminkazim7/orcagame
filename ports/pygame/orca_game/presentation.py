@@ -284,7 +284,8 @@ class Presentation:
                 record["best_score"] = max(record["best_score"], int(game.score))
                 record["completions"] += 1
                 elapsed = game.elapsed_seconds
-                if type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0:
+                if (type(elapsed) in (int, float) and elapsed >= 0
+                        and (type(elapsed) is int or math.isfinite(elapsed))):
                     best_time = record["best_time"]
                     record["best_time"] = elapsed if best_time is None else min(best_time, elapsed)
             if not self.orcalord_unlocked and self.hard_completed_levels == set(range(1, 22)):
