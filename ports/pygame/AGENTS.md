@@ -249,7 +249,10 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-4 | F-06 ecosystem completion | — | implemented; no campaign predator/prey roster is authored in JavaScript |
 | PP-5 | Puzzle-data parity guard | — | implemented: 21 campaign layouts, puzzle requirements, actor contracts, light bindings, all 15 guardian definitions and three timed phase records guarded against live JS source |
 | PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
-| PP-7 | Source-vs-Python feature audit | M | static audit and audio/control parity fixes merged in PR #247; Player 2 interaction follow-up merged in PR #249; latest uploaded report green |
+| PP-7 | Source-vs-Python feature audit | M | static audit done in two passes (PR #247/#249 plus 2026-12-18 constants review); desktop/browser comparison open |
+| PP-8 | `GTA6` cheat-name unlock and `cheatUnlocked` | S | open |
+| PP-9 | HUD next-life score meter | S | open |
+| PP-10 | Per-level best-time records | S | open |
 
 ### PP-0 — Green-suite gate
 The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 11:35:56 UTC) records **1,645 passed / 1,653 tests**, zero failures, zero errors and 8 skipped on merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05` (PR #249). This report includes the merged PR #247 audio/co-op parity work and PR #249's Player 2 interaction fixes. No separate GitHub Actions workflow result is recorded for the tested commit; retain the uploaded report as the current test evidence. Do not mark desktop or browser acceptance complete based on this report. No `xfail` without a package ID in its reason.
@@ -277,7 +280,16 @@ Implemented: `tools/export-puzzle-data-parity.mjs` exports a versioned source fi
 Documentation only; see *Port-only features*.
 
 ### PP-7 — Source-vs-Python feature audit
-The static subsystem comparison is recorded in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md). The confirmed base-track, music-scheduler, adaptive-motif, SFX/victory-fanfare/sonar-ping, Orca-call, Player 2 default-control and Norn's Shade key-dispatch deltas are implemented in merged PR #247, including regression tests and v11-to-v12 save migration. PR #249 subsequently aligned Player 2 defaults with the save schema while preserving built-in interaction aliases; its regression tests are included in the latest green uploaded report. The audit inventory is complete; runtime equivalence still requires desktop/browser playthroughs, audio comparison and accessibility acceptance.
+Static audit finished in two passes; results and method are in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md). Pass 1 (PR #247/#249) fixed the audio, motif, Orca-call, Player 2 default-control and shade-key deltas. Pass 2 (2026-12-18) compared constants and data by script: game config, physics, damage and power-ups, difficulty presets, all 15 regular enemies, all 7 campaign and 8 bonus guardian definitions and 9 generated Tide Trials match the JavaScript values; it found three implementation differences, now PP-8 to PP-10. **Open work:** a desktop/browser comparison of attack timing, trajectories, collision windows, light/breath numerics and visuals. Record each observed difference with the JS file, the port file and the commit, and add a package if it needs code.
+
+### PP-8 — `GTA6` cheat name
+JS `UIManager.#submitSetup` treats the profile name `GTA6` as a cheat: it calls `progression.unlockAllLevels()` and `unlockBonusCampaign({source:'GTA6 cheat'})`, sets all 21 badges and `profile.cheatUnlocked = true`; `SaveManager` persists and validates `cheatUnlocked` (boolean). The port has no `GTA6`, `cheat` or `unlock_all` code. Implement: the check in the profile-name submission in `presentation.py`; unlock every campaign level, the Echo campaign and the Convergence; grant the 21 badges; persist a boolean `cheat_unlocked` in the progress save (bump `SAVE_VERSION` with a migration that defaults it to false; validator, portable export/import included); map `cheatUnlocked` in the JavaScript profile import. The cheat must not count as hard clears: `orcalord_unlocked` keeps requiring real hard completions (validator rule in `save_data.py`).
+
+### PP-9 — HUD next-life meter
+JS score chip: value, a progress bar toward the next 10,000-point life and a "NEXT LIFE: n pts" label. The port score chip (`hud.py`) shows the number only. Draw a meter under the score chip and expose the remaining points as the chip's narration/Journal label, from `SCORE_LIFE_THRESHOLD` and `game.score` (same boundary logic as `Game.add_score`). No save change.
+
+### PP-10 — Per-level best-time records
+JS `records[mode][level]` is `{ completions, bestScore, bestTime }` (`bestTime` in seconds, `null` until recorded, then the minimum finite time). Port records are `{ best_score, completions }` (`presentation.py`, `save_data.py`). Add an optional `best_time` (seconds), update it on each completion, extend the validator (absent or a non-negative finite number), keep existing saves valid, and map `bestTime` in the JavaScript profile import and the portable export. The JS UI does not show it; display is optional.
 
 ### User trying out
 
