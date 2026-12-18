@@ -18,6 +18,7 @@ from .models import Platform, Player, Projectile
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
 from .light_beams import trace_light_network
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .school_runtime import AuthoredSchoolRuntime
 
 
 @dataclass(slots=True)
@@ -97,6 +98,7 @@ class EchoPuzzle:
     def __init__(self, index: int) -> None:
         self.index = index
         self.level = create_final_level() if index == 8 else create_bonus_level(index)
+        self.school_actor = AuthoredSchoolRuntime.for_echo_stage(index)
         raw = self.level["puzzle"]
         self.definition = raw
         self.devices = [
@@ -199,6 +201,8 @@ class EchoPuzzle:
         solids = args[1] if len(args) > 1 else ()
         if not isinstance(players, (list, tuple)):
             players = (players,) if players is not None else ()
+        if self.school_actor is not None:
+            self.school_actor.update(dt, self.states, players)
         solid_records = tuple(
             (float(p.x), float(p.y), float(p.width), float(p.height), bool(p.one_way))
             for p in solids
