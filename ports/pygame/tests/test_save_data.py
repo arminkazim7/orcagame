@@ -150,8 +150,8 @@ def test_javascript_save_manager_versions_one_to_three_migrate_progress():
         assert migrated["echo_cleared"] == [1, 3, 7]
         assert migrated["convergence_complete"] is False
         assert migrated["records"] == {
-            "1": {"best_score": 1700, "completions": 3},
-            "3": {"best_score": 800, "completions": 1},
+            "1": {"best_score": 1700, "completions": 3, "best_time": 75.0},
+            "3": {"best_score": 800, "completions": 1, "best_time": 90.0},
         }
         assert migrated["options"]["sonar_hints"] is False
         assert migrated["options"]["music_enabled"] is False
