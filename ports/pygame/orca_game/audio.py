@@ -358,7 +358,9 @@ class AudioManager:
             return False
         try:
             raw_pitch = float(pitch)
-            rate = max(0.75, min(1.35, raw_pitch if math.isfinite(raw_pitch) else 1.0))
+            if math.isnan(raw_pitch):
+                raw_pitch = 1.0
+            rate = max(0.75, min(1.35, raw_pitch or 1.0))
         except (TypeError, ValueError):
             rate = 1.0
         normalized_pan = _clamp_pan(pan)
