@@ -87,6 +87,12 @@ def _prime_puzzle_from_pygame(source, game):
         getattr(game.puzzle, "sequence_progress", 0),
     )
     puzzle["completed"] = bool(game.puzzle.completed)
+    school = getattr(game.puzzle, "school_actor", None)
+    if school is not None:
+        puzzle["schools"] = [{
+            "id": school.school_id, "x": school.x, "y": school.y,
+            "lureSatisfied": False,
+        }]
 
 
 def _js_enemy(enemy):
@@ -863,6 +869,54 @@ def test_javascript_live_import_rejects_invalid_pressure_depth_without_resume(fi
 
 
 
+
+
+@pytest.mark.parametrize(("level", "bonus_stage", "school_id", "x", "y"), [
+    (1, None, "reef-companion-school", 740.0, 318.0),
+    (3, None, "reef-heart-companion-school", 910.0, 210.0),
+    (None, 1, "tidal-chorus-school", 390.0, 290.0),
+    (None, 4, "thornheart-glowfish", 330.0, 275.0),
+])
+def test_javascript_live_import_maps_authored_anchor_school_and_checkpoint(
+    level, bonus_stage, school_id, x, y
+):
+    if bonus_stage is None:
+        game = Game(level)
+        source_level = level
+        puzzle_id = CAMPAIGN_PUZZLE_IDS[level - 1]
+    else:
+        game = Game(bonus_stage=bonus_stage)
+        source_level = bonus_stage * 3
+        puzzle_id = ECHO_PUZZLE_IDS[bonus_stage - 1]
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = source_level
+    world["puzzle"]["id"] = puzzle_id
+    if bonus_stage is not None:
+        world["bonusIndex"] = bonus_stage
+        source["progression"]["bonusCampaignUnlocked"] = True
+        source["progression"]["unlockedLevels"] = list(range(1, 22))
+        source["player"]["badges"] = list(range(1, 22))
+        source["progression"]["completedBonusLevels"] = list(range(1, bonus_stage))
+    else:
+        world.pop("bonusIndex", None)
+        source["progression"]["currentLevel"] = level
+        source["progression"]["unlockedLevels"] = [level]
+    _prime_puzzle_from_pygame(source, game)
+    world["puzzle"]["schools"] = [{
+        "id": school_id, "x": x, "y": y, "lureSatisfied": False,
+    }]
+    source.pop("checkpoint", None)
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert validate_resume(resume) == (True, ""), note
+    assert resume["authored_school_state"] == {
+        "school_id": school_id, "x": x, "y": y,
+    }
+    restored = Game(level) if bonus_stage is None else Game(bonus_stage=bonus_stage)
+    restore_game(restored, resume)
+    assert restored.puzzle.school_actor.resume_state() == resume["authored_school_state"]
 
 
 def test_javascript_live_import_maps_level_two_school_anchor():
