@@ -251,7 +251,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-7 | Source-vs-Python feature audit | M | open: subsystem audit not started |
 
 ### PP-0 — Green-suite gate
-The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 08:37 UTC) records **1,594/1,594 passing tests**, zero failures, zero errors and zero skips on commit `39c9ec075c95dbc0adf9e05ea25e3b4ee0793b62`. This closes the baseline suite gate. The Echo-enemy/checkpoint changes on the current branch are newer than that report and must be run through CI before PP-0 is closed for this PR. No `xfail` without a package ID in its reason.
+The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 09:27 UTC) records **1,604 passed / 1,618 tests, 14 failed**, zero errors and zero skips on merge commit `15c475a967c6d80402c1cbd378f8aa78b05f159e` (PR #242). The failures are tracked on the current follow-up branch: Echo walker snapshot normalization/level expectations, resume fixtures using the wrong difficulty, and oversized school update deltas. PP-0 remains open until a fresh report confirms the fixes. No `xfail` without a package ID in its reason.
 
 ### PP-1 / PP-2 — done; nothing to implement
 Score milestones (`Game.add_score`, one life per crossed 10,000 boundary, cap 99, no new save field) and the Orcalord unlock (`SAVE_VERSION` 11 stores `hard_completed_levels` and `orcalord_unlocked`; banner on the title, atlas and Journal; JS profile import preserves the flag) are implemented. The `orcalord-arena` platform stays non-playable because the JS source has no Orcalord fight.
