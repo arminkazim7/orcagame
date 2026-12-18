@@ -1373,14 +1373,14 @@ function validateEncounterSnapshot(snapshot) {
       throw new TypeError('Encounter contains an invalid boss state');
     }
   }
-  const enemyIds = new Set(snapshot.enemies.map(enemy => enemy.id));
   const bossIds = new Set(snapshot.bosses.map(boss => boss.id));
   for (const projectile of snapshot.projectiles) {
     if (projectile.ownerId === undefined) continue; // Legacy schema-3 snapshots remain readable.
-    const knownOwner = Number.isSafeInteger(projectile.ownerId)
-      ? enemyIds.has(projectile.ownerId)
-      : bossIds.has(projectile.ownerId);
-    if (!knownOwner) throw new TypeError('Encounter projectile owner identity does not match an active entity');
+    // Enemy shots may outlive their source actor; the numeric ID still identifies
+    // the enemy runtime. Guardian IDs remain strings and must match this encounter.
+    if (typeof projectile.ownerId === 'string' && !bossIds.has(projectile.ownerId)) {
+      throw new TypeError('Encounter projectile owner identity does not match an active guardian');
+    }
   }
   if (snapshot.activeBossId !== null && snapshot.activeBossId !== undefined &&
       (typeof snapshot.activeBossId !== 'string' || !snapshot.bosses.some(boss => boss.id === snapshot.activeBossId))) {
