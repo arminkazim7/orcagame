@@ -47,6 +47,126 @@ BOSS_IDS={"coral-warden":"boss-1","ruin-colossus":"boss-2","abyss-emperor":"boss
  "ice-leviathan":"boss-5","hadal-sovereign":"boss-6","frost-jotunn":"boss-7","primordial-convergence":"convergence",
  "coral-warden-ascendant":"echo-1","ruin-colossus-echo":"echo-2","abyss-emperor-void":"echo-3","kelp-guardian-thorn":"echo-4",
  "ice-leviathan-whiteout":"echo-5","hadal-sovereign-pressure":"echo-6","frost-jotunn-ragnarok":"echo-7"}
+CAMPAIGN_SCALES = (
+    (523.25, 587.33, 659.25, 783.99, 880.0, 1046.5),
+    (493.88, 587.33, 659.25, 739.99, 880.0, 987.77),
+    (440.0, 523.25, 587.33, 659.25, 783.99, 880.0),
+    (392.0, 493.88, 587.33, 659.25, 783.99, 987.77),
+    (523.25, 622.25, 698.46, 783.99, 932.33, 1046.5),
+    (392.0, 466.16, 587.33, 698.46, 783.99, 932.33),
+    (440.0, 493.88, 587.33, 659.25, 880.0, 987.77),
+)
+ECHO_SCALES = (
+    (587.33, 698.46, 783.99, 987.77, 1174.66, 1396.91),
+    (523.25, 622.25, 739.99, 880.0, 1046.5, 1244.51),
+    (440.0, 554.37, 659.25, 830.61, 987.77, 1174.66),
+    (493.88, 587.33, 739.99, 880.0, 1046.5, 1318.51),
+    (523.25, 659.25, 783.99, 932.33, 1108.73, 1318.51),
+    (466.16, 587.33, 698.46, 830.61, 987.77, 1174.66),
+    (440.0, 523.25, 659.25, 783.99, 932.33, 1108.73),
+)
+CAMPAIGN_MOTIF_DEVICE_IDS = {
+    1: ("outer-bud", "bubble-vent", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"),
+    2: ("blue-anemone", "crosscurrent-anemone", "hollow-anemone", "garden-lantern", "garden-shell-weight", "shell-plate"),
+    3: ("tide-heart", "glow-heart", "deep-echo-shell", "root-heart"),
+    4: ("forecourt-magnet", "forecourt-iron-relic", "forecourt-magnetic-cradle", "forecourt-mirror", "gallery-mirror", "court-mirror", "forecourt-prism", "gallery-prism", "guardian-prism"),
+    5: ("reservoir-gate", "west-current-gate", "archive-polarity-control", "archive-iron-relic", "archive-magnetic-cradle", "east-waterwheel-gate", "archive-weight", "archive-cradle"),
+    6: ("colossus-attractor", "colossus-core-cradle-west", "colossus-repeller", "colossus-magnetic-core", "colossus-core-cradle-east", "weight-gallery", "colossus-pressure-plate", "observatory-mirror", "colossus-prism", "engine-valve-a", "engine-valve-b"),
+    7: ("mouth-beacon", "gallery-beacon", "vault-beacon", "resonant-crystal"),
+    8: ("basalt-baffle-a", "basalt-baffle-b", "crystal-regulator", "rift-vent"),
+    9: ("echo-anchor", "current-anchor", "light-anchor", "rift-resonant-crystal"),
+    10: ("seedling-bud", "kelp-fan", "side-root-switch", "heart-root-gate"),
+    11: ("amber-spore-bell", "teal-spore-bell", "violet-spore-bell", "crosswind-fan", "mooncap-frond", "central-bloom"),
+    12: ("tide-valve", "tide-deflector", "tide-receiver", "spore-pillar-a", "spore-pillar-b", "spore-pillar-c", "root-seed-stone", "root-cradle"),
+    13: ("shore-mirror", "blue-mirror", "hidden-frost-receiver", "aurora-mirror", "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism"),
+    14: ("west-floe", "west-mooring", "west-current-valve", "middle-floe", "middle-mooring", "middle-current-valve", "east-floe", "east-mooring", "east-current-valve"),
+    15: ("low-beacon", "vault-beacon", "hidden-archive-receiver", "crown-beacon", "prism-wheel", "aurora-prism", "aurora-ice-prism"),
+    16: ("north-station-valve", "north-pressure-core", "north-pressure-cradle", "north-deflector", "hidden-sponge-receiver", "lower-lock-valve", "transit-relief-wheel"),
+    17: ("hidden-smoker-receiver", "west-basalt-baffle", "smoker-burst-valve", "smoker-core", "smoker-cradle", "east-basalt-baffle", "smoker-regulator"),
+    18: ("intake-valve", "intake-deflector", "hidden-echo-receiver", "pressure-coil", "light-coil", "intake-prism", "engine-prism", "engine-heart"),
+    19: ("shore-rune", "tide-rune", "sky-rune", "fjord-gate", "fjord-prism"),
+    20: ("west-root-weight", "west-root-plate", "root-current-valve", "yggdrasil-gravity-anchor", "yggdrasil-repel-anchor", "hidden-root-rune-a", "hidden-root-rune-b", "east-root-weight", "east-root-plate", "world-tree-mirror", "world-root-prism"),
+    21: ("fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve", "ragnarok-gravity-anchor", "root-anchor", "root-cradle", "hidden-aurora-receiver", "sanctum-wheel", "sanctum-prism"),
+}
+ECHO_MOTIF_DEVICE_IDS = {
+    1: ("echo-pearl-a", "echo-pearl-b", "echo-pearl-c", "tidal-vane", "coral-crown-mirror", "coral-echo-prism", "tidal-gravity-anchor", "tidal-gravity-pearl", "tidal-gravity-cradle"),
+    2: ("foundry-west-weight", "foundry-west-cradle", "resonance-switch", "foundry-east-weight", "foundry-east-cradle", "colossus-drum", "foundry-seal-mirror", "foundry-seal-prism", "foundry-gravity-anchor"),
+    3: ("void-signature-a", "void-signature-b", "void-signature-c", "void-heart-anchor", "void-gravity-anchor", "void-orbit-shard", "void-orbit-cradle"),
+    4: ("thorn-bloom-a", "thorn-bloom-b", "thorn-bloom-c", "thornheart-fan", "thornheart-seed", "thornheart-cradle", "thornheart-gravity-anchor", "thornheart-seal"),
+    5: ("whiteout-mirror-a", "whiteout-prism-a", "whiteout-mirror-b", "whiteout-prism-b", "hidden-whiteout-shard", "whiteout-mirror-c", "whiteout-prism-c", "whiteout-gravity-anchor", "whiteout-ice-relic", "whiteout-ice-cradle"),
+    6: ("deep-pressure-valve-a", "deep-pressure-valve-b", "deep-pressure-core", "deep-pressure-cradle", "pressure-gravity-anchor", "pressure-relief-wheel", "deep-pressure-seal"),
+    7: ("echo-rune-a", "echo-rune-b", "echo-rune-c", "echo-root-valve", "echo-root-anchor", "echo-root-cradle", "echo-gravity-anchor", "ragnarok-echo-mirror", "ragnarok-echo-prism", "hidden-aurora-seal"),
+}
+MOTIF_REQUIRED_VALUES = {
+    "garden-shell-weight": 2,
+    "forecourt-magnet": 1, "forecourt-iron-relic": 1, "forecourt-mirror": 1, "gallery-mirror": 3, "court-mirror": 2,
+    "archive-polarity-control": 2, "archive-iron-relic": 1, "archive-weight": 2,
+    "colossus-attractor": 1, "colossus-repeller": 2, "colossus-magnetic-core": 2, "weight-gallery": 1, "observatory-mirror": 2,
+    "resonant-crystal": 1, "basalt-baffle-a": 1, "basalt-baffle-b": 3, "rift-vent": 2, "rift-resonant-crystal": 1,
+    "kelp-fan": 1, "crosswind-fan": 1, "tide-deflector": 1, "root-seed-stone": 1,
+    "shore-mirror": 1, "blue-mirror": 3, "aurora-mirror": 2,
+    "west-floe": 1, "middle-floe": 1, "east-floe": 1, "prism-wheel": 2,
+    "north-pressure-core": 1, "north-deflector": 2, "transit-relief-wheel": 1,
+    "west-basalt-baffle": 2, "smoker-core": 1, "east-basalt-baffle": 3,
+    "intake-deflector": 2, "light-coil": 3, "fjord-gate": 1,
+    "west-root-weight": 1, "yggdrasil-gravity-anchor": 1, "yggdrasil-repel-anchor": 2, "east-root-weight": 1, "world-tree-mirror": 2,
+    "ragnarok-gravity-anchor": 1, "root-anchor": 1, "sanctum-wheel": 2,
+    "tidal-vane": 1, "coral-crown-mirror": 2, "tidal-gravity-anchor": 1, "tidal-gravity-pearl": 1,
+    "foundry-west-weight": 1, "foundry-east-weight": 1, "foundry-seal-mirror": 2, "foundry-gravity-anchor": 2,
+    "void-gravity-anchor": 1, "void-orbit-shard": 1,
+    "thornheart-fan": 2, "thornheart-seed": 1, "thornheart-gravity-anchor": 2,
+    "whiteout-mirror-a": 1, "whiteout-mirror-b": 3, "whiteout-mirror-c": 2, "whiteout-gravity-anchor": 2, "whiteout-ice-relic": 1,
+    "deep-pressure-core": 1, "pressure-gravity-anchor": 2, "pressure-relief-wheel": 1,
+    "echo-root-anchor": 1, "echo-gravity-anchor": 1, "ragnarok-echo-mirror": 2,
+}
+CORAL_MOTIF_NOTES = {
+    1: (("outer-bud", True, 523.25), ("bubble-vent", True, 659.25), ("shell-organism", True, 783.99), ("nursery-bud", True, 659.25), ("reef-anemone", True, 880.0), ("gate-bud", True, 1046.5)),
+    2: (("blue-anemone", True, 587.33), ("crosscurrent-anemone", True, 698.46), ("hollow-anemone", True, 880.0), ("garden-lantern", True, 698.46), ("garden-shell-weight", 2, 783.99), ("shell-plate", True, 1174.66)),
+    3: (("tide-heart", True, 523.25), ("glow-heart", True, 659.25), ("deep-echo-shell", True, 783.99), ("root-heart", True, 1046.5)),
+}
+
+
+def _build_motif_definition(game) -> dict | None:
+    if game.is_convergence:
+        return None
+    if game.is_bonus:
+        index = int(game.bonus_stage)
+        required = ECHO_MOTIF_DEVICE_IDS.get(index)
+        if required is None:
+            return None
+        scale = ECHO_SCALES[index - 1]
+        rotation = (index * 2) % len(scale)
+        notes = tuple(
+            (device_id, MOTIF_REQUIRED_VALUES.get(device_id, True),
+             round(scale[(step + rotation) % len(scale)] * (1.5 if step >= len(scale) else 1.0), 2))
+            for step, device_id in enumerate(required[:16])
+        )
+        return {"bpm": 116 + index * 3, "notes": notes,
+                "completion": tuple(note[2] for note in reversed(notes[:4]))}
+    level = int(game.world.number)
+    if level in CORAL_MOTIF_NOTES:
+        notes = CORAL_MOTIF_NOTES[level]
+        completion = (523.25, 659.25, 783.99, 1046.5) if level != 2 else (587.33, 698.46, 880.0, 1174.66)
+        if level == 3:
+            completion = (523.25, 659.25, 783.99, 1046.5)
+        return {"bpm": {1: 112, 2: 116, 3: 108}[level], "notes": notes, "completion": completion}
+    required = CAMPAIGN_MOTIF_DEVICE_IDS.get(level)
+    if required is None:
+        return None
+    scale = CAMPAIGN_SCALES[(level - 1) // 3]
+    notes = tuple(
+        (device_id, MOTIF_REQUIRED_VALUES.get(device_id, True),
+         round(scale[step % len(scale)] * (2.0 if step >= len(scale) else 1.0), 2))
+        for step, device_id in enumerate(required[:16])
+    )
+    return {"bpm": 104 + ((level - 1) % 3) * 4 + ((level - 1) // 3) * 2,
+            "notes": notes, "completion": tuple(note[2] for note in notes[:4])}
+
+
+def _motif_for_game(game) -> dict | None:
+    return _build_motif_definition(game)
+
+
 ACOUSTIC_TONES={"pulse":(260.0,720.0),"sharp":(980.0,760.0),"ring":(540.0,880.0),"damped":(190.0,130.0),"stone":(760.0,520.0),"hollow":(470.0,930.0),"absorbing":(210.0,125.0)}
 SOUND_SPECS={
 "jump":(392.0,523.25,.09,"square"),"shoot":(783.99,1046.50,.045,"square"),"enemyDefeat":(659.25,392.0,.12,"sine"),
