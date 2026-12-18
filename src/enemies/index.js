@@ -252,7 +252,7 @@ function updateEnemies(dt, world) {
         e.fireTimer = e.fireCooldown;
         const length = Math.hypot(dx, dy) || 1, speed = getDifficulty(e.difficultyKey || 'easy').projectileSpeed * 0.78;
         state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + e.h / 2, dx / length * speed, dy / length * speed,
-          { owner: 'enemy', damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
+          { owner: 'enemy', ownerId: e.id, damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
       }
     }
 
@@ -280,7 +280,7 @@ function updateEnemies(dt, world) {
       if(e[timerKey]<=0&&Math.hypot(dx,dy)<range){
         e[timerKey]=e[cooldownKey];const angle=Math.atan2(dy,dx),speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*(isLion?.58:.72);
         const offsets=isLion?[-.36,0,.36]:[0];
-        for(const offset of offsets)state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,{owner:'enemy',damage:1,radius:isLion?4:6,color:isLion?'#f3a5ff':'#8cffff',ttl:3,idFactory:nextId}));
+        for(const offset of offsets)state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,{owner:'enemy',ownerId:e.id,damage:1,radius:isLion?4:6,color:isLion?'#f3a5ff':'#8cffff',ttl:3,idFactory:nextId}));
       }
     }
     // Bubble mine telegraphs with its pulsing core, then releases a six-way bubble burst.
@@ -292,7 +292,7 @@ function updateEnemies(dt, world) {
         for(let i=0;i<6;i++){
           const angle=Math.PI*2*i/6, speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.42;
           state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle)*speed,Math.sin(angle)*speed,
-            {owner:'enemy',damage:1,radius:5,color:'#f7b7e5',ttl:3.2,idFactory:nextId}));
+            {owner:'enemy',ownerId:e.id,damage:1,radius:5,color:'#f7b7e5',ttl:3.2,idFactory:nextId}));
         }
       }
     }
@@ -305,7 +305,7 @@ function updateEnemies(dt, world) {
         const angle=Math.atan2(dy,dx),speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.82;
         for(const offset of [-0.28,0,0.28]){
           state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,
-            {owner:'enemy',damage:1,radius:5,color:'#b8f1ff',ttl:2.8,idFactory:nextId}));
+            {owner:'enemy',ownerId:e.id,damage:1,radius:5,color:'#b8f1ff',ttl:2.8,idFactory:nextId}));
         }
       }
     }
@@ -320,7 +320,7 @@ function updateEnemies(dt, world) {
         const dir = Math.sign(pcx - e.x) || 1;
         const d = getDifficulty(e.difficultyKey || 'easy');
         state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + 8, dir * d.projectileSpeed, -40,
-          { owner: 'enemy', damage: 1, color: '#8ef08e', idFactory: nextId }));
+          { owner: 'enemy', ownerId: e.id, damage: 1, color: '#8ef08e', idFactory: nextId }));
       }
     }
   }
@@ -582,7 +582,7 @@ function updateBoss(dt, world) {
   }
 
   runBossPattern(boss, dt, {
-    fireProjectile: (x, y, vx, vy, opts) => state.projectiles.push(createProjectile(x, y, vx, vy, { ...opts, idFactory: nextId })),
+    fireProjectile: (x, y, vx, vy, opts) => state.projectiles.push(createProjectile(x, y, vx, vy, { ...opts, ownerId: boss.id, idFactory: nextId })),
     spawnMinion: (type, x, y) => {
       const e = createEnemy(type, x, y, { difficulty: boss.difficultyKey, platform: null, rng: state.rng, idFactory: nextId });
       e.patrolMin = arena.x; e.patrolMax = arena.x + arena.w - e.w;
@@ -604,7 +604,7 @@ function updateBoss(dt, world) {
       const hit = boss.bonus
         ? resolveBonusHit(boss, proj, {
           windowOpen: world.bossVulnerable !== false, playerBounds: nearestBounds(world, boss),
-          fireProjectile: (x, y, vx, vy, opts) => state.projectiles.push(createProjectile(x, y, vx, vy, { ...opts, idFactory: nextId }))
+          fireProjectile: (x, y, vx, vy, opts) => state.projectiles.push(createProjectile(x, y, vx, vy, { ...opts, ownerId: boss.id, idFactory: nextId }))
         })
         : { damage: proj.damage };
       if (world.bossVulnerable !== false && hit.damage > 0) {
@@ -1286,7 +1286,7 @@ function clearEnemies() {
 function serializeEncounter() {
   const fields = {
     enemy: ['id','type','x','y','vx','vy','pressureStunMs','pressureVx','pressureVy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer','zigzagTimer','biteCooldown','biteState','biteTimer','biteVx','biteVy','chargeCooldown','chargeState','chargeTimer','chargeVx','chargeVy','chargeRange','chargeTargetX','chargeTargetY','spineCooldown','spineTimer','spineRange','lureCooldown','lureTimer','lureRange','chaseCooldown','chaseState','chaseTimer','chaseVx','chaseVy','chaseRange','chaseTargetX','chaseTargetY'],
-    projectile: ['id','x','y','vx','vy','owner','damage','radius','gravity','color','ttl'],
+    projectile: ['id','x','y','vx','vy','owner','ownerId','damage','radius','gravity','color','ttl'],
     particle: ['x','y','vx','vy','life','maxLife','size','color'],
     boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount','bonus']
   };
@@ -1345,6 +1345,12 @@ function validateEncounterSnapshot(snapshot) {
         !['player','enemy'].includes(projectile.owner) || typeof projectile.color !== 'string') {
       throw new TypeError('Encounter contains an invalid projectile');
     }
+    if (projectile.ownerId !== undefined &&
+        (projectile.owner !== 'enemy' ||
+          !(Number.isSafeInteger(projectile.ownerId) && projectile.ownerId >= 0) &&
+          !(typeof projectile.ownerId === 'string' && projectile.ownerId.length > 0 && projectile.ownerId.length <= 128))) {
+      throw new TypeError('Encounter contains an invalid projectile owner identity');
+    }
     ids.push(projectile.id);
   }
   if (new Set(ids).size !== ids.length) throw new TypeError('Encounter entity IDs must be unique');
@@ -1366,6 +1372,15 @@ function validateEncounterSnapshot(snapshot) {
     if (boss.bonus != null && !validateBonusState(boss, boss.bonus)) {
       throw new TypeError('Encounter contains an invalid boss state');
     }
+  }
+  const enemyIds = new Set(snapshot.enemies.map(enemy => enemy.id));
+  const bossIds = new Set(snapshot.bosses.map(boss => boss.id));
+  for (const projectile of snapshot.projectiles) {
+    if (projectile.ownerId === undefined) continue; // Legacy schema-3 snapshots remain readable.
+    const knownOwner = Number.isSafeInteger(projectile.ownerId)
+      ? enemyIds.has(projectile.ownerId)
+      : bossIds.has(projectile.ownerId);
+    if (!knownOwner) throw new TypeError('Encounter projectile owner identity does not match an active entity');
   }
   if (snapshot.activeBossId !== null && snapshot.activeBossId !== undefined &&
       (typeof snapshot.activeBossId !== 'string' || !snapshot.bosses.some(boss => boss.id === snapshot.activeBossId))) {
