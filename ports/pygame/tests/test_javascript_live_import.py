@@ -313,7 +313,7 @@ def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
     _prime_puzzle_from_pygame(source, game)
     source.pop("checkpoint", None)
     enemy = _js_enemy(game.walkers.enemies[0])
-    enemy["id"] = 73
+    enemy.update({"id": 73, "type": "shooter", "fireCooldown": 2.0, "fireTimer": 1.0, "range": 360.0})
     world["encounter"]["enemies"] = [enemy]
     boss = game.bosses.spawn(game.world.boss_id, game.difficulty, game.boss_arena)
     world["encounter"]["bosses"] = [_js_campaign_boss(boss)]
@@ -335,6 +335,12 @@ def test_javascript_live_import_routes_explicit_hostile_projectile_owners():
     assert resume["encounters"]["walkers"]["projectiles"][0]["x"] == 410.0
     assert len(resume["encounters"]["bosses"]["projectiles"]) == 1
     assert resume["encounters"]["bosses"]["projectiles"][0]["x"] == 620.0
+
+    legacy = copy.deepcopy(source)
+    for projectile in legacy["gameplayState"]["world"]["encounter"]["projectiles"]:
+        projectile.pop("ownerId")
+    _, legacy_note = convert_javascript_live_save(legacy, default_save())
+    assert "do not identify whether they belong" in legacy_note
 
 
 def test_javascript_live_import_restores_regular_guardian_snapshot():
