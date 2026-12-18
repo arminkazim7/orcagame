@@ -1,3 +1,4 @@
+import pytest
 import pygame
 
 from orca_game.audio import (
