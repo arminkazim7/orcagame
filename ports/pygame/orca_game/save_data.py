@@ -254,7 +254,10 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
         progression.get("orcalordUnlocked") is True
         or hard_completed_ids == set(range(1, 22))
     )
-    result["cheat_unlocked"] = data.get("cheatUnlocked") is True
+    raw_cheat_unlocked = data.get("cheatUnlocked", False)
+    if type(raw_cheat_unlocked) is not bool:
+        raise ValueError("Invalid JavaScript save: cheatUnlocked must be boolean.")
+    result["cheat_unlocked"] = raw_cheat_unlocked
     raw_badges = player.get("badges", [])
     if isinstance(raw_badges, list):
         result["badges"] = sorted({value for value in raw_badges if type(value) is int and 1 <= value <= 21})
