@@ -259,32 +259,6 @@ def _extended_fixture() -> dict:
     return fixture
 
 
-def _class_expression(relative_path: str, class_name: str, attribute: str) -> ast.expr:
-    tree = _module_tree(relative_path)
-    class_node = next(
-        (
-            node for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == class_name
-        ),
-        None,
-    )
-    if class_node is None:
-        raise AssertionError(f"Python class {class_name!r} is missing in {relative_path}")
-    for node in class_node.body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == attribute
-            for target in node.targets
-        ):
-            return node.value
-        if (
-            isinstance(node, ast.AnnAssign)
-            and isinstance(node.target, ast.Name)
-            and node.target.id == attribute
-        ):
-            return node.value
-    raise AssertionError(f"{class_name}.{attribute} is missing in {relative_path}")
-
-
 def _mapping_constant(relative_path: str, name: str) -> dict:
     return ast.literal_eval(_module_expression(_module_tree(relative_path), name))
 
@@ -441,7 +415,6 @@ def test_level_two_and_level_eleven_school_routes_match_source() -> None:
         for member in groups[0]["members"]
     }
     assert runtime_members == source_members
-    assert tree is not None
 
 
 def test_source_companions_match_python_follow_and_task_contracts() -> None:
@@ -586,3 +559,33 @@ def test_campaign_and_echo_phase_records_match_python_tuning() -> None:
         assert bonus_data[stage].get("phases") == source_phases, (
             f"Echo {stage} phase records drifted from JavaScript"
         )
+
+
+def test_echo_and_convergence_puzzle_contracts_match_python_data() -> None:
+    fixture = _extended_fixture()
+    bonus_data = _mapping_constant("bonus/data.py", "BONUS_PUZZLE_LEVELS")
+    for stage in range(1, 8):
+        source = fixture["bonus_levels"][str(stage)]
+        runtime = bonus_data[stage]
+        assert [device["id"] for device in runtime["devices"]] == source["device_ids"], (
+            f"Echo {stage} device IDs drifted from source"
+        )
+        python_required = [
+            {"device_id": item["deviceId"], "value": item["value"]}
+            for item in runtime.get("required", ())
+        ]
+        assert python_required == source["required"], (
+            f"Echo {stage} required states drifted from source"
+        )
+        assert runtime.get("sequence", []) == source["sequence"], (
+            f"Echo {stage} ordered puzzle sequence drifted from source"
+        )
+
+    source_final = fixture["final_convergence"]
+    runtime_final = _mapping_constant("bonus/data.py", "FINAL_CONVERGENCE_PUZZLE")
+    assert [device["id"] for device in runtime_final["devices"]] == source_final["device_ids"]
+    assert [
+        {"device_id": item["deviceId"], "value": item["value"]}
+        for item in runtime_final.get("required", ())
+    ] == source_final["required"]
+    assert runtime_final.get("sequence", []) == source_final["sequence"]
