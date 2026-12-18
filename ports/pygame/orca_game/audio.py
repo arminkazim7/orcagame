@@ -252,10 +252,10 @@ class AudioManager:
             self._sample_rate = int(mixer_info[0])
             self._mixer_channels = max(1, int(mixer_info[2]))
             if not self._channels_ready:
-                pygame.mixer.set_num_channels(max(16, pygame.mixer.get_num_channels()))
+                pygame.mixer.set_num_channels(max(32, pygame.mixer.get_num_channels()))
                 self._music_channels = tuple(pygame.mixer.Channel(i) for i in range(8))
                 self._motif_channel = pygame.mixer.Channel(8)
-                self._sfx_channels = [pygame.mixer.Channel(i) for i in range(9, 16)]
+                self._sfx_channels = [pygame.mixer.Channel(i) for i in range(9, 32)]
                 self._channels_ready = True
             return True
         except pygame.error:
