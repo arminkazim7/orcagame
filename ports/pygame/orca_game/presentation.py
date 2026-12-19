@@ -875,7 +875,11 @@ class Presentation:
                 entry_summary = f"Entry {entry_index + 1} of {len(entries)}. Unknown {target}. Not discovered. Pulse sonar near the {target} to record it."
             state = "unlocked" if complete else "locked"
             orcalord = "Orcalord access unlocked." if self.orcalord_unlocked else "Orcalord access locked; clear all 21 campaign levels on Hard to unlock it."
-            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. {orcalord} {entry_summary} Use left and right arrows for realms, up and down to browse entries, Escape for atlas."
+            discovered = len(set(self.journal_species).intersection(
+                entry[0] for entry in SPECIES_CATALOG
+            ))
+            overall = f"{discovered} of {len(SPECIES_CATALOG)} discoveries recorded."
+            return f"Expedition Journal. {overall} {realm}. {found} of {total} discoveries in this realm. Reward {reward}: {state}. {orcalord} {entry_summary} Use left and right arrows for realms, up and down to browse entries, Escape for atlas."
         if self.mode == "worlds":
             name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
