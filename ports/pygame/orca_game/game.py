@@ -845,12 +845,18 @@ class Game:
         self, previous_positions: dict[int, tuple[float, float]],
     ) -> None:
         """Resolve post-swim contact against campaign and custom pushable objects."""
-        object_set = self.movable_objects
-        if object_set is None:
-            candidate = getattr(self.puzzle, "objects", None)
-            if isinstance(candidate, MovableObjectSet):
-                object_set = candidate
-        if not isinstance(object_set, MovableObjectSet):
+        object_sets: list[MovableObjectSet] = []
+        for candidate in (
+            self.movable_objects,
+            getattr(self.puzzle, "objects", None),
+            getattr(self.puzzle, "shell_objects", None),
+            getattr(self.puzzle, "core_objects", None),
+            getattr(self.puzzle, "crystal_objects", None),
+            getattr(self.puzzle, "movable_objects", None),
+        ):
+            if isinstance(candidate, MovableObjectSet) and all(candidate is not found for found in object_sets):
+                object_sets.append(candidate)
+        if not object_sets:
             return
 
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
@@ -859,22 +865,25 @@ class Game:
             for platform in self.active_platforms
         )
         states = getattr(self.puzzle, "states", {})
-        locked = frozenset(
-            object_id for object_id, spec in object_set.specs.items()
-            if any(states.get(device_id) != expected for device_id, expected in spec.requires)
-        )
-        stops = object_set.resolve_player_collisions(
-            actors, previous_positions, solids=solids, locked=locked,
-        )
-        self.movable_object_stops = stops
-        if isinstance(self.puzzle, CustomLevelPuzzle):
-            self.puzzle.set_movable_object_stops(stops, positions=object_set.positions)
-        elif isinstance(states, dict):
-            # Keep discrete stop-state objectives in sync with the continuous
-            # object position; derived plate occupancy is refreshed next tick.
-            for object_id, stop in stops.items():
-                if object_id in states:
-                    states[object_id] = stop
+        current_stops = dict(self.movable_object_stops)
+        for object_set in object_sets:
+            locked = frozenset(
+                object_id for object_id, spec in object_set.specs.items()
+                if any(states.get(device_id) != expected for device_id, expected in spec.requires)
+            )
+            stops = object_set.resolve_player_collisions(
+                actors, previous_positions, solids=solids, locked=locked,
+            )
+            current_stops.update(stops)
+            if isinstance(self.puzzle, CustomLevelPuzzle) and object_set is self.movable_objects:
+                self.puzzle.set_movable_object_stops(stops, positions=object_set.positions)
+            elif isinstance(states, dict):
+                # Keep discrete stop-state objectives in sync with the continuous
+                # object position; derived plate occupancy is refreshed next tick.
+                for object_id, stop in stops.items():
+                    if object_id in states:
+                        states[object_id] = stop
+        self.movable_object_stops = current_stops
 
     def handle_shade_key(self, key_name: str) -> bool:
         """Dispatch the JavaScript default Norn's Shade keys for either diver."""
