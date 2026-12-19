@@ -52,15 +52,17 @@ Reviewed 2026-12-18 against `main`. Evidence: the real importer was run over all
 
 The coverage table in Part C (C4) lists each mechanic family with its editor and runtime status.
 
-### Package EP-6 — Active JavaScript run-state import: remaining adapters (port package PP-3)
-**Status: partial; the missing adapters below are the only open editor-side implementation work.** The converter (`orca_game/javascript_live_import.py`) maps puzzle state by stable ID, sequence cursors, Level 14 floes, Level 10 kelp, plate dwell, one temporary-device timer, Level 17 and Echo 3/6 phases, Level 2 and 11 school anchors, Levels 10–12 companions, all 15 regular enemy types, projectiles with firing-entity identity, the campaign guardian, Echo/Convergence guardians (deterministic seed, not the JS random stream), Level 13 breath, Level 18 pressure depth, Level 19 shade traces and co-op by the JS restore rule. Everything else returns `(None, reason)`, imports only the profile and progression, and never touches existing resume data. The detailed work items, acceptance and source limits are kept once, in `ports/pygame/AGENTS.md` under PP-3:
-1. School member/scatter/destination and lure-arrival state (Levels 2 and 11), which needs a member roster in the authored school definitions and the school resume DTO.
-2. More than one temporary-device (shootable) timer.
-3. Campaign-guardian fields absent from the `BossSystem` resume DTO (bonus-rule state, teleport cooldown, vertical motion, dimension mismatch).
-4. Echo stages with regular enemies or enemy-owned projectiles.
-5. Companion actors outside Levels 10–12.
-Not implementable from the source format: Player 2, the JavaScript RNG state, and the firing entity of old hostile-projectile snapshots.
+### Package EP-6 — Active JavaScript run-state import (port package PP-3)
+**Status: complete for the currently authored JavaScript save format; no active editor-side implementation gaps remain.** The converter (`orca_game/javascript_live_import.py`) maps supported live state by stable ID, including puzzle state and sequence cursors, Level 14 floes, Level 10 kelp, plate dwell, the Level 1 Seedshot timer, Level 17 and Echo 3/6 phases, authored school anchors/routes, Levels 10–12 companions, all 15 regular enemy types, projectiles with firing-entity identity, campaign guardians, Echo/Convergence guardians (with deterministic snapshot-derived Pygame RNG), Level 13 breath, Level 18 pressure depth, Level 19 shade traces and the documented JavaScript co-op restore rule. Echo/Convergence regular enemies and enemy-owned projectiles are also restored through the walker adapter and validated `echo_walkers` checkpoint state.
 
+The previously listed cases are **source-format constraints or future-proofing**, not missing current-source adapters:
+1. The source does not author per-school member/scatter rosters or lure-arrival member state; school actor anchors/routes are mapped. Unsupported extra member payloads safely use profile/progression-only fallback.
+2. The current campaign source authors one timed Seedshot target, not multiple simultaneous shootable-device timers; its timer is mapped.
+3. Campaign guardian creation fixes `vy=0`, `teleportCooldown=0`, `bonus=null`, and dimensions match the Pygame definitions. Non-default future values remain guarded by fallback checks.
+4. Echo/Convergence regular-enemy and enemy-owned-projectile state is implemented and regression-covered.
+5. The current source authors companions only on Levels 10–12; all three actors are mapped.
+
+Not representable in the standard source save: Player 2 (recreated beside Player 1 by the documented restore rule), JavaScript `Math.random` internal state (Pygame uses a deterministic snapshot-derived seed), and firing-entity identity in legacy hostile-projectile snapshots that omit it. Unsupported or ambiguous state returns an actionable profile/progression-only fallback and never replaces existing resume data. See PP-3 in `ports/pygame/AGENTS.md` for the canonical source constraints and acceptance notes.
 ### Package EP-7 — Typed collection inspector
 
 **Status: implemented (merged in #234); no open implementation work.** The inspector exposes typed numeric, boolean and text controls, device/object/species pickers, and bounded add/remove/reorder actions across the structured collections listed below. The later light-network regression—keeping obstacle controls visible while a source or mirror is selected—was fixed in #443. The kelp gate width/height guard and imported-authored-device transition creation are covered by focused regression tests. Interactive desktop, browser/Pygbag and assistive-technology acceptance remain separate manual gates.
