@@ -299,7 +299,7 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
                     if (type(best_time) in (int, float) and best_time >= 0
                             and (type(best_time) is int or math.isfinite(best_time))):
                         best_time_values.append(best_time)
-            if score_values or completion_values:
+            if score_values or completion_values or best_time_values:
                 merged_records[str(level)] = {
                     "best_score": max(score_values, default=0),
                     "completions": max(1, sum(completion_values)),
