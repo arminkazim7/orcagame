@@ -207,14 +207,17 @@ def resolve_player_object_collisions(
                 and vertical_overlap
             ):
                 penetration = player.x + player.width - object_left
+                previous_object_x = position["x"]
                 if spec.id not in locked:
                     _move_axis(spec, position, "x", penetration * 0.55, solids)
                     clamp_to_bounds(spec, position)
+                object_moved = abs(position["x"] - previous_object_x) > epsilon
                 new_left = position["x"] - half_w
                 allowed_x = new_left - player.width
                 if player.x > allowed_x:
                     player.x = allowed_x
-                    player.vx = 0.0
+                    if not object_moved:
+                        player.vx = 0.0
             elif (
                 dx < 0
                 and previous_x >= object_right - epsilon
@@ -222,13 +225,16 @@ def resolve_player_object_collisions(
                 and vertical_overlap
             ):
                 penetration = object_right - player.x
+                previous_object_x = position["x"]
                 if spec.id not in locked:
                     _move_axis(spec, position, "x", -penetration * 0.55, solids)
                     clamp_to_bounds(spec, position)
+                object_moved = abs(position["x"] - previous_object_x) > epsilon
                 new_right = position["x"] + half_w
                 if player.x < new_right:
                     player.x = new_right
-                    player.vx = 0.0
+                    if not object_moved:
+                        player.vx = 0.0
 
             # Re-read the object's bounds after horizontal movement. The player's
             # swept horizontal range also covers diagonal entry into its side.
@@ -248,14 +254,17 @@ def resolve_player_object_collisions(
                 and horizontal_overlap
             ):
                 penetration = player.y + player.height - object_top
+                previous_object_y = position["y"]
                 if spec.id not in locked:
                     _move_axis(spec, position, "y", penetration * 0.45, solids)
                     clamp_to_bounds(spec, position)
+                object_moved = abs(position["y"] - previous_object_y) > epsilon
                 new_top = position["y"] - half_h
                 allowed_y = new_top - player.height
                 if player.y > allowed_y:
                     player.y = allowed_y
-                    player.vy = 0.0
+                    if not object_moved:
+                        player.vy = 0.0
             elif (
                 dy < 0
                 and previous_y >= object_bottom - epsilon
@@ -263,13 +272,16 @@ def resolve_player_object_collisions(
                 and horizontal_overlap
             ):
                 penetration = object_bottom - player.y
+                previous_object_y = position["y"]
                 if spec.id not in locked:
                     _move_axis(spec, position, "y", -penetration * 0.45, solids)
                     clamp_to_bounds(spec, position)
+                object_moved = abs(position["y"] - previous_object_y) > epsilon
                 new_bottom = position["y"] + half_h
                 if player.y < new_bottom:
                     player.y = new_bottom
-                    player.vy = 0.0
+                    if not object_moved:
+                        player.vy = 0.0
 
             # Recover safely from legacy overlap (for example, a saved position
             # or a field moving an object into a stationary diver).
