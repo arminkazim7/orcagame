@@ -69,11 +69,27 @@ From this directory:
 python -m pygbag .
 ```
 
+The normal browser URL launches the game. Open the same URL with
+`?editor=1` (for example, `http://localhost:8000/?editor=1`) to launch the
+standalone level editor. The editor uses a cooperative asynchronous frame loop;
+a synchronous desktop loop would block browser rendering and input dispatch.
+
 Record browser name/version, OS, viewport size and the exact candidate SHA.
-Repeat the desktop flows above in the browser, with particular attention to
-keyboard focus, pointer/touch input, audio activation policies, resize behavior,
-save persistence and loading/reload behavior. Confirm the browser console has
-no uncaught runtime errors.
+For the editor route, verify:
+
+- [ ] The editor opens from `?editor=1`; the normal URL still opens the game.
+- [ ] Palette selection, canvas placement, pointer drag/resize and keyboard
+      shortcuts respond without a frozen page.
+- [ ] Browser resize keeps the canvas, palette and inspector usable.
+- [ ] Create, validate, save, reload and play-test a custom level; Esc returns
+      to the editor with its document and view intact.
+- [ ] Browser console has no uncaught runtime errors.
+
+Then repeat the desktop gameplay flows above in the browser, with particular
+attention to keyboard focus, pointer/touch input, audio activation policies,
+resize behavior, save persistence and loading/reload behavior. Confirm the
+browser console has no uncaught runtime errors. Automated query-routing and
+cooperative-loop tests do not replace this manual browser session.
 
 ## 5. Visual and accessibility review
 
