@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 
-from .hud import build_hud_chips
+from .hud import build_hud_chips, score_life_meter
 
 import pygame
 
@@ -2508,6 +2508,22 @@ class Renderer:
             value_y = y + (chip_height - value_surface.get_height()) // 2
             self._draw_hud_icon(screen, icon, (icon_x, icon_y), icon_size, icon_colour)
             screen.blit(value_surface, (x + pad_x + icon_size + round(7 * scale), value_y))
+            if icon == "star":
+                _remaining, fraction = score_life_meter(game.score)
+                meter_width = max(0, rect.width - round(6 * scale))
+                meter_y = rect.bottom - round(3 * scale)
+                pygame.draw.rect(
+                    screen, (22, 73, 91),
+                    pygame.Rect(rect.left + round(3 * scale), meter_y, meter_width, round(2 * scale)),
+                    border_radius=2,
+                )
+                filled_width = round(meter_width * fraction)
+                if filled_width:
+                    pygame.draw.rect(
+                        screen, (242, 193, 78),
+                        pygame.Rect(rect.left + round(3 * scale), meter_y, filled_width, round(2 * scale)),
+                        border_radius=2,
+                    )
             x += chip_width + gap
 
         # Keep the transient gameplay hint, but constrain it to a single line.
