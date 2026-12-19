@@ -289,8 +289,12 @@ def resolve_player_object_collisions(
             object_right = position["x"] + half_w
             object_top = position["y"] - half_h
             object_bottom = position["y"] + half_h
-            overlap_x = min(player.x + player.width, object_right) - max(player.x, object_left)
-            overlap_y = min(player.y + player.height, object_bottom) - max(player.y, object_top)
+            overlap_x = (
+                min(player.x + player.width, object_right) - max(player.x, object_left)
+            )
+            overlap_y = (
+                min(player.y + player.height, object_bottom) - max(player.y, object_top)
+            )
             if overlap_x > epsilon and overlap_y > epsilon:
                 if overlap_x <= overlap_y:
                     if player.center_x <= position["x"]:
@@ -304,6 +308,7 @@ def resolve_player_object_collisions(
                     else:
                         player.y = object_bottom
                     player.vy = 0.0
+
 
 def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
                           active_fields: Iterable[tuple[MagneticFieldSpec, int]], dt: float,
