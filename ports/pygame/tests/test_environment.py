@@ -48,6 +48,7 @@ def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():
         pockets=(BreathPocket("safe", 400, 400, 20, 20),),
         max_air=4,
         drain_per_second=4,
+        warning_at=3,
         grace_seconds=1.0,
         damage_interval_seconds=1.0,
     )
