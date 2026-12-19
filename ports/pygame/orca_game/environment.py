@@ -138,7 +138,9 @@ class BreathSystem:
                 if state.damage_remaining <= 0:
                     state.damage_remaining = self.damage_interval_seconds
                     damage = True
-        warning = state.air <= self.warning_at
+        # Match the source system: depletion is a distinct state, not a
+        # low-air warning. The warning clears when the tank reaches zero.
+        warning = 0 < state.air <= self.warning_at
         warning_started = warning and not state.warning_shown
         if warning:
             state.warning_shown = True
