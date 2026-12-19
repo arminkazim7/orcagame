@@ -1,6 +1,8 @@
 """Standalone editor runtime loop and error presentation."""
 from __future__ import annotations
 
+import asyncio
+
 from .shared import *  # noqa: F401,F403
 
 
@@ -20,42 +22,62 @@ class EditorLifecycleMixin:
         except (OSError, ValueError, TypeError):
             pass
 
-    def run(self) -> None:
-        while self.running:
-            try:
-                dt = self.clock.tick(60) / 1000.0
-                if self.fatal_error is not None:
-                    for event in pygame.event.get():
-                        if event.type == pygame.QUIT or (
-                            event.type == pygame.KEYDOWN and event.key in (pygame.K_q, pygame.K_ESCAPE)
-                        ):
-                            self.running = False
-                        elif event.type == pygame.KEYDOWN and event.key == pygame.K_c:
-                            try:
-                                pygame.scrap.init()
-                                pygame.scrap.put(pygame.SCRAP_TEXT, self.fatal_error.encode("utf-8"))
-                            except pygame.error:
-                                pass
-                    self._draw_error_screen()
-                    continue
-                self.autosave_elapsed += dt
-                if self.autosave_elapsed >= 60.0 and self.dirty:
-                    try:
-                        self._write_recovery_copy()
-                        self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
-                    except (OSError, ValueError) as error:
-                        self.message = f"Autosave failed: {error}"
-                    self.autosave_elapsed = 0.0
+    def _run_frame(self) -> None:
+        """Advance one editor frame; shared by desktop and cooperative browser loops."""
+        try:
+            dt = self.clock.tick(60) / 1000.0
+            if self.fatal_error is not None:
                 for event in pygame.event.get():
-                    self.handle(event)
-                if self.dirty:
-                    pygame.display.set_caption("Orca Adventure — Level Editor *")
-                else:
-                    pygame.display.set_caption("Orca Adventure — Level Editor")
-                self.draw()
-            except Exception:
-                self._capture_editor_error(traceback.format_exc())
+                    if event.type == pygame.QUIT or (
+                        event.type == pygame.KEYDOWN and event.key in (pygame.K_q, pygame.K_ESCAPE)
+                    ):
+                        self.running = False
+                    elif event.type == pygame.KEYDOWN and event.key == pygame.K_c:
+                        try:
+                            pygame.scrap.init()
+                            pygame.scrap.put(pygame.SCRAP_TEXT, self.fatal_error.encode("utf-8"))
+                        except pygame.error:
+                            pass
+                self._draw_error_screen()
+                return
+            self.autosave_elapsed += dt
+            if self.autosave_elapsed >= 60.0 and self.dirty:
+                try:
+                    self._write_recovery_copy()
+                    self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
+                except (OSError, ValueError) as error:
+                    self.message = f"Autosave failed: {error}"
+                self.autosave_elapsed = 0.0
+            for event in pygame.event.get():
+                self.handle(event)
+            if self.dirty:
+                pygame.display.set_caption("Orca Adventure — Level Editor *")
+            else:
+                pygame.display.set_caption("Orca Adventure — Level Editor")
+            self.draw()
+        except Exception:
+            self._capture_editor_error(traceback.format_exc())
+
+    def _shutdown(self) -> None:
         if hasattr(self, "narrator"):
             self.narrator.close()
         pygame.quit()
 
+    def run(self) -> None:
+        """Run the traditional blocking desktop event loop."""
+        try:
+            while self.running:
+                self._run_frame()
+        finally:
+            self._shutdown()
+
+    async def run_async(self) -> None:
+        """Run cooperatively so Pygbag can service browser input and rendering."""
+        try:
+            while self.running:
+                self._run_frame()
+                # Yield to the browser's event loop every frame. A synchronous
+                # Pygame loop prevents the browser from painting or dispatching input.
+                await asyncio.sleep(0)
+        finally:
+            self._shutdown()

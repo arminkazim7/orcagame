@@ -48,7 +48,12 @@ Package for the browser:
 py -m pygbag .
 ```
 
-Pygbag serves the local build at the address it reports (normally `http://localhost:8000`). The app uses an asynchronous `main()` loop and yields with `await asyncio.sleep(0)` each frame. Source sprite sheets are stored under `assets/`; the runtime does not request remote game assets.
+Pygbag serves the local build at the address it reports (normally
+`http://localhost:8000`). The normal URL launches the game; append
+`?editor=1` (for example, `http://localhost:8000/?editor=1`) to launch the
+standalone level editor. Both browser entry points use cooperative asynchronous
+loops and yield to the browser event loop each frame. Source sprite sheets are
+stored under `assets/`; the runtime does not request remote game assets.
 
 ## Developer shortcuts
 
