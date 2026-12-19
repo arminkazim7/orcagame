@@ -854,7 +854,9 @@ class Game:
             getattr(self.puzzle, "crystal_objects", None),
             getattr(self.puzzle, "movable_objects", None),
         ):
-            if isinstance(candidate, MovableObjectSet) and all(candidate is not found for found in object_sets):
+            if isinstance(candidate, MovableObjectSet) and all(
+                candidate is not found for found in object_sets
+            ):
                 object_sets.append(candidate)
         if not object_sets:
             return
@@ -1161,7 +1163,9 @@ class Game:
         self._apply_custom_pressure_fields(dt)
         self._apply_custom_gravity_fields(dt)
 
-        collision_actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+        collision_actors = (
+            (self.player, self.partner) if self.partner is not None else (self.player,)
+        )
         previous_actor_positions = {
             id(actor): (actor.x, actor.y) for actor in collision_actors
         }
