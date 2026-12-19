@@ -21,7 +21,7 @@ def _draw(mode: str, size: tuple[int, int], earned: set[int] | None = None):
 
 def test_badge_count_uses_only_valid_campaign_ids():
     ui, surface = _draw("badges", (960, 540), {1, 3, 21, 22, 0, -1})
-    assert "3 OF 21 CAMPAIGN BADGES EARNED" in ui.narration_text()
+    assert "3 of 21 campaign badges earned" in ui.narration_text()
     assert surface.get_size() == (960, 540)
     pygame.quit()
 
@@ -37,7 +37,7 @@ def test_journal_discovery_count_and_realm_progress_stay_consistent():
     from orca_game.journal import SPECIES_CATALOG
 
     ui, surface = _draw("journal", (960, 540))
-    assert f"{len(SPECIES_CATALOG)}/{len(SPECIES_CATALOG)} DISCOVERIES RECORDED" in ui.narration_text()
+    assert f"{len(SPECIES_CATALOG)} of {len(SPECIES_CATALOG)} discoveries" in ui.narration_text()
     assert surface.get_size() == (960, 540)
     pygame.quit()
 
