@@ -97,7 +97,8 @@ Copy this template into the PR or release report:
 | OS / desktop resolution | |
 | Browser / version / viewport | |
 | Automated pytest totals and skips | |
-| Compile check | |\n| Pygbag packaging build | |
+| Compile check | |
+| Pygbag packaging build | |
 | Desktop campaign / Echo / Convergence | |
 | Desktop co-op / audio / save-restore | |
 | Pygbag build and browser flows | |
