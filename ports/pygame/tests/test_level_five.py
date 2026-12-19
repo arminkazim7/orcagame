@@ -269,6 +269,19 @@ def test_level_five_positions_survive_a_resume_snapshot():
     assert other.puzzle.relic_x == 2800.0
 
 
+def test_waterwheel_magnetic_assist_guides_weight_into_cradle_without_pushing():
+    puzzle = LevelFivePuzzle()
+    _interact_at(puzzle, "east-waterwheel-gate")
+    far = Player(x=10.0, y=10.0)
+
+    for _ in range(180):
+        puzzle.update(1 / 60, far)
+
+    assert puzzle.weight_x == pytest.approx(4250.0, abs=1.0)
+    assert puzzle.states["archive-weight"] == 2
+    assert puzzle.states["archive-cradle"] is True
+
+
 def test_stone_weight_is_locked_until_the_waterwheel_opens_then_pushed_continuously():
     puzzle = LevelFivePuzzle()
     _push_weight(puzzle, 60)
