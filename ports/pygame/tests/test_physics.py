@@ -185,6 +185,7 @@ def test_swept_object_collision_stops_player_instead_of_tunnelling_through():
     object_left = objects.x("crate") - spec.w / 2
     assert objects.x("crate") > 100.0
     assert player.x + player.width <= object_left + 1e-6
+    assert player.vx == 180.0
     assert stops["crate"] == -1
 
 
@@ -215,6 +216,7 @@ def test_vertical_push_keeps_player_outside_the_object():
     object_top = objects.y("crate") - spec.h / 2
     assert objects.y("crate") > 100.0
     assert player.y + player.height <= object_top + 1e-6
+    assert player.vy == 180.0
 
 
 def test_game_resolves_locked_level_two_shell_weight_without_moving_it():
