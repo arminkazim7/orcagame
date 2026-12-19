@@ -244,7 +244,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 
 | ID | Package | Size | Status |
 |---|---|---|---|
-| PP-0 | Green-suite gate | S | **open**: 14 failing on `5bb2da25` (PP-11 fallout 11; PP-10, PP-13 and PP-14 one each); the uploaded report is stale |
+| PP-0 | Green-suite gate | S | **open**: PR #465 addresses the 14 reported failures; a fresh green CI run and uploaded report are still required |
 | PP-1 | Score-based extra life | — | implemented |
 | PP-2 | Orcalord unlock, persistence, banner | — | implemented |
 | PP-3 | Active-run JavaScript import: remaining state | — | implemented for current source-authored state; automated regression coverage is included in the latest report; end-to-end import acceptance remains open |
@@ -254,11 +254,11 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-7 | Source-vs-Python feature audit | M | static audit complete (three passes through 2026-12-19); only the desktop/browser comparison is open |
 | PP-8 | `GTA6` cheat-name unlock and `cheatUnlocked` | — | implemented: profile submission, separate access state, badges/Echo/Convergence unlock, save v13 migration and JS import; hard clears remain genuine |
 | PP-9 | HUD next-life score meter | — | implemented: score chip narrates the next 10,000-point life milestone and renders a gold progress bar; no save change |
-| PP-10 | Per-level best-time records | — | implemented: fastest finite completion time, optional save field, JS import and portable persistence; regression coverage added; one test failing (PP-0) |
-| PP-11 | Breath/pressure validation-bound parity | S | implemented: finite in-zone geometry, unique bounded pockets/domes, source settings limits and matching pressure recovery default; regression coverage added; **failing on head** (PP-0) |
+| PP-10 | Per-level best-time records | — | implemented: fastest finite completion time, optional save field, JS import and portable persistence; best-time-only migration records fixed in PR #465; fresh green run pending (PP-0) |
+| PP-11 | Breath/pressure validation-bound parity | S | implemented: field-only pressure profiles, surface-opening bounds and source-aligned depleted-air warnings corrected in PR #465; fresh green run pending (PP-0) |
 | PP-12 | Deep Sea Trench darkness and lantern lighting | M | implemented in merged PR #459; automated and desktop/browser visual acceptance remain pending |
-| PP-13 | Enemy and guardian rendering parity regression guards | S | implemented: source-equivalent enemy state rows, seven-world tint boundaries, guardian phase timing and Echo/Convergence sprite identities are covered by focused tests; execution and visual acceptance pending; one test failing (PP-0) |
-| PP-14 | Badge Collection and Journal presentation regression guards | S | implemented in merged PR #461; automated execution and desktop/browser visual acceptance remain pending; one test failing (PP-0) |
+| PP-13 | Enemy and guardian rendering parity regression guards | S | implemented: source-equivalent enemy state rows, seven-world tint boundaries, guardian phase timing and Echo/Convergence sprite identities are covered by focused tests; tint expectations corrected to source-authored saturation in PR #465; fresh green run pending (PP-0) |
+| PP-14 | Badge Collection and Journal presentation regression guards | S | implemented in merged PR #461; overall Journal discovery narration corrected in PR #465; fresh green run and desktop/browser visual acceptance remain pending (PP-0) |
 | PP-15 | Runtime acceptance evidence and repeatable runbook | S | documented in PP15_RUNTIME_ACCEPTANCE.md; desktop/browser and accessibility checks are not yet performed |
 | PP-16 | Pygbag packaging smoke build in CI | S | implemented in PR #463: `pygbag-build` job (packaging only); browser runtime acceptance remains open |
 
@@ -269,7 +269,7 @@ Fresh run on `5bb2da25` (2026-12-19): **14 failing of 1,705 tests** (see *Verifi
 - **PP-14 (1).** `test_journal_discovery_count_and_realm_progress_stay_consistent` does not find "22 of 22 discoveries" in the Journal summary.
 - **PP-10 (1).** `test_javascript_best_time_import_uses_fastest_finite_mode_time` returns `None` where it expects `90.0`.
 
-**Acceptance.** The full suite has 0 failures on CI and in a freshly uploaded report; this package's status line and the *Verification record* are regenerated from that report; no `xfail` without a package ID in its reason. Do not mark a package "implemented" until its own tests have run green.
+**Current fix branch.** PR #465 addresses the reported causes and updates the source-parity expectations. The GitHub Actions run and a fresh uploaded report have not yet been observed. Keep PP-0 open until the full suite has 0 failures on CI and in a freshly uploaded report; then regenerate this status line and the *Verification record*. No `xfail` without a package ID in its reason.
 
 ### PP-1 / PP-2 — done; nothing to implement
 Score milestones (`Game.add_score`, one life per crossed 10,000 boundary, cap 99, no new save field) and the Orcalord unlock (`SAVE_VERSION` 13 stores `hard_completed_levels` and `orcalord_unlocked`; banner on the title, atlas and Journal; JS profile import preserves the flag) are implemented. The `orcalord-arena` platform stays non-playable because the JS source has no Orcalord fight.
