@@ -268,6 +268,14 @@ class Game:
                     0.0, waterline, float(self.world.width),
                     max(0.0, float(self.world.height) - waterline),
                 )
+            # Authored openings may straddle the waterline. Expand the zone
+            # upward to include their full rectangles before validating them.
+            if pocket_records:
+                zone_top = min(breath_zone[1], *(float(item["y"]) for item in pocket_records))
+                breath_zone = (
+                    0.0, zone_top, float(self.world.width),
+                    max(0.0, float(self.world.height) - zone_top),
+                )
             self.breath_system = BreathSystem(
                 zone=breath_zone,
                 pockets=tuple(BreathPocket(
@@ -295,7 +303,7 @@ class Game:
                         for hole_id, x, y, width, height in surface_profile.holes
                     ),
                 )
-                if surface_profile is not None else None
+                if surface_profile is not None and surface_profile.holes else None
             )
         if self.is_tide_trial:
             self.breath_system = None
