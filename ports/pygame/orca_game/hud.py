@@ -16,6 +16,22 @@ def score_life_meter(score: int) -> tuple[int, float]:
     return remaining, fraction
 
 
+
+def level_six_boss_status(game: object) -> tuple[str, bool, float] | None:
+    """Describe the Level 6 Colossus weak-point state for visual HUD cues."""
+    if int(getattr(getattr(game, "world", None), "number", 0)) != 6:
+        return None
+    if not getattr(game, "boss_started", False):
+        return None
+    puzzle = getattr(game, "puzzle", None)
+    if puzzle is None or not getattr(puzzle, "completed", False):
+        return "SANCTUARY LOCKED · RESTORE ALL 11 SYSTEMS", False, 0.0
+    remaining = max(0.0, float(getattr(puzzle, "boss_window_seconds", 0.0)))
+    if remaining > 0.0:
+        return f"CORE EXPOSED · FIRE NOW · {remaining:.1f}s", True, remaining
+    return "CORE SHIELDED · PRESS Q TO EXPOSE", False, 0.0
+
+
 def build_hud_chips(game: object) -> tuple[tuple[str, str, str], ...]:
     """Return (icon, short value, semantic label) chips for the current run."""
     if getattr(game, "is_tide_trial", False):
