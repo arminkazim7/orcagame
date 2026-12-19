@@ -11,6 +11,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
+from .environment import TrenchLightingSystem
 from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
@@ -111,9 +112,42 @@ class Renderer:
         if game.partner is not None:
             self._draw_partner(screen, game)
         self._draw_sonar_markers(screen, game)
+        self._draw_trench_darkness(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
+
+
+    def _draw_trench_darkness(self, screen: pygame.Surface, game: Game) -> None:
+        """Apply source-authored ambient darkness with player, spore and scenery windows."""
+        lighting = getattr(game, "trench_lighting", None)
+        if lighting is None or lighting.ambient_alpha <= 0:
+            return
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((1, 7, 24, round(lighting.ambient_alpha * 255)))
+        players = (game.player, game.partner)
+        lights = lighting.sources_for(players, game.projectiles)
+        obstacles = tuple(game.active_platforms)
+        for light in lights:
+            polygon = lighting.visibility_polygon(light, obstacles)
+            if len(polygon) < 3:
+                continue
+            points = [tuple(round(value) for value in game.camera.world_to_screen(x, y))
+                      for x, y in polygon]
+            centre_x, centre_y = game.camera.world_to_screen(light.x, light.y)
+            radius = max(1, round(min(light.radius, lighting.MAX_RADIUS)))
+            shape = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+            pygame.draw.polygon(shape, (255, 255, 255, 255), points)
+            gradient = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            for ring in range(16, 0, -1):
+                ring_radius = max(1, round(radius * ring / 16))
+                alpha = max(0, round(255 * (1.0 - ring / 16)))
+                pygame.draw.circle(gradient, (255, 255, 255, alpha),
+                                   (radius, radius), ring_radius)
+            shape.blit(gradient, (round(centre_x) - radius, round(centre_y) - radius),
+                       special_flags=pygame.BLEND_RGBA_MULT)
+            overlay.blit(shape, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
+        screen.blit(overlay, (0, 0))
 
     def _draw_bioluminescence(self, screen: pygame.Surface, game: Game) -> None:
         """Render bounded, soft local illumination from authored glow sources."""
