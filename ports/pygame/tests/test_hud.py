@@ -1,8 +1,31 @@
 import pygame
 
 from orca_game.game import Game, SCORE_LIFE_THRESHOLD
-from orca_game.hud import WORLD_ICON_KEYS, build_hud_chips, score_life_meter
+from orca_game.hud import WORLD_ICON_KEYS, build_hud_chips, level_six_boss_status, score_life_meter
 from orca_game.renderer import Renderer
+
+
+
+def test_level_six_boss_status_distinguishes_locked_shielded_and_exposed_states():
+    game = Game(6)
+    game.boss_started = True
+
+    assert level_six_boss_status(game) == (
+        "SANCTUARY LOCKED · RESTORE ALL 11 SYSTEMS", False, 0.0
+    )
+
+    game.puzzle.completed = True
+    assert level_six_boss_status(game) == (
+        "CORE SHIELDED · PRESS Q TO EXPOSE", False, 0.0
+    )
+
+    game.puzzle.boss_window_seconds = 3.75
+    assert level_six_boss_status(game) == (
+        "CORE EXPOSED · FIRE NOW · 3.8s", True, 3.75
+    )
+
+    game.puzzle.boss_window_seconds = 0.0
+    assert level_six_boss_status(game)[0] == "CORE SHIELDED · PRESS Q TO EXPOSE"
 
 
 def test_score_life_meter_progress_and_remaining_boundaries():
