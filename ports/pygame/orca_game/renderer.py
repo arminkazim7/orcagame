@@ -2366,6 +2366,8 @@ class Renderer:
                     hint = "ACTIVATE THE PRESSURE CORE STATION"
                 else:
                     hint = "WAIT FOR HADAL SOVEREIGN RECOVERY"
+            elif game.world.number == 6:
+                hint = ""
             else:
                 hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
             hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
