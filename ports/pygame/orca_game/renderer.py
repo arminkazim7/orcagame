@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 
-from .hud import build_hud_chips, score_life_meter
+from .hud import build_hud_chips, level_six_boss_status, score_life_meter
 
 import pygame
 
@@ -2371,6 +2371,25 @@ class Renderer:
             hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
         hint_surface = self.small_font.render(hint, True, hint_colour)
         screen.blit(hint_surface, (bar_x, bar_y + 19))
+
+        level_six_status = level_six_boss_status(game)
+        if level_six_status is not None:
+            status_text, exposed, _remaining = level_six_status
+            status_colour = (255, 246, 190) if exposed else (202, 224, 238)
+            status_font = pygame.font.Font(None, 30 if exposed else 25)
+            status_surface = status_font.render(status_text, True, status_colour)
+            panel = pygame.Rect(0, 0, status_surface.get_width() + 34, status_surface.get_height() + 20)
+            panel.center = (self.width // 2, 112)
+            pygame.draw.rect(screen, (5, 28, 48), panel, border_radius=9)
+            pygame.draw.rect(screen, (255, 213, 105) if exposed else (92, 170, 197), panel, width=3, border_radius=9)
+            screen.blit(status_surface, (panel.centerx - status_surface.get_width() // 2,
+                                         panel.centery - status_surface.get_height() // 2))
+            if exposed:
+                boss_screen_x, boss_screen_y = game.camera.world_to_screen(boss.x, boss.y)
+                boss_rect = pygame.Rect(round(boss_screen_x) - 9, round(boss_screen_y) - 9,
+                                        round(boss.w) + 18, round(boss.h) + 18)
+                pygame.draw.rect(screen, (255, 225, 133), boss_rect, width=4, border_radius=15)
+                pygame.draw.rect(screen, (255, 249, 213), boss_rect.inflate(-8, -8), width=2, border_radius=12)
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         x, y = game.camera.world_to_screen(game.player.x, game.player.y)
