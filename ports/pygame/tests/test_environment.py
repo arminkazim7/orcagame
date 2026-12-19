@@ -361,6 +361,28 @@ def test_pressure_depth_system_rejects_source_incompatible_settings_and_domes():
             PressureDepthSystem(zone, domes)
 
 
+
+def test_breath_and_pressure_accept_source_collection_caps_and_one_second_timers():
+    zone = (0.0, 0.0, 1000.0, 1000.0)
+    pockets = tuple(
+        BreathPocket(f"pocket-{index}", float(index * 20), 10.0, 10.0, 10.0)
+        for index in range(32)
+    )
+    breath = BreathSystem(
+        zone=zone, pockets=pockets, grace_seconds=1.0, damage_interval_seconds=1.0
+    )
+    assert len(breath.pockets) == 32
+
+    domes = tuple(
+        PressureDome(f"dome-{index}", float(index * 20), 100.0, 10.0, 10.0)
+        for index in range(12)
+    )
+    pressure = PressureDepthSystem(
+        zone, domes, grace_seconds=1.0, damage_interval_seconds=1.0
+    )
+    assert len(pressure.domes) == 12
+
+
 def test_pressure_depth_default_recovery_matches_javascript_contract():
     system = PressureDepthSystem(
         (0.0, 0.0, 200.0, 200.0),
