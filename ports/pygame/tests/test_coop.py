@@ -18,6 +18,14 @@ def test_local_coop_is_opt_in_and_creates_second_diver():
     assert coop.partner_input is not coop.input
 
 
+def test_partner_input_starts_with_player_two_default_bindings():
+    game = Game(level_number=1, coop=True)
+    partner_input = game.partner_input
+    from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+
+    assert partner_input.bindings == DEFAULT_CONTROL_BINDINGS["player2"]
+
+
 def test_player_two_has_separate_movement_and_action_bindings():
     controls = InputState()
     controls.press_key("right")

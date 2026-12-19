@@ -11,7 +11,7 @@ import math
 import os
 import tempfile
 import sys
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +49,34 @@ def _player_state(player: Player) -> dict[str, Any]:
     return _safe(asdict(player))
 
 
+
+_COMPANION_RESUME = {
+    10: ("kelp-sprite", "heart-root-gate"),
+    11: ("spore-sprite", "central-bloom"),
+    12: ("cathedral-sprite", "root-current-switch"),
+}
+
+
+def _companion_resume_state(game: Any) -> dict[str, Any] | None:
+    definition = _COMPANION_RESUME.get(getattr(game.world, "number", None))
+    puzzle = game.puzzle
+    if definition is None or not hasattr(puzzle, "companion_x"):
+        return None
+    owner = getattr(puzzle, "companion_owner", None)
+    owner_index = 1 if owner is not None and owner is game.partner else 0
+    wait = getattr(puzzle, "companion_wait_position", (puzzle.companion_x, puzzle.companion_y))
+    return {
+        "id": definition[0],
+        "x": float(puzzle.companion_x),
+        "y": float(puzzle.companion_y),
+        "mode": puzzle.companion_mode,
+        "task_index": int(getattr(puzzle, "companion_task_index", 0)),
+        "owner_index": owner_index,
+        "wait_x": float(wait[0]),
+        "wait_y": float(wait[1]),
+    }
+
+
 def snapshot_game(game: Any) -> dict[str, Any]:
     """Build a bounded snapshot of the active campaign/Echo run."""
     puzzle_state: dict[str, Any] = {}
@@ -76,6 +104,10 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "checkpoint": list(game.checkpoint) if game.checkpoint else None,
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
+        **({"companion_state": _safe(_companion_resume_state(game))}
+           if _companion_resume_state(game) is not None else {}),
+        **({"authored_school_state": _safe(game.puzzle.school_actor.resume_state())}
+           if getattr(game.puzzle, "school_actor", None) is not None else {}),
         **({"surface_state": _safe(game.surface_system.resume_state())} if getattr(game, "surface_system", None) is not None else {}),
         **({"breath_state": _safe(game.breath_system.resume_state())} if getattr(game, "breath_system", None) is not None else {}),
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
@@ -87,6 +119,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             "bosses": game.bosses.resume_state(),
             "boss_started": bool(game.boss_started),
         })} if not game.is_bonus else {}),
+        **({"echo_walkers": _safe(game.walkers.resume_state())} if game.is_bonus else {}),
         **({"ecosystem_resume": _safe({
             "version": 1,
             "school": game.puzzle.school_runtime.snapshot(),
@@ -103,9 +136,15 @@ def snapshot_game(game: Any) -> dict[str, Any]:
                 object_id: dict(position)
                 for object_id, position in game.puzzle.shell_positions.items()
             },
+            **({"predator_prey": game.puzzle.predator_prey_runtime.snapshot_state()}
+               if getattr(game.puzzle, "predator_prey_runtime", None) is not None else {}),
         })} if game.world.number == 2 and hasattr(game.puzzle, "school_runtime") else {}),
         **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
            if game.is_bonus and game.bonus_encounter is not None else {}),
+        **({"pressure_state": {
+            "player": _pressure_depth_state(game.pressure_depth),
+            "partner": _pressure_depth_state(game.pressure_depth_partner),
+        }} if getattr(game, "pressure_depth", None) is not None else {}),
     }
 
 
@@ -161,6 +200,42 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if "companion_state" in data:
+        companion = data["companion_state"]
+        expected = _COMPANION_RESUME.get(level)
+        if expected is None or not isinstance(companion, dict) or set(companion) != {
+            "id", "x", "y", "mode", "task_index", "owner_index", "wait_x", "wait_y"
+        } or companion.get("id") != expected[0]:
+            return False, "Companion resume state does not match the saved campaign level."
+        bounds = {
+            10: (280.0, 4550.0, 190.0, 470.0),
+            11: (240.0, 4580.0, 180.0, 470.0),
+            12: (240.0, 4580.0, 180.0, 470.0),
+        }[level]
+        numeric = ("x", "y", "wait_x", "wait_y")
+        if (any(type(companion.get(key)) not in (int, float)
+                or not math.isfinite(companion[key]) for key in numeric)
+                or not bounds[0] <= companion["x"] <= bounds[1]
+                or not bounds[2] <= companion["y"] <= bounds[3]
+                or not bounds[0] <= companion["wait_x"] <= bounds[1]
+                or not bounds[2] <= companion["wait_y"] <= bounds[3]
+                or companion.get("mode") not in ("follow", "wait", "assist")
+                or type(companion.get("task_index")) is not int
+                or companion["task_index"] not in (0, 1)
+                or type(companion.get("owner_index")) is not int
+                or companion["owner_index"] not in (0, 1)
+                or (companion["owner_index"] == 1 and not data["coop"])):
+            return False, "Invalid campaign companion checkpoint."
+        puzzle_state = data["puzzle_state"]
+        wait_position = puzzle_state.get("companion_wait_position")
+        if (puzzle_state.get("companion_x") != companion["x"]
+                or puzzle_state.get("companion_y") != companion["y"]
+                or puzzle_state.get("companion_mode") != companion["mode"]
+                or puzzle_state.get("companion_task_index") != companion["task_index"]
+                or wait_position != [companion["wait_x"], companion["wait_y"]]):
+            return False, "Companion resume state conflicts with puzzle state."
+        if companion["task_index"] == 1 and puzzle_state.get("states", {}).get(expected[1]) is not True:
+            return False, "Companion task progress conflicts with puzzle state."
     if "surface_state" in data:
         if level not in (13, 14, 15) or not isinstance(data["surface_state"], dict):
             return False, "Arctic surface state does not match the saved campaign level."
@@ -168,6 +243,24 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         probe = SurfaceSystem(arctic_surface_profile())
         if not probe.validate_resume_state(data["surface_state"], coop=data["coop"]):
             return False, "Invalid Arctic surface resume state."
+    if "pressure_state" in data:
+        pressure = data["pressure_state"]
+        if level != 18 or not isinstance(pressure, dict) or set(pressure) != {"player", "partner"}:
+            return False, "Pressure-depth state does not match the saved campaign level."
+        from .level_eighteen import PressureDepthSystem
+        for key in ("player", "partner"):
+            saved = pressure[key]
+            if saved is None:
+                if key == "player" or data["coop"]:
+                    continue
+                continue
+            probe = PressureDepthSystem()
+            try:
+                _validate_pressure_depth_state(saved, probe)
+            except ValueError:
+                return False, "Invalid campaign pressure-depth state."
+            if key == "partner" and not data["coop"]:
+                return False, "Solo campaign resume contains partner pressure state."
     if "breath_state" in data:
         if level not in (13, 14, 15) or not isinstance(data["breath_state"], dict):
             return False, "Arctic breath state does not match the saved campaign level."
@@ -196,9 +289,16 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "This campaign level does not support specialized puzzle resume state."
     if "ecosystem_resume" in data:
         ecosystem = data["ecosystem_resume"]
-        if data.get("level") != 2 or not isinstance(ecosystem, dict) or set(ecosystem) != {
-            "version", "school", "field_sources", "school_control", "movable_objects"
-        } or ecosystem.get("version") != 1:
+        if (data.get("level") != 2 or not isinstance(ecosystem, dict)
+                or set(ecosystem) - {
+                    "version", "school", "field_sources", "school_control",
+                    "movable_objects", "predator_prey"
+                }
+                or not {
+                    "version", "school", "field_sources", "school_control",
+                    "movable_objects"
+                }.issubset(ecosystem)
+                or ecosystem.get("version") != 1):
             return False, "Ecosystem resume state does not match campaign Level 2."
         if (not isinstance(ecosystem["field_sources"], dict)
                 or set(ecosystem["field_sources"]) != {"shell-plate", "garden-flee-lamp"}
@@ -246,6 +346,21 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             school_probe.restore(ecosystem["school"])
         except (TypeError, ValueError, KeyError):
             return False, "Invalid ecosystem school resume state."
+        if "predator_prey" in ecosystem:
+            predator_state = ecosystem["predator_prey"]
+            if (not isinstance(predator_state, dict)
+                    or set(predator_state) != {
+                        "schema_version", "roster", "assignments", "hunt_states",
+                        "processed_event_ids", "tick_id"
+                    }
+                    or predator_state.get("schema_version") != 1
+                    or not isinstance(predator_state.get("roster"), list)
+                    or not isinstance(predator_state.get("assignments"), list)
+                    or not isinstance(predator_state.get("hunt_states"), dict)
+                    or not isinstance(predator_state.get("processed_event_ids"), list)
+                    or type(predator_state.get("tick_id")) is not int
+                    or predator_state["tick_id"] < 0):
+                return False, "Invalid predator-prey resume checkpoint."
     if "shade_traces" in data:
         if data.get("level") != 19 or not isinstance(data["shade_traces"], list) or len(data["shade_traces"]) != 2:
             return False, "Norn's Shade traces do not match the saved campaign level."
@@ -261,6 +376,25 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
+    if "authored_school_state" in data:
+        from .school_runtime import AuthoredSchoolRuntime
+        school_probe = (
+            AuthoredSchoolRuntime.for_echo_stage(bonus)
+            if bonus is not None else AuthoredSchoolRuntime.for_campaign_level(level)
+        )
+        if school_probe is None or not school_probe.validate_resume_state(data["authored_school_state"]):
+            return False, "Invalid authored school resume state."
+    if "echo_walkers" in data:
+        if bonus is None:
+            return False, "Echo enemy snapshots cannot be attached to a campaign level."
+        from .enemies import WalkerSystem
+        from .bonus_runtime import create_echo_world
+        source_level = replace(create_echo_world(bonus), number=min(bonus, 7) * 3)
+        walker_probe = WalkerSystem.__new__(WalkerSystem)
+        walker_probe.level = source_level
+        walker_probe.difficulty = data["difficulty"]
+        if not walker_probe.validate_resume_state(data["echo_walkers"]):
+            return False, "Invalid Echo regular-enemy resume state."
     if "encounters" in data:
         if bonus is not None:
             return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
@@ -348,6 +482,17 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and math.isfinite(v) for v in checkpoint):
         game.checkpoint = (float(checkpoint[0]), float(checkpoint[1]))
     game.projectiles = [Projectile(**item) for item in data["projectiles"]]
+    if "pressure_state" in data:
+        from .resume_data import _validate_pressure_depth_state
+        for key, system in (("player", getattr(game, "pressure_depth", None)),
+                            ("partner", getattr(game, "pressure_depth_partner", None))):
+            saved = data["pressure_state"][key]
+            if saved is not None:
+                _validate_pressure_depth_state(saved, system)
+                system.exposure = float(saved["exposure"])
+                system.grace_remaining = float(saved["grace_remaining"])
+                system.damage_cooldown = float(saved["damage_cooldown"])
+                system.warning = saved["warning"]
     if "breath_state" in data:
         if game.breath_system is None:
             raise ValueError("This level cannot restore Arctic breath state.")
@@ -362,7 +507,32 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "authored_school_state" in data:
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            raise ValueError("This level has no authored school actor to restore.")
+        school.restore_resume_state(data["authored_school_state"])
+    if "companion_state" in data:
+        companion = data["companion_state"]
+        game.puzzle.companion_x = float(companion["x"])
+        game.puzzle.companion_y = float(companion["y"])
+        game.puzzle.companion_mode = companion["mode"]
+        game.puzzle.companion_task_index = companion["task_index"]
+        game.puzzle.companion_wait_position = (
+            float(companion["wait_x"]), float(companion["wait_y"])
+        )
+        game.puzzle.companion_owner = (
+            game.partner if companion["owner_index"] == 1 else game.player
+        )
+        if hasattr(game.puzzle, "companion_task_complete"):
+            game.puzzle.companion_task_complete = companion["task_index"] == 1
     if "ecosystem_resume" in data:
+        predator_state = data["ecosystem_resume"].get("predator_prey")
+        if predator_state is not None:
+            runtime = getattr(game.puzzle, "predator_prey_runtime", None)
+            if runtime is None:
+                raise ValueError("This level has no authored predator-prey runtime to restore.")
+            runtime.restore_state(predator_state)
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.
         game.puzzle.school_runtime.restore(data["ecosystem_resume"]["school"])
@@ -376,6 +546,8 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         game.bosses.restore_resume_state(data["encounters"]["bosses"])
         game.boss_started = data["encounters"]["boss_started"]
     if game.is_bonus:
+        if "echo_walkers" in data:
+            game.walkers.restore_resume_state(data["echo_walkers"])
         if "echo_encounter" in data:
             if game.bonus_encounter is None:
                 if game.boss_arena is None:

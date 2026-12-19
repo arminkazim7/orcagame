@@ -218,6 +218,8 @@ test('boss attack pattern fires enemy projectiles; phase 2 accelerates', () => {
   const w = world();
   updateBoss(5, w); // far longer than the attack interval
   assert.ok(serializeEncounter().projectiles.length > 0, 'Frost Sentinel spread shot must fire');
+  assert.ok(serializeEncounter().projectiles.every(item => item.ownerId === boss.id),
+    'guardian projectiles retain the guardian identity');
 
   damageBoss(boss, boss.maxHealth * 0.75); // drop to 25% -> phase 2
   assert.equal(boss.phase, 2);
@@ -242,6 +244,11 @@ test('undertow eel, bubble mine and frost wisp have unique attacks and valid sav
   mine.burstCooldown=0;
   updateEnemies(0.02,world({player:fakePlayer({x:mine.x+30,y:mine.y,w:20,h:30}),platforms}));
   assert.ok(serializeEncounter().projectiles.length>=6,'mine releases a radial bubble burst');
+  assert.ok(serializeEncounter().projectiles.every(item => item.ownerId === mine.id),
+    'enemy projectiles retain their firing enemy identity');
+  const invalidOwner = serializeEncounter();
+  invalidOwner.projectiles[0].ownerId = "missing-guardian";
+  assert.throws(() => validateEncounterSnapshot(invalidOwner), /owner identity/);
 
   clearEnemies();
   const [wisp]=spawnEnemies({level:16,difficulty:'easy',platforms,rng:()=>0.05});

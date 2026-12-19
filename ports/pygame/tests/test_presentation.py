@@ -141,10 +141,11 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui = Presentation()
     game = ui.begin(level=1)
     game.score = 1250
+    game.elapsed_seconds = 18.25
     game.level_complete = True
     ui.observe(game)
     assert ui.completed_levels == {1}
-    assert ui.records["1"] == {"best_score": 1250, "completions": 1}
+    assert ui.records["1"] == {"best_score": 1250, "completions": 1, "best_time": 18.25}
 
     ui.mode = "playing"
     echo = ui.begin(bonus=3)
@@ -667,3 +668,84 @@ def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
     )
     assert reward_pixels > 8
     pygame.quit()
+
+def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears():
+    from orca_game.world_map import unlocked_campaign_levels
+
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    ui.editing_name = True
+    ui.profile_name = "gta6"
+    ui.handle_event(key(pygame.K_RETURN))
+
+    assert ui.cheat_unlocked is True
+    assert ui.badges == set(range(1, 22))
+    assert ui.bonus_unlocked is True
+    assert ui.echo_cleared == set()
+    assert unlocked_campaign_levels(ui.completed_levels, all_unlocked=ui.cheat_unlocked) == list(range(1, 22))
+    assert ui.completed_levels == set()
+    assert ui.hard_completed_levels == set()
+    assert ui.orcalord_unlocked is False
+
+    ui.mode = "playing"
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.cheat_unlocked is True
+    assert restored.badges == set(range(1, 22))
+    assert restored.echo_cleared == set()
+    assert restored.hard_completed_levels == set()
+    assert restored.orcalord_unlocked is False
+
+    ui.mode = "stages"
+    ui.echo_mode = True
+    ui.stage_index = 7
+    convergence = ui._start_selected_stage()
+    assert convergence is not None and convergence.is_convergence
+    pygame.quit()
+
+def test_campaign_best_time_tracks_fastest_completion_and_round_trips():
+    pygame.init()
+    ui = Presentation()
+
+    first = ui.begin(level=4)
+    first.score = 2100
+    first.elapsed_seconds = 42.75
+    first.level_complete = True
+    ui.observe(first)
+    assert ui.records["4"] == {
+        "best_score": 2100, "completions": 1, "best_time": 42.75,
+    }
+
+    ui.mode = "playing"
+    slower = ui.begin(level=4)
+    slower.score = 1900
+    slower.elapsed_seconds = 51.0
+    slower.level_complete = True
+    ui.observe(slower)
+    assert ui.records["4"]["best_time"] == 42.75
+    assert ui.records["4"]["completions"] == 2
+
+    ui.mode = "playing"
+    faster = ui.begin(level=4)
+    faster.score = 2400
+    faster.elapsed_seconds = 37.5
+    faster.level_complete = True
+    ui.observe(faster)
+    assert ui.records["4"]["best_time"] == 37.5
+    assert ui.records["4"]["best_score"] == 2400
+    assert ui.records["4"]["completions"] == 3
+
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.records["4"]["best_time"] == 37.5
+    pygame.quit()
+
+
+def test_old_campaign_record_without_best_time_remains_compatible():
+    ui = Presentation()
+    ui.completed_levels = {2}
+    ui.records = {"2": {"best_score": 900, "completions": 1}}
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.records["2"] == {"best_score": 900, "completions": 1}

@@ -990,8 +990,15 @@ class WalkerSystem:
             "version": 1,
             "level": self.level.number,
             "difficulty": self.difficulty,
-            "enemies": [asdict(enemy) for enemy in self.enemies],
-            "projectiles": [asdict(projectile) for projectile in self.projectiles],
+            # JSON-shaped: palette is a list so a restored game serializes identically
+            # to the snapshot it was restored from.
+            "enemies": [
+                {**asdict(enemy), "palette": list(enemy.palette)} for enemy in self.enemies
+            ],
+            "projectiles": [
+                {**asdict(projectile), "colour": list(projectile.colour)}
+                for projectile in self.projectiles
+            ],
             # Minimal deterministic RNGs used by embedders/tests may only
             # implement random(), not the full Random state protocol.
             "rng_state": (

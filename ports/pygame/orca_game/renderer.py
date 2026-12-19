@@ -5,12 +5,13 @@ from __future__ import annotations
 import math
 import random
 
-from .hud import build_hud_chips
+from .hud import build_hud_chips, score_life_meter
 
 import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
+from .environment import TrenchLightingSystem
 from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
@@ -88,6 +89,7 @@ class Renderer:
         self._draw_norns_shade(screen, game)
         self._draw_custom_companion(screen, game)
         self._draw_custom_school(screen, game)
+        self._draw_authored_school(screen, game)
         self._draw_custom_predator_prey(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
@@ -110,9 +112,42 @@ class Renderer:
         if game.partner is not None:
             self._draw_partner(screen, game)
         self._draw_sonar_markers(screen, game)
+        self._draw_trench_darkness(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
+
+
+    def _draw_trench_darkness(self, screen: pygame.Surface, game: Game) -> None:
+        """Apply source-authored ambient darkness with player, spore and scenery windows."""
+        lighting = getattr(game, "trench_lighting", None)
+        if lighting is None or lighting.ambient_alpha <= 0:
+            return
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((1, 7, 24, round(lighting.ambient_alpha * 255)))
+        players = (game.player, game.partner)
+        lights = lighting.sources_for(players, game.projectiles)
+        obstacles = tuple(game.active_platforms)
+        for light in lights:
+            polygon = lighting.visibility_polygon(light, obstacles)
+            if len(polygon) < 3:
+                continue
+            points = [tuple(round(value) for value in game.camera.world_to_screen(x, y))
+                      for x, y in polygon]
+            centre_x, centre_y = game.camera.world_to_screen(light.x, light.y)
+            radius = max(1, round(min(light.radius, lighting.MAX_RADIUS)))
+            shape = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+            pygame.draw.polygon(shape, (255, 255, 255, 255), points)
+            gradient = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            for ring in range(16, 0, -1):
+                ring_radius = max(1, round(radius * ring / 16))
+                alpha = max(0, round(255 * (1.0 - ring / 16)))
+                pygame.draw.circle(gradient, (255, 255, 255, alpha),
+                                   (radius, radius), ring_radius)
+            shape.blit(gradient, (round(centre_x) - radius, round(centre_y) - radius),
+                       special_flags=pygame.BLEND_RGBA_MULT)
+            overlay.blit(shape, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
+        screen.blit(overlay, (0, 0))
 
     def _draw_bioluminescence(self, screen: pygame.Surface, game: Game) -> None:
         """Render bounded, soft local illumination from authored glow sources."""
@@ -1871,6 +1906,27 @@ class Renderer:
         label = self.small_font.render("GLOWFISH SCHOOL", True, (201, 252, 240))
         screen.blit(label, (centre_x - label.get_width() // 2, centre_y - 31))
 
+    def _draw_authored_school(self, screen: pygame.Surface, game: Game) -> None:
+        """Render campaign/Echo school actors backed by the shared anchor runtime."""
+        school = getattr(game.puzzle, "school_actor", None)
+        if school is None:
+            return
+        x, y = game.camera.world_to_screen(school.x, school.y)
+        cx, cy = round(x), round(y)
+        pygame.draw.circle(screen, (24, 67, 82), (cx, cy), 21)
+        for index, offset in enumerate((-19, -10, 0, 10, 19)):
+            phase = game.elapsed_seconds * 2.8 + index * 0.7
+            fish_x = cx + offset + round(math.sin(phase) * 3)
+            fish_y = cy + round(math.cos(phase) * 5)
+            fish = pygame.Rect(fish_x - 8, fish_y - 4, 16, 8)
+            pygame.draw.ellipse(screen, (113, 231, 220), fish)
+            pygame.draw.polygon(screen, (113, 231, 220), [
+                (fish.left + 1, fish.centery),
+                (fish.left - 5, fish.top - 2),
+                (fish.left - 5, fish.bottom + 2),
+            ])
+            pygame.draw.circle(screen, (244, 255, 218), (fish.right - 4, fish.centery - 1), 1)
+
     def _draw_custom_predator_prey(self, screen: pygame.Surface, game: Game) -> None:
         """Render active custom-level creature actors and lifecycle states."""
         if not game.is_custom:
@@ -2486,6 +2542,22 @@ class Renderer:
             value_y = y + (chip_height - value_surface.get_height()) // 2
             self._draw_hud_icon(screen, icon, (icon_x, icon_y), icon_size, icon_colour)
             screen.blit(value_surface, (x + pad_x + icon_size + round(7 * scale), value_y))
+            if icon == "star":
+                _remaining, fraction = score_life_meter(game.score)
+                meter_width = max(0, rect.width - round(6 * scale))
+                meter_y = rect.bottom - round(3 * scale)
+                pygame.draw.rect(
+                    screen, (22, 73, 91),
+                    pygame.Rect(rect.left + round(3 * scale), meter_y, meter_width, round(2 * scale)),
+                    border_radius=2,
+                )
+                filled_width = round(meter_width * fraction)
+                if filled_width:
+                    pygame.draw.rect(
+                        screen, (242, 193, 78),
+                        pygame.Rect(rect.left + round(3 * scale), meter_y, filled_width, round(2 * scale)),
+                        border_radius=2,
+                    )
             x += chip_width + gap
 
         # Keep the transient gameplay hint, but constrain it to a single line.

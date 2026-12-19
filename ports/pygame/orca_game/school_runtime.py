@@ -17,6 +17,145 @@ from .predator_prey import (
 )
 
 
+_CAMPAIGN_ANCHOR_SCHOOLS = {
+    1: {
+        "id": "reef-companion-school", "x": 620.0, "y": 326.0, "speed": 210.0,
+        "follow_device": "outer-bud", "follow_speed": 230.0,
+        "follow_distance": 108.0, "follow_height": -14.0,
+    },
+    3: {
+        "id": "reef-heart-companion-school", "x": 820.0, "y": 205.0, "speed": 210.0,
+        "follow_device": "tide-heart", "follow_speed": 230.0,
+        "follow_distance": 108.0, "follow_height": -14.0,
+    },
+}
+
+_ECHO_ANCHOR_SCHOOLS = {
+    1: {
+        "id": "tidal-chorus-school", "x": 360.0, "y": 280.0, "speed": 165.0,
+        "route": ((650.0, 345.0), (1650.0, 330.0), (2920.0, 345.0),
+                  (3550.0, 330.0), (4100.0, 330.0)),
+        "route_devices": ("echo-pearl-a", "echo-pearl-b", "echo-pearl-c",
+                          "tidal-vane", "coral-crown-mirror"),
+        "expected_states": {"tidal-vane": 1, "coral-crown-mirror": 2},
+    },
+    4: {
+        "id": "thornheart-glowfish", "x": 300.0, "y": 270.0, "speed": 155.0,
+        "route": ((620.0, 340.0), (1680.0, 335.0), (2820.0, 335.0),
+                  (3340.0, 330.0), (3900.0, 345.0)),
+        "route_devices": ("thorn-bloom-a", "thorn-bloom-b", "thorn-bloom-c",
+                          "thornheart-fan", "thornheart-seed"),
+        "expected_states": {"thornheart-fan": 2, "thornheart-seed": 1},
+    },
+}
+
+
+class AuthoredSchoolRuntime:
+    """Single-anchor school actors that follow a diver or an authored device route."""
+
+    def __init__(self, definition):
+        self.school_id = str(definition["id"])
+        self.x = float(definition["x"])
+        self.y = float(definition["y"])
+        self.speed = float(definition["speed"])
+        self.follow_device = definition.get("follow_device")
+        self.follow_speed = float(definition.get("follow_speed", self.speed))
+        self.follow_distance = float(definition.get("follow_distance", 105.0))
+        self.follow_height = float(definition.get("follow_height", -12.0))
+        self.route = tuple((float(x), float(y)) for x, y in definition.get("route", ()))
+        self.route_devices = tuple(definition.get("route_devices", ()))
+        self.expected_states = dict(definition.get("expected_states", {}))
+        self.bounds = (0.0, 0.0, 4800.0, 720.0)
+        if (not self.school_id or len(self.school_id) > 64
+                or not math.isfinite(self.x) or not math.isfinite(self.y)
+                or not 0 <= self.x <= 4800 or not 0 <= self.y <= 720
+                or not 0 < self.speed <= 300 or not 0 < self.follow_speed <= 300
+                or not 0 <= self.follow_distance <= 400
+                or not -300 <= self.follow_height <= 300):
+            raise ValueError("invalid authored school definition")
+        if len(self.route) > 16 or len(self.route_devices) > len(self.route):
+            raise ValueError("invalid authored school route")
+        if any(not (0 <= x <= 4800 and 0 <= y <= 720) for x, y in self.route):
+            raise ValueError("authored school route is outside world bounds")
+
+    @classmethod
+    def for_campaign_level(cls, level):
+        definition = _CAMPAIGN_ANCHOR_SCHOOLS.get(level)
+        return cls(definition) if definition is not None else None
+
+    @classmethod
+    def for_echo_stage(cls, stage):
+        definition = _ECHO_ANCHOR_SCHOOLS.get(stage)
+        return cls(definition) if definition is not None else None
+
+    def update(self, dt, states, players=()):
+        """Advance toward the next route stop or the owner diver's follow position."""
+        if type(dt) not in (int, float) or not math.isfinite(dt) or dt < 0:
+            raise ValueError("invalid authored school timestep")
+        if not isinstance(states, dict):
+            raise ValueError("invalid authored school puzzle states")
+        if not isinstance(players, (tuple, list)):
+            players = (players,) if players is not None else ()
+        player = next((actor for actor in players if actor is not None), None)
+        target = None
+        speed = self.speed
+        if self.follow_device and states.get(self.follow_device) is True:
+            if player is None:
+                return
+            facing = -1 if getattr(player, "facing", 1) < 0 else 1
+            target = (
+                player.x + player.width / 2 - facing * self.follow_distance,
+                player.y + player.height / 2 + self.follow_height,
+            )
+            speed = self.follow_speed
+        elif self.route:
+            route_index = next((
+                index for index, device_id in enumerate(self.route_devices)
+                if states.get(device_id) != self.expected_states.get(device_id, True)
+            ), len(self.route) - 1)
+            target = self.route[min(route_index, len(self.route) - 1)]
+        if target is None:
+            return
+        target_x = min(self.bounds[2], max(self.bounds[0], float(target[0])))
+        target_y = min(self.bounds[3], max(self.bounds[1], float(target[1])))
+        dx, dy = target_x - self.x, target_y - self.y
+        distance = math.hypot(dx, dy)
+        if distance <= 1e-9:
+            self.x, self.y = target_x, target_y
+            return
+        # Puzzle updates may receive large wall-clock deltas in tests and paused
+        # frames; mirror the source runtime's bounded 100 ms movement step.
+        travel = min(distance, speed * min(float(dt), 0.1))
+        self.x += dx / distance * travel
+        self.y += dy / distance * travel
+
+    def resume_state(self):
+        return {"school_id": self.school_id, "x": float(self.x), "y": float(self.y)}
+
+    def validate_resume_state(self, state):
+        return (
+            isinstance(state, dict)
+            and set(state) == {"school_id", "x", "y"}
+            and state.get("school_id") == self.school_id
+            and type(state.get("x")) in (int, float)
+            and math.isfinite(state["x"])
+            and type(state.get("y")) in (int, float)
+            and math.isfinite(state["y"])
+            and self.bounds[0] <= state["x"] <= self.bounds[2]
+            and self.bounds[1] <= state["y"] <= self.bounds[3]
+        )
+
+    def restore_resume_state(self, state):
+        if not self.validate_resume_state(state):
+            raise ValueError("Invalid authored school resume state.")
+        self.x, self.y = float(state["x"]), float(state["y"])
+        return True
+
+    def restore_source_anchor(self, x, y):
+        state = {"school_id": self.school_id, "x": x, "y": y}
+        return self.restore_resume_state(state)
+
+
 class SchoolMemberRuntime:
     """Runtime state for one authored school with at most 32 stable members."""
 

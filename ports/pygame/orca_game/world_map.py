@@ -16,8 +16,12 @@ WORLDS = (
 MAP_RECT = (0.055, 0.19, 0.89, 0.60)
 
 
-def unlocked_campaign_levels(completed: set[int] | list[int] | tuple[int, ...]) -> list[int]:
-    """Unlock the first stage and the stage immediately after the furthest clear."""
+def unlocked_campaign_levels(
+    completed: set[int] | list[int] | tuple[int, ...], *, all_unlocked: bool = False,
+) -> list[int]:
+    """Return available stages without treating cheat access as completed clears."""
+    if all_unlocked:
+        return list(range(1, 22))
     valid = {level for level in completed if type(level) is int and 1 <= level <= 21}
     return list(range(1, min(21, max(valid, default=0) + 1) + 1))
 
@@ -38,11 +42,11 @@ def level_position(level: int, rect: pygame.Rect) -> tuple[int, int]:
 
 def hit_test_world_map(
     pos: tuple[int, int], size: tuple[int, int],
-    completed: set[int] | list[int] | tuple[int, ...],
+    completed: set[int] | list[int] | tuple[int, ...], *, all_unlocked: bool = False,
 ) -> int | None:
     rect = _map_rect(size)
     radius = max(18, min(27, round(min(size) * 0.031)))
-    available = set(unlocked_campaign_levels(completed))
+    available = set(unlocked_campaign_levels(completed, all_unlocked=all_unlocked))
     for level in range(1, 22):
         px, py = level_position(level, rect)
         if level in available and (pos[0] - px) ** 2 + (pos[1] - py) ** 2 <= (radius + 9) ** 2:
@@ -80,7 +84,7 @@ def _dashed_line(surface: pygame.Surface, colour: tuple[int, int, int],
 def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
     selected: int = 1, *, high_contrast: bool = False, reduced_motion: bool = False,
-    orcalord_unlocked: bool = False,
+    orcalord_unlocked: bool = False, all_unlocked: bool = False,
 ) -> None:
     """Draw the campaign atlas with realm cartography, route, progress and guardian seals."""
     width, height = screen.get_size()
@@ -88,7 +92,7 @@ def draw_world_map(
         return
     selected = max(1, min(21, int(selected)))
     valid = {n for n in completed if type(n) is int and 1 <= n <= 21}
-    available = set(unlocked_campaign_levels(valid))
+    available = set(unlocked_campaign_levels(valid, all_unlocked=all_unlocked))
     rect = _map_rect((width, height))
     scale = min(width, height)
     title_font = pygame.font.Font(None, max(28, min(46, round(height * 0.073))))

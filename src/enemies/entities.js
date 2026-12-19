@@ -66,8 +66,13 @@ export function createEnemy(type, x, y, { level = 1, difficulty = 'easy', platfo
   });
 }
 
-export function createProjectile(x, y, vx, vy, { owner = 'enemy', damage = 1, radius = 5, gravity = 0, color = null, ttl = 4, idFactory = () => 0 } = {}) {
-  return { id: idFactory(), x, y, vx, vy, owner, damage, radius, gravity, ttl, color: color || (owner === 'player' ? '#ffe066' : '#ff6b6b') };
+export function createProjectile(x, y, vx, vy, { owner = 'enemy', ownerId, damage = 1, radius = 5, gravity = 0, color = null, ttl = 4, idFactory = () => 0 } = {}) {
+  return {
+    id: idFactory(), x, y, vx, vy, owner,
+    ...(ownerId !== undefined ? { ownerId } : {}),
+    damage, radius, gravity, ttl,
+    color: color || (owner === 'player' ? '#ffe066' : '#ff6b6b')
+  };
 }
 
 export function createParticle(x, y, color, rng = Math.random) {

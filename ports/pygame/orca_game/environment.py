@@ -48,14 +48,29 @@ class BreathSystem:
     ) -> None:
         numbers = (*zone, max_air, drain_per_second, refill_per_second, warning_at,
                    grace_seconds, damage_interval_seconds)
-        if not all(type(value) in (int, float) and math.isfinite(value) for value in numbers):
+        if len(zone) != 4 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in numbers
+        ):
             raise ValueError("Breath system values must be finite numbers")
-        if zone[2] <= 0 or zone[3] <= 0 or max_air <= 0 or drain_per_second < 0:
+        zx, zy, zw, zh = zone
+        if zw <= 0 or zh <= 0 or max_air <= 0 or drain_per_second < 0:
             raise ValueError("Breath zone and air capacity must be positive")
-        if refill_per_second < 0 or warning_at < 0:
-            raise ValueError("Invalid breath refill or warning threshold")
-        if grace_seconds < 0 or damage_interval_seconds <= 0:
-            raise ValueError("Invalid breath grace or damage interval")
+        if (refill_per_second <= 0 or warning_at < 0 or warning_at >= max_air
+                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+            raise ValueError("Invalid breath survival settings")
+        if not isinstance(pockets, Sequence) or isinstance(pockets, (str, bytes)) or not 1 <= len(pockets) <= 32:
+            raise ValueError("Breath system requires between 1 and 32 pockets")
+        pocket_ids: set[str] = set()
+        for pocket in pockets:
+            if (not isinstance(pocket, BreathPocket) or not pocket.id or pocket.id in pocket_ids
+                    or any(type(value) not in (int, float) or not math.isfinite(value)
+                           for value in (pocket.x, pocket.y, pocket.width, pocket.height))
+                    or pocket.width <= 0 or pocket.height <= 0
+                    or pocket.x < zx or pocket.y < zy
+                    or pocket.x + pocket.width > zx + zw
+                    or pocket.y + pocket.height > zy + zh):
+                raise ValueError("Invalid breathing-pocket definition")
+            pocket_ids.add(pocket.id)
         self.zone = tuple(float(value) for value in zone)
         self.pockets = tuple(pockets)
         self.max_air = float(max_air)
@@ -392,19 +407,49 @@ class PressureDepthSystem:
         *,
         max_exposure: float = 100.0,
         exposure_per_second: float = 16.0,
-        recovery_per_second: float = 40.0,
+        recovery_per_second: float = 32.0,
         warning_at: float = 60.0,
         grace_seconds: float = 5.0,
         damage_interval_seconds: float = 2.5,
     ) -> None:
-        self.zone = zone
+        numbers = (*zone, max_exposure, exposure_per_second, recovery_per_second,
+                   warning_at, grace_seconds, damage_interval_seconds)
+        if len(zone) != 4 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in numbers
+        ):
+            raise ValueError("Pressure system values must be finite numbers")
+        zx, zy, zw, zh = zone
+        if zw <= 0 or zh <= 0:
+            raise ValueError("Pressure zone bounds must be positive")
+        if (max_exposure <= 0 or exposure_per_second <= 0 or recovery_per_second <= 0
+                or warning_at < 0 or warning_at >= max_exposure
+                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+            raise ValueError("Invalid pressure survival settings")
+        if not isinstance(domes, Sequence) or isinstance(domes, (str, bytes)) or not 1 <= len(domes) <= 12:
+            raise ValueError("Pressure system requires between 1 and 12 domes")
+        dome_ids: set[str] = set()
+        for dome in domes:
+            if (not isinstance(dome, PressureDome) or not dome.id or dome.id in dome_ids
+                    or any(type(value) not in (int, float) or not math.isfinite(value)
+                           for value in (dome.x, dome.y, dome.width, dome.height))
+                    or dome.width <= 0 or dome.height <= 0
+                    or dome.x < zx or dome.y < zy
+                    or dome.x + dome.width > zx + zw
+                    or dome.y + dome.height > zy + zh
+                    or (dome.device_id is not None and (
+                        not isinstance(dome.device_id, str) or not dome.device_id
+                        or type(dome.device_value) not in (bool, int, str)
+                    ))):
+                raise ValueError("Invalid pressure dome definition")
+            dome_ids.add(dome.id)
+        self.zone = tuple(float(value) for value in zone)
         self.domes = tuple(domes)
-        self.max_exposure = max_exposure
-        self.exposure_per_second = exposure_per_second
-        self.recovery_per_second = recovery_per_second
-        self.warning_at = warning_at
-        self.grace_seconds = grace_seconds
-        self.damage_interval_seconds = damage_interval_seconds
+        self.max_exposure = float(max_exposure)
+        self.exposure_per_second = float(exposure_per_second)
+        self.recovery_per_second = float(recovery_per_second)
+        self.warning_at = float(warning_at)
+        self.grace_seconds = float(grace_seconds)
+        self.damage_interval_seconds = float(damage_interval_seconds)
         self.exposure = 0.0
         self.grace_remaining = 0.0
         self.damage_cooldown = 0.0
@@ -556,3 +601,122 @@ class LightPropagationSystem:
         obstacles = self.obstacles + tuple(dynamic_obstacles)
         self.result = trace_light_network(self.network, states, obstacles)
         return self.result
+
+
+@dataclass(frozen=True, slots=True)
+class TrenchLight:
+    """One bounded world-space light used by the Deep Sea Trench darkness layer."""
+
+    id: str
+    x: float
+    y: float
+    radius: float
+    kind: str
+
+
+class TrenchLightingSystem:
+    """Source-parity light roster and bounded visibility polygons for Levels 7–9."""
+
+    AMBIENT_ALPHA = 0.72
+    PLAYER_RADIUS = 184.0
+    SPORE_RADIUS = 96.0
+    MAX_LIGHTS = 12
+    MAX_PLAYER_LIGHTS = 2
+    MAX_AUTHORED_LIGHTS = 8
+    MAX_RADIUS = 280.0
+    AUTHORED = {
+        7: (
+            ("trench-glowfish-west", 520, 300, 138, "glowfish"),
+            ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
+            ("trench-glow-sponge", 4210, 250, 116, "sponge"),
+        ),
+        8: (
+            ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
+            ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
+            ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
+        ),
+        9: (
+            ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
+            ("rift-glow-crystal", 2460, 280, 132, "crystal"),
+            ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
+        ),
+    }
+
+    def __init__(self, level_number: int) -> None:
+        self.level_number = level_number if level_number in self.AUTHORED else 0
+        self.ambient_alpha = self.AMBIENT_ALPHA if self.level_number else 0.0
+        self.authored_sources = tuple(
+            TrenchLight(*item) for item in self.AUTHORED.get(self.level_number, ())
+        )
+
+    def sources_for(
+        self, players: Sequence[Player | None], projectiles: Sequence[Any] = ()
+    ) -> tuple[TrenchLight, ...]:
+        if not self.level_number:
+            return ()
+        lights: list[TrenchLight] = []
+        for index, player in enumerate(players):
+            if len(lights) >= self.MAX_PLAYER_LIGHTS:
+                break
+            if player is not None:
+                lights.append(TrenchLight(
+                    f"player-lantern-{index}", player.center_x, player.center_y,
+                    self.PLAYER_RADIUS, "lantern",
+                ))
+        for source in self.authored_sources[:self.MAX_AUTHORED_LIGHTS]:
+            if len(lights) >= self.MAX_LIGHTS:
+                break
+            lights.append(source)
+        for index, projectile in enumerate(projectiles):
+            if len(lights) >= self.MAX_LIGHTS:
+                break
+            if projectile is None or not getattr(projectile, "alive", False):
+                continue
+            lights.append(TrenchLight(
+                f"glow-spore-{index}", float(projectile.x), float(projectile.y),
+                self.SPORE_RADIUS, "spore",
+            ))
+        return tuple(lights)
+
+    @staticmethod
+    def visibility_polygon(
+        light: TrenchLight, obstacles: Sequence[Any] = (), ray_count: int = 32
+    ) -> tuple[tuple[float, float], ...]:
+        """Cast bounded rays at uniform angles and every blocking rectangle corner."""
+        if light.radius <= 0 or ray_count < 8:
+            return ()
+        rectangles: list[tuple[float, float, float, float]] = []
+        angles = [index * math.tau / ray_count for index in range(ray_count)]
+        for obstacle in obstacles:
+            x = float(getattr(obstacle, "x", 0))
+            y = float(getattr(obstacle, "y", 0))
+            width = float(getattr(obstacle, "width", 0))
+            height = float(getattr(obstacle, "height", 0))
+            if width <= 0 or height <= 0:
+                continue
+            rectangles.append((x, y, width, height))
+            for cx, cy in ((x, y), (x + width, y), (x + width, y + height), (x, y + height)):
+                angle = math.atan2(cy - light.y, cx - light.x)
+                angles.extend((angle - 0.0001, angle, angle + 0.0001))
+        points = []
+        for angle in sorted(angles):
+            dx, dy = math.cos(angle), math.sin(angle)
+            distance = min(light.radius, TrenchLightingSystem.MAX_RADIUS)
+            for x, y, width, height in rectangles:
+                near, far = 0.0, distance
+                for origin, velocity, minimum, maximum in (
+                    (light.x, dx, x, x + width), (light.y, dy, y, y + height)
+                ):
+                    if abs(velocity) < 1e-6:
+                        if origin < minimum or origin > maximum:
+                            near, far = distance, -1.0
+                            break
+                        continue
+                    a, b = (minimum - origin) / velocity, (maximum - origin) / velocity
+                    if a > b:
+                        a, b = b, a
+                    near, far = max(near, a), min(far, b)
+                if near <= far and near > 1e-6:
+                    distance = min(distance, near)
+            points.append((light.x + dx * distance, light.y + dy * distance))
+        return tuple(points)

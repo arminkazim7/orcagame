@@ -150,8 +150,8 @@ def test_javascript_save_manager_versions_one_to_three_migrate_progress():
         assert migrated["echo_cleared"] == [1, 3, 7]
         assert migrated["convergence_complete"] is False
         assert migrated["records"] == {
-            "1": {"best_score": 1700, "completions": 3},
-            "3": {"best_score": 800, "completions": 1},
+            "1": {"best_score": 1700, "completions": 3, "best_time": 75.0},
+            "3": {"best_score": 800, "completions": 1, "best_time": 90.0},
         }
         assert migrated["options"]["sonar_hints"] is False
         assert migrated["options"]["music_enabled"] is False
@@ -465,3 +465,142 @@ def test_version_nine_save_defaults_new_sonar_options_to_enabled():
     assert migrated["version"] == SAVE_VERSION
     assert migrated["options"]["sound_radar_enabled"] is True
     assert migrated["options"]["sonar_captions_enabled"] is True
+
+
+
+def test_v11_default_coop_controls_migrate_to_javascript_layout():
+    from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+
+    legacy = default_save()
+    legacy["version"] = 11
+    legacy["control_bindings"]["player2"] = {
+        "left": "left", "right": "right", "up": "up", "down": "down",
+        "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+        "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+    }
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION == 13
+    assert migrated["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_v11_custom_coop_controls_are_preserved_during_migration():
+    legacy = default_save()
+    legacy["version"] = 11
+    legacy["control_bindings"]["player2"]["shoot"] = "u"
+    migrated = migrate_save(legacy)
+    assert migrated["control_bindings"]["player2"]["shoot"] == "u"
+
+
+
+def test_browser_v11_default_coop_controls_migrate_to_v13_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY, DEFAULT_CONTROL_BINDINGS
+
+    storage = FakeLocalStorage()
+    legacy = default_save()
+    legacy["version"] = 11
+    legacy["control_bindings"]["player2"] = {
+        "left": "left", "right": "right", "up": "up", "down": "down",
+        "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+        "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+    }
+    storage.items["orca-adventure:pygame:progress:v11"] = json.dumps(legacy)
+
+    loaded = SaveDataStore(browser_storage=storage).load()
+
+    assert loaded["version"] == SAVE_VERSION == 13
+    assert loaded["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
+    assert BROWSER_PROGRESS_KEY in storage.items
+    assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == 13
+
+def test_version_twelve_migrates_cheat_flag_to_false():
+    old = default_save()
+    old["version"] = 12
+    old.pop("cheat_unlocked", None)
+
+    migrated = migrate_save(old)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["cheat_unlocked"] is False
+    assert validate_save(migrated) == (True, [])
+
+
+def test_cheat_flag_is_validated_and_round_trips_in_portable_progress():
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    progress = default_save()
+    progress["cheat_unlocked"] = True
+    envelope = create_portable_save(progress)
+    restored, resume, source = parse_portable_save(envelope)
+
+    assert restored["cheat_unlocked"] is True
+    assert resume is None
+    assert source == "Pygame transfer"
+
+    progress["cheat_unlocked"] = 1
+    valid, errors = validate_save(progress)
+    assert not valid
+    assert any("cheat_unlocked" in error for error in errors)
+
+
+def test_javascript_cheat_flag_is_imported_without_fabricating_hard_clears():
+    source = javascript_save()
+    source["cheatUnlocked"] = True
+
+    migrated = migrate_save(source)
+
+    assert migrated["cheat_unlocked"] is True
+    assert migrated["badges"] == [1, 4]
+    assert migrated["hard_completed_levels"] == [1]
+    assert migrated["orcalord_unlocked"] is False
+
+    source["cheatUnlocked"] = "true"
+    import pytest
+    with pytest.raises(ValueError, match="cheatUnlocked must be boolean"):
+        migrate_save(source)
+
+def test_level_best_time_is_optional_validated_and_portable():
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    progress = default_save()
+    progress["completed_levels"] = [4]
+    progress["records"] = {"4": {"best_score": 2100, "completions": 2}}
+    assert validate_save(progress) == (True, [])
+
+    progress["records"]["4"]["best_time"] = 42.75
+    envelope = create_portable_save(progress)
+    restored, resume, _source = parse_portable_save(json.dumps(envelope))
+    assert resume is None
+    assert restored["records"]["4"]["best_time"] == 42.75
+
+    for invalid in (-0.01, float("inf"), float("nan"), True, "42"):
+        progress["records"]["4"]["best_time"] = invalid
+        valid, errors = validate_save(progress)
+        assert not valid
+        assert any("records" in error for error in errors)
+
+    progress["records"]["4"]["best_time"] = None
+    assert validate_save(progress) == (True, [])
+
+
+def test_old_version_records_without_best_time_migrate_unchanged():
+    old = default_save()
+    old["version"] = 12
+    old["completed_levels"] = [4]
+    old["records"] = {"4": {"best_score": 2100, "completions": 2}}
+
+    migrated = migrate_save(old)
+
+    assert migrated["records"] == {"4": {"best_score": 2100, "completions": 2}}
+    assert validate_save(migrated) == (True, [])
+
+
+def test_javascript_best_time_import_uses_fastest_finite_mode_time():
+    source = javascript_save()
+    source["progression"]["records"]["hard"]["1"]["bestTime"] = 68.5
+    source["progression"]["records"]["easy"]["3"]["bestTime"] = None
+
+    migrated = migrate_save(source)
+
+    assert migrated["records"]["1"]["best_time"] == 68.5
+    assert migrated["records"]["3"]["best_time"] == 90.0

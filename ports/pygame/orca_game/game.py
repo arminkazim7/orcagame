@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
-from .controls import InputState
+from .controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
 from .enemies import WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
@@ -38,7 +38,7 @@ from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import (
-    BreathPocket, BreathSystem, BioluminescenceSystem,
+    BreathPocket, BreathSystem, BioluminescenceSystem, TrenchLightingSystem,
     DirectionalPressureField, PressureDome, PressureEmitter, PressureRelay, PressureNetwork,
     PressureDepthSystem as GenericPressureDepthSystem, apply_pressure_fields,
 )
@@ -108,7 +108,7 @@ class Game:
         self.player.invulnerability_seconds = 0.9
         self.coop_enabled = bool(coop)
         self.partner: Player | None = None
-        self.partner_input = InputState()
+        self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
         self.partner_shoot_cooldown = 0.0
         self.partner_interact_was_held = False
         self.partner_sonar_was_held = False
@@ -147,7 +147,7 @@ class Game:
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
-            else LevelTwoPuzzle() if level_number == 2
+            else LevelTwoPuzzle(predator_prey=self.world.predator_prey) if level_number == 2
             else LevelThreePuzzle() if level_number == 3
             else LevelFourPuzzle() if level_number == 4
             else LevelFivePuzzle() if level_number == 5
@@ -300,6 +300,9 @@ class Game:
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
+        self.trench_lighting = TrenchLightingSystem(
+            level_number if not (self.is_bonus or self.is_custom or self.is_tide_trial) else 0
+        )
         custom_shade = self.custom_objective.get("shade") if self.is_custom else None
         if level_number == 19:
             self.shades = [NornsShadeSystem(), NornsShadeSystem()]
@@ -317,7 +320,7 @@ class Game:
         # Keep the original P1 attribute for callers that only need the first trace.
         self.shade = self.shades[0] if self.shades else None
         # One shared encounter system owns all fifteen regular enemy types.
-        walker_world = replace(self.world, number=bonus_stage * 3) if self.is_bonus else self.world
+        walker_world = replace(self.world, number=min(bonus_stage, 7) * 3) if self.is_bonus else self.world
         self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
         self.bosses = BossSystem()
         self.bonus_encounter: EchoEncounter | None = None
@@ -816,6 +819,27 @@ class Game:
                 self.movable_object_stops, positions=self.movable_objects.positions,
             )
 
+    def handle_shade_key(self, key_name: str) -> bool:
+        """Dispatch the JavaScript default Norn's Shade keys for either diver."""
+        if not self.shades:
+            return False
+        key = str(key_name).strip().lower()
+        if key == "r":
+            self.toggle_shade_recording(0)
+            return True
+        if key == "t":
+            self.play_shade(0)
+            return True
+        if key in ("keypad /", "keypad divide", "kp /"):
+            if self.partner is not None:
+                self.toggle_shade_recording(1)
+            return True
+        if key in ("keypad 5", "kp 5"):
+            if self.partner is not None:
+                self.play_shade(1)
+            return True
+        return False
+
     def toggle_shade_recording(self, player_index: int = 0) -> bool:
         """Start or stop the selected player's independent Level 19 shade trace."""
         if not self.shades or type(player_index) is not int or player_index not in (0, 1):
@@ -830,13 +854,13 @@ class Game:
             recorded = shade.stop_recording()
             self._set_message(
                 f"Norn's Shade {player_index + 1} trace saved. "
-                f"Press {'T' if player_index == 0 else 'Keypad 2'} to replay."
+                f"Press {'T' if player_index == 0 else 'Keypad 5'} to replay."
                 if recorded else "Trace too short — record a longer route."
             )
             return recorded
         started = shade.start_recording(actor)
         if started:
-            control = "R" if player_index == 0 else "Keypad 1"
+            control = "R" if player_index == 0 else "Keypad /"
             self._set_message(
                 f"Recording Norn's Shade {player_index + 1}. Press {control} again to stop; "
                 "interact with the memory sigil during the route."
@@ -850,7 +874,7 @@ class Game:
         if player_index == 1 and self.partner is None:
             return False
         started = self.shades[player_index].start_playback()
-        control = "T" if player_index == 0 else "Keypad 2"
+        control = "T" if player_index == 0 else "Keypad 5"
         self._set_message(
             f"Norn's Shade {player_index + 1} is replaying."
             if started else f"Record and stop a route before replaying Norn's Shade {player_index + 1} ({control})."
@@ -978,6 +1002,9 @@ class Game:
         elif self.is_bonus:
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update(dt, active_players, self.active_platforms)
+        elif self.world.number in (1, 3):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
         else:
             self.puzzle.update(dt)
         if self.world.number == 18 or self.is_custom:

@@ -443,3 +443,30 @@ def test_game_records_live_sigil_interaction_and_replays_shade_onto_memory_plate
         assert game._norns_gate not in game.active_platforms
     finally:
         game.stop()
+
+
+
+def test_game_dispatches_source_shade_keys_for_both_coop_players():
+    game = Game(level_number=19, coop=True)
+    assert game.partner is not None
+
+    assert game.handle_shade_key("r")
+    assert game.shades[0].is_recording
+    for _ in range(3):
+        game.shades[0].record(0.05, game.player)
+    assert game.handle_shade_key("r")
+    assert not game.shades[0].is_recording
+    assert game.shades[0].has_trace
+    assert game.handle_shade_key("t")
+    assert game.shades[0].is_playing
+
+    assert game.handle_shade_key("keypad /")
+    assert game.shades[1].is_recording
+    for _ in range(3):
+        game.shades[1].record(0.05, game.partner)
+    assert game.handle_shade_key("keypad divide")
+    assert not game.shades[1].is_recording
+    assert game.shades[1].has_trace
+    assert game.handle_shade_key("keypad 5")
+    assert game.shades[1].is_playing
+    assert game.handle_shade_key("unknown") is False

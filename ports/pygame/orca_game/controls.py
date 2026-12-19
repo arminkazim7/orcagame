@@ -4,6 +4,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+KEY_NAME_ALIASES = {
+    "keypad enter": "enter", "return": "enter", "/": "enter", "slash": "enter",
+    "kp 0": "keypad 0", "keypad .": "keypad decimal", "kp .": "keypad decimal",
+    "keypad *": "keypad multiply", "kp *": "keypad multiply",
+    "keypad +": "keypad add", "keypad plus": "keypad add", "kp +": "keypad add",
+    "keypad -": "keypad subtract", "keypad minus": "keypad subtract", "kp -": "keypad subtract",
+}
+
+
+def normalize_key_name(key_name: str) -> str:
+    key = str(key_name).strip().lower()
+    return KEY_NAME_ALIASES.get(key, key)
+
+
 KEY_TO_ACTION = {
     "a": "left", "left": "left",
     "d": "right", "right": "right",
@@ -11,14 +25,25 @@ KEY_TO_ACTION = {
     "s": "down", "down": "down",
     "x": "shoot", "f": "shoot", "e": "interact", "q": "sonar",
     "c": "call_whistle", "v": "call_pulse", "b": "call_contact",
-    "1": "call_whistle", "2": "call_pulse",
+    # Player 2's default keyboard is also accepted by an uncustomized input
+    # state, preserving the legacy shared InputState API used by game callers.
     "right ctrl": "shoot", "right shift": "interact", "right alt": "sonar",
+    "1": "call_whistle", "2": "call_pulse", "3": "call_contact",
 }
 
 DEFAULT_ACTION_BINDINGS = {
     "left": "a", "right": "d", "up": "w", "down": "s",
     "shoot": "x", "interact": "e", "sonar": "q",
     "call_whistle": "c", "call_pulse": "v", "call_contact": "b",
+}
+
+# Keep this layout aligned with save_data.DEFAULT_CONTROL_BINDINGS["player2"].
+PLAYER_TWO_DEFAULT_ACTION_BINDINGS = {
+    # Current source-compatible keypad layout from save_data.DEFAULT_CONTROL_BINDINGS.
+    "left": "left", "right": "right", "up": "up", "down": "down",
+    "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal",
+    "call_whistle": "keypad multiply", "call_pulse": "keypad add",
+    "call_contact": "keypad subtract",
 }
 
 
@@ -32,7 +57,7 @@ class InputState:
     def configure_bindings(self, bindings: dict[str, str]) -> None:
         if set(bindings) != set(DEFAULT_ACTION_BINDINGS):
             raise ValueError("Bindings must define every supported action.")
-        normalized = {action: str(key).lower() for action, key in bindings.items()}
+        normalized = {action: normalize_key_name(key) for action, key in bindings.items()}
         if any(not key for key in normalized.values()) or len(set(normalized.values())) != len(normalized):
             raise ValueError("Each action must have a distinct, non-empty key.")
         if normalized != self.bindings:
@@ -40,21 +65,22 @@ class InputState:
             self.release_all()
 
     def press_key(self, key_name: str) -> None:
-        self.held_keys.add(key_name.lower())
+        self.held_keys.add(normalize_key_name(key_name))
 
     def release_key(self, key_name: str) -> None:
-        self.held_keys.discard(key_name.lower())
+        self.held_keys.discard(normalize_key_name(key_name))
 
     def release_all(self) -> None:
         self.held_keys.clear()
 
     def action_for_key(self, key_name: str) -> str | None:
-        key = key_name.lower()
+        key = normalize_key_name(key_name)
         for action, binding in self.bindings.items():
             if binding == key:
                 return action
-        # Keep legacy aliases for callers using an uncustomized default map.
-        if self.bindings == DEFAULT_ACTION_BINDINGS:
+        # Preserve the source runtime's cross-player aliases for either built-in
+        # default layout. Custom remaps remain strict and never inherit aliases.
+        if self.bindings in (DEFAULT_ACTION_BINDINGS, PLAYER_TWO_DEFAULT_ACTION_BINDINGS):
             return KEY_TO_ACTION.get(key)
         return None
 
