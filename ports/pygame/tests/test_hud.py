@@ -1,8 +1,22 @@
 import pygame
 
-from orca_game.game import Game
-from orca_game.hud import WORLD_ICON_KEYS, build_hud_chips
+from orca_game.game import Game, SCORE_LIFE_THRESHOLD
+from orca_game.hud import WORLD_ICON_KEYS, build_hud_chips, score_life_meter
 from orca_game.renderer import Renderer
+
+
+def test_score_life_meter_progress_and_remaining_boundaries():
+    expected = {
+        0: (10_000, 0.0),
+        4_999: (5_001, 0.4999),
+        9_999: (1, 0.9999),
+        10_000: (10_000, 0.0),
+        25_000: (5_000, 0.5),
+    }
+    for score, (remaining, fraction) in expected.items():
+        actual_remaining, actual_fraction = score_life_meter(score)
+        assert actual_remaining == remaining
+        assert actual_fraction == fraction
 
 
 def test_campaign_hud_uses_source_world_glyph_and_compact_level_counter():
@@ -10,8 +24,27 @@ def test_campaign_hud_uses_source_world_glyph_and_compact_level_counter():
     chips = build_hud_chips(game)
     assert (WORLD_ICON_KEYS[2], "L07", "Deep Sea Trench") in chips
     assert ("heart", str(game.lives), "Lives") in chips
-    assert ("star", f"{game.score:,}", "Score") in chips
+    score_chip = next(chip for chip in chips if chip[0] == "star")
+    assert score_chip[:2] == ("star", f"{game.score:,}")
+    assert score_chip[2] == "SCORE: 0 · NEXT LIFE: 10,000 pts"
     assert all(len(value) < 30 for _, value, _ in chips)
+
+
+def test_score_chip_remaining_text_tracks_each_milestone():
+    game = Game(1)
+    for score, remaining in ((0, 10_000), (4_999, 5_001), (9_999, 1), (10_000, 10_000), (25_000, 5_000)):
+        game.score = score
+        score_chip = next(chip for chip in build_hud_chips(game) if chip[0] == "star")
+        assert score_chip[2] == f"SCORE: {score:,} · NEXT LIFE: {remaining:,} pts"
+
+
+def test_score_bar_fraction_resets_after_extra_life_award():
+    game = Game(1)
+    game.score = SCORE_LIFE_THRESHOLD - 1
+    assert score_life_meter(game.score)[1] == 0.9999
+    game.add_score(1)
+    assert game.score == SCORE_LIFE_THRESHOLD
+    assert score_life_meter(game.score) == (SCORE_LIFE_THRESHOLD, 0.0)
 
 
 def test_hard_mode_and_tide_trial_have_short_hud_chips():

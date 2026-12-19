@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
+from .game import SCORE_LIFE_THRESHOLD
+
 WORLD_ICON_KEYS = ("coral", "leaf", "snowflake", "shell", "wave", "spark", "rune")
+
+
+def score_life_meter(score: int) -> tuple[int, float]:
+    """Return points remaining and fractional progress to the next extra life."""
+    points = max(0, int(score))
+    progress = points % SCORE_LIFE_THRESHOLD
+    remaining = SCORE_LIFE_THRESHOLD - progress
+    fraction = max(0.0, min(1.0, progress / SCORE_LIFE_THRESHOLD))
+    return remaining, fraction
 
 
 def build_hud_chips(game: object) -> tuple[tuple[str, str, str], ...]:
@@ -18,12 +29,14 @@ def build_hud_chips(game: object) -> tuple[tuple[str, str, str], ...]:
 
     difficulty = str(getattr(game, "difficulty", "easy")).lower()
     player_name = str(getattr(game, "profile_name", "") or game.player.character_type.title())
+    remaining, _fraction = score_life_meter(game.score)
+    score_label = f"SCORE: {int(game.score):,} · NEXT LIFE: {remaining:,} pts"
     chips: list[tuple[str, str, str]] = [
         ("player", player_name, "Player"),
         (level_icon, level_value, level_label),
         ("hard" if difficulty == "hard" else "easy", "HARD" if difficulty == "hard" else "EASY", "Difficulty"),
         ("heart", str(int(game.lives)), "Lives"),
-        ("star", f"{int(game.score):,}", "Score"),
+        ("star", f"{int(game.score):,}", score_label),
         ("skull", str(int(getattr(game, "deaths", 0))), "Deaths"),
     ]
 

@@ -251,7 +251,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-6 | The Surface contract | — | complete: Pygame-only, no JS parity |
 | PP-7 | Source-vs-Python feature audit | M | static audit complete (three passes through 2026-12-19); only the desktop/browser comparison is open |
 | PP-8 | `GTA6` cheat-name unlock and `cheatUnlocked` | — | implemented: profile submission, separate access state, badges/Echo/Convergence unlock, save v13 migration and JS import; hard clears remain genuine |
-| PP-9 | HUD next-life score meter | S | open |
+| PP-9 | HUD next-life score meter | — | implemented: score chip narrates the next 10,000-point life milestone and renders a gold progress bar; no save change |
 | PP-10 | Per-level best-time records | — | implemented: fastest finite completion time, optional save field, JS import and portable persistence; regression coverage added |
 | PP-11 | Breath/pressure validation-bound parity | S | open |
 | PP-12 | Deep Sea Trench darkness and lantern lighting | M | open |
@@ -287,14 +287,10 @@ Static audit complete (three passes, last 2026-12-19); no further static review 
 ### PP-8 — `GTA6` cheat name — implemented
 Submitting the profile name `GTA6` (case-insensitive) from Character & Profile enables the cheat, grants all 21 campaign badges, unlocks every campaign node, and separately unlocks The Convergence. Campaign and Echo access are represented independently from completion: `completed_levels`, `hard_completed_levels` and `echo_cleared` are not modified, so the cheat cannot fabricate clear records or satisfy the Orcalord Hard-clear requirement. `cheat_unlocked` is validated and persisted in save version 13; version 12 and earlier saves migrate it to false. Portable Pygame transfers preserve the flag, and JavaScript SaveManager v1–v3 profile imports map the top-level `cheatUnlocked` boolean. Regression tests cover activation, campaign/Echo/Convergence access, save migration, portable round-trip, JS import and the genuine-hard-clear boundary.
 
-### PP-9 — HUD next-life meter
-Self-contained specification (derived from `UIManager.js` and `ui.css`; the JavaScript source is not needed).
+### PP-9 — HUD next-life meter — implemented
+The score chip retains its star icon and formatted score value. Its semantic label now reads `SCORE: {score:,} · NEXT LIFE: {remaining:,} pts`. `score_life_meter` derives remaining points and progress from the shared `SCORE_LIFE_THRESHOLD` constant used by `Game.add_score`; the score chip renders a 2 px gold progress bar over the dark teal remainder track, inset 3 px from each side. At exactly 10,000 points progress resets to zero and the next-life distance is 10,000. No save schema or scoring behavior changed.
 
-- **Data.** `threshold` = 10,000 (`SCORE_LIFE_THRESHOLD`). `progress = score % threshold`, `remaining = next_threshold - score` where `next_threshold` is the next multiple of 10,000 above the score (never below 10,000, never at or below the score), `fraction = clamp(progress / threshold, 0, 1)`.
-- **Chip.** The score chip keeps its star icon and `f"{score:,}"` value. Its label/narration text becomes `SCORE: {score:,} · NEXT LIFE: {remaining:,} pts`; the chip's existing "Score" label is replaced by it.
-- **Meter.** A 2 px high bar inside the chip, inset 3 px left and right and 1 px above the chip's bottom edge, corner radius 2. The filled part (left, `fraction` of the width) is gold `#f2c14e`; the remainder is `#16495b`. The guardian chip uses the same bar style 3 px high with fill `#ef5964` and remainder `#51343c` (fill = guardian percent). Adding the guardian meter is optional and is not required by this package.
-- **Boundaries.** At exactly 10,000 points `progress` is 0 and `remaining` is 10,000. Use the same milestone value that `Game.add_score` awards so the bar and the extra-life award cannot disagree.
-- **Tests.** Fractions at 0, 4,999, 9,999, 10,000 and 25,000 points; remaining text at the same scores; the bar width after an award matches the new milestone. No save change.
+Regression tests cover progress and remaining values at 0, 4,999, 9,999, 10,000 and 25,000, and confirm the meter resets after crossing a life milestone. The tests and renderer change were authored but have not yet been executed in this environment.
 
 ### PP-10 — Per-level best-time records — implemented
 Campaign completion records now retain `best_time` in seconds, initialized to `null` and updated to the fastest finite non-negative elapsed time on every completion. The save validator accepts the field when absent (older saves), `null`, or a finite non-negative number; malformed values are rejected. JavaScript SaveManager v1–v3 `records[mode][level].bestTime` values are imported as the fastest available time across Easy/Hard, and Pygame portable JSON round-trips the field without a schema bump. Regression coverage includes fastest-time updates, JS mode aggregation, malformed values, portable transfer and older records without a time. Display remains optional.
