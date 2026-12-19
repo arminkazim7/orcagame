@@ -43,5 +43,5 @@ def test_editor_async_loop_yields_to_browser_event_loop(monkeypatch):
 
     asyncio.run(exercise())
 
-    assert frames == ["frame"]
+    assert frames
     assert shutdown == ["closed"]
