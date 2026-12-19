@@ -288,16 +288,48 @@ Static audit complete (three passes, last 2026-12-19); no further static review 
 Submitting the profile name `GTA6` (case-insensitive) from Character & Profile enables the cheat, grants all 21 campaign badges, unlocks every campaign node, and separately unlocks The Convergence. Campaign and Echo access are represented independently from completion: `completed_levels`, `hard_completed_levels` and `echo_cleared` are not modified, so the cheat cannot fabricate clear records or satisfy the Orcalord Hard-clear requirement. `cheat_unlocked` is validated and persisted in save version 13; version 12 and earlier saves migrate it to false. Portable Pygame transfers preserve the flag, and JavaScript SaveManager v1–v3 profile imports map the top-level `cheatUnlocked` boolean. Regression tests cover activation, campaign/Echo/Convergence access, save migration, portable round-trip, JS import and the genuine-hard-clear boundary.
 
 ### PP-9 — HUD next-life meter
-JS score chip: value, a progress bar toward the next 10,000-point life and a "NEXT LIFE: n pts" label. The port score chip (`hud.py`) shows the number only. Draw a meter under the score chip and expose the remaining points as the chip's narration/Journal label, from `SCORE_LIFE_THRESHOLD` and `game.score` (same boundary logic as `Game.add_score`). No save change.
+Self-contained specification (derived from `UIManager.js` and `ui.css`; the JavaScript source is not needed).
+
+- **Data.** `threshold` = 10,000 (`SCORE_LIFE_THRESHOLD`). `progress = score % threshold`, `remaining = next_threshold - score` where `next_threshold` is the next multiple of 10,000 above the score (never below 10,000, never at or below the score), `fraction = clamp(progress / threshold, 0, 1)`.
+- **Chip.** The score chip keeps its star icon and `f"{score:,}"` value. Its label/narration text becomes `SCORE: {score:,} · NEXT LIFE: {remaining:,} pts`; the chip's existing "Score" label is replaced by it.
+- **Meter.** A 2 px high bar inside the chip, inset 3 px left and right and 1 px above the chip's bottom edge, corner radius 2. The filled part (left, `fraction` of the width) is gold `#f2c14e`; the remainder is `#16495b`. The guardian chip uses the same bar style 3 px high with fill `#ef5964` and remainder `#51343c` (fill = guardian percent). Adding the guardian meter is optional and is not required by this package.
+- **Boundaries.** At exactly 10,000 points `progress` is 0 and `remaining` is 10,000. Use the same milestone value that `Game.add_score` awards so the bar and the extra-life award cannot disagree.
+- **Tests.** Fractions at 0, 4,999, 9,999, 10,000 and 25,000 points; remaining text at the same scores; the bar width after an award matches the new milestone. No save change.
 
 ### PP-10 — Per-level best-time records — implemented
 Campaign completion records now retain `best_time` in seconds, initialized to `null` and updated to the fastest finite non-negative elapsed time on every completion. The save validator accepts the field when absent (older saves), `null`, or a finite non-negative number; malformed values are rejected. JavaScript SaveManager v1–v3 `records[mode][level].bestTime` values are imported as the fastest available time across Easy/Hard, and Pygame portable JSON round-trips the field without a schema bump. Regression coverage includes fastest-time updates, JS mode aggregation, malformed values, portable transfer and older records without a time. Display remains optional.
 
 ### PP-11 — Breath/pressure validation-bound parity
-JS `BreathSystem` rejects `graceMs` or `damageIntervalMs` below 1000 ms, `refillPerSecond` <= 0 and `warningAt` >= `maxAir`, and caps safe pockets at 32 and pressure domes at 12. `environment.py` accepts `grace_seconds >= 0`, `damage_interval_seconds > 0`, `refill_per_second >= 0` and no caps. Align the validators (grace and interval >= 1.0 s, refill > 0, warning < max air, at most 32 pockets and 12 domes), keeping seconds as the port unit, and make the custom-level validator and JS import adapter report the same errors. Tests: one accept and one reject case per bound; campaign levels still load.
+Self-contained specification. JS `BreathSystem` (milliseconds) rejects a breath configuration when any of these holds: `graceMs < 1000`, `damageIntervalMs < 1000`, `refillPerSecond <= 0`, `warningAt >= maxAir`. It also caps safe pockets (`holes`) at 32 and pressure `domes` at 12 (more are rejected, not truncated). `environment.py` currently accepts `grace_seconds >= 0`, `damage_interval_seconds > 0`, `refill_per_second >= 0`, tolerates `warning_at >= max_air` and has no caps. Change the validators to: `grace_seconds >= 1.0`, `damage_interval_seconds >= 1.0`, `refill_per_second > 0`, `warning_at < max_air`, `len(pockets) <= 32`, `len(domes) <= 12`; units stay seconds in the port. The campaign values (grace 5 s, interval 2.5 s) already satisfy these. Make `custom_level` validation and the JavaScript import adapter report the same errors. Where the port lowers `max_air` at runtime, validate the authored values, not the runtime ones. Tests: one accepting and one rejecting case per bound (including exactly 1.0 s, 32 and 12 accepted, 33 and 13 rejected) and a check that all 21 campaign levels still load.
 
 ### PP-12 — Deep Sea Trench darkness and lantern lighting
-JS levels 7-9 carry a `bioluminescence` block (ambient alpha 0.72, `playerRadius` 184, `sporeRadius` 96, three authored sources per level: `trench-glowfish-*`, `trench-glow-sponge`, `abyss-glow-*`, `rift-glow-*`). `BioluminescenceSystem.js` clamps ambient to 0.82 (default 0.66), lights the players with a lantern (default radius 176, max 280, at most 2) and spores from player projectiles (radius 92, max 112), allows at most 8 authored and 12 total lights, and `LevelRenderer` draws the darkness mask. The port draws only soft decoration glows (`environment.py`, `renderer.py::_draw_bioluminescence`) with no darkness. Add a darkness overlay with light cut-outs using the same constants and limits, add the authored sources to the Trench level data, keep gameplay unaffected (visual only, as in JS), and add the block to the PP-5 fixture so drift is detected. Keep the existing decoration glows only where JS draws equivalents.
+Self-contained specification (derived from `BioluminescenceSystem.js`, `levels.js` and `LevelRenderer.js`; the JavaScript source is not needed). Visual only: no gameplay, save or scoring effect. Applies to levels 7, 8 and 9 (Deep Sea Trench); every other level has no darkness.
+
+**Level configuration (per level 7–9):** `enabled` true, `ambient_alpha` 0.72, `player_radius` 184, `spore_radius` 96, plus these authored sources (world coordinates; `x`, `y` = light centre, kind is a label only):
+
+| Level | id | x | y | radius | kind |
+|---|---|---|---|---|---|
+| 7 | trench-glowfish-west | 520 | 300 | 138 | glowfish |
+| 7 | trench-glowfish-east | 2360 | 270 | 152 | glowfish |
+| 7 | trench-glow-sponge | 4210 | 250 | 116 | sponge |
+| 8 | abyss-glowfish-west | 960 | 315 | 142 | glowfish |
+| 8 | abyss-glow-crystal | 2300 | 300 | 126 | crystal |
+| 8 | abyss-glow-sponge | 4200 | 250 | 118 | sponge |
+| 9 | rift-glowfish-west | 1250 | 315 | 144 | glowfish |
+| 9 | rift-glow-crystal | 2460 | 280 | 132 | crystal |
+| 9 | rift-glowfish-east | 3830 | 300 | 148 | glowfish |
+
+**Per-frame light list (order matters, hard caps):** `MAX_LIGHTS` 12, `MAX_PLAYER_LIGHTS` 2, `MAX_AUTHORED_LIGHTS` 8, `MAX_RADIUS` 280.
+1. Up to two player lanterns: for each living player in order, centre = player centre (`x + w/2`, `y + h/2`), radius = `clamp(player_radius, 1, 280)` (fallback 176 when not finite), id `player-lantern-{n}`. Dead players give no light.
+2. Authored sources in order, only finite `x`, `y`, `radius > 0`, at most 8, radius capped at 280.
+3. Then spores: each live player seedshot projectile (kind `seedshot`, not consumed, alive) while the list is under 12; centre = projectile position, radius = `clamp(spore_radius, 1, 112)` (fallback 92).
+Ambient alpha = `clamp(ambient_alpha, 0, 0.82)` (fallback 0.66 when not finite); if it is 0 or there are no lights, draw nothing. Light obstacles are the level platforms, keeping only those with finite `x, y, w, h`, `w > 0`, `h > 0` and `blocksLight != false`.
+
+**Visibility polygon per light (`traceLightVisibility`):** radius `r = min(280, radius)`. Start with 32 evenly spaced angles `i/32 × 2π`. For every obstacle corner add three angles: the corner angle from the light, −0.0001 and +0.0001. Sort angles ascending. For each angle cast a ray from the light centre; its distance is `r`, reduced to the nearest hit among all obstacles (slab ray-rectangle test, epsilon 1e-6; a ray starting inside a rectangle, or hitting only at distance ≤ epsilon, counts as no hit). The polygon vertex is `centre + direction × distance`. Fewer than three vertices means the light is skipped.
+
+**Drawing (after the world and entities, before the HUD):** a viewport-sized layer filled with `rgba(1, 7, 24, ambient_alpha)`. For each light that overlaps the screen (centre ± radius intersecting the viewport): clip to its visibility polygon (camera-offset), then erase a circular radial gradient from the centre to `radius` with alpha stops 1.0 at 0, 0.88 at 0.72 and 0.0 at 1.0 (erase, i.e. destination-out). Blit the layer over the frame. Finally outline every level hazard rectangle in `rgba(235, 246, 255, 0.24)` with a 2 px line so hazards stay faintly visible in the dark (shape, not colour, carries the cue). In Pygame, build the darkness layer as an `SRCALPHA` surface and erase with a per-light alpha mask (precompute the radial alpha table per radius; apply the polygon clip as a polygon mask), and keep the per-frame cost bounded by the 12-light cap.
+
+**Port changes:** add a `bioluminescence` block (with the sources above) to the level data for levels 7–9 and to the PP-5 fixture; add the light list, visibility polygon and darkness draw as a visual-only module with unit tests for the light caps and ordering, radius and ambient clamps, ray/rectangle visibility (a platform blocks light behind it; `blocksLight: false` does not) and an unchanged game state hash with darkness on or off. The existing decoration glows in `environment.py` remain for decoration kinds only and must not replace the darkness mask.
 
 ### User trying out
 
