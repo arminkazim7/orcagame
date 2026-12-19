@@ -33,7 +33,7 @@ WEIGHT_SPEC = ObjectSpec(
 )
 WEIGHT_CRADLE = (4250.0, 350.0, 90.0, 42.0)
 WEIGHT_FIELD = MagneticFieldSpec(
-    "archive-weight-field", "east-waterwheel-gate", 4450, 350, 900, 480, ("archive-weight",),
+    "archive-weight-field", "east-waterwheel-gate", 4250, 350, 900, 480, ("archive-weight",),
 )
 
 
