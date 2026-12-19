@@ -363,7 +363,7 @@ Source-data drift checks belong to PP-5; matching-runtime behavior comparison be
 - Retest previously reported presentation/interaction defects on the current build: interaction/gear prompts obscuring coral decoration in Levels 1–3; the Level 4 Forecourt statue mirror interaction becoming stuck after pressing `E`; Journal creature-icon/text overlap; and Badge Collection count consistency. These are retest items, not confirmed current-build failures; update this list with the observed result.
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
 - Presentation, accessibility and audio.
-- Pygbag/browser runtime: package and run the build in a browser, then verify compatibility, visual layout and behaviour.
+- Pygbag/browser runtime: package and run the build in a browser, then verify compatibility, visual layout and behaviour. The standalone editor is launched with `?editor=1`; verify its cooperative event loop, pointer/keyboard editing, resize, save/reload and F5 play-test separately from the default game route.
 - Source-parity review against the JavaScript reference across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
 
