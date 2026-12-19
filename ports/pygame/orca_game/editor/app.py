@@ -221,9 +221,17 @@ class Editor(
 
 
 def main(path: str | None = None) -> None:
+    """Launch the blocking desktop editor."""
     if path is None and len(sys.argv) > 1:
         path = sys.argv[1]
     Editor(path).run()
+
+
+async def main_async(path: str | None = None) -> None:
+    """Launch the editor using a cooperative loop (required by Pygbag)."""
+    if path is None and len(sys.argv) > 1:
+        path = sys.argv[1]
+    await Editor(path).run_async()
 
 
 if __name__ == "__main__":
