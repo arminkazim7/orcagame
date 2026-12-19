@@ -74,3 +74,21 @@ Method: JavaScript values were extracted from `src/` (regex or by running the re
 
 ### Not re-derived in this pass
 Attack timing, projectile trajectories and collision windows beyond the constants above, light and breath numerics, per-level authored geometry (covered by the PP-5 fixture where it exists) and all visual or audio output beyond the first pass remain a desktop comparison, not a static one.
+
+## Third pass — attack logic, hazards and light (2026-12-19, `main` after PR #253)
+Method as in the second pass (regex extraction, real JS modules under Node 22, script comparison). Static only; no desktop playthrough.
+
+| Area | Compared | Result |
+|---|---|---|
+| Enemy attacks | `src/enemies/index.js`: electric ray, lionfish/lanternfish, bubble mine, frost wisp, shooter, piranha bite, swordfish/barracuda windups; projectile speed multipliers, radii and lifetimes; stomp bounce (-300), contact grace 0.6 s, stomp-from-above test | All 15 types match `enemies.py`. |
+| Guardian patterns | `bosses.js` pattern code against `bosses.py` and `bonus/bosses.py` | Every pattern used by a definition matches; Convergence cycle constants match. JS patterns `tidal-surge`, `rune-barrage`, `whiteout`, `ragnarok-volley`, `void-pulse`, `thorn-ring` and `pressure-wave` are not used by any definition, so there is nothing to port. |
+| Breath, pressure, shade | `BreathSystem`, pressure and shade constants: grace 5 s, damage interval 2.5 s, shade 8 s, sample 0.05 s, 1.5 s recovery invulnerability | Values match (JS milliseconds, port seconds). |
+| Daily Tide Trials | Real `generateDailyTideTrials` run for 3 dates (9 trials) | Seed, share code, realm and device IDs match. |
+| Rendering literals | Numeric-literal diff of enemy, boss and world-system modules | Only draw-code literals (alphas, sizes) are absent from the port. |
+
+### Confirmed implementation differences (new)
+4. **Validation bounds looser in the port.** JS `BreathSystem` rejects `graceMs` or `damageIntervalMs` below 1000 ms, `refillPerSecond` <= 0 and `warningAt` >= `maxAir`, and caps breath pockets at 32 and pressure domes at 12. `environment.py` accepts `grace_seconds >= 0`, `damage_interval_seconds > 0` and `refill_per_second >= 0`, with no pocket or dome caps. Campaign data is unaffected; custom or imported configs can differ. Package PP-11.
+5. **Trench darkness and lantern mechanic missing.** JS Deep Sea Trench levels 7-9 set `bioluminescence` (ambient alpha 0.72, player lantern radius 184, spore radius 96, three authored `glowfish`/`crystal`/`sponge` sources per level) and `BioluminescenceSystem` darkens the scene, clamps ambient to 0.82, caps lights at 12 (2 player, 8 authored) and radius at 280, and `LevelRenderer` draws the result. The port `BioluminescenceSystem` is a different, visual-only system: it adds soft glows from decoration kinds over a fully lit scene, with no ambient darkness, player lantern, spore lights or the per-level authored sources. Package PP-12.
+
+### Not re-derived in this pass
+`PuzzleSolver.js` wait limit (`maxWaitMs` 8000) and plate-width default, UI screen layouts, input handling details and all visual/audio comparison; these remain with the desktop/browser comparison in PP-7.
