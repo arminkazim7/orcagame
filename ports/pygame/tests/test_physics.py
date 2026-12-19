@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import pytest
 
 from orca_game.models import Platform, Player
+from orca_game.game import Game
 from orca_game.movable_objects import MovableObjectSet, ObjectSpec
 from orca_game.physics import SwimPhysics
 
@@ -214,3 +215,23 @@ def test_vertical_push_keeps_player_outside_the_object():
     object_top = objects.y("crate") - spec.h / 2
     assert objects.y("crate") > 100.0
     assert player.y + player.height <= object_top + 1e-6
+
+
+def test_game_resolves_locked_level_two_shell_weight_without_moving_it():
+    game = Game(level_number=2)
+    object_set = game.puzzle.shell_objects
+    spec = object_set.specs["garden-shell-weight"]
+    position = object_set.positions["garden-shell-weight"]
+    initial_x = position["x"]
+
+    player = game.player
+    player.x = initial_x - spec.w / 2 - player.width - 20.0
+    player.y = position["y"] - player.height / 2
+    previous = {id(player): (player.x, player.y)}
+    player.x = initial_x + 150.0
+
+    game._resolve_movable_object_collisions(previous)
+
+    object_left = position["x"] - spec.w / 2
+    assert position["x"] == pytest.approx(initial_x)
+    assert player.x + player.width == pytest.approx(object_left)
