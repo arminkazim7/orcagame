@@ -301,6 +301,7 @@ def test_game_keeps_player_outside_campaign_movable_objects_after_swimming():
     spec = puzzle.objects.specs["archive-weight"]
     position = puzzle.object_positions["archive-weight"]
     position.update(x=3860.0, y=350.0)
+    puzzle.states["east-waterwheel-gate"] = True
 
     player = game.player
     player.x = 3750.0
