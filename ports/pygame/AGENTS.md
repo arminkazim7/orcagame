@@ -2,7 +2,7 @@
 
 Scope: everything under `ports/pygame/`. The root `AGENTS.md` rules still apply (code wins over docs, never claim an unrun test passed, small commits). The JavaScript game in `src/` is the **behavioural reference**: its requirements live in `src/AGENTS.md` and `src/<module>/AGENTS.md`. This file records, per JS module, where the port implements it, what differs, and what is port-only. It is the single agent file for the port; the bonus package keeps `orca_game/bonus/AGENTS.md`.
 
-Reviewed 2026-12-18 against `main`: version constants (`SAVE_VERSION` 13, `RESUME_VERSION` 1, `PORTABLE_FORMAT_VERSION` 1), the live-import adapter, the Level 2 platform and PP-7 subsystem comparison were checked in code. The static parity audit is complete (three passes, 2026-12-19) and recorded in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md); its open findings are PP-9 and PP-11; PP-12 trench lighting is implemented on this branch, with automated and visual acceptance pending. PRs #247 and #249 are merged. The latest uploaded full-suite report (generated 2026-12-18 11:35:56 UTC against merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05`) records 1,645 passed, zero failed, zero errors and 8 skipped out of 1,653 tests. Automated test evidence, desktop play, Pygbag/browser and accessibility acceptance remain separate gates.
+Reviewed 2026-12-18 against `main`: version constants (`SAVE_VERSION` 13, `RESUME_VERSION` 1, `PORTABLE_FORMAT_VERSION` 1), the live-import adapter, the Level 2 platform and PP-7 subsystem comparison were checked in code. The static parity audit is complete (three passes, 2026-12-19) and recorded in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md); PP-9 through PP-12 implementation work is complete on merged feature branches; PP-12 visual acceptance remains pending. PP-13 adds focused enemy/guardian rendering-state regression coverage, with automated execution and desktop/browser visual acceptance pending. PRs #247 and #249 are merged. The latest uploaded full-suite report (generated 2026-12-18 11:35:56 UTC against merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05`) records 1,645 passed, zero failed, zero errors and 8 skipped out of 1,653 tests. Automated test evidence, desktop play, Pygbag/browser and accessibility acceptance remain separate gates.
 
 ## Rules for port work
 1. **Parity target.** When the port and `src/` disagree, `src/` is right unless this file lists the difference as deliberate. Change JS and port together, or record the gap in the gap table below.
@@ -254,7 +254,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-9 | HUD next-life score meter | — | implemented: score chip narrates the next 10,000-point life milestone and renders a gold progress bar; no save change |
 | PP-10 | Per-level best-time records | — | implemented: fastest finite completion time, optional save field, JS import and portable persistence; regression coverage added |
 | PP-11 | Breath/pressure validation-bound parity | S | implemented: finite in-zone geometry, unique bounded pockets/domes, source settings limits and matching pressure recovery default; regression coverage added |
-| PP-12 | Deep Sea Trench darkness and lantern lighting | M | open |
+| PP-12 | Deep Sea Trench darkness and lantern lighting | M | implemented in merged PR #459; automated and desktop/browser visual acceptance remain pending |\n| PP-13 | Enemy and guardian rendering parity regression guards | S | implemented: source-equivalent enemy state rows, seven-world tint boundaries, guardian phase timing and Echo/Convergence sprite identities are covered by focused tests; execution and visual acceptance pending |
 
 ### PP-0 — Green-suite gate
 The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 11:35:56 UTC) records **1,645 passed / 1,653 tests**, zero failures, zero errors and 8 skipped on merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05` (PR #249). This report includes the merged PR #247 audio/co-op parity work and PR #249's Player 2 interaction fixes. No separate GitHub Actions workflow result is recorded for the tested commit; retain the uploaded report as the current test evidence. Do not mark desktop or browser acceptance complete based on this report. No `xfail` without a package ID in its reason.
@@ -300,7 +300,7 @@ Campaign completion records now retain `best_time` in seconds, initialized to `n
 
 Regression tests cover rejected setting and geometry bounds, exact 1.0-second and 32/12 collection limits, 33/13 rejection, and the aligned pressure default. Automated execution and all-21-level runtime loading remain unverified in this environment.
 
-### PP-12 — Deep Sea Trench darkness and lantern lighting
+### PP-12 — Deep Sea Trench darkness and lantern lighting — implemented in merged PR #459
 Self-contained specification (derived from `BioluminescenceSystem.js`, `levels.js` and `LevelRenderer.js`; the JavaScript source is not needed). Visual only: no gameplay, save or scoring effect. Applies to levels 7, 8 and 9 (Deep Sea Trench); every other level has no darkness.
 
 **Level configuration (per level 7–9):** `enabled` true, `ambient_alpha` 0.72, `player_radius` 184, `spore_radius` 96, plus these authored sources (world coordinates; `x`, `y` = light centre, kind is a label only):
@@ -485,3 +485,17 @@ The seven Echo level builders, seven Echo guardian rule engines and Primordial C
 
 ## Other documents
 `README.md` (setup, run commands and shortcuts). The former `PORTING_GUIDE.md`, `MIGRATION_STATUS.md`, `JAVASCRIPT_LIVE_SAVE_IMPORT.md` and `ENCOUNTER_VISUAL_ACCEPTANCE.md` were merged into this file. If any document contradicts this file or the code, fix the document.
+
+
+### PP-13 — Enemy and guardian rendering parity regression guards
+
+The sprite loaders and source-equivalent state selection already existed; PP-13 adds a focused regression suite in `tests/test_rendering_parity.py` so changes cannot silently break attack telegraphs, hurt/defeat priority, world tint bands or guardian animation timing. The tests cover all eight special enemy phase mappings, ranged-enemy telegraphs and bubble-mine bursts, all seven world tint bands and hard-mode filter composition, guardian attack-window timing including phase two, hurt/defeat priority, and stable identities for all seven Echo guardians plus Convergence.
+
+Run from `ports/pygame/`:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_rendering_parity.py tests/test_enemy_sprites.py tests/test_boss_sprites.py
+python -m compileall -q main.py orca_game tests
+```
+
+The GitHub-only editing environment cannot execute these commands. Desktop and Pygbag/browser visual acceptance remain separate and unverified.
