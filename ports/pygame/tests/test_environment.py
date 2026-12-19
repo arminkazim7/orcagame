@@ -57,10 +57,13 @@ def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():
 
     result = system.update(diver, 1.0)
     assert result["air"] == 0
-    assert result["warning_started"] is True
+    assert result["warning_started"] is False
     assert result["damage"] is False
+    # The source starts the grace timer on depletion, then applies a full
+    # damage interval after grace expires.
+    assert system.update(diver, 1.0)["damage"] is False
     assert system.update(diver, 0.1)["damage"] is False
-    assert system.update(diver, 0.1)["damage"] is True
+    assert system.update(diver, 0.9)["damage"] is True
 
     diver.x = 700
     reset = system.update(diver, 0.1)
@@ -85,7 +88,8 @@ def test_pressure_system_uses_authored_safe_dome_and_recovers_exposure():
     protected = system.update(diver, 1.0, {"valve": True})
     assert protected["protected"] is True
     assert protected["dome_id"] == "powered"
-    assert protected["exposure"] == 8
+    # Source default recovery is 32 exposure units per second.
+    assert protected["exposure"] == 16
     assert protected["recovering"] is True
 
 
