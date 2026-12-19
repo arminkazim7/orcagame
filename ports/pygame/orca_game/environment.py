@@ -48,14 +48,29 @@ class BreathSystem:
     ) -> None:
         numbers = (*zone, max_air, drain_per_second, refill_per_second, warning_at,
                    grace_seconds, damage_interval_seconds)
-        if not all(type(value) in (int, float) and math.isfinite(value) for value in numbers):
+        if len(zone) != 4 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in numbers
+        ):
             raise ValueError("Breath system values must be finite numbers")
-        if zone[2] <= 0 or zone[3] <= 0 or max_air <= 0 or drain_per_second < 0:
+        zx, zy, zw, zh = zone
+        if zw <= 0 or zh <= 0 or max_air <= 0 or drain_per_second < 0:
             raise ValueError("Breath zone and air capacity must be positive")
-        if refill_per_second < 0 or warning_at < 0:
-            raise ValueError("Invalid breath refill or warning threshold")
-        if grace_seconds < 0 or damage_interval_seconds <= 0:
-            raise ValueError("Invalid breath grace or damage interval")
+        if (refill_per_second <= 0 or warning_at < 0 or warning_at >= max_air
+                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+            raise ValueError("Invalid breath survival settings")
+        if not isinstance(pockets, Sequence) or isinstance(pockets, (str, bytes)) or not 1 <= len(pockets) <= 32:
+            raise ValueError("Breath system requires between 1 and 32 pockets")
+        pocket_ids: set[str] = set()
+        for pocket in pockets:
+            if (not isinstance(pocket, BreathPocket) or not pocket.id or pocket.id in pocket_ids
+                    or any(type(value) not in (int, float) or not math.isfinite(value)
+                           for value in (pocket.x, pocket.y, pocket.width, pocket.height))
+                    or pocket.width <= 0 or pocket.height <= 0
+                    or pocket.x < zx or pocket.y < zy
+                    or pocket.x + pocket.width > zx + zw
+                    or pocket.y + pocket.height > zy + zh):
+                raise ValueError("Invalid breathing-pocket definition")
+            pocket_ids.add(pocket.id)
         self.zone = tuple(float(value) for value in zone)
         self.pockets = tuple(pockets)
         self.max_air = float(max_air)
@@ -392,19 +407,49 @@ class PressureDepthSystem:
         *,
         max_exposure: float = 100.0,
         exposure_per_second: float = 16.0,
-        recovery_per_second: float = 40.0,
+        recovery_per_second: float = 32.0,
         warning_at: float = 60.0,
         grace_seconds: float = 5.0,
         damage_interval_seconds: float = 2.5,
     ) -> None:
-        self.zone = zone
+        numbers = (*zone, max_exposure, exposure_per_second, recovery_per_second,
+                   warning_at, grace_seconds, damage_interval_seconds)
+        if len(zone) != 4 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in numbers
+        ):
+            raise ValueError("Pressure system values must be finite numbers")
+        zx, zy, zw, zh = zone
+        if zw <= 0 or zh <= 0:
+            raise ValueError("Pressure zone bounds must be positive")
+        if (max_exposure <= 0 or exposure_per_second <= 0 or recovery_per_second <= 0
+                or warning_at < 0 or warning_at >= max_exposure
+                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+            raise ValueError("Invalid pressure survival settings")
+        if not isinstance(domes, Sequence) or isinstance(domes, (str, bytes)) or not 1 <= len(domes) <= 12:
+            raise ValueError("Pressure system requires between 1 and 12 domes")
+        dome_ids: set[str] = set()
+        for dome in domes:
+            if (not isinstance(dome, PressureDome) or not dome.id or dome.id in dome_ids
+                    or any(type(value) not in (int, float) or not math.isfinite(value)
+                           for value in (dome.x, dome.y, dome.width, dome.height))
+                    or dome.width <= 0 or dome.height <= 0
+                    or dome.x < zx or dome.y < zy
+                    or dome.x + dome.width > zx + zw
+                    or dome.y + dome.height > zy + zh
+                    or (dome.device_id is not None and (
+                        not isinstance(dome.device_id, str) or not dome.device_id
+                        or type(dome.device_value) not in (bool, int, str)
+                    ))):
+                raise ValueError("Invalid pressure dome definition")
+            dome_ids.add(dome.id)
+        self.zone = tuple(float(value) for value in zone)
         self.domes = tuple(domes)
-        self.max_exposure = max_exposure
-        self.exposure_per_second = exposure_per_second
-        self.recovery_per_second = recovery_per_second
-        self.warning_at = warning_at
-        self.grace_seconds = grace_seconds
-        self.damage_interval_seconds = damage_interval_seconds
+        self.max_exposure = float(max_exposure)
+        self.exposure_per_second = float(exposure_per_second)
+        self.recovery_per_second = float(recovery_per_second)
+        self.warning_at = float(warning_at)
+        self.grace_seconds = float(grace_seconds)
+        self.damage_interval_seconds = float(damage_interval_seconds)
         self.exposure = 0.0
         self.grace_remaining = 0.0
         self.damage_cooldown = 0.0
