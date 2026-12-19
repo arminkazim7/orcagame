@@ -252,7 +252,7 @@ Implementation packages only. Full playthroughs, guardian visuals, desktop input
 | PP-7 | Source-vs-Python feature audit | M | static audit done in two passes (PR #247/#249 plus 2026-12-18 constants review); desktop/browser comparison open |
 | PP-8 | `GTA6` cheat-name unlock and `cheatUnlocked` | — | implemented: profile submission, separate access state, badges/Echo/Convergence unlock, save v13 migration and JS import; hard clears remain genuine |
 | PP-9 | HUD next-life score meter | S | open |
-| PP-10 | Per-level best-time records | S | open |
+| PP-10 | Per-level best-time records | — | implemented: fastest finite completion time, optional save field, JS import and portable persistence; regression coverage added |
 
 ### PP-0 — Green-suite gate
 The latest uploaded report (`test-reports/REPORT.md`, 2026-12-18 11:35:56 UTC) records **1,645 passed / 1,653 tests**, zero failures, zero errors and 8 skipped on merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05` (PR #249). This report includes the merged PR #247 audio/co-op parity work and PR #249's Player 2 interaction fixes. No separate GitHub Actions workflow result is recorded for the tested commit; retain the uploaded report as the current test evidence. Do not mark desktop or browser acceptance complete based on this report. No `xfail` without a package ID in its reason.
@@ -288,8 +288,8 @@ Submitting the profile name `GTA6` (case-insensitive) from Character & Profile e
 ### PP-9 — HUD next-life meter
 JS score chip: value, a progress bar toward the next 10,000-point life and a "NEXT LIFE: n pts" label. The port score chip (`hud.py`) shows the number only. Draw a meter under the score chip and expose the remaining points as the chip's narration/Journal label, from `SCORE_LIFE_THRESHOLD` and `game.score` (same boundary logic as `Game.add_score`). No save change.
 
-### PP-10 — Per-level best-time records
-JS `records[mode][level]` is `{ completions, bestScore, bestTime }` (`bestTime` in seconds, `null` until recorded, then the minimum finite time). Port records are `{ best_score, completions }` (`presentation.py`, `save_data.py`). Add an optional `best_time` (seconds), update it on each completion, extend the validator (absent or a non-negative finite number), keep existing saves valid, and map `bestTime` in the JavaScript profile import and the portable export. The JS UI does not show it; display is optional.
+### PP-10 — Per-level best-time records — implemented
+Campaign completion records now retain `best_time` in seconds, initialized to `null` and updated to the fastest finite non-negative elapsed time on every completion. The save validator accepts the field when absent (older saves), `null`, or a finite non-negative number; malformed values are rejected. JavaScript SaveManager v1–v3 `records[mode][level].bestTime` values are imported as the fastest available time across Easy/Hard, and Pygame portable JSON round-trips the field without a schema bump. Regression coverage includes fastest-time updates, JS mode aggregation, malformed values, portable transfer and older records without a time. Display remains optional.
 
 ### User trying out
 
