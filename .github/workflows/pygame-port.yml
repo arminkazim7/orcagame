@@ -56,3 +56,23 @@ jobs:
           name: pygame-test-report
           path: ports/pygame/test-reports/
           if-no-files-found: warn
+
+  pygbag-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pygame port and Pygbag
+        working-directory: ports/pygame
+        run: python -m pip install -e ".[web]"
+      - name: Build browser package
+        working-directory: ports/pygame
+        run: python -m pygbag --build .
+      - name: Upload browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pygame-pygbag-build
+          path: ports/pygame/build/web/
+          if-no-files-found: error
