@@ -25,13 +25,16 @@ RELIC_SPEC = ObjectSpec(
     "archive-iron-relic", 52, 38, (2600, 3060, 305, 420), ((3000, 350), (2600, 350)),
 )
 RELIC_FIELD = MagneticFieldSpec(
-    "archive-relic-field", "archive-polarity-control", 3150, 350, 760, 210, ("archive-iron-relic",),
+    "archive-relic-field", "archive-polarity-control", 3150, 350, 900, 420, ("archive-iron-relic",),
 )
 RELIC_CRADLE = (2600.0, 350.0, 126.0, 66.0)  # centre x, centre y, width, height
 WEIGHT_SPEC = ObjectSpec(
     "archive-weight", 48, 38, (3800, 4280, 300, 420), ((3860, 350), (4050, 350), (4250, 350)),
 )
 WEIGHT_CRADLE = (4250.0, 350.0, 90.0, 42.0)
+WEIGHT_FIELD = MagneticFieldSpec(
+    "archive-weight-field", "east-waterwheel-gate", 4450, 350, 900, 480, ("archive-weight",),
+)
 
 
 class LevelFivePuzzle:
@@ -60,7 +63,7 @@ class LevelFivePuzzle:
         }
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
-        self.objects = MovableObjectSet((RELIC_SPEC, WEIGHT_SPEC), (RELIC_FIELD,))
+        self.objects = MovableObjectSet((RELIC_SPEC, WEIGHT_SPEC), (RELIC_FIELD, WEIGHT_FIELD))
         # Public so the resume snapshot saves it; re-bound on every update after a restore.
         self.object_positions = self.objects.positions
 
@@ -115,8 +118,15 @@ class LevelFivePuzzle:
         locked = frozenset() if self.states["east-waterwheel-gate"] else frozenset(("archive-weight",))
         stops = self.objects.step(
             delta_time, (player, partner),
-            {"archive-polarity-control": self.states["archive-polarity-control"]},
-            field_active=lambda field: bool(self.states["west-current-gate"]),
+            {
+                "archive-polarity-control": self.states["archive-polarity-control"],
+                "east-waterwheel-gate": int(bool(self.states["east-waterwheel-gate"])),
+            },
+            field_active=lambda field: (
+                bool(self.states["west-current-gate"])
+                if field.id == "archive-relic-field"
+                else bool(self.states["east-waterwheel-gate"])
+            ),
             locked=locked,
         )
         self.states["archive-iron-relic"] = stops["archive-iron-relic"]
@@ -185,12 +195,12 @@ class LevelFivePuzzle:
                 self.last_hint = "Seat the iron relic in its magnetic cradle before opening the waterwheel sluice."
                 return self.last_hint
             self.states[key] = True
-            self.last_hint = "The east waterwheel sluice opens. Its current drives the archive weight."
+            self.last_hint = "The east waterwheel sluice opens. Its current and magnetic assist draw the stone weight into the pressure cradle; swim into it to speed it up."
         elif key == "archive-weight":
             if not self.states["east-waterwheel-gate"]:
                 self.last_hint = "Open the east waterwheel sluice before moving the stone weight."
                 return self.last_hint
-            self.last_hint = "Swim into the stone weight to push it east into the archive pressure cradle."
+            self.last_hint = "Swim into the stone weight to speed it east; the waterwheel magnetic assist will also pull it into the pressure cradle."
 
         return self.last_hint
 
