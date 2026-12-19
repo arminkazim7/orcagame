@@ -5,8 +5,11 @@ from __future__ import annotations
 import pygame
 import pytest
 
+from orca_game import custom_level
 from orca_game.editor.app import Editor, PALETTE
 from orca_game.editor import icons
+from orca_game.game import Game
+from orca_game.world import create_campaign_level
 
 
 @pytest.mark.parametrize(
@@ -44,6 +47,29 @@ def test_resizable_editor_draws_at_standard_and_high_resolution_sizes(make_edito
         assert canvas.height > 0
     finally:
         editor.running = False
+
+
+@pytest.mark.parametrize("number", range(1, 22))
+def test_campaign_import_round_trip_remains_valid_and_playable(number):
+    """Guard the editor's campaign-import path through serialization and runtime startup."""
+    document = custom_level.from_campaign_level(create_campaign_level(number))
+    errors = [issue.message for issue in custom_level.validate_level(document)
+              if issue.severity == "error"]
+    assert not errors, f"Level {number}: {errors}"
+
+    restored = custom_level.loads_level(custom_level.dumps_level(document))
+    imported = custom_level.to_campaign_level(restored)
+    game = Game(
+        custom_level=imported,
+        custom_objective=restored["objective"],
+        custom_puzzle_devices=tuple(restored["puzzle_devices"]),
+    )
+    try:
+        for _ in range(30):
+            game.update(1 / 60)
+        assert game.world.number == 0
+    finally:
+        game.stop()
 
 
 def test_editor_ui_scale_enforces_both_bounds_and_persists(tmp_path):
