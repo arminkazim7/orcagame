@@ -92,6 +92,12 @@ py main.py --editor
 py main.py --level examples/tutorial_reef.orcalevel.json
 ```
 
+For the Pygbag build, open the game URL with `?editor=1` (for example,
+`http://localhost:8000/?editor=1`) to launch the editor instead of the game.
+The browser editor uses a cooperative asynchronous frame loop so Pygbag can
+continue dispatching input and painting frames. The desktop `--editor` launch
+and the default browser game launch remain unchanged.
+
 The `--level` command starts the real game directly from a custom level. Custom runs do not update campaign progression, badges, journal, or campaign resume data. The editor's F5 play-test runs the same `Game` and `Renderer` in the editor window; Esc returns to the editor with the document, camera and selection retained. Shift+F5 starts at the cursor or the selected checkpoint.
 
 ### Playing custom levels from the game
