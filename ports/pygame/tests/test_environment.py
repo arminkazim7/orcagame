@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from orca_game.environment import (
     BioluminescenceSystem,
+    TrenchLightingSystem,
     BreathPocket,
     BreathSystem,
     LightPropagationSystem,
@@ -390,3 +391,49 @@ def test_pressure_depth_default_recovery_matches_javascript_contract():
     )
     assert system.recovery_per_second == 32.0
 
+
+
+
+@pytest.mark.parametrize("level_number, expected_ids", [
+    (7, ("trench-glowfish-west", "trench-glowfish-east", "trench-glow-sponge")),
+    (8, ("abyss-glowfish-west", "abyss-glow-crystal", "abyss-glow-sponge")),
+    (9, ("rift-glowfish-west", "rift-glow-crystal", "rift-glowfish-east")),
+])
+def test_trench_lighting_uses_source_authored_lights(level_number, expected_ids):
+    system = TrenchLightingSystem(level_number)
+    lights = system.sources_for((Player(x=10, y=20), None))
+    assert system.ambient_alpha == pytest.approx(0.72)
+    assert [light.id for light in lights] == ["player-lantern-0", *expected_ids]
+    assert lights[0].radius == pytest.approx(184)
+    assert [light.radius for light in lights[1:]] == [
+        item[3] for item in system.AUTHORED[level_number]
+    ]
+
+
+def test_trench_lighting_reserves_two_player_lanterns_and_caps_total_lights():
+    system = TrenchLightingSystem(7)
+    players = (Player(x=10, y=20), Player(x=100, y=120))
+    projectiles = [SimpleNamespace(x=index * 10, y=200, alive=True) for index in range(20)]
+    lights = system.sources_for(players, projectiles)
+    assert [light.kind for light in lights[:2]] == ["lantern", "lantern"]
+    assert sum(light.kind == "lantern" for light in lights) == 2
+    assert sum(light.kind == "spore" for light in lights) == 7
+    assert len(lights) == system.MAX_LIGHTS
+    assert lights[-1].radius == pytest.approx(96)
+
+
+def test_trench_lighting_ignores_non_trench_levels_and_dead_projectiles():
+    system = TrenchLightingSystem(10)
+    assert system.ambient_alpha == 0
+    assert system.sources_for((Player(),), (SimpleNamespace(x=1, y=2, alive=False),)) == ()
+
+
+def test_trench_light_visibility_stops_at_platform_edges():
+    system = TrenchLightingSystem(7)
+    light = system.sources_for((Player(x=0, y=0),))[0]
+    wall = SimpleNamespace(x=100, y=-50, width=20, height=100)
+    polygon = system.visibility_polygon(light, (wall,))
+    assert len(polygon) >= 32
+    # The ray pointing east meets the wall's near face, rather than passing through.
+    east = min(polygon, key=lambda point: abs(point[1] - light.y))
+    assert east[0] <= 100.01
