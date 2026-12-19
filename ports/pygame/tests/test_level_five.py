@@ -293,3 +293,24 @@ def test_stone_weight_is_locked_until_the_waterwheel_opens_then_pushed_continuou
     _push_weight(puzzle, 400)
     assert puzzle.states["archive-weight"] == 2
     assert puzzle.states["archive-cradle"] is True
+
+
+def test_game_keeps_player_outside_campaign_movable_objects_after_swimming():
+    game = Game(level_number=5)
+    puzzle = game.puzzle
+    spec = puzzle.objects.specs["archive-weight"]
+    position = puzzle.object_positions["archive-weight"]
+    position.update(x=3860.0, y=350.0)
+
+    player = game.player
+    player.x = 3750.0
+    player.y = 350.0 - player.height / 2
+    previous = {id(player): (player.x, player.y)}
+    player.x = 4100.0
+    player.vx = 180.0
+
+    game._resolve_movable_object_collisions(previous)
+
+    object_left = position["x"] - spec.w / 2
+    assert position["x"] > 3860.0
+    assert player.x + player.width <= object_left + 1e-6
