@@ -294,17 +294,26 @@ class Game:
                 damage_interval_seconds=float(breath_profile.get("damage_interval_seconds", 2.5)),
             )
         else:
-            self.breath_system = (
-                BreathSystem(
-                    zone=(0.0, surface_profile.waterline_y, float(self.world.width),
-                          float(self.world.height - surface_profile.waterline_y)),
+            surface_holes = surface_profile.holes if surface_profile is not None else ()
+            if surface_holes:
+                # A custom opening can overlap the waterline; include the
+                # complete opening in the validated survival-zone bounds.
+                surface_zone_top = min(
+                    float(surface_profile.waterline_y),
+                    *(float(hole[2]) for hole in surface_holes),
+                )
+                self.breath_system = BreathSystem(
+                    zone=(
+                        0.0, surface_zone_top, float(self.world.width),
+                        max(0.0, float(self.world.height) - surface_zone_top),
+                    ),
                     pockets=tuple(
                         BreathPocket(hole_id, x, y, width, height)
-                        for hole_id, x, y, width, height in surface_profile.holes
+                        for hole_id, x, y, width, height in surface_holes
                     ),
                 )
-                if surface_profile is not None and surface_profile.holes else None
-            )
+            else:
+                self.breath_system = None
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
