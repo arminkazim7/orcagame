@@ -1,4 +1,5 @@
 import pygame
+from types import SimpleNamespace
 
 from orca_game.game import Game, SCORE_LIFE_THRESHOLD
 from orca_game.hud import WORLD_ICON_KEYS, build_hud_chips, level_six_boss_status, score_life_meter
@@ -7,8 +8,11 @@ from orca_game.renderer import Renderer
 
 
 def test_level_six_boss_status_distinguishes_locked_shielded_and_exposed_states():
-    game = Game(6)
-    game.boss_started = True
+    game = SimpleNamespace(
+        world=SimpleNamespace(number=6),
+        boss_started=True,
+        puzzle=SimpleNamespace(completed=False, boss_window_seconds=0.0),
+    )
 
     assert level_six_boss_status(game) == (
         "SANCTUARY LOCKED · RESTORE ALL 11 SYSTEMS", False, 0.0
