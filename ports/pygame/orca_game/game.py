@@ -271,10 +271,15 @@ class Game:
             # Authored openings may straddle the waterline. Expand the zone
             # upward to include their full rectangles before validating them.
             if pocket_records:
-                zone_top = min(breath_zone[1], *(float(item["y"]) for item in pocket_records))
+                # Include complete authored pockets without widening a custom
+                # hazard zone to the entire world. Preserve its horizontal
+                # bounds and lower edge while extending only its top edge.
+                zone_left, zone_y, zone_width, zone_height = breath_zone
+                zone_top = min(zone_y, *(float(item["y"]) for item in pocket_records))
+                zone_bottom = zone_y + zone_height
                 breath_zone = (
-                    0.0, zone_top, float(self.world.width),
-                    max(0.0, float(self.world.height) - zone_top),
+                    zone_left, zone_top, zone_width,
+                    max(0.0, zone_bottom - zone_top),
                 )
             self.breath_system = BreathSystem(
                 zone=breath_zone,
