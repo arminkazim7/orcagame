@@ -3053,22 +3053,28 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
             elif not any(profile.get(name) for name in ("fields", "emitters")):
                 raise LevelFileError(f"{key} needs a zone, pressure field or emitter")
             if key == "breath_profile":
-                validate_rectangles(profile.get("pockets", []), "breath_profile.pockets")
+                pockets = _sequence(profile.get("pockets", []), "breath_profile.pockets")
+                if not 1 <= len(pockets) <= 32:
+                    issues.append(ValidationIssue("error", "breath_profile.pockets must contain 1 to 32 entries", key))
+                validate_rectangles(pockets, "breath_profile.pockets")
                 numeric = (
                     ("max_air", 100.0, 0.001),
                     ("drain_per_second", 4.0, 0.0),
-                    ("refill_per_second", 40.0, 0.0),
+                    ("refill_per_second", 40.0, 0.001),
                     ("warning_at", 30.0, 0.0),
-                    ("grace_seconds", 5.0, 0.0),
-                    ("damage_interval_seconds", 2.5, 0.001),
+                    ("grace_seconds", 5.0, 1.0),
+                    ("damage_interval_seconds", 2.5, 1.0),
                 )
                 values = {}
                 for name, default, minimum in numeric:
                     values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
-                if values["warning_at"] > values["max_air"]:
-                    issues.append(ValidationIssue("error", "breath_profile.warning_at cannot exceed max_air", key))
+                if values["warning_at"] >= values["max_air"]:
+                    issues.append(ValidationIssue("error", "breath_profile.warning_at must be below max_air", key))
             else:
-                validate_rectangles(profile.get("domes", []), "pressure_profile.domes", device_gate=True)
+                domes = _sequence(profile.get("domes", []), "pressure_profile.domes")
+                if not 1 <= len(domes) <= 12:
+                    issues.append(ValidationIssue("error", "pressure_profile.domes must contain 1 to 12 entries", key))
+                validate_rectangles(domes, "pressure_profile.domes", device_gate=True)
                 fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
                 emitters = _sequence(profile.get("emitters", []), "pressure_profile.emitters")
                 relays = _sequence(profile.get("relays", []), "pressure_profile.relays")
@@ -3127,17 +3133,17 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                             issues.append(ValidationIssue("error", f"{field_id}.device_value must be boolean or integer", field_id))
                 numeric = (
                     ("max_exposure", 100.0, 0.001),
-                    ("exposure_per_second", 16.0, 0.0),
-                    ("recovery_per_second", 32.0, 0.0),
+                    ("exposure_per_second", 16.0, 0.001),
+                    ("recovery_per_second", 32.0, 0.001),
                     ("warning_at", 60.0, 0.0),
-                    ("grace_seconds", 5.0, 0.0),
-                    ("damage_interval_seconds", 2.5, 0.001),
+                    ("grace_seconds", 5.0, 1.0),
+                    ("damage_interval_seconds", 2.5, 1.0),
                 )
                 values = {}
                 for name, default, minimum in numeric:
                     values[name] = _number(profile.get(name, default), f"{key}.{name}", minimum=minimum)
-                if values["warning_at"] > values["max_exposure"]:
-                    issues.append(ValidationIssue("error", "pressure_profile.warning_at cannot exceed max_exposure", key))
+                if values["warning_at"] >= values["max_exposure"]:
+                    issues.append(ValidationIssue("error", "pressure_profile.warning_at must be below max_exposure", key))
         except (LevelFileError, TypeError, KeyError) as exc:
             issues.append(ValidationIssue("error", str(exc), key))
     return issues
