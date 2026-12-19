@@ -245,6 +245,7 @@ LEVEL_TWO_ECOSYSTEM_FIELDS = ({
 PEARL_SHELL_SPEC = ObjectSpec(
     "garden-shell-weight", 64, 46, (2860, 3080, 405, 455),
     ((2870, 430), (2970, 430), (3070, 430)), snap_radius=34,
+    requires=(("crosscurrent-anemone", True),),
 )
 PEARL_SHELL_PLATE = (3070.0, 430.0, 76.0, 62.0)
 
