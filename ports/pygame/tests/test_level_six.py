@@ -128,9 +128,9 @@ def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():
     assert puzzle.is_boss_vulnerable() is True
     assert "COLOSSUS RUNE CORE EXPOSED" in puzzle.last_hint
 
-    puzzle.update(1.0)
+    puzzle.update(4.0)
     assert puzzle.is_boss_vulnerable() is True
-    puzzle.update(0.81)
+    puzzle.update(1.01)
     assert puzzle.is_boss_vulnerable() is False
 
 

@@ -52,7 +52,7 @@ class LevelSixPuzzle:
     """The Colossus Sanctuary's magnetic core, mirror and pressure-valve route."""
 
     interaction_radius = 112.0
-    boss_weakness_window_seconds = 1.8
+    boss_weakness_window_seconds = 5.0
     core_stops = (2200.0, 1800.0, 2350.0)
 
     def __init__(self) -> None:
