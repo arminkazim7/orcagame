@@ -158,6 +158,158 @@ def _move_axis(spec: ObjectSpec, pos: dict[str, float], axis: str, delta: float,
         pos[axis] = nxt
 
 
+
+def resolve_player_object_collisions(
+    positions: Positions,
+    specs: Sequence[ObjectSpec],
+    players: Iterable[object],
+    previous_positions: Mapping[int, tuple[float, float]],
+    solids: Sequence[Solid] = (),
+    locked: frozenset[str] = frozenset(),
+) -> None:
+    """Keep swimmers outside pushable objects while allowing contact to move them.
+
+    Player motion has already been integrated when this runs. Comparing the
+    previous and current player rectangles catches a crossing even when a fast
+    frame would otherwise leave the player completely beyond the object.
+    """
+    epsilon = 1e-6
+    for player in players:
+        if player is None:
+            continue
+        previous = previous_positions.get(id(player))
+        if previous is None:
+            continue
+        previous_x, previous_y = previous
+
+        for spec in specs:
+            position = positions.get(spec.id)
+            if position is None:
+                continue
+
+            half_w, half_h = spec.w / 2, spec.h / 2
+            object_left = position["x"] - half_w
+            object_right = position["x"] + half_w
+            object_top = position["y"] - half_h
+            object_bottom = position["y"] + half_h
+
+            # Resolve horizontal contact first, matching the player's
+            # axis-separated movement and keeping diagonal corner contacts stable.
+            dx = player.x - previous_x
+            swept_top = min(previous_y, player.y)
+            swept_bottom = max(previous_y + player.height, player.y + player.height)
+            vertical_overlap = swept_top < object_bottom and swept_bottom > object_top
+
+            if (
+                dx > 0
+                and previous_x + player.width <= object_left + epsilon
+                and player.x + player.width > object_left
+                and vertical_overlap
+            ):
+                penetration = player.x + player.width - object_left
+                previous_object_x = position["x"]
+                if spec.id not in locked:
+                    _move_axis(spec, position, "x", penetration * 0.55, solids)
+                    clamp_to_bounds(spec, position)
+                object_moved = abs(position["x"] - previous_object_x) > epsilon
+                new_left = position["x"] - half_w
+                allowed_x = new_left - player.width
+                if player.x > allowed_x:
+                    player.x = allowed_x
+                    if not object_moved:
+                        player.vx = 0.0
+            elif (
+                dx < 0
+                and previous_x >= object_right - epsilon
+                and player.x < object_right
+                and vertical_overlap
+            ):
+                penetration = object_right - player.x
+                previous_object_x = position["x"]
+                if spec.id not in locked:
+                    _move_axis(spec, position, "x", -penetration * 0.55, solids)
+                    clamp_to_bounds(spec, position)
+                object_moved = abs(position["x"] - previous_object_x) > epsilon
+                new_right = position["x"] + half_w
+                if player.x < new_right:
+                    player.x = new_right
+                    if not object_moved:
+                        player.vx = 0.0
+
+            # Re-read the object's bounds after horizontal movement. The player's
+            # swept horizontal range also covers diagonal entry into its side.
+            object_left = position["x"] - half_w
+            object_right = position["x"] + half_w
+            object_top = position["y"] - half_h
+            object_bottom = position["y"] + half_h
+            swept_left = min(previous_x, player.x)
+            swept_right = max(previous_x + player.width, player.x + player.width)
+            horizontal_overlap = swept_left < object_right and swept_right > object_left
+            dy = player.y - previous_y
+
+            if (
+                dy > 0
+                and previous_y + player.height <= object_top + epsilon
+                and player.y + player.height > object_top
+                and horizontal_overlap
+            ):
+                penetration = player.y + player.height - object_top
+                previous_object_y = position["y"]
+                if spec.id not in locked:
+                    _move_axis(spec, position, "y", penetration * 0.45, solids)
+                    clamp_to_bounds(spec, position)
+                object_moved = abs(position["y"] - previous_object_y) > epsilon
+                new_top = position["y"] - half_h
+                allowed_y = new_top - player.height
+                if player.y > allowed_y:
+                    player.y = allowed_y
+                    if not object_moved:
+                        player.vy = 0.0
+            elif (
+                dy < 0
+                and previous_y >= object_bottom - epsilon
+                and player.y < object_bottom
+                and horizontal_overlap
+            ):
+                penetration = object_bottom - player.y
+                previous_object_y = position["y"]
+                if spec.id not in locked:
+                    _move_axis(spec, position, "y", -penetration * 0.45, solids)
+                    clamp_to_bounds(spec, position)
+                object_moved = abs(position["y"] - previous_object_y) > epsilon
+                new_bottom = position["y"] + half_h
+                if player.y < new_bottom:
+                    player.y = new_bottom
+                    if not object_moved:
+                        player.vy = 0.0
+
+            # Recover safely from legacy overlap (for example, a saved position
+            # or a field moving an object into a stationary diver).
+            object_left = position["x"] - half_w
+            object_right = position["x"] + half_w
+            object_top = position["y"] - half_h
+            object_bottom = position["y"] + half_h
+            overlap_x = (
+                min(player.x + player.width, object_right) - max(player.x, object_left)
+            )
+            overlap_y = (
+                min(player.y + player.height, object_bottom) - max(player.y, object_top)
+            )
+            if overlap_x > epsilon and overlap_y > epsilon:
+                if overlap_x <= overlap_y:
+                    if player.center_x <= position["x"]:
+                        player.x = object_left - player.width
+                    else:
+                        player.x = object_right
+                    player.vx = 0.0
+                else:
+                    if player.center_y <= position["y"]:
+                        player.y = object_top - player.height
+                    else:
+                        player.y = object_bottom
+                    player.vy = 0.0
+
+
 def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
                           active_fields: Iterable[tuple[MagneticFieldSpec, int]], dt: float,
                           solids: Sequence[Solid] = (), locked: frozenset[str] = frozenset()) -> None:
@@ -246,6 +398,24 @@ class MovableObjectSet:
                 velocity[1] *= 180.0 / speed
             _move_axis(spec, pos, "x", velocity[0] * step, solids)
             _move_axis(spec, pos, "y", velocity[1] * step, solids)
+
+    def resolve_player_collisions(
+        self,
+        players: Iterable[object],
+        previous_positions: Mapping[int, tuple[float, float]],
+        solids: Sequence[Solid] = (),
+        locked: frozenset[str] = frozenset(),
+    ) -> dict[str, int]:
+        """Resolve post-movement diver contacts and return current stop indices."""
+        resolve_player_object_collisions(
+            self.positions, tuple(self.specs.values()), players,
+            previous_positions, solids, locked,
+        )
+        result: dict[str, int] = {}
+        for object_id, spec in self.specs.items():
+            clamp_to_bounds(spec, self.positions[object_id])
+            result[object_id] = nearest_stop(spec, self.positions[object_id])
+        return result
 
     def reset(self) -> None:
         """Restore every movable object to its authored start and clear momentum."""

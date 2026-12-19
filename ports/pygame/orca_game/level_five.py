@@ -30,6 +30,7 @@ RELIC_FIELD = MagneticFieldSpec(
 RELIC_CRADLE = (2600.0, 350.0, 126.0, 66.0)  # centre x, centre y, width, height
 WEIGHT_SPEC = ObjectSpec(
     "archive-weight", 48, 38, (3800, 4280, 300, 420), ((3860, 350), (4050, 350), (4250, 350)),
+    requires=(("east-waterwheel-gate", True),),
 )
 WEIGHT_CRADLE = (4250.0, 350.0, 90.0, 42.0)
 WEIGHT_FIELD = MagneticFieldSpec(

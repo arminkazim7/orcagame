@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import pytest
 
 from orca_game.models import Platform, Player
+from orca_game.game import Game
+from orca_game.movable_objects import MovableObjectSet, ObjectSpec
 from orca_game.physics import SwimPhysics
 
 
@@ -160,3 +162,94 @@ def test_rotated_one_way_platform_allows_upward_swimming_from_below():
 
     assert not player.grounded
     assert player.vx * normal[0] + player.vy * normal[1] > 0.0
+
+
+def _single_pushable_object(*, bounds=(0.0, 300.0, 0.0, 200.0)):
+    spec = ObjectSpec(
+        "crate", 40.0, 40.0, bounds, initial_position=(100.0, 100.0),
+    )
+    return MovableObjectSet((spec,))
+
+
+def test_swept_object_collision_stops_player_instead_of_tunnelling_through():
+    objects = _single_pushable_object()
+    player = Player(x=0.0, y=80.0, vx=180.0)
+    previous = {id(player): (player.x, player.y)}
+
+    # Simulate a movement step that ends entirely beyond the object's original
+    # right edge, the case a simple overlap-only collision check would miss.
+    player.x = 200.0
+    stops = objects.resolve_player_collisions((player,), previous)
+
+    spec = objects.specs["crate"]
+    object_left = objects.x("crate") - spec.w / 2
+    assert objects.x("crate") > 100.0
+    assert player.x + player.width <= object_left + 1e-6
+    assert player.vx == 180.0
+    assert stops["crate"] == -1
+
+
+def test_player_is_blocked_when_a_pushed_object_cannot_move_farther():
+    objects = _single_pushable_object(bounds=(0.0, 100.0, 0.0, 200.0))
+    player = Player(x=0.0, y=80.0, vx=180.0)
+    previous = {id(player): (player.x, player.y)}
+
+    player.x = 80.0
+    objects.resolve_player_collisions((player,), previous)
+
+    spec = objects.specs["crate"]
+    object_left = objects.x("crate") - spec.w / 2
+    assert objects.x("crate") == pytest.approx(100.0)
+    assert player.x + player.width == pytest.approx(object_left)
+    assert player.vx == 0.0
+
+
+def test_vertical_push_keeps_player_outside_the_object():
+    objects = _single_pushable_object()
+    player = Player(x=85.0, y=0.0, vy=180.0)
+    previous = {id(player): (player.x, player.y)}
+
+    player.y = 80.0
+    objects.resolve_player_collisions((player,), previous)
+
+    spec = objects.specs["crate"]
+    object_top = objects.y("crate") - spec.h / 2
+    assert objects.y("crate") > 100.0
+    assert player.y + player.height <= object_top + 1e-6
+    assert player.vy == 180.0
+
+
+def test_game_resolves_locked_level_two_shell_weight_without_moving_it():
+    game = Game(level_number=2)
+    object_set = game.puzzle.shell_objects
+    spec = object_set.specs["garden-shell-weight"]
+    position = object_set.positions["garden-shell-weight"]
+    initial_x = position["x"]
+
+    player = game.player
+    player.x = initial_x - spec.w / 2 - player.width - 20.0
+    player.y = position["y"] - player.height / 2
+    previous = {id(player): (player.x, player.y)}
+    player.x = initial_x + 150.0
+
+    game._resolve_movable_object_collisions(previous)
+
+    object_left = position["x"] - spec.w / 2
+    assert position["x"] == pytest.approx(initial_x)
+    assert player.x + player.width == pytest.approx(object_left)
+
+
+def test_player_is_blocked_when_object_pushes_against_solid_geometry():
+    objects = _single_pushable_object()
+    player = Player(x=0.0, y=80.0, vx=180.0)
+    previous = {id(player): (player.x, player.y)}
+
+    player.x = 80.0
+    wall = (120.0, 80.0, 20.0, 40.0, False)
+    objects.resolve_player_collisions((player,), previous, solids=(wall,))
+
+    spec = objects.specs["crate"]
+    object_left = objects.x("crate") - spec.w / 2
+    assert objects.x("crate") == pytest.approx(100.0)
+    assert player.x + player.width == pytest.approx(object_left)
+    assert player.vx == 0.0
