@@ -4,8 +4,8 @@
 
 PP-15 does not claim another gameplay feature. It makes the remaining release
 acceptance work repeatable and records evidence against one exact commit.
-Automated pytest coverage, desktop play, Pygbag/browser behavior, visual parity
-and assistive-technology checks are separate gates.
+Automated pytest coverage, Pygbag packaging, desktop play, browser behavior,
+visual parity and assistive-technology checks are separate gates.
 
 ## 1. Automated baseline
 
@@ -26,7 +26,21 @@ node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > po
 Record the commit SHA, Python/pygame-ce versions, test totals, skips and any
 failure details. A historical report is not evidence for a newer commit.
 
-## 2. Desktop acceptance
+## 2. Pygbag packaging smoke build
+
+The Pygame GitHub Actions workflow builds the browser package on every matching
+push and pull request:
+
+```bash
+python -m pip install -e ".[web]"
+python -m pygbag --build .
+```
+
+The `pygame-pygbag-build` artifact contains `build/web/`. A successful package
+build checks packaging only; it does not replace opening the game in a real
+browser and exercising its controls, audio, persistence and rendering.
+
+## 3. Desktop acceptance
 
 Run `python main.py` from this directory. Record OS, display resolution,
 windowed/fullscreen mode and input devices. At minimum:
@@ -47,7 +61,7 @@ windowed/fullscreen mode and input devices. At minimum:
 For each failure, capture the level/screen, reproduction steps, expected source
 behavior, actual Pygame behavior and a screenshot or short recording.
 
-## 3. Pygbag/browser acceptance
+## 4. Pygbag/browser acceptance
 
 From this directory:
 
@@ -61,7 +75,7 @@ keyboard focus, pointer/touch input, audio activation policies, resize behavior,
 save persistence and loading/reload behavior. Confirm the browser console has
 no uncaught runtime errors.
 
-## 4. Visual and accessibility review
+## 5. Visual and accessibility review
 
 Compare the same scenes and states in the JavaScript reference and Pygame port.
 Review player/enemy/guardian animation, attack telegraphs, damage/defeat states,
@@ -71,7 +85,7 @@ Check keyboard-only navigation, focus/selection feedback, narration/captions,
 large text, high contrast and reduced motion. Record the assistive technology
 and platform used; do not mark a check complete solely because a setting exists.
 
-## 5. Evidence record
+## 6. Evidence record
 
 Copy this template into the PR or release report:
 
@@ -83,7 +97,7 @@ Copy this template into the PR or release report:
 | OS / desktop resolution | |
 | Browser / version / viewport | |
 | Automated pytest totals and skips | |
-| Compile check | |
+| Compile check | |\n| Pygbag packaging build | |
 | Desktop campaign / Echo / Convergence | |
 | Desktop co-op / audio / save-restore | |
 | Pygbag build and browser flows | |
