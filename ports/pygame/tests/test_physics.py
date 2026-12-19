@@ -237,3 +237,19 @@ def test_game_resolves_locked_level_two_shell_weight_without_moving_it():
     object_left = position["x"] - spec.w / 2
     assert position["x"] == pytest.approx(initial_x)
     assert player.x + player.width == pytest.approx(object_left)
+
+
+def test_player_is_blocked_when_object_pushes_against_solid_geometry():
+    objects = _single_pushable_object()
+    player = Player(x=0.0, y=80.0, vx=180.0)
+    previous = {id(player): (player.x, player.y)}
+
+    player.x = 80.0
+    wall = (120.0, 80.0, 20.0, 40.0, False)
+    objects.resolve_player_collisions((player,), previous, solids=(wall,))
+
+    spec = objects.specs["crate"]
+    object_left = objects.x("crate") - spec.w / 2
+    assert objects.x("crate") == pytest.approx(100.0)
+    assert player.x + player.width == pytest.approx(object_left)
+    assert player.vx == 0.0
