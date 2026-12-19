@@ -599,7 +599,7 @@ def test_javascript_best_time_import_uses_fastest_finite_mode_time():
     source = javascript_save()
     source["progression"]["records"]["hard"]["1"]["bestTime"] = 68.5
     source["progression"]["records"]["easy"]["3"]["bestTime"] = None
-    source["progression"]["records"]["hard"]["3"]["bestTime"] = 90.0
+    source["progression"]["records"]["hard"]["3"] = {"bestTime": 90.0}
 
     migrated = migrate_save(source)
 
