@@ -601,3 +601,122 @@ class LightPropagationSystem:
         obstacles = self.obstacles + tuple(dynamic_obstacles)
         self.result = trace_light_network(self.network, states, obstacles)
         return self.result
+
+
+@dataclass(frozen=True, slots=True)
+class TrenchLight:
+    """One bounded world-space light used by the Deep Sea Trench darkness layer."""
+
+    id: str
+    x: float
+    y: float
+    radius: float
+    kind: str
+
+
+class TrenchLightingSystem:
+    """Source-parity light roster and bounded visibility polygons for Levels 7–9."""
+
+    AMBIENT_ALPHA = 0.72
+    PLAYER_RADIUS = 184.0
+    SPORE_RADIUS = 96.0
+    MAX_LIGHTS = 12
+    MAX_PLAYER_LIGHTS = 2
+    MAX_AUTHORED_LIGHTS = 8
+    MAX_RADIUS = 280.0
+    AUTHORED = {
+        7: (
+            ("trench-glowfish-west", 520, 300, 138, "glowfish"),
+            ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
+            ("trench-glow-sponge", 4210, 250, 116, "sponge"),
+        ),
+        8: (
+            ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
+            ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
+            ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
+        ),
+        9: (
+            ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
+            ("rift-glow-crystal", 2460, 280, 132, "crystal"),
+            ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
+        ),
+    }
+
+    def __init__(self, level_number: int) -> None:
+        self.level_number = level_number if level_number in self.AUTHORED else 0
+        self.ambient_alpha = self.AMBIENT_ALPHA if self.level_number else 0.0
+        self.authored_sources = tuple(
+            TrenchLight(*item) for item in self.AUTHORED.get(self.level_number, ())
+        )
+
+    def sources_for(
+        self, players: Sequence[Player | None], projectiles: Sequence[Any] = ()
+    ) -> tuple[TrenchLight, ...]:
+        if not self.level_number:
+            return ()
+        lights: list[TrenchLight] = []
+        for index, player in enumerate(players):
+            if len(lights) >= self.MAX_PLAYER_LIGHTS:
+                break
+            if player is not None:
+                lights.append(TrenchLight(
+                    f"player-lantern-{index}", player.center_x, player.center_y,
+                    self.PLAYER_RADIUS, "lantern",
+                ))
+        for source in self.authored_sources[:self.MAX_AUTHORED_LIGHTS]:
+            if len(lights) >= self.MAX_LIGHTS:
+                break
+            lights.append(source)
+        for index, projectile in enumerate(projectiles):
+            if len(lights) >= self.MAX_LIGHTS:
+                break
+            if projectile is None or not getattr(projectile, "alive", False):
+                continue
+            lights.append(TrenchLight(
+                f"glow-spore-{index}", float(projectile.x), float(projectile.y),
+                self.SPORE_RADIUS, "spore",
+            ))
+        return tuple(lights)
+
+    @staticmethod
+    def visibility_polygon(
+        light: TrenchLight, obstacles: Sequence[Any] = (), ray_count: int = 32
+    ) -> tuple[tuple[float, float], ...]:
+        """Cast bounded rays at uniform angles and every blocking rectangle corner."""
+        if light.radius <= 0 or ray_count < 8:
+            return ()
+        rectangles: list[tuple[float, float, float, float]] = []
+        angles = [index * math.tau / ray_count for index in range(ray_count)]
+        for obstacle in obstacles:
+            x = float(getattr(obstacle, "x", 0))
+            y = float(getattr(obstacle, "y", 0))
+            width = float(getattr(obstacle, "width", 0))
+            height = float(getattr(obstacle, "height", 0))
+            if width <= 0 or height <= 0:
+                continue
+            rectangles.append((x, y, width, height))
+            for cx, cy in ((x, y), (x + width, y), (x + width, y + height), (x, y + height)):
+                angle = math.atan2(cy - light.y, cx - light.x)
+                angles.extend((angle - 0.0001, angle, angle + 0.0001))
+        points = []
+        for angle in sorted(angles):
+            dx, dy = math.cos(angle), math.sin(angle)
+            distance = min(light.radius, TrenchLightingSystem.MAX_RADIUS)
+            for x, y, width, height in rectangles:
+                near, far = 0.0, distance
+                for origin, velocity, minimum, maximum in (
+                    (light.x, dx, x, x + width), (light.y, dy, y, y + height)
+                ):
+                    if abs(velocity) < 1e-6:
+                        if origin < minimum or origin > maximum:
+                            near, far = distance, -1.0
+                            break
+                        continue
+                    a, b = (minimum - origin) / velocity, (maximum - origin) / velocity
+                    if a > b:
+                        a, b = b, a
+                    near, far = max(near, a), min(far, b)
+                if near <= far and near > 1e-6:
+                    distance = min(distance, near)
+            points.append((light.x + dx * distance, light.y + dy * distance))
+        return tuple(points)

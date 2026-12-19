@@ -38,7 +38,7 @@ from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import (
-    BreathPocket, BreathSystem, BioluminescenceSystem,
+    BreathPocket, BreathSystem, BioluminescenceSystem, TrenchLightingSystem,
     DirectionalPressureField, PressureDome, PressureEmitter, PressureRelay, PressureNetwork,
     PressureDepthSystem as GenericPressureDepthSystem, apply_pressure_fields,
 )
@@ -300,6 +300,9 @@ class Game:
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
+        self.trench_lighting = TrenchLightingSystem(
+            level_number if not (self.is_bonus or self.is_custom or self.is_tide_trial) else 0
+        )
         custom_shade = self.custom_objective.get("shade") if self.is_custom else None
         if level_number == 19:
             self.shades = [NornsShadeSystem(), NornsShadeSystem()]
