@@ -24,7 +24,7 @@ CORE_FIELDS = (
     }),
     FieldSpec.from_mapping({
         "id": "colossus-east-repeller", "type": "repel",
-        "center": [1900, 350], "radius": 1500, "strength": 900,
+        "center": [1900, 350], "radius": 1800, "strength": 900,
         "falloff": "linear", "targets": ["repellible"],
         "source_id": "colossus-repeller", "max_acceleration": 900,
     }),
