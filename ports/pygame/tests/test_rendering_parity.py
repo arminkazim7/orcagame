@@ -56,12 +56,15 @@ def test_enemy_hurt_row_overrides_attack_state():
 
 
 def test_world_tint_boundaries_and_hard_filter_match_three_level_world_bands():
-    expected_hues = (0.0, 45.0, 165.0, -35.0, 205.0, 95.0, -65.0)
-    for world, hue in enumerate(expected_hues):
+    expected_filters = (
+        (0.0, 1.0), (45.0, 1.0), (165.0, 1.0), (-35.0, 0.9),
+        (205.0, 1.0), (95.0, 1.1), (-65.0, 1.0),
+    )
+    for world, (hue, saturation) in enumerate(expected_filters):
         first_level = world * 3 + 1
-        assert enemy_filter_parameters(first_level, "easy") == (hue, 1.0, 1.0)
-        assert enemy_filter_parameters(first_level + 2, "easy") == (hue, 1.0, 1.0)
-        assert enemy_filter_parameters(first_level + 1, "hard") == (hue, 1.35, 1.1)
+        assert enemy_filter_parameters(first_level, "easy") == (hue, saturation, 1.0)
+        assert enemy_filter_parameters(first_level + 2, "easy") == (hue, saturation, 1.0)
+        assert enemy_filter_parameters(first_level + 1, "hard") == (hue, saturation * 1.35, 1.1)
 
 
 def test_guardian_animation_uses_source_attack_window_and_phase_two_interval():

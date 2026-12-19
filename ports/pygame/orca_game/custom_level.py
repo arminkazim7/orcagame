@@ -3072,8 +3072,13 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                     issues.append(ValidationIssue("error", "breath_profile.warning_at must be below max_air", key))
             else:
                 domes = _sequence(profile.get("domes", []), "pressure_profile.domes")
-                if not 1 <= len(domes) <= 12:
-                    issues.append(ValidationIssue("error", "pressure_profile.domes must contain 1 to 12 entries", key))
+                # A pressure profile without a survival zone can describe
+                # directional fields and emitters only (for example Level 16).
+                # Safe domes are required only when the profile enables exposure.
+                if "zone" in profile and not 1 <= len(domes) <= 12:
+                    issues.append(ValidationIssue("error", "pressure_profile.domes must contain 1 to 12 entries when a zone is defined", key))
+                if len(domes) > 12:
+                    issues.append(ValidationIssue("error", "pressure_profile.domes supports at most 12 entries", key))
                 validate_rectangles(domes, "pressure_profile.domes", device_gate=True)
                 fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
                 emitters = _sequence(profile.get("emitters", []), "pressure_profile.emitters")
