@@ -260,3 +260,40 @@ These are development shortcuts for selecting content directly; the normal title
 - [Pygbag quick start and asset requirements](https://pygame-web.github.io/wiki/pygbag/)
 - [pygame-ce image loading and SVG rasterization](https://pyga.me/docs/ref/image.html)
 - [pygame-ce project](https://github.com/pygame-community/pygame-ce)
+
+## Documentation index
+
+The player guide is included above. The remaining documents are supporting references, design notes, audits and project records.
+
+### Project status and audits
+
+- [Backlog: features, mechanics and remaining gameplay work](docs/BACKLOG.md)
+- [Native Level Editor — Full Gap Audit](docs/EDITOR_FULL_AUDIT_2026-12-20.md)
+- [Enemy types and encounter progression](docs/ENEMIES.md)
+- [Parity audits, specifications and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md)
+
+### Archived material
+
+- [Historical Pygame port test report](docs/archive/root-test-reports/REPORT.md)
+- [Historical JavaScript-era agent instructions](docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md)
+- The archived JavaScript implementation is available at the `javascript-final` tag:
+
+```sh
+git worktree add ../orca-js javascript-final
+```
+
+### Level design
+
+- [Campaign stage designs](docs/level-design/CAMPAIGN_STAGES.md)
+- [Level designer instructions](docs/level-design/DESIGN_PRINCIPLES.md)
+- [Mechanic designs](docs/level-design/MECHANICS.md)
+- [Puzzle runtime, solver and Tide Trials](docs/level-design/PUZZLE_SYSTEMS.md)
+
+### Project and architecture references
+
+- [Acceptance checklist and verification plan](docs/project/ACCEPTANCE_AND_VERIFICATION.md)
+- [Architecture: integration status, interfaces and terrain handoff](docs/project/ARCHITECTURE.md)
+- [F-06 ecosystem puzzles: handoff and specifications](docs/project/F06_ECOSYSTEM.md)
+- [Archive of agent handoffs](docs/project/HANDOFF_ARCHIVE.md)
+- [Specialist agent handoff template](docs/project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md)
+
