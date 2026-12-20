@@ -85,18 +85,36 @@ class BossSpriteSheets:
             self.errors[boss_id] = f"No original guardian sprite sheet for {boss_id}"
             return False
 
-        path = self.asset_root / boss_id / "sheet.svg"
+        png_path = self.asset_root / boss_id / "sheet.png"
+        svg_path = self.asset_root / boss_id / "sheet.svg"
+        path = png_path if png_path.is_file() else svg_path
         if not path.is_file():
-            self.errors[boss_id] = f"Missing original boss sprite sheet: {path}"
+            self.errors[boss_id] = f"Missing boss sprite sheet (expected {png_path} or {svg_path})"
             return False
 
         try:
-            frames = load_svg_sprite_frames(
-                path,
-                columns=COLUMNS,
-                rows=ROWS,
-                frame_size=(FRAME_SIZE, FRAME_SIZE),
-            )
+            if path.suffix.lower() == ".png":
+                sheet = pygame.image.load(str(path)).convert_alpha()
+                expected_size = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
+                if sheet.get_size() != expected_size:
+                    raise ValueError(
+                        f"expected {expected_size[0]}x{expected_size[1]} PNG, got "
+                        f"{sheet.get_width()}x{sheet.get_height()}"
+                    )
+                frames = [
+                    sheet.subsurface(
+                        (column * FRAME_SIZE, row * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE)
+                    ).copy()
+                    for row in range(ROWS)
+                    for column in range(COLUMNS)
+                ]
+            else:
+                frames = load_svg_sprite_frames(
+                    path,
+                    columns=COLUMNS,
+                    rows=ROWS,
+                    frame_size=(FRAME_SIZE, FRAME_SIZE),
+                )
             self._frames[boss_id] = tuple(
                 tuple(
                     frames[row * COLUMNS + column]
