@@ -22,6 +22,7 @@ class Editor(
 ):
     def __init__(self, path: str | None = None, *, create_window: bool = True) -> None:
         """Create editor state; create_window=False keeps construction headless."""
+        self._owns_pygame = bool(create_window)
         self._init_state(path)
         if create_window:
             self._init_window()
