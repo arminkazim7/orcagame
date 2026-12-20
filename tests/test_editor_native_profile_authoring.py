@@ -941,6 +941,31 @@ def test_light_prism_outputs_are_editable_as_validated_json() -> None:
         editor.close()
 
 
+def test_global_light_network_inspector_can_edit_prism_collection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "prisms": [{"id": "before", "x": 20, "y": 30}],
+            "obstacles": [],
+        }
+        editor._apply_inspector_value(
+            "light_network.prisms",
+            '[{"id":"after","x":80,"y":90,"radius":24}]',
+        )
+        assert editor.doc["light_network"]["prisms"] == [
+            {"id": "after", "x": 80, "y": 90, "radius": 24},
+        ]
+        editor._apply_inspector_value("light_network.prisms", '[{"id":')
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "after"
+        assert "valid JSON" in editor.message
+        editor._apply_inspector_value("light_network.prisms", '["not-an-object"]')
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "after"
+        assert "array of objects" in editor.message
+    finally:
+        editor.close()
+
+
 def test_light_network_inspector_exposes_prism_collection() -> None:
     editor = Editor(create_window=False)
     try:
