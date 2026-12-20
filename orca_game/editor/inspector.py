@@ -1112,10 +1112,14 @@ class EditorInspectorMixin:
                     self.message = f"Light {name} must be a JSON array of objects"
                     return
                 if name == "obstacles":
+                    movable_ids = {
+                        item.get("id") for item in self.doc.get("movable_objects", [])
+                        if isinstance(item, dict) and isinstance(item.get("id"), str)
+                    }
                     valid = all(
                         (
                             isinstance(obstacle.get("object_id"), str)
-                            and bool(obstacle.get("object_id"))
+                            and obstacle.get("object_id") in movable_ids
                         ) or (
                             all(
                                 type(obstacle.get(key)) in (int, float)
@@ -1128,7 +1132,7 @@ class EditorInspectorMixin:
                         for obstacle in parsed
                     )
                     if not valid:
-                        self.message = "Light obstacles must reference a movable object or define finite x, y, w and h values with positive dimensions"
+                        self.message = "Light obstacles must reference an existing movable object or define finite x, y, w and h values with positive dimensions"
                         return
                 if name == "effects":
                     valid = all(
