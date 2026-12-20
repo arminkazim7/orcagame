@@ -1018,3 +1018,6 @@ Everything about the level editor is in this file and in `handoffs/` next to it 
 
 
 Friendly ambient creatures are available in the Decor palette as named `Friendly creature: ...` tools. They can be placed as decorations and support selection, movement, deletion, copy/paste, scale editing and save/reload. The editor canvas draws species-coloured silhouettes.
+
+
+Pearl clam collectibles are available in the Items palette as `Pearl clam`. They use the pearl collectible kind and support the standard collectible selection, movement, deletion, copy/paste and save/reload workflows.
