@@ -1153,10 +1153,9 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Follow the editor's canvas-layer order, not horizontal world position.
-        # Start and exit anchors are visited first; reverse traversal then begins
-        # with the last authored canvas object in the collection order.
-        objects.sort(key=lambda item: 0 if item[0] in {"start", "exit"} else 1)
+        # Keyboard traversal follows world-space horizontal order, matching the
+        # documented Tab/Shift+Tab contract. Keep start/exit anchors first on ties.
+        objects.sort(key=lambda item: (0 if item[0] in {"start", "exit"} else 1, item[2]))
         if not objects:
             self.selected = None
             self.selected_items.clear()
