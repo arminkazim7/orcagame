@@ -7521,3 +7521,7 @@ def test_pearl_clam_collectible_survives_validation_and_campaign_conversion() ->
     assert [(item.id, item.kind, item.x, item.y) for item in campaign.collectibles] == [
         ("editor-pearl-clam", "pearl", 820.0, 390.0),
     ]
+    exported = from_campaign_level(campaign)
+    assert exported["collectibles"] == [{
+        "id": "editor-pearl-clam", "kind": "pearl", "x": 820.0, "y": 390.0,
+    }]
