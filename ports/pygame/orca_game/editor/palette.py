@@ -41,7 +41,7 @@ class EditorPaletteMixin:
         groups = [
             {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
             {"spikes", "vent"}, set(ENEMY_TYPES),
-            {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge"},
+            {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge", "pearl"},
             set(), {"start", "exit"}, set(),
         ]
         group = groups[self.palette_group]
