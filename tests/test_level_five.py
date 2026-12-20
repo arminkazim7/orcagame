@@ -271,7 +271,15 @@ def test_level_five_positions_survive_a_resume_snapshot():
 
 def test_waterwheel_magnetic_assist_guides_weight_into_cradle_without_pushing():
     puzzle = LevelFivePuzzle()
+    # The waterwheel stays locked until the iron relic is seated.
+    _interact_at(puzzle, "reservoir-gate")
+    _interact_at(puzzle, "west-current-gate")
+    _interact_at(puzzle, "archive-polarity-control")
+    _interact_at(puzzle, "archive-polarity-control")
+    _interact_at(puzzle, "archive-iron-relic")
+    _settle_relic(puzzle)
     _interact_at(puzzle, "east-waterwheel-gate")
+    assert puzzle.states["east-waterwheel-gate"] is True
     far = Player(x=10.0, y=10.0)
 
     for _ in range(180):
@@ -289,7 +297,7 @@ def test_stone_weight_is_locked_until_the_waterwheel_opens_then_pushed_continuou
     puzzle.states["east-waterwheel-gate"] = True
     _push_weight(puzzle, 30)
     assert 3860 < puzzle.weight_x < 4250
-    assert puzzle.states["archive-weight"] == -1
+    assert puzzle.states["archive-weight"] == 1  # magnetic assist reaches the middle stop
     _push_weight(puzzle, 400)
     assert puzzle.states["archive-weight"] == 2
     assert puzzle.states["archive-cradle"] is True
