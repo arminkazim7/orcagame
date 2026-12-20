@@ -1208,8 +1208,8 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Keyboard traversal follows world-space horizontal order, matching the
-        # documented Tab/Shift+Tab contract. Keep start/exit anchors first on ties.
+        # Keyboard traversal follows world-space horizontal order. Start/exit
+        # anchors remain available to direct selection and Select All.
         objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
