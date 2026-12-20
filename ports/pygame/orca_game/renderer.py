@@ -721,6 +721,7 @@ class Renderer:
             "life": (255, 139, 158),
             "checkpoint": (128, 232, 198),
             "badge": (255, 232, 151),
+            "pearl": (245, 224, 255),
         }
         for item in game.world.collectibles:
             if item.id in game.collected_ids:
@@ -729,6 +730,14 @@ class Renderer:
             if x < -30 or x > self.width + 30 or y < -30 or y > self.height + 30:
                 continue
             colour = palette.get(item.power_up or item.kind, (235, 244, 224))
+            if item.kind == "pearl":
+                # Open clam shell with a luminous pearl, distinct from round power-ups.
+                pygame.draw.ellipse(screen, (10, 48, 65), pygame.Rect(round(x - 15), round(y - 9), 30, 20))
+                pygame.draw.arc(screen, (184, 137, 201), pygame.Rect(round(x - 14), round(y - 12), 28, 20), 0.1, 3.05, 4)
+                pygame.draw.arc(screen, (225, 190, 232), pygame.Rect(round(x - 14), round(y - 5), 28, 18), 3.2, 6.1, 4)
+                pygame.draw.circle(screen, (255, 250, 255), (round(x), round(y - 2)), 6)
+                pygame.draw.circle(screen, (214, 188, 245), (round(x - 2), round(y - 4)), 2)
+                continue
             radius = 11 if item.kind == "badge" else 8
             pygame.draw.circle(screen, (10, 48, 65), (round(x), round(y)), radius + 4)
             pygame.draw.circle(screen, colour, (round(x), round(y)), radius)
