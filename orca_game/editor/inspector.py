@@ -83,7 +83,7 @@ class EditorInspectorMixin:
             if field == "object_id":
                 return objects
         if key in {"school_route", "school_lure", "school_plate",
-                   "school_entity_current", "diver_plates"} and field in {"device_id", "cache_device_id"}:
+                   "school_entity_current", "diver_plates", "companion_plates"} and field in {"device_id", "cache_device_id"}:
             return devices
         if key == "companion_task" and field == "prerequisites":
             return devices
@@ -223,6 +223,20 @@ class EditorInspectorMixin:
                 specs.append(("objective.companion.name", "Companion name",
                               companion.get("name", "Companion"), "text", ()))
                 return specs
+            if key == "companion_plates":
+                device_ids = self._reference_options(key, "device_id")
+                specs.extend((
+                    ("device_id", "Puzzle device", item.get("device_id", ""), "enum", device_ids),
+                    ("x", "Plate X", item.get("x", 0.0), "number", ()),
+                    ("y", "Plate Y", item.get("y", 0.0), "number", ()),
+                    ("w", "Plate width", item.get("w", 110.0), "number", ()),
+                    ("h", "Plate height", item.get("h", 54.0), "number", ()),
+                    ("active_state", "Occupied device state", item.get("active_state", True),
+                     "bool" if isinstance(item.get("active_state", True), bool) else "number", ()),
+                    ("inactive_state", "Unoccupied device state", item.get("inactive_state", False),
+                     "bool" if isinstance(item.get("inactive_state", False), bool) else "number", ()),
+                ))
+                return specs
             if key in geometry.PROFILE_ZONE_KEYS:
                 zone = item.get("zone", [])
                 if isinstance(zone, list) and len(zone) == 4:
@@ -251,7 +265,7 @@ class EditorInspectorMixin:
                     kind, options = "refs", reference_options
                 elif reference_options and field in {"device_id", "cache_device_id"} and key in {
                     "school_route", "school_lure", "school_plate", "school_entity_current",
-                    "diver_plates", "companion_task",
+                    "diver_plates", "companion_plates", "companion_task",
                 }:
                     kind, options = "enum", reference_options
                 elif key == "diver_plates" and field == "actor_index":

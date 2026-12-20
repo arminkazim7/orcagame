@@ -466,6 +466,10 @@ class EditorEditingMixin:
                 candidates.extend(
                     (key, index) for index in range(len(network.get(section, [])))
                 )
+        candidates.extend(
+            ("companion_plates", index)
+            for index in range(len(geometry.profile_collection(self.doc, "companion_plates")))
+        )
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
@@ -482,7 +486,7 @@ class EditorEditingMixin:
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
                     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
-                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates"}:
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates"}:
                         owned_fields.append("device_id")
                     if key == "school_plate":
                         owned_fields.append("cache_device_id")
@@ -656,6 +660,13 @@ class EditorEditingMixin:
             # configured duet after one of its required devices is deleted.
             objective.pop("duet", None)
         companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
+        companion_plates = companion.get("plates", []) if isinstance(companion, dict) else []
+        if isinstance(companion_plates, list):
+            companion["plates"] = [
+                item for item in companion_plates
+                if not isinstance(item, dict)
+                or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+            ]
         task = companion.get("task", {}) if isinstance(companion, dict) else {}
         if isinstance(task, dict):
             if task.get("device_id") in target_ids:
@@ -1065,7 +1076,7 @@ class EditorEditingMixin:
                 "campaign_pressure_pulses", "campaign_thermal_fields",
                 "campaign_root_weights", "campaign_anchors", "light_prisms",
                 "school_start", "school_route", "school_lure", "school_plate",
-                "school_entity_current", "diver_plates", "duet_cache",
+                "school_entity_current", "diver_plates", "companion_plates", "duet_cache",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
@@ -1372,6 +1383,30 @@ class EditorEditingMixin:
         self.selected = ("diver_plates", len(plates) - 1)
         return True
 
+    def _place_companion_plate(self, x: float, y: float,
+                               width: float = 110.0, height: float = 54.0) -> bool:
+        """Place a companion-triggered occupancy plate linked to a puzzle device."""
+        companion = self._ensure_companion_profile(x - 160.0, y - 80.0)
+        plates = companion.setdefault("plates", [])
+        width = max(float(self.grid), float(width))
+        height = max(float(self.grid), float(height))
+        world_width = float(self.doc.get("width", 4800))
+        world_height = float(self.doc.get("height", 840))
+        left = max(0.0, min(max(0.0, world_width - width), float(x) - width / 2.0))
+        top = max(0.0, min(max(0.0, world_height - height), float(y) - height / 2.0))
+        device_id = self._ensure_campaign_device(
+            self._unique_id("companion-plate-device"), "Companion pressure plate",
+            float(x), float(y),
+        )
+        plates.append({
+            "id": self._unique_id("companion-plate"),
+            "device_id": device_id,
+            "x": left, "y": top, "w": width, "h": height,
+            "active_state": True, "inactive_state": False,
+        })
+        self.selected = ("companion_plates", len(plates) - 1)
+        return True
+
     def _place_duet_role(self, x: float, y: float) -> bool:
         duet = self._ensure_duet_profile(x, y)
         if not duet.get("dawn_device"):
@@ -1537,7 +1572,7 @@ class EditorEditingMixin:
             if device is not None:
                 device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
                 device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
-        elif key == "diver_plates":
+        elif key in {"diver_plates", "companion_plates"}:
             device_id = item.get("device_id")
             device = next((entry for entry in self.doc.get("puzzle_devices", [])
                            if isinstance(entry, dict) and entry.get("id") == device_id), None)
@@ -2171,6 +2206,8 @@ class EditorEditingMixin:
             self._place_diver_plate(float(x), float(y))
         elif tool == "duet_role_plate":
             self._place_duet_role(float(x), float(y))
+        elif tool == "companion_plate":
+            self._place_companion_plate(float(x), float(y))
         elif tool == "companion_start":
             companion = self._ensure_companion_profile(x, y)
             companion["start"] = {"x": float(x), "y": float(y)}
@@ -2562,6 +2599,10 @@ class EditorEditingMixin:
             return
         if self.tool == "diver_plate":
             self._place_diver_plate(left + width / 2.0, top + height / 2.0, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "companion_plate":
+            self._place_companion_plate(left + width / 2.0, top + height / 2.0, width, height)
             self.selected_items = {self.selected} if self.selected else set()
             return
         if self.tool == "duet_role_plate":

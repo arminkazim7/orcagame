@@ -396,6 +396,55 @@ def test_companion_actor_can_be_placed_edited_and_saved_visually(tmp_path) -> No
 
 
 
+def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_path) -> None:
+    editor = Editor(create_window=False)
+    try:
+        assert ("Companion occupancy plate", "companion_plate") in PALETTE
+        editor.tool = "companion_plate"
+        editor.place_rectangle((640.0, 280.0), (760.0, 340.0))
+
+        companion = editor.doc["objective"]["companion"]
+        plate = companion["plates"][0]
+        assert (plate["x"], plate["y"], plate["w"], plate["h"]) == (640.0, 280.0, 120.0, 60.0)
+        assert hit_test(editor.doc, (700.0, 310.0)) == ("companion_plates", 0)
+
+        fields = {row[0]: row for row in editor._inspector_specs()}
+        assert {
+            "device_id", "x", "y", "w", "h", "active_state", "inactive_state",
+        }.issubset(fields)
+        assert fields["device_id"][3] == "enum"
+        assert plate["device_id"] in fields["device_id"][4]
+
+        editor._apply_inspector_value("active_state", 2)
+        editor._apply_inspector_value("inactive_state", 0)
+        assert plate["active_state"] == 2
+        assert plate["inactive_state"] == 0
+
+        device = next(item for item in editor.doc["puzzle_devices"]
+                      if item["id"] == plate["device_id"])
+        assert (device["x"], device["y"]) == (700.0, 310.0)
+        assert editor._translate_profile_canvas_object("companion_plates", 0, 16.0, -8.0)
+        assert (device["x"], device["y"]) == (716.0, 302.0)
+        assert hit_test(editor.doc, (716.0, 302.0)) == ("companion_plates", 0)
+
+        path = tmp_path / "companion-occupancy-plate.orcalevel.json"
+        save_level(path, editor.doc)
+        restored = load_level(path)
+        restored_plate = restored["objective"]["companion"]["plates"][0]
+        assert restored_plate["device_id"] == plate["device_id"]
+        assert (restored_plate["x"], restored_plate["y"], restored_plate["w"], restored_plate["h"]) == (
+            656.0, 272.0, 120.0, 60.0,
+        )
+        assert restored_plate["active_state"] == 2
+        assert restored_plate["inactive_state"] == 0
+        assert not [
+            issue for issue in validate_level(restored)
+            if issue.severity == "error"
+        ]
+    finally:
+        editor.running = False
+
+
 def test_ep3_breath_and_pressure_profiles_use_only_typed_inspector_fields() -> None:
     editor = Editor(create_window=False)
     try:

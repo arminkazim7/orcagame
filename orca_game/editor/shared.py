@@ -67,6 +67,7 @@ PALETTE = [
     ("Acoustic chamber", "acoustic_chamber"), ("Acoustic console", "acoustic_console"),
     ("Norn's Shade plate", "shade_plate"),
     ("Companion actor", "companion_start"), ("Companion task", "companion_task"),
+    ("Companion occupancy plate", "companion_plate"),
     ("School start", "school_start"), ("School waypoint", "school_waypoint"),
     ("School lure", "school_lure"), ("School occupancy plate", "school_plate"),
     ("School entity current", "school_entity_current"),
