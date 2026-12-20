@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "ports/pygame/**"
+      - "**"
       - ".github/workflows/editor-acceptance.yml"
   workflow_dispatch:
 
@@ -28,12 +28,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Pygame port and test dependencies
-        run: python -m pip install -e "ports/pygame[test]"
+        run: python -m pip install -e ".[test]"
       - name: Run editor acceptance regressions
-        working-directory: ports/pygame
         run: >-
           python -m pytest -q -rA
           tests/test_editor_acceptance.py
+          tests/test_editor_browser.py
           tests/test_editor_accessibility.py
           tests/test_editor_architecture.py
           tests/test_editor_fuzz.py
@@ -55,15 +55,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Pygame port and Pygbag
-        run: python -m pip install -e "ports/pygame[web]"
+        run: python -m pip install -e ".[web]"
       - name: Build browser package
-        run: python -m pygbag --build ports/pygame
+        run: python -m pygbag --build .
       - name: Verify generated web entry point
-        run: test -s ports/pygame/build/web/index.html
+        run: test -s build/web/index.html
       - name: Upload Pygbag build
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orcagame-pygbag-build
-          path: ports/pygame/build/web/
+          path: build/web/
           if-no-files-found: warn

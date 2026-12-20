@@ -1,0 +1,47 @@
+# AGENTS.md — `orca_game.bonus` (Echo 1–7 and The Convergence)
+
+Port of the JS echo-guardian rules (`docs/js-reference/enemies/AGENTS.md`, "Echo guardians") and bonus levels (`docs/js-reference/worlds/AGENTS.md`). The JS rules win on any disagreement; keep the seven rule names and the Convergence cycle in step with `src/enemies/bonusBosses.js`. Port-wide rules: `AGENTS.md`.
+
+# Package overview
+
+This internal `orca_game.bonus` subpackage contains the Python translation of the seven Echo bonus levels and the final Convergence arena.
+
+## Contents
+
+- `create_bonus_level(1..7)`: builds each authored Echo course from its corresponding campaign boss dive, preserving the bonus puzzle, altered hazards/platforms, pickups, backdrop, and Echo guardian ID.
+- `create_final_level()`: builds the endgame Convergence course, puzzle, arena and Primordial Convergence encounter.
+- `create_boss(...)`, `update_boss(...)`, `damage_boss(...)`: run the seven distinct Echo guardian rules and the seven-motif Convergence attack cycle.
+- `bonus_hud(...)` and `validate_bonus_state(...)`: provide encounter captions and bounded JSON-compatible encounter-state validation.
+
+The seven Echo rules are tide-cycle, echo-recall, void-veil, thorn-regrowth, mirror-ward, pressure-wake and rune-sequence. Boss state is kept in plain dictionaries so callers can serialize it.
+
+## Quick start
+
+```python
+from orca_game.bonus import create_bonus_level, create_final_level, create_boss, BossApi, update_boss
+
+echo = create_bonus_level(1)
+arena = echo["boss"]["arena"]
+boss = create_boss(echo["boss"]["id"], arena)
+api = BossApi(
+    fire_projectile=lambda x, y, vx, vy, options: None,
+    player_bounds={"x": 360, "y": 400, "w": 24, "h": 24},
+    arena=arena,
+)
+update_boss(boss, 1 / 60, api)
+
+final = create_final_level()
+convergence = create_boss(final["boss"]["id"], final["boss"]["arena"])
+```
+
+## Validation
+
+From the repository root:
+
+```bash
+python -m pip install pytest
+python -m compileall -q orca_game/bonus tests/test_bonus.py
+python -m pytest -q tests/test_bonus.py
+```
+
+The automated suite checks all seven Echo level records, required-device references, boss-rule updates and phase behavior, difficulty scaling, and the final Convergence puzzle/guardian. It does not claim visual or gameplay acceptance in the Pygame app.

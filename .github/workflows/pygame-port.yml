@@ -4,20 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "ports/pygame/**"
-      - "src/worlds/level-data.js"
-      - "src/worlds/puzzle-data.js"
-      - "src/enemies/bosses.js"
-      - "tools/export-puzzle-data-parity.mjs"
+      - "**"
       - ".github/workflows/pygame-port.yml"
   pull_request:
     branches: [main]
     paths:
-      - "ports/pygame/**"
-      - "src/worlds/level-data.js"
-      - "src/worlds/puzzle-data.js"
-      - "src/enemies/bosses.js"
-      - "tools/export-puzzle-data-parity.mjs"
+      - "**"
       - ".github/workflows/pygame-port.yml"
 
 jobs:
@@ -31,28 +23,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install Pygame port and test dependencies
-        run: python -m pip install -e "ports/pygame[test]"
+        run: python -m pip install -e ".[test]"
       - name: Compile Pygame package and integrated bonus subpackage
-        run: python -m compileall -q ports/pygame/orca_game
+        run: python -m compileall -q orca_game
       - name: Verify editor package imports
-        working-directory: ports/pygame
         run: python -c "import orca_game.editor"
-      - name: Export current JavaScript source parity contract
-        run: node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > ports/pygame/tests/fixtures/puzzle-data-parity.json
       - name: Run Pygame tests
-        working-directory: ports/pygame
         run: python -m pytest -q -rA
       - name: Upload Pygame test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pygame-test-report
-          path: ports/pygame/test-reports/
+          path: test-reports/
           if-no-files-found: warn
+
+  pygbag-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pygame port and Pygbag
+        run: python -m pip install -e ".[web]"
+      - name: Build browser package
+        run: python -m pygbag --build .
+      - name: Upload browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pygame-pygbag-build
+          path: build/web/
+          if-no-files-found: error
