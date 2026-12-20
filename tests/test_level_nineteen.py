@@ -44,7 +44,7 @@ def test_level_nineteen_matches_authored_rune_fjords_layout():
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
         "sea-berry-19-1", "golden-krill-19-2", "bubble-shell-19-3",
-        "life-19-4", "checkpoint-19-5", "badge-19",
+        "life-19-4", "checkpoint-19-5", "pearl-clam-19", "badge-19",
     }
     assert (items["checkpoint-19-5"].x, items["checkpoint-19-5"].y) == (2020, 465)
     assert (items["badge-19"].x, items["badge-19"].y) == (2335, 442)
