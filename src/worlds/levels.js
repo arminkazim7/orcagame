@@ -94,6 +94,12 @@ export function createLevel(levelNumber) {
       x: support.x, y: support.platform.y - (type === 'checkpoint' ? 15 : 38)
     };
   });
+  // One pearl clam in each campaign world (levels 1, 4, 7, 10, 13, 16, 19).
+  const pearlClamSpots = { 1: [1080, 382], 4: [1280, 382], 7: [1180, 382], 10: [1280, 382], 13: [1180, 382], 16: [1280, 382], 19: [1180, 382] };
+  if (pearlClamSpots[number]) {
+    const [x, y] = pearlClamSpots[number];
+    collectibles.push({ id: `pearl-clam-${number}`, type: 'pearl', x, y });
+  }
   // Introduce Double Shot once in each world, on a safe section of solid floor.
   if ([2, 5, 8, 11, 14, 17, 20].includes(number)) {
     const targetX = 2400;
