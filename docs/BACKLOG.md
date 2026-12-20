@@ -2,6 +2,8 @@
 
 > Consolidated on 2026-12-20 from 3 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
+> **Verification snapshot (2026-12-20).** The latest recorded Pygame test report was generated from commit `336de65020254ccbe16f898f41d0cf7f50ca7a39`: 1,778 tests, 1,753 passed, 16 failed and 9 skipped (`Result: FAIL`). See [`test-reports/REPORT.md`](../test-reports/REPORT.md). The failures include campaign/editor layout regressions and native profile/copy-paste or keyboard traversal assertions. The exact GitHub Actions run and a real-browser/acceptance report have not been recorded, so no backlog item is promoted to **Done** from this snapshot.
+
 ## Contents
 
 - [Feature Backlog](#feature-backlog) — `docs/FEATURE_BACKLOG.md`
