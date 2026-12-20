@@ -1132,6 +1132,7 @@ def test_deleting_puzzle_device_detaches_light_network_effect_requirements() -> 
 def test_light_network_obstacles_require_object_reference_or_valid_rectangle() -> None:
     editor = Editor(create_window=False)
     try:
+        editor.doc["movable_objects"] = [{"id": "crate-a", "x": 10, "y": 20, "w": 30, "h": 40}]
         editor.doc["light_network"] = {
             "sources": [], "mirrors": [], "receivers": [], "prisms": [],
             "obstacles": [{"x": 10, "y": 20, "w": 30, "h": 40}],
@@ -1143,7 +1144,7 @@ def test_light_network_obstacles_require_object_reference_or_valid_rectangle() -
             {"x": 1, "y": 2, "w": 3, "h": 4},
         ]
         previous = list(editor.doc["light_network"]["obstacles"])
-        for invalid in ('[{"x":1,"y":2,"w":0,"h":4}]', '[{"object_id":""}]', '[{"x":1,"y":2,"w":"wide","h":4}]'):
+        for invalid in ('[{"x":1,"y":2,"w":0,"h":4}]', '[{"object_id":""}]', '[{"object_id":"missing-crate"}]', '[{"x":1,"y":2,"w":"wide","h":4}]'):
             editor._apply_inspector_value("light_network.obstacles", invalid)
             assert editor.doc["light_network"]["obstacles"] == previous
             assert "Light obstacles must" in editor.message
