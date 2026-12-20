@@ -188,12 +188,16 @@ def test_tab_cycle_reaches_all_native_profile_canvas_objects() -> None:
             "prisms": [{"id": "light-prism", "x": 3800, "y": 160, "radius": 18}],
         }
 
-        visited = set()
-        for _ in range(100):
-            editor.cycle_selection()
-            if editor.selected in visited:
-                break
-            visited.add(editor.selected)
+        def cycle_all(*, reverse: bool = False) -> set[tuple[str, int]]:
+            visited: set[tuple[str, int]] = set()
+            editor.selected = None
+            editor.selected_items.clear()
+            for _ in range(100):
+                editor.cycle_selection(reverse=reverse)
+                if editor.selected in visited:
+                    break
+                visited.add(editor.selected)
+            return visited
 
         expected = {
             ("acoustic_chamber", 0), ("acoustic_console", 0),
@@ -202,7 +206,8 @@ def test_tab_cycle_reaches_all_native_profile_canvas_objects() -> None:
             ("pressure_zone", 0), ("pressure_domes", 0), ("pressure_fields", 0),
             ("pressure_emitters", 0), ("pressure_relays", 0), ("light_prisms", 0),
         }
-        assert expected <= visited
+        assert expected <= cycle_all()
+        assert expected <= cycle_all(reverse=True)
     finally:
         editor.running = False
 
