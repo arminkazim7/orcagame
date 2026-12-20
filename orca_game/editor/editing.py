@@ -814,7 +814,7 @@ class EditorEditingMixin:
         removed_device_ids = set()
         for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
             item = network.get(section, []).pop(index)
             if key == "light_mirrors" and isinstance(item.get("deviceId"), str):
                 removed_device_ids.add(item["deviceId"])
