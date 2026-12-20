@@ -17,6 +17,7 @@ Automated tests, desktop play and Pygbag/browser runtime acceptance are separate
 - [PP-13 — enemy and guardian rendering parity guards](#pp-13--enemy-and-guardian-rendering-parity-guards) — `PP13_RENDERING_PARITY.md`
 - [PP-14 — presentation regression guards](#pp-14--presentation-regression-guards) — `PP14_PRESENTATION_PARITY.md`
 - [PP-15 — Pygame runtime acceptance runbook](#pp-15--pygame-runtime-acceptance-runbook) — `PP15_RUNTIME_ACCEPTANCE.md`
+- [Native level editor — implementation findings and acceptance](#native-level-editor--implementation-findings-and-acceptance)
 
 ---
 
@@ -353,3 +354,69 @@ Copy this template into the PR or release report:
 
 Use **pass**, **fail**, or **not run** for each gate. Keep unknown or
 unexecuted items explicitly pending; do not infer acceptance from unit tests.
+
+
+---
+
+## Native level editor — implementation findings and acceptance
+
+*Consolidated from the 2026-12-20 native editor gap audit. This section is the maintained status record; it is not a claim that the editor has passed manual acceptance.*
+
+### Scope and implementation status
+
+The native Pygame custom-level editor is assessed against the custom-level runtime schema and its documented authoring requirements. The findings below distinguish implemented authoring behavior from evidence still required on real desktop and browser builds.
+
+**Closed implementation findings (retain regression coverage):**
+
+- **Native light-obstacle authoring:** standalone rectangles in `light_network.obstacles` are represented as native canvas objects. The Mechanics palette exposes the Light obstacle tool; standalone obstacles participate in canvas rendering, bounds/hit-testing, selection, layer listing, keyboard traversal, drag/nudge, resize, copy/paste, deletion and per-object inspection. Object-linked blockers retain their `object_id` relationship and must not be duplicated as standalone rectangles.
+- **Light-prism pointer dragging:** the focused regression path dispatches pointer down, pointer motion and release, then checks the expected world-coordinate change and document validity. Keep this distinct from keyboard nudge, inspector and deletion coverage.
+- **Editor object and interaction coverage:** preserve regression tests for companion occupancy plates, predator/prey hunt occluders, keyboard selection order, start/exit anchor selection, context-menu invocation, layer listing/scrolling, Select All, light-prism editing and light-network effect handling.
+- **Pygame lifecycle ownership:** closing a headless editor must not shut down shared Pygame state; only an editor instance that created/owns the window may perform global shutdown.
+
+These are implementation findings from the audit, not a fresh execution result. Confirm the focused tests on the candidate commit before treating them as currently passing.
+
+### Open implementation verification and release gates
+
+| ID | Status | Required evidence |
+|---|---|---|
+| E-01 | **Open — automated verification** | Run the focused native editor tests and the complete pytest suite on the exact candidate SHA. Publish the command, Python/pygame-ce versions, totals, skips, failures and report timestamp. |
+| E-02 | **Open — desktop acceptance** | Exercise the editor interactively on supported Windows, macOS and Linux environments. Record OS, display, input devices, date, tester and result. |
+| E-03 | **Open — browser acceptance** | Open the Pygbag editor route with `?editor=1`; verify palette selection, placement, pointer drag/resize, keyboard shortcuts, resize, create/validate/save/reload/play-test and return-to-editor behavior. Record browser/version, viewport, candidate SHA and console errors. |
+| E-04 | **Open — HiDPI and resizing** | Verify coordinate mapping, canvas hit targets, palette and inspector usability at HiDPI/display scaling settings and after real window resizing. |
+| E-05 | **Open — accessibility** | Perform keyboard-only authoring and test screen-reader/Braille output with actual assistive technology. Record the platform and assistive-technology versions; configuration presence alone is not acceptance. |
+| E-06 | **Open — governance** | Verify whether main branch protection or repository rulesets require the full-suite and editor-acceptance checks. Record the actual policy; workflow triggers alone do not prove required merge gates. |
+
+The editor audit cited a historical uploaded report of 1,778 tests (1,753 passed, 16 failed, 9 skipped) from before the subsequent editor fixes. That report is stale and must not be used as evidence for the current branch. No fresh full-suite result, live desktop/browser session, HiDPI review or assistive-technology acceptance is established by the audit itself.
+
+### Focused verification commands
+
+Run from the repository root:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_editor_native_profile_authoring.py
+python -m compileall -q main.py orca_game tests
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q -rA
+python -m pygbag --build .
+```
+
+Record actual results against the exact commit. The headless suite and package build do not replace the manual desktop, browser, visual or accessibility gates. For the browser editor, also follow the editor-specific checklist in [Pygame runtime acceptance](#pp-15--pygame-runtime-acceptance-runbook).
+
+### Evidence record
+
+For each completed editor gate, record:
+
+| Field | Result |
+|---|---|
+| Candidate commit SHA | |
+| Date and tester | |
+| OS / display / scaling | |
+| Python / pygame-ce | |
+| Focused editor tests | |
+| Full pytest totals and skips | |
+| Pygbag build | |
+| Browser / version / viewport | |
+| Pointer, keyboard and resize behavior | |
+| Keyboard-only / assistive technology | |
+| Defects / follow-up links | |
+
+Use **pass**, **fail** or **not run**. Leave unobserved checks pending. Do not infer desktop/browser acceptance from headless tests or packaging success.
