@@ -895,3 +895,17 @@ def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None
         assert editor.doc["light_network"]["prisms"][0]["id"] == "prism-a"
     finally:
         editor.close()
+
+
+def test_light_prism_selection_resolves_inspector_item() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "prism-inspector", "x": 240.0, "y": 180.0,
+                 "w": 48.0, "h": 48.0, "orientation": 0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        assert editor._selection_item("light_prisms", 0) is prism
+    finally:
+        editor.close()
