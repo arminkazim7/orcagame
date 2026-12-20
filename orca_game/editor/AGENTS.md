@@ -452,7 +452,7 @@ This document is an implementation and control reference, not a platform accepta
 - **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
 - **Linux desktop/headless — Verified on:** The prior green headless suite passed 1,496/1,496 on `2b28f20` (2026-12-16). The latest 2026-12-20 report is not green and awaits rerun after PR #532 and this follow-up. No interactive desktop session is recorded.
 - **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the prior 2026-12-16 green report. Native monitor DPI scaling is not certified.
-- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the latest report.
+- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the prior 2026-12-16 green report.
 - **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the prior 2026-12-16 green report. It is not a human-operated desktop session.
 - **Pygbag/web — Verified on:** A packaging workflow is configured, but no workflow run or browser play-test is recorded for this commit.
 - **Screen reader — Verified on:** Standalone editor focus announcements use the shared narrator adapter and have synthetic regression coverage. No physical screen-reader/Braille session or browser speech acceptance is recorded.
