@@ -1111,6 +1111,25 @@ class EditorInspectorMixin:
                 if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
                     self.message = f"Light {name} must be a JSON array of objects"
                     return
+                if name == "obstacles":
+                    valid = all(
+                        (
+                            isinstance(obstacle.get("object_id"), str)
+                            and bool(obstacle.get("object_id"))
+                        ) or (
+                            all(
+                                type(obstacle.get(key)) in (int, float)
+                                and math.isfinite(float(obstacle[key]))
+                                for key in ("x", "y", "w", "h")
+                            )
+                            and obstacle["w"] > 0
+                            and obstacle["h"] > 0
+                        )
+                        for obstacle in parsed
+                    )
+                    if not valid:
+                        self.message = "Light obstacles must reference a movable object or define finite x, y, w and h values with positive dimensions"
+                        return
                 if name == "effects":
                     valid = all(
                         effect.get("target") in {"source", "mirror", "receiver"}

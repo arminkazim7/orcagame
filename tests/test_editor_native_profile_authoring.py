@@ -1127,3 +1127,25 @@ def test_deleting_puzzle_device_detaches_light_network_effect_requirements() -> 
         }]
     finally:
         editor.close()
+
+
+def test_light_network_obstacles_require_object_reference_or_valid_rectangle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [], "prisms": [],
+            "obstacles": [{"x": 10, "y": 20, "w": 30, "h": 40}],
+        }
+        valid = '[{"object_id":"crate-a","blocksLight":true},{"x":1,"y":2,"w":3,"h":4}]'
+        editor._apply_inspector_value("light_network.obstacles", valid)
+        assert editor.doc["light_network"]["obstacles"] == [
+            {"object_id": "crate-a", "blocksLight": True},
+            {"x": 1, "y": 2, "w": 3, "h": 4},
+        ]
+        previous = list(editor.doc["light_network"]["obstacles"])
+        for invalid in ('[{"x":1,"y":2,"w":0,"h":4}]', '[{"object_id":""}]', '[{"x":1,"y":2,"w":"wide","h":4}]'):
+            editor._apply_inspector_value("light_network.obstacles", invalid)
+            assert editor.doc["light_network"]["obstacles"] == previous
+            assert "Light obstacles must" in editor.message
+    finally:
+        editor.close()
