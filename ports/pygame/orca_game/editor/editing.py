@@ -2242,7 +2242,7 @@ class EditorEditingMixin:
             self.doc.get("collectibles", []).append({"id": self._unique_id("collectible"),
                 "kind": "powerup", "power_up": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc.get("collectibles", [])) - 1)
-        elif tool in ("life", "checkpoint", "badge"):
+        elif tool in ("life", "checkpoint", "badge", "pearl"):
             self.doc.get("collectibles", []).append({"id": self._unique_id("collectible"),
                 "kind": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc.get("collectibles", [])) - 1)
