@@ -258,6 +258,9 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
         Decoration("mosaic", 2380, 270, 1.3),
         Decoration("statue", 3300, 470, 1.5),
         Decoration("sunken-vault", 4200, 250, 1.2),
+        Decoration("ruin-fish-gold", 900, 300, 1.0),
+        Decoration("ruin-fish-glass", 2_200, 245, 0.9),
+        Decoration("ruin-fish-lantern", 3_700, 325, 0.85),
     )
     spawns = (
         EnemySpawnPoint(350, 270, 0),
@@ -321,6 +324,9 @@ def _create_sunken_ruins_level_five() -> CampaignLevel:
         Decoration("mosaic", 2380, 270, 1.3),
         Decoration("statue", 3300, 470, 1.5),
         Decoration("sunken-vault", 4200, 250, 1.2),
+        Decoration("ruin-fish-gold", 520, 305, 0.95),
+        Decoration("ruin-fish-glass", 1_720, 255, 1.0),
+        Decoration("ruin-fish-lantern", 3_420, 325, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 355, 0),
@@ -377,6 +383,9 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
         Decoration("mosaic", 4_800, 270, 1.3),
         Decoration("statue", 5_800, 470, 1.5),
         Decoration("sunken-vault", 7_400, 250, 1.2),
+        Decoration("ruin-fish-gold", 850, 315, 1.0),
+        Decoration("ruin-fish-glass", 3_250, 245, 1.0),
+        Decoration("ruin-fish-lantern", 6_050, 320, 0.95),
     )
     spawns = (
         EnemySpawnPoint(350, 350, 0),

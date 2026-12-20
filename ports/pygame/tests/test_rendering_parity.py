@@ -106,3 +106,31 @@ def test_echo_and_convergence_guardians_keep_valid_sprite_identity(boss_id):
     from orca_game.boss_sprites import BOSS_SPRITE_IDS
 
     assert boss_id in BOSS_SPRITE_IDS
+
+
+def test_sunken_ruins_levels_include_three_distinct_friendly_fish_species():
+    from orca_game.world import create_campaign_level
+
+    expected = {"ruin-fish-gold", "ruin-fish-glass", "ruin-fish-lantern"}
+    for level_number in (4, 5, 6):
+        level = create_campaign_level(level_number)
+        fish = {item.kind for item in level.decorations if item.kind.startswith("ruin-fish-")}
+        assert fish == expected
+        assert all(0 < item.x < level.width and 0 < item.y < level.height
+                   for item in level.decorations if item.kind in expected)
+
+
+def test_sunken_ruins_friendly_fish_render_without_becoming_enemy_spawns():
+    from orca_game.game import Game
+    from orca_game.renderer import Renderer
+    import pygame
+
+    pygame.init()
+    screen = pygame.Surface((960, 540))
+    for level_number in (4, 5, 6):
+        game = Game(level_number)
+        game.elapsed_seconds = 1.25
+        Renderer().draw(screen, game)
+        assert all(not (spawn.enemy_type or "").startswith("ruin-fish")
+                   for spawn in game.world.enemy_spawn_points)
+    pygame.quit()
