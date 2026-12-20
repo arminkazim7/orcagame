@@ -672,9 +672,9 @@ class EditorEventMixin:
                 if dx or dy:
                     self.snapshot()
                     for key, index in targets:
-                        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+                        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
                             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                                       "light_receivers": "receivers"}[key]
+                                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
                             items = self.doc.get("light_network", {}).get(section, [])
                             if 0 <= index < len(items):
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
