@@ -111,6 +111,52 @@ def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> No
     assert load_level(str(save_path)) == editor.doc
 
 
+
+def test_background_flora_are_placeable_editable_and_visible_in_editor(make_editor, tmp_path) -> None:
+    """All 21 realm flora tools can be placed, adjusted, selected and saved."""
+    from orca_game.editor.app import PALETTE, new_document
+    from orca_game.custom_level import load_level
+
+    expected = {
+        "flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge",
+        "flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge",
+        "flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge",
+        "flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom",
+        "flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone",
+        "flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss",
+        "flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom",
+    }
+    flora_tools = {
+        tool.split(":", 1)[1]
+        for label, tool in PALETTE
+        if tool.startswith("decoration:flora-") and label.startswith("Background flora:")
+    }
+    assert flora_tools == expected
+
+    editor = make_editor()
+    editor.doc = new_document()
+    try:
+        for index, kind in enumerate(sorted(expected)):
+            editor.tool = f"decoration:{kind}"
+            editor.place((220 + index * 36, 300))
+            assert editor.selected == ("decorations", index)
+            decoration = editor.doc["decorations"][index]
+            assert decoration["kind"] == kind
+            editor._apply_property("scale=1.5")
+            assert decoration["scale"] == 1.5
+            assert editor.hit_test((decoration["x"], decoration["y"])) == ("decorations", index)
+
+        editor.draw()
+        save_path = tmp_path / "background-flora.orcalevel.json"
+        editor.path = save_path
+        editor.save()
+        restored = load_level(str(save_path))
+        assert [item["kind"] for item in restored["decorations"]] == sorted(expected)
+        assert all(item["scale"] == 1.5 for item in restored["decorations"])
+    finally:
+        editor.running = False
+
+
 def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_path) -> None:
     editor = make_editor()
     recovery_attempts = []
