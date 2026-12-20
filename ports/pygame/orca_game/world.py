@@ -6,7 +6,7 @@ rather than silently presenting another stage's geometry as campaign content.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
 from .models import Platform
@@ -1416,6 +1416,6 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         Decoration(kind, x, y, scale)
         for kind, (x, y, scale) in zip(kinds, positions)
     )
-    return __import__("dataclasses").replace(
+    return replace(
         level, decorations=level.decorations + flora
     )
