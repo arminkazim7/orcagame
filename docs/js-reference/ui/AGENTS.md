@@ -75,4 +75,4 @@ The settings screen calls `AudioManager.setMusicEnabled` and `setSoundEnabled`. 
 
 ### Limitations
 
-The mobile control strip emits input actions but does not implement movement or shooting. Browser visual acceptance and touch-device testing are tracked in `docs/project/ACCEPTANCE_CHECKLIST.md`. Screen-level requirements and guarding tests are in `docs/js-reference/ui/AGENTS.md`.
+The mobile control strip emits input actions but does not implement movement or shooting. Browser visual acceptance and touch-device testing are tracked in `docs/project/ACCEPTANCE_AND_VERIFICATION.md`. Screen-level requirements and guarding tests are in `docs/js-reference/ui/AGENTS.md`.

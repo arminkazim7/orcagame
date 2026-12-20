@@ -1,20 +1,144 @@
-# Verification Plan: backlog items awaiting verification
+# Acceptance checklist and verification plan
 
-This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](../FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](../level-design/MECHANIC_BACKLOG.md) (23 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
+> Consolidated on 2026-12-20 from 2 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
-Passing automated tests alone is not acceptance (see `AGENTS.md` and `docs/project/ACCEPTANCE_CHECKLIST.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
+## Contents
 
-## How to use this plan
+- [Final Acceptance Checklist](#final-acceptance-checklist) — `docs/project/ACCEPTANCE_CHECKLIST.md`
+- [Verification Plan: backlog items awaiting verification](#verification-plan-backlog-items-awaiting-verification) — `docs/project/VERIFICATION_PLAN.md`
+
+---
+
+## Final Acceptance Checklist
+
+*Source: `docs/project/ACCEPTANCE_CHECKLIST.md`*
+
+Use this checklist against the integrated game in `src/`. Keep browser-only items unchecked until they have been exercised in a real browser. Automated test success alone does not establish release acceptance.
+
+### Campaign structure
+- [ ] Exactly 21 regular campaign levels across seven worlds (three levels per world)
+- [ ] Seven distinct campaign guardians, one per world
+- [ ] Every regular level has one unique, reachable campaign badge
+- [ ] Every regular course uses the intended five-section, 24,000-world-unit layout
+- [ ] Expedition Atlas shows all 21 levels, world boundaries, unlock states and guardian locations
+- [ ] Level completion unlocks the next regular level without duplicating completion rewards
+- [ ] All seven worlds are visually distinct and authored as intended
+- [ ] Seven guardian-echo stages unlock only after all 21 campaign badges are collected
+- [ ] Echo stages are replayable and do not award duplicate campaign badges
+- [ ] The Convergence unlocks only after all seven echo stages are completed
+- [ ] The Primordial Convergence has a complete multi-phase finale and records final completion
+
+### Difficulty and progression
+- [ ] Easy and Hard modes work throughout regular and bonus encounters
+- [ ] Hard mode applies the intended enemy difficulty/count changes
+- [ ] Hard guardian health and attack tuning match the documented design
+- [ ] Hard completion awards permanent Gold for that level
+- [ ] Easy completion never removes an earned Gold result
+- [ ] Difficulty changes are limited to setup and the permitted completion/recovery screens
+- [ ] Boss unlocks and defeated-boss records remain consistent with level completion
+- [ ] Orcalord unlock follows the configured all-Hard campaign requirement
+
+### Movement, collision and controls
+- [ ] Keyboard movement, jump, drop-through and shooting work
+- [ ] Touch controls support simultaneous inputs and release safely on cancellation/blur
+- [ ] Solid platforms block traversal; one-way platforms allow upward passage and downward landing
+- [ ] Down+Jump drops through one-way platforms without dropping through solid terrain
+- [ ] Long frames are sub-stepped without tunnelling through platforms or hazards
+- [ ] Falling through a world gap costs a life and respawns safely
+- [ ] Pause, visibility changes and focus loss cannot leave controls stuck
+- [ ] All three playable characters move and animate correctly
+
+### Puzzle mechanics
+- [ ] Gravity anchors clearly show dormant, attract and repel states without relying on colour alone
+- [ ] Levels 19–21 teach and use gated player gravity fields with bounded acceleration and safe solo traversal
+- [ ] Level 20's separate attract/repel anchors route each magnetic root weight into only its linked cradle
+- [ ] Level 21's gravity anchor seats the final root weight before the sanctum wheel can be aligned
+- [ ] Gravity-driven objects stop at solid platforms and land on one-way platforms; they remain within authored bounds
+- [ ] Overlapping player and object fields remain bounded and deterministic
+- [ ] Gravity fields work independently for both co-op players and recover cleanly after respawn, level transition and save/load
+- [ ] All seven Echo Trials and The Convergence retain their intended polarity/object-routing challenges
+- [ ] Gravity does not bypass the Frost Jötunn's recovery-gated guardian station or affect unrelated enemies/scenery
+
+### Combat and encounters
+- [ ] All 15 regular enemy types spawn, move and attack as authored
+- [ ] Enemy contact damages the player; stomp/shoot defeat rules work
+- [ ] All seven campaign guardians have distinct, readable attack patterns
+- [ ] All seven empowered echoes use their intended enhanced patterns
+- [ ] The Primordial Convergence cycles through its intended multi-phase attack patterns
+- [ ] Boss health, damage feedback, defeat events and victory transitions work
+- [ ] Enemy, boss and player collision remain correct across all 21 regular levels and bonus/final stages
+
+### Collectibles, lives and checkpoints
+- [ ] Sea Berry, Golden Krill, Bubble Shell and Double Shot apply their intended effects
+- [ ] Double Shot fires two normal-damage projectiles with a slight vertical spread for Orca, Raccoon and Octopus
+- [ ] Double Shot collectible appears in the campaign and its active state is shown while shooting
+- [ ] Sea Berry and Golden Krill are mutually exclusive size/jump upgrades; collecting either replaces the other
+- [ ] Bubble Shell protection can coexist with either size upgrade or Double Shot, regardless of pickup order
+- [ ] Consuming one protection hit removes only the shield and preserves any active size/jump upgrade or Double Shot effect
+- [ ] Collecting any power-up refreshes protection to one hit; explicit clear/recovery removes all effects
+- [ ] Power-up state persists across level transitions and clears on all-lives-lost recovery
+- [ ] Bonus Life grants exactly one life and cannot be collected twice
+- [ ] Every crossed 10,000-point threshold grants exactly one extra life
+- [ ] Score milestones cannot be awarded twice after save/load
+- [ ] Every checkpoint is reachable and restores the correct position
+- [ ] Recovery restores three lives, preserves score/progression and returns the player to a safe floor
+
+### UI, profile and audio
+- [ ] Orca Voice: whistle, low pulse and contact call each produce distinct audible calls and shape-coded visual rings
+- [ ] Low pulse briefly nudges nearby flyer, clownfish, angelfish and lanternfish without damage; larger enemies and bosses remain unaffected
+- [ ] Whistle activates only in-range, prerequisite-satisfied resonant devices and temporarily attracts the authored glowfish school before it resumes its route
+- [ ] Contact call rallies nearby companions and produces one partner response in co-op without recursively echoing
+- [ ] Harmony gates open only when two distinct players make the two authored different calls inside the configured timing window
+- [ ] Harmony gates use the authored solo fallback when only one player is active
+- [ ] All three calls work on the separate Player 1 / Player 2 keyboard mappings and touch controls
+- [ ] Sound Radar pans each revealed sonar target toward its world-space direction in stereo; verify left, centre and right targets in Levels 7–9
+- [ ] Off-screen ECHO indicators point toward revealed hidden devices, remain inside the safe viewport and disappear when the target is visible or Sound Radar is disabled
+- [ ] Sonar captions announce direction and relative distance in the live region; captions work with Sound Radar off and sound effects muted
+- [ ] Disabling captions does not disable positional audio; disabling Sound Radar does not disable captions
+- [ ] Co-op sonar from either player uses that player's scan origin for audio and caption direction
+- [ ] Sound Radar remains understandable with colour-independent markers and in a captions-only configuration
+
+- [ ] Setup validates and applies player name, colour, character and difficulty
+- [ ] HUD shows the correct world, level, mode, lives, score, next-life progress and boss health
+- [ ] Profile shows all 21 badges and pauses/resumes gameplay safely
+- [ ] Expedition Atlas, pause, recovery, victory, bonus and final-stage screens navigate correctly
+- [ ] Mobile layout and touch controls are usable at supported viewport sizes
+- [ ] Gameplay, seven guardian themes, seven echo remixes and Convergence music select correctly
+- [ ] Music/effect toggles and browser user-gesture audio activation work
+- [ ] Victory animations match the selected character and encounter
+
+### Save/load, build and release
+- [ ] Portable save uses the current schema version and preserves profile, progression, score, lives, power-ups, checkpoints and active-world state
+- [ ] Valid saves round-trip without changing gameplay state unexpectedly
+- [ ] Invalid, oversized, malformed and unsupported-version saves are rejected without partial mutation
+- [ ] Save download and file-picker load work in a real browser
+- [ ] `npm test`, `npm run check` and `npm run build` pass from `src/`
+- [ ] GitHub Actions passes for the exact release commit and publishes the standalone HTML artifact
+- [ ] Standalone HTML launches and plays without runtime network dependencies
+- [ ] No critical JavaScript errors or unhandled promise rejections occur during a complete playthrough
+- [ ] Browser acceptance has been recorded for all worlds, guardians, echoes, finale, input modes, audio, save/load and responsive layout
+
+---
+
+## Verification Plan: backlog items awaiting verification
+
+*Source: `docs/project/VERIFICATION_PLAN.md`*
+
+This plan covers every item currently marked **Implemented (verification pending)** in [Feature Backlog](../BACKLOG.md#feature-backlog) (F-01 to F-04) and [`docs/BACKLOG.md`](../BACKLOG.md#new-mechanics-backlog) (23 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
+
+Passing automated tests alone is not acceptance (see `AGENTS.md` and `docs/project/ACCEPTANCE_AND_VERIFICATION.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
+
+### How to use this plan
 
 1. Do **Part 0** once per commit you are verifying. Record the commit SHA.
 2. Do **Part 1** (browser setup) once per browser session.
 3. Verify items in any order. For each, run its *Automated* step, then every *Browser* step, then the *Edge cases*.
 4. A step passes only if the **Expected** result is observed. If anything differs, stop that item, file an issue with the reproduction (level, keys, what you saw, SHA), and leave the status unchanged.
-5. Record results in Part 4 and update both backlogs and `docs/project/architecture/INTEGRATION_STATUS.md` in the same PR.
+5. Record results in Part 4 and update both backlogs and `docs/project/ARCHITECTURE.md` in the same PR.
 
 Keys used below: Player 1 = A/D move, W or Space up, S down, **F** shoot, **Q** sonar, **E** interact, **C** whistle, **V** low pulse, **B** contact call. Player 2 = arrows, **Enter** shoot, **Numpad .** sonar, **Numpad 0** interact, **Numpad \*** whistle, **Numpad +** low pulse, **Numpad −** contact call.
 
-## Part 0. Automated gate (once per commit)
+### Part 0. Automated gate (once per commit)
 
 From the repository root. Node 20 or newer.
 
@@ -30,7 +154,7 @@ To run one test file: `node --experimental-default-type=module --test tests/worl
 
 If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is green.
 
-## Part 1. Browser setup (once per session)
+### Part 1. Browser setup (once per session)
 
 1. From the repo root: `python3 -m http.server 8000` (Windows: `py -m http.server 8000`). Open `http://localhost:8000/index.html`.
 2. Use a current desktop Chrome or Firefox. Open DevTools, Console tab. **Expected:** no red errors on load. Keep the console open throughout; any uncaught error during a step is a failure.
@@ -42,7 +166,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 ---
 
 
-### W-2 Sentinel beams (Level 4 — optional Sunken Ruins route)
+#### W-2 Sentinel beams (Level 4 — optional Sunken Ruins route)
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate locally (test, check and build). Do not use GitHub Actions for this feature. **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
 
@@ -66,7 +190,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 **Pass →** Change W-2 to **Done** only after every browser step and the same-SHA automated/Actions gate pass; otherwise retain **In progress** and record the failing reproduction.
 
 ---
-### W-3 Bioluminescence (Deep Sea Trench — Levels 7–9)
+#### W-3 Bioluminescence (Deep Sea Trench — Levels 7–9)
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/BioluminescenceSystem.test.mjs tests/integration/bioluminescence.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** bounded visibility polygons respect solid platforms; non-blocking geometry casts no shadow; overlapping player lights are composited independently; hazard silhouettes are redrawn above the darkness layer; live solo/co-op levels supply one lantern per living player; non-Trench levels clear the effect.
 
@@ -91,7 +215,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-### W-4 Anchor and slingshot (Kelp Forest — Levels 10–12)
+#### W-4 Anchor and slingshot (Kelp Forest — Levels 10–12)
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/KelpAnchorSystem.test.mjs tests/integration/kelp-anchors.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** authored anchors exist only in Levels 10–12; holding Interact pins the player and suppresses current force; release follows the active, condition-gated current vector within the authored speed cap; co-op players can hold and release different anchors independently; reset/recovery clears a hold without emitting a launch.
 
@@ -117,9 +241,9 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-## Part 2. Feature backlog items
+### Part 2. Feature backlog items
 
-### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
+#### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
 
 **Where:** Level 2 (whistle, glowfish, optional garden crystal); any level with small fish (clownfish, angelfish, flyer or lanternfish; fish are introduced progressively from Level 2); Levels 10 to 12 (companions); co-op for partner response and harmony gates.
 
@@ -154,7 +278,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-### F-02 Adaptive level song (campaign motifs and Echo remixes)
+#### F-02 Adaptive level song (campaign motifs and Echo remixes)
 
 **Where:** all 21 levels and the seven Echo Trials. Minimum sample: Levels 1, 7, 12, 19, 21 and all seven Echoes.
 
@@ -187,7 +311,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-### F-03 Sound radar (spatial sonar, edge indicators, captions)
+#### F-03 Sound radar (spatial sonar, edge indicators, captions)
 
 **Where:** Levels 7 to 9 (hidden devices and relays). Headphones for the stereo checks.
 
@@ -221,7 +345,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-### F-04 Expedition Journal (scan to log species)
+#### F-04 Expedition Journal (scan to log species)
 
 **Where:** Expedition Atlas, Journal tab; scanning in any level; guardian scans during active boss encounters.
 
@@ -253,11 +377,11 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
-## Part 3. Mechanic backlog items
+### Part 3. Mechanic backlog items
 
-Template for each: **Automated** → **Browser** → **Edge cases**. Expected outcomes are in the table cells. Where a step says "authored", the exact device is described in `docs/level-design/PUZZLE_RUNTIME.md` and the README level table.
+Template for each: **Automated** → **Browser** → **Edge cases**. Expected outcomes are in the table cells. Where a step says "authored", the exact device is described in `docs/level-design/PUZZLE_SYSTEMS.md` and the README level table.
 
-### M-01 Seedshot (Level 1 optional shortcut)
+#### M-01 Seedshot (Level 1 optional shortcut)
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
 
@@ -274,7 +398,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 
 **Edge cases.** Save while the shelf is active, reload: the shelf's timer persists (or, for a legacy save, the bud restores dormant; **no permanent shelf**). Shot cannot be required to complete Level 1.
 
-### M-02 Current surfing (Levels 1 to 3)
+#### M-02 Current surfing (Levels 1 to 3)
 
 **Automated:** `tests/worlds/CurrentSurfing.test.mjs`.
 
@@ -287,7 +411,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Co-op: both players in the same current going different directions | Each player's flow is independent |
 | 6 | Change level, or save and reload while surfing | No stuck boost or stale flow vector |
 
-### M-03 Magnetic field control (Levels 4 to 6)
+#### M-03 Magnetic field control (Levels 4 to 6)
 
 **Automated:** `tests/worlds/MagneticFields.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
 
@@ -301,7 +425,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 6 | Move the relic near its bounds | It stays inside its authored area |
 | 7 | Load a save made before magnetic fields existed | Loads without error; completed saves stay completed, unfinished stay unfinished |
 
-### M-04 Advanced echo navigation and M-18 Sonar material signatures (Levels 7 to 9, optional Level 19 route)
+#### M-04 Advanced echo navigation and M-18 Sonar material signatures (Levels 7 to 9, optional Level 19 route)
 
 **Automated:** `tests/worlds/EchoNavigation.test.mjs`, `tests/worlds/SonarEdgeIndicator.test.mjs`.
 
@@ -316,7 +440,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 7 | Level 19: follow the optional material-study route | Material cues work and the route is optional |
 | 8 | Load a pre-feature save for Levels 7 to 9 | Loads without error |
 
-### M-05 Creature cooperation (Levels 10 to 12)
+#### M-05 Creature cooperation (Levels 10 to 12)
 
 **Automated:** `tests/worlds/CreatureCooperation.test.mjs`.
 
@@ -332,7 +456,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 8 | Co-op: the other player commands it | Ownership rules are respected (command owner) |
 | 9 | Save and reload | Mode, position and task index persist; old saves start in follow mode |
 
-### M-06 Light refraction (Levels 13 to 15, optional Level 14 route)
+#### M-06 Light refraction (Levels 13 to 15, optional Level 14 route)
 
 **Automated:** `tests/worlds/LightBeamSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
 
@@ -345,7 +469,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Place a platform or object in a beam path | The beam is **occluded** |
 | 6 | Check receivers can be activated from the intended interaction range | No awkward or unreachable positions |
 
-### M-07 Pressure manipulation (Levels 16 to 18)
+#### M-07 Pressure manipulation (Levels 16 to 18)
 
 **Automated:** `tests/worlds/PressureManipulation.test.mjs`.
 
@@ -361,7 +485,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 8 | Burst outside the cone, or after the dash has launched | The charge is **not** cancelled |
 | 9 | Save and reload mid-warning | Warning, cooldown and object velocity are cleared; controller state persists |
 
-### M-08 Gravity wells (Levels 19 to 21, seven Echo Trials, The Convergence)
+#### M-08 Gravity wells (Levels 19 to 21, seven Echo Trials, The Convergence)
 
 **Automated:** `tests/worlds/MagneticFields.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`, and `grep -rln "gravity\|affectsPlayers" tests/`.
 
@@ -378,7 +502,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 9 | Co-op in Level 19 to 21 | Each player is affected independently |
 | 10 | Save and reload | Polarity and object positions persist; force and velocity are not restored |
 
-### M-09 Boss station and phase controller (Levels 12, 15, 18, 21)
+#### M-09 Boss station and phase controller (Levels 12, 15, 18, 21)
 
 **Automated:** `tests/enemies/enemies.test.js`, `tests/enemies/BonusBossIntegration.test.mjs`, and `grep -rln "bossStation\|stationActivated" tests/`.
 
@@ -394,7 +518,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 8 | Reduce the boss to half health | A phase change occurs; its second phase begins |
 | 9 | Save and reload during the window | The window and cooldown are **closed**; no free damage window |
 
-### M-10 Dynamic light tracing and occlusion (Levels 4, 6, 13, 15, 18, 19, 20, 21)
+#### M-10 Dynamic light tracing and occlusion (Levels 4, 6, 13, 15, 18, 19, 20, 21)
 
 **Automated:** `tests/worlds/LightBeamSystem.test.mjs`.
 
@@ -407,7 +531,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Open a saved level in progress | The beam and receivers are recomputed correctly after load |
 | 6 | Watch the frame rate in the busiest beam level | No visible slowdown |
 
-### M-11 Dynamic water level and sustained pressure fields (Levels 14, 16, 18)
+#### M-11 Dynamic water level and sustained pressure fields (Levels 14, 16, 18)
 
 **Automated:** `tests/worlds/PressureManipulation.test.mjs`, `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "waterVolume\|pressureField" tests/`).
 
@@ -422,7 +546,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 7 | Save and reload with the waterline raised | The waterline persists; buoyancy and velocity start fresh |
 | 8 | Look for unrelated objects reacting | None |
 
-### M-12 Steerable creature guidance (Level 11 optional lure)
+#### M-12 Steerable creature guidance (Level 11 optional lure)
 
 **Automated:** `tests/worlds/CreatureCooperation.test.mjs`, `tests/worlds/PuzzleSystem.test.mjs`.
 
@@ -435,7 +559,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Save and reload | School positions and lure progress persist |
 | 6 | Finish Level 11 without the lure | Possible |
 
-### M-13 Currents that affect creatures and authored entity groups
+#### M-13 Currents that affect creatures and authored entity groups
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "entityGroup" tests/`).
 
@@ -446,7 +570,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 3 | Put a grouped member outside its bounds | It returns to its recovery point first |
 | 4 | Use a current without group selectors | Behaves exactly as before; only pushables selected by a group are affected when groups are listed |
 
-### M-14 Thermal and temperature fields (Levels 15 and 17)
+#### M-14 Thermal and temperature fields (Levels 15 and 17)
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "thermal" tests/`).
 
@@ -459,7 +583,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Leave the field | Exposure recovers and a recovery event fires |
 | 6 | Turn a field off, then save and reload | Exposure resets; relay state persists |
 
-### M-15 Advanced pressure sensor semantics
+#### M-15 Advanced pressure sensor semantics
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "releaseCount\|acceptEnemies\|acceptCreatures" tests/`).
 
@@ -473,7 +597,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 6 | Plate with `acceptPushable` object filters | Only the linked or tagged objects count |
 | 7 | Save and reload | Plate state (including hold) persists |
 
-### M-16 Kelp growth and entanglement (Level 10)
+#### M-16 Kelp growth and entanglement (Level 10)
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
 
@@ -485,7 +609,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 4 | Change the current | Frond sway and growth rate respond to it |
 | 5 | Save and reload mid-growth | Growth stage persists; contact and flow state reset |
 
-### M-17 Ice floe rigid-body model (Level 14)
+#### M-17 Ice floe rigid-body model (Level 14)
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "floe" tests/`).
 
@@ -498,7 +622,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 | 5 | Save and reload | Position and orientation persist; velocity resets to zero |
 | 6 | Finish the crossing | Each floe reaches its own mooring |
 
-### M-19 Cooperative puzzle roles (Level 21 optional duet cache)
+#### M-19 Cooperative puzzle roles (Level 21 optional duet cache)
 
 **Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/integration/coop.test.mjs` (`grep -rln "cooperativeGroup" tests/`).
 
@@ -514,7 +638,7 @@ Template for each: **Automated** → **Browser** → **Edge cases**. Expected ou
 
 ---
 
-## Part 4. Recording results
+### Part 4. Recording results
 
 Copy one block per verification session. Keep the evidence (video, screenshots, logs) in the PR or an issue and link it.
 
@@ -531,19 +655,19 @@ F-01   ...
 F-02   ...
 ```
 
-### Promotion rules
+#### Promotion rules
 
-- **All steps pass** and the gate is green for the same SHA: change the item's status to **Done** in its backlog, update the Status paragraph with the date and the evidence link, and tick the matching lines in `docs/project/ACCEPTANCE_CHECKLIST.md` and `docs/project/architecture/INTEGRATION_STATUS.md`.
+- **All steps pass** and the gate is green for the same SHA: change the item's status to **Done** in its backlog, update the Status paragraph with the date and the evidence link, and tick the matching lines in `docs/project/ACCEPTANCE_AND_VERIFICATION.md` and `docs/project/ARCHITECTURE.md`.
 - **Any step fails:** keep **Implemented (verification pending)**, open an issue with the exact reproduction, and link it from the backlog entry.
 - **Blocked** (for example a level is unreachable): record why. A blocked step is not a pass.
 
-### Known documentation issues to fix alongside verification
+#### Known documentation issues to fix alongside verification
 
-1. `FEATURE_BACKLOG.md` links F-01, F-03 and F-04 to pull requests under `github.com/testuserforme123777-byte/orcagame`, while F-02 links to `github.com/arminkazim7/orcagame`. Confirm the numbered PRs exist in the intended repository and make the links consistent.
+1. `docs/BACKLOG.md` links F-01, F-03 and F-04 to pull requests under `github.com/testuserforme123777-byte/orcagame`, while F-02 links to `github.com/arminkazim7/orcagame`. Confirm the numbered PRs exist in the intended repository and make the links consistent.
 2. The F-03 section text and the Summary table disagree on status (see F-03 above).
 3. The Gravity wells entry says no Actions run was reported for the merged head. Step 0.5 must produce a green run for the verified SHA.
 
-## W-5 — Breath / survival zones
+### W-5 — Breath / survival zones
 
 **Scope:** Main Arctic Ice Shelf campaign Levels 13–15. Echo Trial bonus stages are intentionally excluded from this first slice.
 
@@ -567,7 +691,7 @@ F-02   ...
 
 **Pass criteria:** All five breathing holes are reachable from the authored route; no player is damaged before the grace period expires; a breathing hole reliably cancels depletion; solo/co-op behavior and portable-save restoration are deterministic. Mark W-5 **Done** only after every browser step, edge case and the same-SHA automated/Actions gate pass.
 
-## W-6 — Crush depth and pressure domes
+### W-6 — Crush depth and pressure domes
 
 **Scope:** Hadal Depths campaign Levels 16–18 only. The entry dome is powered from level start; later domes are activated by the linked puzzle devices. Pressure bursts remain independent puzzle forces.
 
@@ -592,7 +716,7 @@ F-02   ...
 **Pass criteria:** Every mandatory route between domes is traversable without unavoidable damage; offline domes never provide protection; powered domes visibly and mechanically reduce exposure; no pressure exposure leaks into other realms or bonus stages; solo/co-op and save/restore behaviour are deterministic. Keep W-6 **In progress** until all browser steps and the same-SHA automated gate pass.
 
 
-## W-7 — Norn's Shade
+### W-7 — Norn's Shade
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. Then run the full Part 0 gate (test, check, build and same-SHA Actions).
 
@@ -613,7 +737,7 @@ F-02   ...
 
 **Pass criteria:** All local automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
 
-## Acoustic Memory Chambers — Optional Level 7 Echo Caverns secret
+### Acoustic Memory Chambers — Optional Level 7 Echo Caverns secret
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/integration/acoustic-memory-audio.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** sonar records only from inside the authored chamber; pulse and per-pulse echo buffers stay within authored caps; co-op slots share the memory without losing original origins; playback is ordered, bounded, cancellable and uses synthesized panned sonar pings; required stone/hollow returns from separated origins reveal the optional memory cache; normal sonar cannot reveal the locked cache; restore clears temporary recordings and playback; the cache remains outside the required Level 7 objective.
 

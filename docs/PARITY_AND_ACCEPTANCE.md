@@ -1,14 +1,30 @@
-# PP-7 — JavaScript/Pygame behavioural parity audit
+# Parity audits, specifications and acceptance runbook
+
+> Consolidated on 2026-12-20 from 5 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
+
+## Contents
+
+- [PP-7 — JavaScript/Pygame behavioural parity audit](#pp-7--javascriptpygame-behavioural-parity-audit) — `PP7_BEHAVIOURAL_PARITY_AUDIT.md`
+- [PP-12 — Deep Sea Trench darkness and lantern lighting: specification](#pp-12--deep-sea-trench-darkness-and-lantern-lighting-specification) — `PP12_DARKNESS_LIGHTING_SPEC.md`
+- [PP-13 — enemy and guardian rendering parity guards](#pp-13--enemy-and-guardian-rendering-parity-guards) — `PP13_RENDERING_PARITY.md`
+- [PP-14 — presentation regression guards](#pp-14--presentation-regression-guards) — `PP14_PRESENTATION_PARITY.md`
+- [PP-15 — Pygame runtime acceptance runbook](#pp-15--pygame-runtime-acceptance-runbook) — `PP15_RUNTIME_ACCEPTANCE.md`
+
+---
+
+## PP-7 — JavaScript/Pygame behavioural parity audit
+
+*Source: `PP7_BEHAVIOURAL_PARITY_AUDIT.md`*
 
 Reviewed: 2026-12-18  
 Reference branch: `main` at `ad1415e41138117ca58c8281594f763748e903dd`  
 Scope: the active JavaScript runtime and authored source contracts versus the Pygame runtime. This is a static source/code audit; it is not desktop, browser, assistive-technology or full-playthrough acceptance.
 
-## Outcome
+### Outcome
 
 The subsystem inventory separates confirmed parity, intentional platform differences and implementation deltas. The confirmed implementation deltas from the initial audit are addressed in merged PR #247, with the Player 2 interaction follow-up in merged PR #249. The latest uploaded full-suite report is green; desktop, browser and assistive-technology acceptance are still pending. This report distinguishes code changes from evidence of execution.
 
-## Subsystem findings
+### Subsystem findings
 
 | Subsystem | JavaScript reference | Pygame implementation reviewed | Audit result |
 |---|---|---|---|
@@ -22,7 +38,7 @@ The subsystem inventory separates confirmed parity, intentional platform differe
 | Persistence and live import | `src/save/SaveManager.js`, `src/main.js` gameplay snapshot contract | `orca_game/save_data.py`, `resume_data.py`, `javascript_live_import.py`, `import_transaction.py` | Pygame has separate versioned progress and resume formats and maps a validated subset of JS SaveManager v1–v3 active-run state. The remaining unsupported/ambiguous cases are listed in `AGENTS.md`: unmatched school anchors and Echo phase IDs, predator/prey state outside its Level 2 adapter, and legacy hostile projectiles without source ownership when both guardian and enemy fire. These must remain explicit fallbacks, not be described as full save parity. The JS standard snapshot omits Player 2 and RNG state; Pygame's partner reconstruction and deterministic derived RNG are documented compatibility choices. |
 | Enemies and guardians | `src/enemies/index.js`, `entities.js`, `bosses.js`, `bonusBosses.js` | `orca_game/enemies.py`, `bosses.py`, `bonus_runtime.py`, `bonus/` | The 15 regular enemy types, seven campaign guardians, seven Echo rules and Convergence cycle have corresponding Pygame systems. This pass did not prove identical attack timing, collision windows, projectile trajectories, phase transitions or visual animation. Guardian and campaign playthroughs remain separate acceptance gates. |
 
-## Resolved differences in PR #247
+### Resolved differences in PR #247
 
 1. Source-authored base, boss, Echo-remix and Convergence music data and the half-beat scheduler are ported (merged PR #247).
 2. Authored campaign/Echo adaptive motif data, device-value gating, overlay timing and completion cadences are ported (merged PR #247).
@@ -30,14 +46,14 @@ The subsystem inventory separates confirmed parity, intentional platform differe
 4. Player 2 defaults and key aliases match the JavaScript co-op actions; Player 1 R/T and Player 2 keypad-divide/keypad-5 shade controls are wired. The v11-to-v12 save migration updates only untouched old defaults and preserves user-customized bindings (merged PR #247).
 5. Player 2's runtime default map now also matches the current save-schema keypad layout while retaining built-in `E`/right-Shift interaction and right-Ctrl shooting aliases. This resolved the custom-level interaction, companion ownership and Level 19 sigil-recording regressions (merged PR #249).
 
-## Intentional differences — not parity defects
+### Intentional differences — not parity defects
 
 - Pygame-native menus and input APIs replace browser DOM and Web Audio APIs.
 - Pygame screen-reader/Braille backends, key remapping and independently calibrated touch layouts extend the source feature set.
 - The Surface is the documented Pygame-only Arctic traversal extension.
 - Pygame's validated resume format is not a byte-for-byte copy of the JavaScript save format; its supported conversion boundary and fallbacks are documented in the port agent file.
 
-## Verification and remaining acceptance
+### Verification and remaining acceptance
 
 This review and follow-up implementation used source and Pygame code/documentation on GitHub. The latest uploaded full-suite report (`test-reports/REPORT.md`) was generated at **2026-12-18 11:35:56 UTC** against merge commit `040ee8222b5dcf4832ff6233e9d52aafb4186e05` (PR #249) and records **1,645 passed, zero failures, zero errors and 8 skipped out of 1,653 tests**. This verifies the automated regression suite represented by that report; no separate GitHub Actions workflow result is recorded. No executable desktop/browser session or assistive-technology session has been executed as part of this review.
 
@@ -51,7 +67,7 @@ The following remain release gates, even after this static audit and green uploa
 
 **Completion rule:** the implementation changes in PR #247 and PR #249 are merged and the latest uploaded report is green, but this does not establish runtime equivalence. The Pygame port must not be called behaviourally equivalent or feature-complete until compile, desktop, browser and accessibility acceptance also have recorded evidence.
 
-## Second pass — constants and data review (2026-12-18, `main` after PR #250)
+### Second pass — constants and data review (2026-12-18, `main` after PR #250)
 Method: JavaScript values were extracted from `src/` (regex or by running the real module under Node 22) and compared with the Pygame values by script. Static comparison; no desktop playthrough.
 
 | Area | Compared | Result |
@@ -67,15 +83,15 @@ Method: JavaScript values were extracted from `src/` (regex or by running the re
 | Menu/HUD/UI features | `docs/js-reference/ui/AGENTS.md` requirement list | Differences below. |
 | Progression records | `ProgressionManager.js` records | Difference below. |
 
-### Confirmed implementation differences (new)
+#### Confirmed implementation differences (new)
 1. **`GTA6` cheat name — resolved in PP-8.** Pygame now grants all campaign badges and access to every campaign node, the Echo campaign and The Convergence, persists `cheat_unlocked` in save v13 and imports JavaScript `cheatUnlocked`. Access does not fabricate campaign or Echo clears; Orcalord still requires genuine Hard clears.
 2. **HUD next-life meter missing.** The JS score chip shows a progress bar and a "NEXT LIFE: n pts" tooltip; the port score chip shows the number only, although `Game.add_score` already tracks the 10,000-point milestones. → PP-9.
 3. **Per-level best time — resolved in PP-10.** Pygame now stores the fastest finite non-negative completion time in seconds per campaign level, preserves older records without a time, round-trips the field in portable saves, and imports the minimum available JavaScript `bestTime` across Easy/Hard records.
 
-### Not re-derived in this pass
+#### Not re-derived in this pass
 Attack timing, projectile trajectories and collision windows beyond the constants above, light and breath numerics, per-level authored geometry (covered by the PP-5 fixture where it exists) and all visual or audio output beyond the first pass remain a desktop comparison, not a static one.
 
-## Third pass — attack logic, hazards and light (2026-12-19, `main` after PR #253)
+### Third pass — attack logic, hazards and light (2026-12-19, `main` after PR #253)
 Method as in the second pass (regex extraction, real JS modules under Node 22, script comparison). Static only; no desktop playthrough.
 
 | Area | Compared | Result |
@@ -86,9 +102,246 @@ Method as in the second pass (regex extraction, real JS modules under Node 22, s
 | Daily Tide Trials | Real `generateDailyTideTrials` run for 3 dates (9 trials) | Seed, share code, realm and device IDs match. |
 | Rendering literals | Numeric-literal diff of enemy, boss and world-system modules | Only draw-code literals (alphas, sizes) are absent from the port. |
 
-### Confirmed implementation differences (new)
+#### Confirmed implementation differences (new)
 4. **Resolved in PP-11:** breath and pressure constructors and custom-level profile validation now enforce the source's minimum 1-second grace/damage intervals, positive refill/exposure/recovery rates, warning thresholds below capacity, and 32-pocket/12-dome caps. Geometry/identity checks and the JavaScript pressure recovery default are aligned; see `AGENTS.md`.
 5. **Trench darkness and lantern mechanic — implemented (PP-12).** Pygame now applies the 0.72 ambient darkness layer on Levels 7–9, reserves two 184px player lanterns, adds 96px live seedshot-spore lights and the three source-authored level-specific scenery lights, caps the combined roster at 12, and cuts visibility windows using bounded rays occluded by active platforms. Deterministic headless tests cover all three source sets, co-op light reservation, the total cap, non-trench/dead-projectile behavior and platform occlusion. Desktop/browser visual acceptance and intensity tuning remain pending.
 
-### Not re-derived in this pass
+#### Not re-derived in this pass
 `PuzzleSolver.js` wait limit (`maxWaitMs` 8000) and plate-width default, UI screen layouts, input handling details and all visual/audio comparison; these remain with the desktop/browser comparison in PP-7.
+
+---
+
+## PP-12 — Deep Sea Trench darkness and lantern lighting: specification
+
+*Source: `PP12_DARKNESS_LIGHTING_SPEC.md`*
+
+Moved verbatim from `AGENTS.md` on 2026-12-19. The work was implemented in PR #459 (see `renderer.py` and `environment.py`);
+the text below was the work order, so "Port changes" is written in the future tense. Status and open acceptance are tracked
+in `AGENTS.md` (package PP-12).
+
+Self-contained specification (derived from `BioluminescenceSystem.js`, `levels.js` and `LevelRenderer.js`; the JavaScript source is not needed). Visual only: no gameplay, save or scoring effect. Applies to levels 7, 8 and 9 (Deep Sea Trench); every other level has no darkness.
+
+**Level configuration (per level 7–9):** `enabled` true, `ambient_alpha` 0.72, `player_radius` 184, `spore_radius` 96, plus these authored sources (world coordinates; `x`, `y` = light centre, kind is a label only):
+
+| Level | id | x | y | radius | kind |
+|---|---|---|---|---|---|
+| 7 | trench-glowfish-west | 520 | 300 | 138 | glowfish |
+| 7 | trench-glowfish-east | 2360 | 270 | 152 | glowfish |
+| 7 | trench-glow-sponge | 4210 | 250 | 116 | sponge |
+| 8 | abyss-glowfish-west | 960 | 315 | 142 | glowfish |
+| 8 | abyss-glow-crystal | 2300 | 300 | 126 | crystal |
+| 8 | abyss-glow-sponge | 4200 | 250 | 118 | sponge |
+| 9 | rift-glowfish-west | 1250 | 315 | 144 | glowfish |
+| 9 | rift-glow-crystal | 2460 | 280 | 132 | crystal |
+| 9 | rift-glowfish-east | 3830 | 300 | 148 | glowfish |
+
+**Per-frame light list (order matters, hard caps):** `MAX_LIGHTS` 12, `MAX_PLAYER_LIGHTS` 2, `MAX_AUTHORED_LIGHTS` 8, `MAX_RADIUS` 280.
+1. Up to two player lanterns: for each living player in order, centre = player centre (`x + w/2`, `y + h/2`), radius = `clamp(player_radius, 1, 280)` (fallback 176 when not finite), id `player-lantern-{n}`. Dead players give no light.
+2. Authored sources in order, only finite `x`, `y`, `radius > 0`, at most 8, radius capped at 280.
+3. Then spores: each live player seedshot projectile (kind `seedshot`, not consumed, alive) while the list is under 12; centre = projectile position, radius = `clamp(spore_radius, 1, 112)` (fallback 92).
+Ambient alpha = `clamp(ambient_alpha, 0, 0.82)` (fallback 0.66 when not finite); if it is 0 or there are no lights, draw nothing. Light obstacles are the level platforms, keeping only those with finite `x, y, w, h`, `w > 0`, `h > 0` and `blocksLight != false`.
+
+**Visibility polygon per light (`traceLightVisibility`):** radius `r = min(280, radius)`. Start with 32 evenly spaced angles `i/32 × 2π`. For every obstacle corner add three angles: the corner angle from the light, −0.0001 and +0.0001. Sort angles ascending. For each angle cast a ray from the light centre; its distance is `r`, reduced to the nearest hit among all obstacles (slab ray-rectangle test, epsilon 1e-6; a ray starting inside a rectangle, or hitting only at distance ≤ epsilon, counts as no hit). The polygon vertex is `centre + direction × distance`. Fewer than three vertices means the light is skipped.
+
+**Drawing (after the world and entities, before the HUD):** a viewport-sized layer filled with `rgba(1, 7, 24, ambient_alpha)`. For each light that overlaps the screen (centre ± radius intersecting the viewport): clip to its visibility polygon (camera-offset), then erase a circular radial gradient from the centre to `radius` with alpha stops 1.0 at 0, 0.88 at 0.72 and 0.0 at 1.0 (erase, i.e. destination-out). Blit the layer over the frame. Finally outline every level hazard rectangle in `rgba(235, 246, 255, 0.24)` with a 2 px line so hazards stay faintly visible in the dark (shape, not colour, carries the cue). In Pygame, build the darkness layer as an `SRCALPHA` surface and erase with a per-light alpha mask (precompute the radial alpha table per radius; apply the polygon clip as a polygon mask), and keep the per-frame cost bounded by the 12-light cap.
+
+**Port changes:** add a `bioluminescence` block (with the sources above) to the level data for levels 7–9 and to the PP-5 fixture; add the light list, visibility polygon and darkness draw as a visual-only module with unit tests for the light caps and ordering, radius and ambient clamps, ray/rectangle visibility (a platform blocks light behind it; `blocksLight: false` does not) and an unchanged game state hash with darkness on or off. The existing decoration glows in `environment.py` remain for decoration kinds only and must not replace the darkness mask.
+
+---
+
+## PP-13 — enemy and guardian rendering parity guards
+
+*Source: `PP13_RENDERING_PARITY.md`*
+
+### Scope
+
+PP-13 hardens the Pygame rendering contract against the JavaScript reference
+without changing authored artwork or gameplay. The reference state machines are
+`src/enemies/EnemySprites.js`, `src/enemies/BossSprites.js`, and
+`src/enemies/bossManifests.js`.
+
+### Covered contracts
+
+- All regular-enemy special attack state mappings: telegraph, attack, hurt,
+  shooter wind-up and bubble-mine burst rows.
+- World hue tint boundaries for all seven three-level campaign worlds and the
+  hard-mode saturation/contrast composition.
+- Guardian attack animation's state-local timer, phase-two interval, hurt
+  priority and defeat animation timing.
+- Stable sprite identities for all seven Echo guardians and the Convergence
+  guardian.
+
+The implementation already contains the corresponding sprite loaders and
+state-selection logic; this change adds focused regression tests for the
+source-equivalent rendering contracts rather than duplicating that logic.
+
+### Acceptance
+
+Run from the repository root:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_rendering_parity.py tests/test_enemy_sprites.py tests/test_boss_sprites.py
+python -m compileall -q main.py orca_game tests
+```
+
+These checks have not yet been executed in the GitHub-only editing environment.
+Desktop play and Pygbag/browser visual acceptance remain separate gates.
+
+---
+
+## PP-14 — presentation regression guards
+
+*Source: `PP14_PRESENTATION_PARITY.md`*
+
+### Scope
+
+PP-14 adds focused automated guards for two existing presentation risk areas:
+the 21-item campaign Badge Collection and the 22-entry Expedition Journal.
+It checks that displayed discovery/earned counts are derived from valid stable
+IDs and that both screens render at common desktop and browser canvas sizes.
+
+This package does not claim that visual acceptance has passed. Pixel-level
+appearance, text legibility and accessibility still require desktop and browser
+review.
+
+### Acceptance
+
+Run from the repository root:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_presentation_parity.py tests/test_badges_collection.py tests/test_journal.py
+python -m compileall -q main.py orca_game tests
+```
+
+The GitHub-only editing environment cannot execute these commands.
+
+---
+
+## PP-15 — Pygame runtime acceptance runbook
+
+*Source: `PP15_RUNTIME_ACCEPTANCE.md`*
+
+### Purpose
+
+PP-15 does not claim another gameplay feature. It makes the remaining release
+acceptance work repeatable and records evidence against one exact commit.
+Automated pytest coverage, Pygbag packaging, desktop play, browser behavior,
+visual parity and assistive-technology checks are separate gates.
+
+### 1. Automated baseline
+
+From the repository root, on the candidate commit:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q -rA
+python -m compileall -q main.py orca_game tests
+```
+
+For source-data parity, run the repository workflow's fixture export before
+pytest:
+
+```bash
+node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > tests/fixtures/puzzle-data-parity.json
+```
+
+Record the commit SHA, Python/pygame-ce versions, test totals, skips and any
+failure details. A historical report is not evidence for a newer commit.
+
+### 2. Pygbag packaging smoke build
+
+The Pygame GitHub Actions workflow builds the browser package on every matching
+push and pull request:
+
+```bash
+python -m pip install -e ".[web]"
+python -m pygbag --build .
+```
+
+The `pygame-pygbag-build` artifact contains `build/web/`. A successful package
+build checks packaging only; it does not replace opening the game in a real
+browser and exercising its controls, audio, persistence and rendering.
+
+### 3. Desktop acceptance
+
+Run `python main.py` from this directory. Record OS, display resolution,
+windowed/fullscreen mode and input devices. At minimum:
+
+- [ ] Title, profile, options, controls and accessibility settings.
+- [ ] Start, pause, resume, restart and return-to-title flows.
+- [ ] Campaign Levels 1–21, including puzzle completion and guardian defeat.
+- [ ] Echo 1–7 and The Convergence, including unlock and victory flows.
+- [ ] Local co-op: both players' movement, interactions, damage, recovery and
+      shared progression.
+- [ ] Audio, captions, Sound Radar and mute/volume settings.
+- [ ] Save/restore, portable import/export and interrupted-run resume.
+- [ ] Journal and Badge Collection at supported window sizes.
+- [ ] Deep Sea Trench darkness and lantern visibility; check platform occlusion.
+- [ ] Previously reported coral layering, Level 4 mirror interaction,
+      Journal icon overlap and badge-count behavior.
+
+For each failure, capture the level/screen, reproduction steps, expected source
+behavior, actual Pygame behavior and a screenshot or short recording.
+
+### 4. Pygbag/browser acceptance
+
+From this directory:
+
+```bash
+python -m pygbag .
+```
+
+The normal browser URL launches the game. Open the same URL with
+`?editor=1` (for example, `http://localhost:8000/?editor=1`) to launch the
+standalone level editor. The editor uses a cooperative asynchronous frame loop;
+a synchronous desktop loop would block browser rendering and input dispatch.
+
+Record browser name/version, OS, viewport size and the exact candidate SHA.
+For the editor route, verify:
+
+- [ ] The editor opens from `?editor=1`; the normal URL still opens the game.
+- [ ] Palette selection, canvas placement, pointer drag/resize and keyboard
+      shortcuts respond without a frozen page.
+- [ ] Browser resize keeps the canvas, palette and inspector usable.
+- [ ] Create, validate, save, reload and play-test a custom level; Esc returns
+      to the editor with its document and view intact.
+- [ ] Browser console has no uncaught runtime errors.
+
+Then repeat the desktop gameplay flows above in the browser, with particular
+attention to keyboard focus, pointer/touch input, audio activation policies,
+resize behavior, save persistence and loading/reload behavior. Confirm the
+browser console has no uncaught runtime errors. Automated query-routing and
+cooperative-loop tests do not replace this manual browser session.
+
+### 5. Visual and accessibility review
+
+Compare the same scenes and states in the JavaScript reference and Pygame port.
+Review player/enemy/guardian animation, attack telegraphs, damage/defeat states,
+world palettes, HUD, Journal, badges, darkness and light occlusion.
+
+Check keyboard-only navigation, focus/selection feedback, narration/captions,
+large text, high contrast and reduced motion. Record the assistive technology
+and platform used; do not mark a check complete solely because a setting exists.
+
+### 6. Evidence record
+
+Copy this template into the PR or release report:
+
+| Field | Result |
+|---|---|
+| Candidate commit SHA | |
+| Date and tester | |
+| Python / pygame-ce | |
+| OS / desktop resolution | |
+| Browser / version / viewport | |
+| Automated pytest totals and skips | |
+| Compile check | |
+| Pygbag packaging build | |
+| Desktop campaign / Echo / Convergence | |
+| Desktop co-op / audio / save-restore | |
+| Pygbag build and browser flows | |
+| Visual parity findings | |
+| Accessibility findings | |
+| Defects / follow-up issue links | |
+
+Use **pass**, **fail**, or **not run** for each gate. Keep unknown or
+unexecuted items explicitly pending; do not infer acceptance from unit tests.

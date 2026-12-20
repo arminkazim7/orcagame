@@ -240,4 +240,4 @@ Bound keys call `preventDefault` (no page scroll), except with Ctrl/Meta/Alt, an
 
 ### Campaign integration note
 
-The integrated campaign entry point is `src/main.js` with its world lifecycle in `src/worlds/WorldSystem.js`. The standalone engine API documented above describes the reusable `src/engine/` subsystem; the campaign runtime uses only `FixedStepper` from this module (`main.js`); `GameEngine`, `Camera`, `CollisionSystem`, `InputManager` and `Renderer` are not on the campaign path. Consult `docs/project/architecture/INTEGRATION_STATUS.md` for current composition boundaries.
+The integrated campaign entry point is `src/main.js` with its world lifecycle in `src/worlds/WorldSystem.js`. The standalone engine API documented above describes the reusable `src/engine/` subsystem; the campaign runtime uses only `FixedStepper` from this module (`main.js`); `GameEngine`, `Camera`, `CollisionSystem`, `InputManager` and `Renderer` are not on the campaign path. Consult `docs/project/ARCHITECTURE.md` for current composition boundaries.

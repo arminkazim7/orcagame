@@ -8,13 +8,13 @@ Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaSc
 ## 1. Source of truth (highest first)
 
 1. The code and the latest CI run on `main`.
-2. `docs/project/architecture/INTEGRATION_STATUS.md` and `docs/project/architecture/INTERFACES.md` for module contracts.
+2. `docs/project/ARCHITECTURE.md` and `docs/project/ARCHITECTURE.md` for module contracts.
 3. `docs/` (`docs/level-design/` for puzzle and level design, `docs/js-reference/assets/AGENTS.md`).
-4. `docs/project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
+4. `docs/project/ACCEPTANCE_AND_VERIFICATION.md` for what "done" means for release.
 
 The Python/Pygame port has its own agent files: `AGENTS.md` (module map and parity gaps against the JS modules); further agent files are listed there and live under `orca_game/`.
 
-Per-module requirements, invariants and guarding tests live in one place: `docs/js-reference/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/AGENTS_COVERAGE_CHECKLIST.md`). Each module file ends with its API reference (methods, events, schemas), so there is exactly one file per module. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `docs/project/architecture/handoffs/` holds resumable task handoffs (use the template).
+Per-module requirements, invariants and guarding tests live in one place: `docs/js-reference/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/js-reference/COVERAGE_CHECKLIST.md`). Each module file ends with its API reference (methods, events, schemas), so there is exactly one file per module. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `docs/project/architecture/handoffs/` holds resumable task handoffs (use the template).
 
 If documents disagree with the code, the code wins; then fix the document in the same change.
 
@@ -45,7 +45,7 @@ CI (`.github/workflows/node-tests.yml`) runs test, check, install and build on e
 5. **Complete files, not fragments.** Do not leave TODO stubs or pseudocode in committed code.
 6. **Use the event bus** (`src/event-bus.js`) for cross-module communication. Do not reach into another module's private state.
 7. **Do not create competing versions of shared systems.** Extend `PuzzleSystem`, `LightBeamSystem`, `EncounterSystem`, `SaveManager` etc. rather than adding a parallel one.
-8. **Ask before changing public APIs** documented in a module's `AGENTS.md` API reference or `docs/project/architecture/INTERFACES.md`, and update those documents in the same change.
+8. **Ask before changing public APIs** documented in a module's `AGENTS.md` API reference or `docs/project/ARCHITECTURE.md`, and update those documents in the same change.
 9. **Browser-only acceptance stays unchecked** in the acceptance checklist until someone has played it in a real browser. Passing tests is not visual or gameplay acceptance.
 
 ## 3a. Pitfalls this codebase has already hit
@@ -97,10 +97,10 @@ Anything that must survive save/load or a respawn needs all of the following in 
 
 ## 6. New or changed mechanics
 
-The canonical roadmap is `docs/level-design/MECHANIC_BACKLOG.md`.
+The canonical roadmap is `docs/BACKLOG.md`.
 
 - A mechanic is "done" only when code, tests, save/restore and visible/audio feedback exist. A level brief mentioning it is not enough.
-- When a mechanic ships, update `docs/level-design/PUZZLE_RUNTIME.md`, the level brief and the backlog together.
+- When a mechanic ships, update `docs/level-design/PUZZLE_SYSTEMS.md`, the level brief and the backlog together.
 - Teach every mandatory mechanic in a safe space before combining it with hazards or boss combat.
 - Every puzzle must be solvable solo. Co-op may add convenience, never a hard requirement.
 - Prefer small, generic, data-authored primitives with strict definition validation (throw `TypeError`/`RangeError` with the offending ID in the message).
