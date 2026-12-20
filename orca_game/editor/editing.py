@@ -838,7 +838,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + len(removable_profile) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -1063,7 +1063,7 @@ class EditorEditingMixin:
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
                     items[index]["y"] = float(items[index].get("y", 0)) + dy
-                    if key != "light_sources":
+                    if key not in {"light_sources", "light_obstacles"}:
                         ref_key = "deviceId" if key == "light_mirrors" else "id"
                         device_id = items[index].get(ref_key)
                         device = next((entry for entry in self.doc.get("puzzle_devices", [])
