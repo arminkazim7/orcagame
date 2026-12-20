@@ -58,6 +58,24 @@ def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() 
         editor.close()
 
 
+def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["platforms"] = [{"id": "p1", "x": 200, "y": 300, "w": 120, "h": 20, "one_way": False, "angle": 0.0}]
+        editor.doc["hazards"] = [{"id": "h1", "kind": "spikes", "x": 300, "y": 300, "w": 40, "h": 20}]
+        editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 100, "y": 260, "platform": "p1"}]
+
+        editor.selected = ("platforms", 0)
+        editor.cycle_selection()
+        assert editor.selected == ("enemies", 0)
+        editor.cycle_selection()
+        assert editor.selected == ("platforms", 0)
+        editor.cycle_selection(reverse=True)
+        assert editor.selected == ("enemies", 0)
+    finally:
+        editor.close()
+
+
 def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
     editor = Editor(create_window=False)
     try:
