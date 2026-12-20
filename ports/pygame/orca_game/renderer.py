@@ -354,6 +354,10 @@ class Renderer:
                 }
                 body, accent = palette[species]
                 size = max(5, round(13 * scale))
+                # Add a dark keyline and accent halo for readability on bright scenery.
+                halo_radius = max(9, round(size * 2.25))
+                pygame.draw.circle(screen, (8, 29, 45), (cx, cy), halo_radius)
+                pygame.draw.circle(screen, accent, (cx, cy), halo_radius, width=max(1, round(scale)))
                 if species.endswith("ray"):
                     pygame.draw.polygon(screen, body, [(cx - size * 2, cy), (cx, cy - size), (cx + size * 2, cy), (cx, cy + size)])
                     pygame.draw.line(screen, accent, (cx, cy), (cx, cy + size * 2), max(1, round(scale)))
