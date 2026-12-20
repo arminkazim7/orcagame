@@ -800,6 +800,20 @@ class EditorEditingMixin:
         self.snapshot()
         if detach:
             self._detach_references(target_ids, preserve_selected=True)
+        else:
+            # Effects may depend on several puzzle-device states. Deleting a
+            # device removes only its condition, retaining the useful effect
+            # and any independent requirements.
+            network = self.doc.get("light_network", {})
+            if isinstance(network, dict):
+                reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+                for effect in network.get("effects", []):
+                    if isinstance(effect, dict) and isinstance(effect.get("when"), list):
+                        effect["when"] = [
+                            requirement for requirement in effect["when"]
+                            if not isinstance(requirement, dict)
+                            or requirement.get("id", requirement.get("device_id")) not in reference_ids
+                        ]
         if remove_boss:
             self.doc["boss"] = None
         if remove_station:
@@ -855,7 +869,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
