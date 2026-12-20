@@ -300,9 +300,8 @@ The Pygame implementation's parity findings, known gaps, verification record and
 
 The player guide is included above. The remaining documents are supporting references, design notes, audits and project records.
 
-### Project status and audits
+### Project status and acceptance
 
-- [Native Level Editor — Full Gap Audit](docs/EDITOR_FULL_AUDIT_2026-12-20.md)
 - [Enemy types and encounter progression](docs/ENEMIES.md)
 - [Parity audits, specifications and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md)
 
