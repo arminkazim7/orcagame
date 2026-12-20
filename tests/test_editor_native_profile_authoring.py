@@ -15,9 +15,9 @@ from orca_game.editor.model import new_document, next_object_id
 from orca_game.editor.shared import INSPECTOR, PALETTE
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def _pygame_display_for_pointer_tests():
-    """Provide a dummy video mode for synthetic mouse and modifier events."""
+    """Provide a dummy video mode for the test that moves the system pointer."""
     pygame.init()
     if pygame.display.get_surface() is None:
         pygame.display.set_mode((1280, 720))
@@ -872,7 +872,7 @@ def test_layer_panel_lists_native_predator_prey_occluders() -> None:
 
 
 
-def test_layer_panel_scroll_range_includes_native_objects() -> None:
+def test_layer_panel_scroll_range_includes_native_objects(_pygame_display_for_pointer_tests) -> None:
     editor = Editor(create_window=False)
     try:
         editor.screen = pygame.Surface((1280, 720))
