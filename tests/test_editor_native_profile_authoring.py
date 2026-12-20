@@ -457,7 +457,7 @@ def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_p
             656.0, 272.0, 144.0, 60.0,
         )
         assert restored_plate["active_state"] == 2
-        assert restored_plate["inactive_state"] == 0
+        assert restored_plate["inactive_state"] is False
         assert not [
             issue for issue in validate_level(restored)
             if issue.severity == "error"
