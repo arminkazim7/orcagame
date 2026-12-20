@@ -156,3 +156,17 @@ def test_every_campaign_world_has_two_additional_friendly_ambient_encounters():
                    for item in level.decorations if item.kind in expected[level.world_id])
         assert all(not (spawn.enemy_type or "").startswith("friendly-")
                    for spawn in level.enemy_spawn_points)
+
+
+def test_friendly_ambient_creatures_render_in_all_seven_worlds():
+    import pygame
+    from orca_game.game import Game
+    from orca_game.renderer import Renderer
+
+    pygame.init()
+    screen = pygame.Surface((960, 540))
+    for level_number in range(2, 22):
+        game = Game(level_number)
+        game.elapsed_seconds = 2.0
+        Renderer().draw(screen, game)
+    pygame.quit()
