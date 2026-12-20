@@ -52,7 +52,7 @@ PALETTE = [
     ("Power-up: Golden krill", "golden-krill"),
     ("Power-up: Bubble shell", "bubble-shell"),
     ("Power-up: Double shot", "double-shot"),
-    ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
+    ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"), ("Pearl clam", "pearl"),
     ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
     ("Magnetic field", "magnetic_field"), ("Light source", "light_source"),
     ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"), ("Light prism", "light_prism"),
