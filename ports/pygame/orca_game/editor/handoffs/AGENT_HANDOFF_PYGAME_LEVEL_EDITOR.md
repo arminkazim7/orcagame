@@ -443,3 +443,10 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Updated the editor agent brief and user guide to remove Level 20–21 roots from the remaining implementation-gap list and document the new custom runtime path.
 - Verification: the tests were added but **not run in this environment**. The latest uploaded full-suite report remains 1,374/1,375 on `f84a05f`; PR #204 subsequently fixed its sole `shade_plate` failure and merged as `41769d0`, but no fresh report or Actions/check result exists for that merge. This branch's root-object tests, full Pygame suite, compile check and desktop/browser playthrough are unverified.
 
+## 2026-12-20 — Native profile keyboard-cycle acceptance coverage
+
+- Extended editor acceptance coverage to assert that Tab/Shift+Tab cycling reaches Acoustic Memory bounds and console, Norn's Shade plates, companion start/task anchors, breath zones and refill pockets, pressure zones, domes, fields, emitters and relays, and light-network prisms.
+- Corrected the duplicate breath/pressure guide section: these objects already have canvas palette tools and participate in canvas selection and keyboard cycling; the typed inspector edits their detailed tuning and references.
+- The regression is included in `.github/workflows/editor-acceptance.yml` through `tests/test_editor_native_profile_authoring.py`.
+- Verification: this GitHub source-editing session cannot run the repository's Pygame tests locally. No local pass is claimed; verify the PR's three-platform editor workflow. Real desktop, Pygbag/browser and physical assistive-technology acceptance remain separate manual gates.
+
