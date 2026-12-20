@@ -1201,6 +1201,12 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
+        # Start and exit anchors are fixed in normal canvas editing, but
+        # remain part of keyboard traversal so every authored object is reachable.
+        for key in ("start", "exit"):
+            if isinstance(self.doc.get(key), dict):
+                include(key, 0)
+
         for key in ("boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
@@ -1211,8 +1217,8 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Keyboard traversal follows world-space horizontal order and omits
-        # fixed start/exit anchors, which remain directly selectable.
+        # Keyboard traversal follows world-space horizontal order and includes
+        # fixed start/exit anchors as well as movable canvas objects.
         objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
