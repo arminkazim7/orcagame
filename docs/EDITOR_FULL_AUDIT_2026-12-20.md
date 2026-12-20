@@ -1,132 +1,135 @@
 # Native Level Editor — Full Gap Audit
 
-**Audit date:** 2026-12-20  
+**Status update:** 2026-12-20  
 **Repository:** `arminkazim7/orcagame`  
-**Baseline:** `main`, including merged PR #514  
-**Scope:** Native Pygame custom-level editor compared with the custom-level runtime schema and the editor's documented requirements. This is a static source and test audit; it is not a desktop/browser playthrough or a fresh test run.
+**Baseline:** `main` after merged PRs #521 and #524  
+**Scope:** Native Pygame custom-level editor compared with the custom-level runtime schema and the editor's documented requirements. This is a source-and-test review, not a desktop/browser playthrough or a fresh test run.
 
 ## Executive summary
 
-The editor has broad coverage for the custom-level mechanics, and the recent parity fixes have closed several concrete omissions in keyboard selection, layers, copy/paste, inspector handling and reference cleanup. One confirmed functional authoring gap remains in the light-network editor: **light obstacles are runtime-supported and JSON-editable, but are not native canvas objects**. The report also identifies a focused regression-test gap and outstanding release-verification/documentation work.
+The earlier audit's principal functional finding is now closed: **standalone light-network obstacles are native canvas objects**. The Mechanics palette includes a Light obstacle tool; standalone rectangles are visible, selectable and editable, and the native editor test covers placement, bounds, hit-testing, layer listing, selection, and the object workflow. Object-linked blockers remain represented by `object_id` and are not duplicated as standalone rectangles.
 
-This audit distinguishes:
-- **Confirmed implementation gap:** behaviour or authoring capability is absent from the current source.
-- **Test-coverage gap:** source code contains a path, but the relevant interaction is not directly exercised by a regression test.
-- **Acceptance/verification gap:** automated code exists, but the required real platform or full-suite evidence is absent.
-- **Documentation gap:** repository status documents are stale or inconsistent.
+The latest uploaded suite report contained **1,778 tests: 1,753 passed, 16 failed, 0 errors and 9 skipped**. PR #524 has since merged fixes for the reported editor lifecycle, selection, light-object deletion and stale fixture/assertion regressions. A post-merge full-suite report or GitHub Actions result has not been confirmed, so this guide does **not** claim the suite is green.
 
-## Findings
+The remaining items are primarily verification and one focused interaction-coverage gap:
+- Add a direct pointer-drag regression for light prisms.
+- Re-run and publish a fresh full-suite report against the merged `main` commit.
+- Complete and record real desktop, browser, HiDPI and assistive-technology acceptance.
+- Confirm whether the repository's required-check merge gates are configured.
 
-### F-01 — Light obstacles are not native canvas objects
+## Finding status
 
-**Priority:** High  
-**Type:** Confirmed implementation gap  
-**Affected files:** `orca_game/editor/palette.py`, `orca_game/editor/geometry.py`, `orca_game/editor/rendering.py`, `orca_game/editor/editing.py`, `orca_game/editor/inspector.py`
+| ID | Finding | Previous status | Current status |
+|---|---|---|---|
+| F-01 | Light obstacles lacked native canvas authoring | High implementation gap | **Closed** — native tool and canvas workflow are present |
+| F-02 | Light-prism pointer dragging lacked a direct regression test | Medium test-coverage gap | **Open** — existing test covers inspector, nudge and delete, not pointer down/move/up |
+| F-03 | No fresh green full-suite evidence after suite fixes | High verification gap | **Open** — PR #524 merged; post-merge suite result not confirmed |
+| F-04 | Desktop/browser/assistive-technology acceptance not recorded | High acceptance gap | **Open** — keep manual gates pending until evidence is recorded |
+| F-05 | Editor documentation described stale feature/test state | Medium documentation gap | **Updated in source guidance** — this audit now reflects native obstacles and links verification to the latest report |
+| F-06 | Required-check/merge-gate configuration not evidenced | Medium governance gap | **Open** — branch protection/ruleset settings remain unverified |
 
-The runtime tracer accepts both standalone rectangular blockers (`x`, `y`, `w`, `h`) and blockers attached to movable objects through `object_id`. The editor's global light-network inspector exposes the `obstacles` collection as JSON, and the renderer converts these records into ray-tracing blockers. However:
+## Closed finding — F-01: Native light-obstacle authoring
 
-- The mechanics palette has tools for sources, mirrors, receivers and prisms, but no light-obstacle tool.
-- `geometry.object_bounds()` and `hit_test()` have no light-obstacle collection mapping.
-- Obstacle rectangles are not independently rendered as selected/editable canvas objects; they affect the ray preview only.
-- The layer panel, Select All, box selection, keyboard cycling, drag, resize, copy/paste and delete-selection paths therefore cannot target standalone obstacle records.
-- The global JSON collection is the only native-editor authoring route for a standalone blocker.
+**Affected files:** `orca_game/editor/palette.py`, `orca_game/editor/geometry.py`, `orca_game/editor/rendering.py`, `orca_game/editor/editing.py`, `orca_game/editor/inspector.py`, `tests/test_editor_native_profile_authoring.py`
 
-Object-backed obstacles can follow a movable object's geometry, but that does not provide a canvas workflow for authoring or managing standalone rectangles.
+Current source includes `light_obstacle` in the Mechanics palette. Standalone obstacle records are stored in `light_network.obstacles` and have native canvas bounds, hit testing, visible rendering, selection, layer listing, Tab traversal, drag/nudge, resize, copy/paste, deletion and per-object inspector support. The default placed rectangle is 64×48 world units.
 
-**Recommended fix:** Add a dedicated light-obstacle canvas object/tool for rectangular blockers, with visible bounds, hit testing, layer/Select All/box-selection participation, keyboard cycling, drag, resize, copy/paste, delete and typed per-record inspector controls. Preserve the existing `object_id` mode for blockers attached to movable objects. Add end-to-end editor tests for both forms and save/reload.
+The global `light_network.obstacles` JSON inspector remains available for advanced editing and blockers linked to movable objects. An obstacle with `object_id` follows its referenced movable object; it is not also authored as a standalone rectangle.
 
-**Evidence:** The current mechanics set in `EditorPaletteMixin.filtered_palette()` includes `light_source`, `light_mirror`, `light_receiver` and `light_prism`, but no obstacle tool. The geometry light-object branches map only sources, mirrors, receivers and prisms. The renderer builds `preview_obstacles` for `trace_light_network()` but does not draw obstacle records as canvas entities.
+The test `test_light_obstacles_are_native_canvas_objects` provides direct coverage of native placement and canvas participation. Continue to retain validation tests for malformed rectangles and missing object references.
 
-### F-02 — Light-prism mouse dragging lacks a direct regression test
+## F-02 — Light-prism pointer dragging needs a direct regression test
 
 **Priority:** Medium  
 **Type:** Test-coverage gap  
 **Affected file:** `tests/test_editor_native_profile_authoring.py`
 
-The test named `test_light_prism_inspector_drag_and_delete_paths` verifies inspector lookup, keyboard nudge and deletion. It calls `editor.nudge_selection(16, 8)`; it does not dispatch pointer-down/move/up events or exercise the mouse-drag branch in `orca_game/editor/events.py`.
+The existing `test_light_prism_inspector_drag_and_delete_paths` verifies inspector lookup, keyboard nudge and deletion. It calls `editor.nudge_selection(16, 8)`; it does not dispatch pointer-down/move/up events through the mouse-drag branch in `orca_game/editor/events.py`.
 
-The pointer-drag implementation was changed to include `light_prisms`, but the current test would not catch a regression in that exact path.
+**Recommended follow-up:** Add a synthetic mouse interaction test that:
+1. Places or selects a prism and records its initial coordinates.
+2. Sends a left-button down inside its hit area.
+3. Moves the pointer by a known screen-space offset and sends the matching motion event.
+4. Releases the button.
+5. Asserts the prism's world-space coordinates changed by the expected amount and linked-device references remain valid.
 
-**Recommended fix:** Add a synthetic mouse interaction test that selects a prism, starts a drag at its rendered hit area, moves the pointer, releases, and asserts the authored prism coordinates (and any linked-device invariants) changed correctly. Keep the existing nudge/delete test.
+Keep the existing nudge/inspector/delete test; the pointer test should cover a distinct input path.
 
-### F-03 — Fresh green full-suite evidence is not recorded after the latest suite-fix merge
+## F-03 — Fresh full-suite evidence is still required
 
 **Priority:** High  
 **Type:** Acceptance/verification gap  
 **Affected files:** `AGENTS.md`, `.github/workflows/pygame-port.yml`
 
-The repository's root `AGENTS.md` records a 2026-12-19 full-suite run with **1,705 tests: 1,683 passed, 14 failed, 0 errors, 8 skipped**. It identifies PR #465 as the fix branch and says a fresh green run/report is required before closing PP-0. PR #465 is now merged, but the documentation has not recorded a replacement full-suite report.
+The latest uploaded report records:
 
-For the latest obstacle-reference merge commit from PR #514, the GitHub combined-status and workflow-run lookups returned no status entries. This audit therefore does not claim that the suite is green or that CI passed.
+| Result | Count |
+|---|---:|
+| Total | 1,778 |
+| Passed | 1,753 |
+| Failed | 16 |
+| Errors | 0 |
+| Skipped | 9 |
 
-**Recommended fix:** Run the full CI test workflow on current `main`, inspect the uploaded report, fix any remaining failures, and update the single authoritative verification record with the exact commit, command, counts and artifact timestamp.
+PR #524 merged fixes addressing the reported failures, including:
+- Headless editor teardown no longer shuts down shared Pygame state; shutdown ownership is limited to editors that created the window.
+- Start/exit anchors participate in Select All while remaining excluded from Tab traversal.
+- Editor keyboard cycling deduplicates object targets.
+- Light-profile deletion avoids processing prisms/obstacles twice.
+- Level 6 current-zone test fixtures use authored coordinates.
+- Campaign decoration/collectible and journal assertions reflect current authored content.
+- The spawn-baseline worktree test uses the repository root.
 
-### F-04 — Desktop, browser and assistive-technology acceptance remains unverified
+The report above predates the merged fixes. No post-merge full-suite report or workflow result is recorded here. Do not copy the 1,753-pass count forward as proof that the new main branch passes.
+
+**Required follow-up:** Run the full suite on current `main`, inspect the generated JUnit/JSON/Markdown reports, fix any remaining failures, and update the authoritative verification record with the exact commit SHA, command, counts and artifact timestamp.
+
+## F-04 — Manual platform and accessibility acceptance remains pending
 
 **Priority:** High  
 **Type:** Acceptance/verification gap  
 **Affected files:** `orca_game/editor/AGENTS.md`, `AGENTS.md`, `docs/PARITY_AND_ACCEPTANCE.md`
 
-The editor and repository guides explicitly distinguish headless tests from real acceptance. The editor workflow runs synthetic/headless regressions on Ubuntu, Windows and macOS and builds a Pygbag package. A packaging build does not prove that the browser runtime works interactively.
-
-The documentation does not record completed manual acceptance for:
+Headless tests and a Pygbag package build do not establish interactive acceptance. Record actual results for:
 - Native interactive desktop use on Windows, macOS and Linux.
-- Browser/Pygbag runtime interaction (not just package generation).
-- Physical HiDPI/display scaling and real window resizing.
+- Browser/Pygbag interaction, not only successful packaging.
+- HiDPI/display scaling and real window resizing.
 - Human-operated keyboard-only authoring.
-- Screen-reader and Braille output using actual assistive technology.
-- Visual parity of the editor/runtime and the campaign mechanics during real play.
+- Screen-reader and Braille output with actual assistive technology.
+- Visual parity of the editor/runtime and campaign mechanics during real play.
 
-**Recommended fix:** Complete the checklists in `docs/PARITY_AND_ACCEPTANCE.md` and `orca_game/editor/AGENTS.md`, recording platform, browser, viewport, assistive technology, date, tester and observed result for each gate. Keep untested entries explicitly pending.
+For each completed gate, record platform, browser/viewport where applicable, assistive technology, date, tester and observed result. Leave untested gates explicitly pending.
 
-### F-05 — Editor documentation is stale and internally inconsistent
-
-**Priority:** Medium  
-**Type:** Documentation gap  
-**Affected files:** `orca_game/editor/AGENTS.md`, `AGENTS.md`
-
-The editor-specific guide says it was reviewed on 2026-12-18 and cites an older uploaded report (1,548 tests, five failures); its Part C coverage text cites a different 2026-12-16 report (1,496/1,496). The root guide has a newer 2026-12-19 verification record (1,705 tests, 14 failures). The editor guide also describes the typed inspector and current authoring coverage as complete, while this audit confirms that standalone light obstacles are not native canvas objects.
-
-**Recommended fix:** Update the editor guide alongside the obstacle implementation. Make it link to the root guide's single verification record rather than repeating historical test totals. Update the implementation-state summary and coverage table whenever a mechanic gains native authoring support.
-
-### F-06 — Required-check / merge-gate configuration is not evidenced
+## F-06 — Required-check merge-gate configuration is not evidenced
 
 **Priority:** Medium  
 **Type:** Repository governance / verification gap  
 **Affected files:** `AGENTS.md`, `.github/workflows/pygame-port.yml`, `.github/workflows/editor-acceptance.yml`
 
-The root guide's defect log still marks CI merge gating (D-08) as open. The workflows do run on pull requests, but workflow triggers alone do not prove that their checks are configured as required branch-protection rules. Repository settings were not available to this source audit.
+Pull-request workflow triggers do not prove that the corresponding checks are required by `main` branch protection or a ruleset. Verify the repository's actual branch-protection/ruleset configuration and require the appropriate full-suite and editor-acceptance checks. If required checks are intentionally not enforced, document that governance decision.
 
-**Recommended fix:** Verify the `main` branch protection/ruleset in GitHub settings and require the appropriate full-suite and editor acceptance checks. If branch protection is intentionally not enforced, document that explicitly as a governance decision.
+## Recently closed parity areas to preserve
 
-## Recently closed parity gaps reviewed
-
-The following areas were checked against the current editor source and recent PR history. They are not listed as open findings in this audit:
-
+The following capabilities were checked in current source and should remain regression-covered:
 - Companion occupancy plates and predator/prey hunt occluders have native authoring paths.
 - Hunt occluders participate in keyboard selection cycling.
-- Keyboard selection order follows horizontal world-space order.
+- Keyboard selection order follows horizontal world-space order; fixed start/exit anchors remain directly selectable and are included in Select All.
 - Shift+F10 opens the context menu for a selected object.
-- Native canvas objects are included in the layer panel, layer scrolling and Select All.
-- Light prisms participate in selection, inspector lookup, layer listing, copy/paste, nudge, deletion, resizing and global inspector editing.
-- Light-network state effects are exposed and accepted by the global JSON inspector; deleting referenced puzzle devices detaches effect requirements.
-- Light-obstacle JSON records validate rectangle geometry or movable-object references. PR #513 added geometry validation; PR #514 tightened object references to existing movable objects. Both are merged.
-
-These fixes should remain covered by their regression tests; this list is not a claim that every real pointer/platform interaction has been manually accepted.
+- Native canvas objects participate in layer listing, layer scrolling and Select All.
+- Light prisms support selection, inspector lookup, layer listing, copy/paste, nudge, deletion, resizing and global inspector editing.
+- Standalone light obstacles have native canvas authoring; linked-object blockers retain their object references.
+- Light-network state effects are exposed through the global inspector; deleting referenced puzzle devices detaches effect requirements without discarding unrelated requirements.
+- Headless editor close does not call global Pygame shutdown; window-owning editor instances retain responsibility for quitting Pygame.
 
 ## Audit method and boundaries
 
-Reviewed the editor's requirements and coverage documentation plus the relevant palette, geometry, event, rendering, editing and inspector modules; checked the light tracer's obstacle contract; inspected the focused prism test; and reviewed the configured editor and Pygame CI workflows and recent related PRs.
+Reviewed the current editor requirements, palette, geometry, event, rendering, editing and inspector paths; checked focused native editor tests; and reviewed the latest uploaded report and merged PR #524. The repository's JavaScript implementation was removed from `main`; use the `javascript-final` tag as the historical behavioral reference.
 
-The repository's JavaScript implementation was removed from `main`; the archived `javascript-final` tag and the static parity audit are the documented behavioural reference. This audit does not claim to have rerun the three-pass source comparison, perform live campaign playthroughs, or certify visual parity. It focuses on native custom-level editor feature parity and the evidence needed to sign it off.
-
-No tests were run as part of this documentation-only audit.
+This audit does not claim a fresh full-suite execution, three-pass source comparison, live campaign playthrough, real desktop/browser acceptance or visual-parity certification. No tests were run as part of this documentation-only update.
 
 ## Recommended order of work
 
-1. Implement native light-obstacle canvas authoring and add placement/selection/drag/resize/copy/delete/save-reload tests.
-2. Add a direct light-prism pointer-drag regression test.
-3. Run the full suite on current `main` and publish a fresh report.
-4. Complete desktop, browser/Pygbag, HiDPI and assistive-technology acceptance and record evidence.
-5. Synchronize editor documentation and verify required branch-protection checks.
-
+1. Add direct pointer-drag coverage for light prisms.
+2. Run the full suite on current `main` and publish a fresh report after PR #524.
+3. Complete desktop, browser/Pygbag, HiDPI and assistive-technology acceptance; record evidence.
+4. Verify required branch-protection/ruleset checks and update the governance status.
