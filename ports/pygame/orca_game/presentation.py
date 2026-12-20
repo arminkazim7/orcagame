@@ -243,6 +243,11 @@ class Presentation:
         self.hard_completed_levels = set(data.get("hard_completed_levels", []))
         self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(range(1, 22))
         self.cheat_unlocked = data.get("cheat_unlocked", False) is True
+        # Older saves may contain the GTA6 profile name without the persisted
+        # cheat flag. The name itself is the unlock code, so always re-derive
+        # its grants when loading a profile.
+        if self.profile_name.strip().casefold() == "gta6":
+            self._apply_gta6_cheat()
         self.orcalord_notice_pending = False
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
