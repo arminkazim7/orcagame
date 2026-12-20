@@ -20,9 +20,9 @@ class EditorInspectorMixin:
             nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
             devices = nested.get("devices", []) if isinstance(nested, dict) else []
             return devices[index] if isinstance(devices, list) and 0 <= index < len(devices) else None
-        if key in {"predator_prey_roster", "predator_prey_refuges"}:
+        if key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
             profile = self.doc.get("predator_prey", {})
-            collection = "roster" if key == "predator_prey_roster" else "refuges"
+            collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
             items = profile.get(collection, []) if isinstance(profile, dict) else []
             return items[index] if 0 <= index < len(items) else None
         if key == "boss_station":

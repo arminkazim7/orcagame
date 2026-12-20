@@ -216,7 +216,7 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `objective.acoustic_memory` | Bounded sonar chamber, console, echo requirements and reveal behavior (Level 7) | Chamber rectangle, console point tool, numeric inspector and echo-surface multi-select |
 | `objective.shade` | Norn's Shade allowed interactions and memory plates (Level 19) | Interaction-device multi-select, Shade plate rectangle tool and plate inspector |
 | `objective.companion` | Companion actor start, task target, occupancy plates and movement/recovery tuning | Companion actor/task point tools, occupancy-plate rectangle tool, canvas markers/regions and typed objective inspector |
-| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor and Prey refuge canvas tools |
+| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor, Prey refuge and Hunt occluder canvas tools |
 | `kelp_fields` | Growing kelp with linked devices, current response, a thresholded gate platform and entanglement (Level 10) | palette tool, linked-device inspector, canvas overlay/resize, native gate controls |
 | `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
 | `moving_platforms` | Moving ice floes with buoyancy, basin water, valve currents and mooring (Level 14) | moving-platform/floe tool, inspector |
@@ -236,6 +236,8 @@ This required-state rule can coexist with imported boss-station profiles. The se
 Use palette group 8 for these profile tools. **Acoustic chamber** draws the Level 7 chamber bounds; **Acoustic console** places its console marker. Select either object to move it, and resize the chamber with its handles. The level inspector exposes the chamber rectangle, console position/radius, pulse and replay limits, reveal timing, and minimum origin separation. **Acoustic required surfaces** is a multi-select of existing echo-surface IDs; the reveal-device field references an existing puzzle device.
 
 **Norn's Shade plate** draws a plate rectangle in the canvas. Select the plate to edit its puzzle-device reference, bounds and active/inactive states. At level properties, **Norn's Shade interactions** is a multi-select of the puzzle devices that the Shade is allowed to activate. References are validated against the level's puzzle-device collection.
+
+Choose **Hunt occluder** and click or drag to add a rectangular obstacle that blocks predator/prey perception and movement visibility. Select, move, resize, copy, paste or delete it like other profile geometry; its record is stored in `predator_prey.occluders`.
 
 Choose **Companion actor** and click to place the companion's initial spawn marker. The marker is drawn as an actor glyph, can be selected and dragged on the canvas, and is reachable with Tab/Shift+Tab. The objective inspector exposes the actor name, spawn coordinates, movement speed, bounds, enabled/recovery settings, command radius, follow/recovery distances and task range. Choose **Companion task** to place its target; the task marker is also selectable and draggable, and its inspector exposes the linked puzzle device, state, hint and prerequisites. The task device must reference an existing puzzle device.
 

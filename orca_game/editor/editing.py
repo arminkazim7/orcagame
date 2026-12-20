@@ -455,6 +455,10 @@ class EditorEditingMixin:
                 ("predator_prey_refuges", index)
                 for index in range(len(profile.get("refuges", [])))
             )
+            candidates.extend(
+                ("predator_prey_occluders", index)
+                for index in range(len(profile.get("occluders", [])))
+            )
         network = self.doc.get("light_network", {})
         if isinstance(network, dict):
             for key, section in (
@@ -893,8 +897,8 @@ class EditorEditingMixin:
                 items = self.doc.get("surface_profile", {}).get("holes", [])
                 if isinstance(items, list) and 0 <= index < len(items):
                     self.clipboard.append((key, copy.deepcopy(items[index])))
-            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
-                collection = "roster" if key == "predator_prey_roster" else "refuges"
+            elif key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
+                collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
                 profile = self.doc.get("predator_prey", {})
                 items = profile.get(collection, []) if isinstance(profile, dict) else []
                 if isinstance(items, list) and 0 <= index < len(items):
@@ -975,9 +979,9 @@ class EditorEditingMixin:
                     holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
                     holes.append(item)
                     target = (key, len(holes) - 1)
-                elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                elif key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
                     profile = self._ensure_predator_prey_profile()
-                    collection = "roster" if key == "predator_prey_roster" else "refuges"
+                    collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
                     items = profile.setdefault(collection, [])
                     if key == "predator_prey_roster":
                         role = str(item.get("id", "prey")).split("-", 1)[0]
@@ -989,11 +993,12 @@ class EditorEditingMixin:
                             number += 1
                         item["id"] = f"{role}-{number}"
                     else:
+                        prefix = "refuge" if key == "predator_prey_refuges" else "hunt-occluder"
                         used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
                         number = 1
-                        while f"refuge-{number}" in used:
+                        while f"{prefix}-{number}" in used:
                             number += 1
-                        item["id"] = f"refuge-{number}"
+                        item["id"] = f"{prefix}-{number}"
                     items.append(item)
                     target = (key, len(items) - 1)
                 else:
@@ -1076,7 +1081,7 @@ class EditorEditingMixin:
                 "campaign_pressure_pulses", "campaign_thermal_fields",
                 "campaign_root_weights", "campaign_anchors", "light_prisms",
                 "school_start", "school_route", "school_lure", "school_plate",
-                "school_entity_current", "diver_plates", "companion_plates", "duet_cache",
+                "school_entity_current", "diver_plates", "companion_plates", "predator_prey_occluders", "duet_cache",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
@@ -2179,6 +2184,11 @@ class EditorEditingMixin:
                 "w": 120.0, "h": 80.0,
             })
             self.selected = ("predator_prey_refuges", len(refuges) - 1)
+        elif tool == "predator_prey_occluder":
+            profile = self._ensure_predator_prey_profile()
+            occluders = profile.setdefault("occluders", [])
+            occluders.append({"id": self._unique_id("hunt-occluder"), "x": max(0.0, float(x) - 60.0), "y": max(0.0, float(y) - 40.0), "w": 120.0, "h": 80.0})
+            self.selected = ("predator_prey_occluders", len(occluders) - 1)
         elif tool in {"predator_actor", "prey_actor"}:
             profile = self._ensure_predator_prey_profile()
             role = "predator" if tool == "predator_actor" else "prey"
@@ -2363,7 +2373,7 @@ class EditorEditingMixin:
             key == "exit" or key in {
                 "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
-                "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "breath_zone",
+                "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
             }
         ):
@@ -2615,6 +2625,13 @@ class EditorEditingMixin:
         if self.tool == "companion_plate":
             self._place_companion_plate(left + width / 2.0, top + height / 2.0, width, height)
             self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "predator_prey_occluder":
+            profile = self._ensure_predator_prey_profile()
+            occluders = profile.setdefault("occluders", [])
+            occluders.append({"id": self._unique_id("hunt-occluder"), "x": left, "y": top, "w": width, "h": height})
+            self.selected = ("predator_prey_occluders", len(occluders) - 1)
+            self.selected_items = {self.selected}
             return
         if self.tool == "duet_role_plate":
             self._place_duet_role(left + width / 2.0, top + height / 2.0)

@@ -17,6 +17,30 @@ def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
     }
 
 
+def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor._ensure_predator_prey_profile()
+        editor.tool = "predator_prey_occluder"
+        editor.place_rectangle((320, 180), (520, 300))
+        occluder = editor.doc["predator_prey"]["occluders"][0]
+        assert (occluder["x"], occluder["y"], occluder["w"], occluder["h"]) == (320, 180, 200, 120)
+        assert editor.selected == ("predator_prey_occluders", 0)
+        assert hit_test(editor.doc, (400, 220)) == ("predator_prey_occluders", 0)
+        editor.nudge_selection(16, 8)
+        assert (occluder["x"], occluder["y"]) == (336, 188)
+        editor.copy_selection()
+        editor.paste_selection()
+        assert len(editor.doc["predator_prey"]["occluders"]) == 2
+        assert editor.doc["predator_prey"]["occluders"][1]["id"] != occluder["id"]
+        assert validate_level(editor.doc) == []
+        editor.select_all()
+        assert ("predator_prey_occluders", 0) in editor.selected_items
+        assert ("predator_prey_occluders", 1) in editor.selected_items
+    finally:
+        editor.close()
+
+
 def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
     editor = Editor(create_window=False)
     try:
