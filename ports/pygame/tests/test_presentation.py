@@ -704,6 +704,31 @@ def test_gta6_profile_name_unlocks_campaign_echo_and_convergence_without_clears(
     assert convergence is not None and convergence.is_convergence
     pygame.quit()
 
+def test_saved_gta6_profile_name_reapplies_all_unlocks_without_cheat_flag():
+    from orca_game.world_map import unlocked_campaign_levels
+
+    pygame.init()
+    source = Presentation()
+    saved = source.export_progress()
+    saved["profile_name"] = "  GtA6  "
+    saved["cheat_unlocked"] = False
+    saved["badges"] = []
+
+    restored = Presentation()
+    restored.restore_progress(saved)
+
+    assert restored.profile_name == "  GtA6  "
+    assert restored.cheat_unlocked is True
+    assert restored.badges == set(range(1, 22))
+    assert restored.bonus_unlocked is True
+    assert unlocked_campaign_levels(restored.completed_levels, all_unlocked=restored.cheat_unlocked) == list(range(1, 22))
+    # The cheat grants access, not fabricated campaign/hard clears.
+    assert restored.completed_levels == set()
+    assert restored.hard_completed_levels == set()
+    assert restored.orcalord_unlocked is False
+    pygame.quit()
+
+
 def test_campaign_best_time_tracks_fastest_completion_and_round_trips():
     pygame.init()
     ui = Presentation()
