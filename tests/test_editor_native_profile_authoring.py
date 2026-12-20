@@ -845,3 +845,25 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
         assert len(editor._layer_items()) == 14
     finally:
         editor.running = False
+
+
+
+def test_select_all_includes_native_profile_objects_and_anchors() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["start"] = {"x": 120.0, "y": 180.0}
+        editor.doc["authored_puzzle"] = {
+            "devices": [{"id": "authored-device", "x": 420.0, "y": 180.0,
+                         "w": 48.0, "h": 48.0}]
+        }
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [],
+            "prisms": [{"id": "prism-a", "x": 620.0, "y": 180.0,
+                        "w": 36.0, "h": 36.0}],
+        }
+        editor.select_all()
+        assert ("start", 0) in editor.selected_items
+        assert ("authored_puzzle_devices", 0) in editor.selected_items
+        assert ("light_prisms", 0) in editor.selected_items
+    finally:
+        editor.running = False
