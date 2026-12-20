@@ -804,6 +804,26 @@ class EditorRenderingMixin:
                     label = item.get("deviceId", item.get("id", key))
                     self.screen.blit(self.small.render(str(label)[:18], True, colour),
                                      (centre[0] + radius + 3, centre[1] - 8))
+        for i, obstacle in enumerate(network.get("obstacles", [])):
+            if "object_id" in obstacle or not all(key in obstacle for key in ("x", "y", "w", "h")):
+                continue
+            rect = screen_rect(float(obstacle["x"]), float(obstacle["y"]),
+                               float(obstacle["w"]), float(obstacle["h"]))
+            selected = ("light_obstacles", i) in self.selected_items or self.selected == ("light_obstacles", i)
+            pygame.draw.rect(self.screen, (255, 170, 90) if selected else (220, 130, 70), rect, 2)
+            spacing = max(8, round(12 * self.zoom))
+            for offset in range(-rect.height, rect.width, spacing):
+                x1 = max(rect.left, rect.left + offset)
+                y1 = max(rect.top, rect.top - offset)
+                x2 = min(rect.right, rect.left + offset + rect.height)
+                y2 = min(rect.bottom, rect.top + rect.height + offset)
+                if x1 <= x2 and y1 <= y2:
+                    pygame.draw.line(self.screen, (205, 135, 85), (x1, y1), (x2, y2), 1)
+            if selected:
+                pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 1)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(obstacle.get("id", "light blocker"))[:18], True,
+                                                    (255, 205, 155)), (rect.left + 3, rect.top + 3))
         for i, prism in enumerate(network.get("prisms", [])):
             centre = screen_rect(float(prism.get("x", 0)) - 4,
                                  float(prism.get("y", 0)) - 4, 8, 8).center

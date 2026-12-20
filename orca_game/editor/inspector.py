@@ -32,9 +32,9 @@ class EditorInspectorMixin:
         if key == "surface_openings":
             holes = self.doc.get("surface_profile", {}).get("holes", [])
             return holes[index] if isinstance(holes, list) and 0 <= index < len(holes) else None
-        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
+        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
             return items[index] if 0 <= index < len(items) else None
         if isinstance(self.doc.get(key), list):

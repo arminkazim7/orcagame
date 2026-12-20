@@ -497,7 +497,7 @@ class EditorEditingMixin:
     def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
         ids: set[str] = set()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                 continue
             if key in geometry.PROFILE_ARRAY_PATHS or key in {
                 "school_lure", "school_plate", "school_entity_current", "duet_cache",
@@ -778,7 +778,7 @@ class EditorEditingMixin:
                            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers", "light_prisms": "prisms"}[key], []))]
+                                "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -822,7 +822,7 @@ class EditorEditingMixin:
         removed_device_ids = set()
         for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             item = network.get(section, []).pop(index)
             if key == "light_mirrors" and isinstance(item.get("deviceId"), str):
                 removed_device_ids.add(item["deviceId"])
@@ -838,7 +838,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + len(removable_profile) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -866,7 +866,7 @@ class EditorEditingMixin:
                            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers", "light_prisms": "prisms"}[key], []))]
+                                "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -897,7 +897,7 @@ class EditorEditingMixin:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
         light_sections = {
             "light_sources": "sources", "light_mirrors": "mirrors",
-            "light_receivers": "receivers", "light_prisms": "prisms",
+            "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles",
         }
         for key, index in targets:
             if key in light_sections:
@@ -949,9 +949,9 @@ class EditorEditingMixin:
                     item["id"] = self._unique_id("boss-station")
                 objective["boss_station"] = item
                 target = (key, 0)
-            elif key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"} and isinstance(original, dict) and "__editor_light_item__" in original:
+            elif key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"} and isinstance(original, dict) and "__editor_light_item__" in original:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                 network = self.doc.setdefault("light_network", {
                     "maxBounces": 0, "maxSegments": 64,
                     "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
@@ -968,6 +968,8 @@ class EditorEditingMixin:
                     item["id"] = f"light-source-{number}"
                 elif key == "light_prisms":
                     item["id"] = self._unique_id("light-prism")
+                elif key == "light_obstacles":
+                    item["id"] = self._unique_id("light-obstacle")
                 else:
                     devices = self.doc.setdefault("puzzle_devices", [])
                     used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
@@ -1054,14 +1056,14 @@ class EditorEditingMixin:
             return
         self.snapshot()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                 items = self.doc.get("light_network", {}).get(section, [])
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
                     items[index]["y"] = float(items[index].get("y", 0)) + dy
-                    if key != "light_sources":
+                    if key not in {"light_sources", "light_obstacles"}:
                         ref_key = "deviceId" if key == "light_mirrors" else "id"
                         device_id = items[index].get(ref_key)
                         device = next((entry for entry in self.doc.get("puzzle_devices", [])
@@ -2061,14 +2063,21 @@ class EditorEditingMixin:
             station = objective["boss_station"]
             station["x"], station["y"] = float(x), float(y)
             self.selected = ("boss_station", 0)
-        elif tool in {"light_source", "light_mirror", "light_receiver", "light_prism"}:
+        elif tool in {"light_source", "light_mirror", "light_receiver", "light_prism", "light_obstacle"}:
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
                 "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
             })
             for section in ("sources", "mirrors", "receivers", "prisms", "obstacles"):
                 network.setdefault(section, [])
-            if tool == "light_prism":
+            if tool == "light_obstacle":
+                network["obstacles"].append({
+                    "id": self._unique_id("light-obstacle"),
+                    "x": float(x) - 32.0, "y": float(y) - 24.0,
+                    "w": 64.0, "h": 48.0, "blocksLight": True,
+                })
+                self.selected = ("light_obstacles", len(network["obstacles"]) - 1)
+            elif tool == "light_prism":
                 prism_id = self._unique_id("light-prism")
                 network["prisms"].append({
                     "id": prism_id, "x": x, "y": y, "radius": 22.0,
@@ -2408,7 +2417,7 @@ class EditorEditingMixin:
         bounds = self.object_bounds(key, index)
         if bounds is None or not (
             key == "exit" or key in {
-                "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
+                "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "light_obstacles",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
                 "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
@@ -2546,9 +2555,9 @@ class EditorEditingMixin:
         """Resolve a selectable canvas object to its authored record."""
         if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
             return geometry.profile_item(self.doc, key, index)
-        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
+        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
         elif key == "surface_openings":
             items = self.doc.get("surface_profile", {}).get("holes", [])

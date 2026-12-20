@@ -1150,3 +1150,69 @@ def test_light_network_obstacles_require_object_reference_or_valid_rectangle() -
             assert "Light obstacles must" in editor.message
     finally:
         editor.close()
+
+
+
+def test_light_obstacles_are_native_canvas_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.tool = "light_obstacle"
+        editor.place((320.0, 240.0))
+        obstacles = editor.doc["light_network"]["obstacles"]
+        assert len(obstacles) == 1
+        obstacle = obstacles[0]
+        target = ("light_obstacles", 0)
+
+        assert obstacle["id"].startswith("light-obstacle-")
+        assert (obstacle["x"], obstacle["y"], obstacle["w"], obstacle["h"]) == (
+            288.0, 216.0, 64.0, 48.0,
+        )
+        assert editor.object_bounds(*target) == pygame.Rect(288, 216, 64, 48)
+        assert editor.hit_test((300.0, 230.0)) == target
+        assert editor._item(*target) is obstacle
+        assert [item[:2] for item in editor._layer_items()].count(target) == 1
+
+        editor.select_all()
+        assert target in editor.selected_items
+
+        editor.screen = pygame.Surface((1280, 720))
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        editor.tool = "select"
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=(SIDEBAR + 320, 42 + 240),
+        ))
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=(SIDEBAR + 344, 42 + 252),
+        ))
+        assert editor.selected == target
+        assert (obstacle["x"], obstacle["y"]) == (312.0, 228.0)
+
+        editor.selected = target
+        editor.selected_items = {target}
+        editor.nudge_selection(16.0, 8.0)
+        assert (obstacle["x"], obstacle["y"]) == (328.0, 236.0)
+
+        bounds = editor.object_bounds(*target)
+        handle_pos = (SIDEBAR + bounds.right, 42 + bounds.centery)
+        assert editor.resize_handle_at(handle_pos) == "e"
+        editor.resize_state = (target, "e", bounds.copy(), (bounds.right, bounds.centery))
+        editor.resize_snapshotted = False
+        editor._apply_resize((bounds.right + 20.0, bounds.centery))
+        assert obstacle["w"] == 84.0
+
+        editor.copy_selection()
+        editor.paste_selection()
+        assert len(obstacles) == 2
+        assert obstacles[1]["id"] != obstacle["id"]
+        assert obstacles[1]["x"] == obstacle["x"] + editor.grid
+        assert obstacles[1]["y"] == obstacle["y"] + editor.grid
+
+        pasted = ("light_obstacles", 1)
+        editor.selected = pasted
+        editor.selected_items = {pasted}
+        editor.delete_selection()
+        assert obstacles == [obstacle]
+    finally:
+        editor.close()

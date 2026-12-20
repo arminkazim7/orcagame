@@ -672,14 +672,14 @@ class EditorEventMixin:
                 if dx or dy:
                     self.snapshot()
                     for key, index in targets:
-                        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
+                        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
+                                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                             items = self.doc.get("light_network", {}).get(section, [])
                             if 0 <= index < len(items):
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
-                                if key != "light_sources":
+                                if key not in {"light_sources", "light_obstacles"}:
                                     ref_key = "deviceId" if key == "light_mirrors" else "id"
                                     device_id = items[index].get(ref_key)
                                     device = next((entry for entry in self.doc.get("puzzle_devices", [])
