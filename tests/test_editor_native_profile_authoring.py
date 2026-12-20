@@ -867,3 +867,31 @@ def test_select_all_includes_native_profile_objects_and_anchors() -> None:
         assert ("light_prisms", 0) in editor.selected_items
     finally:
         editor.running = False
+
+
+def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [],
+            "prisms": [{"id": "prism-a", "x": 240.0, "y": 180.0,
+                        "w": 48.0, "h": 48.0, "orientation": 0}],
+        }
+        target = ("light_prisms", 0)
+        assert target in {(key, index) for key, index, _ in editor._layer_items()}
+        editor.selected = target
+        editor.selected_items = {target}
+        editor.cycle_selection()
+        assert editor.selected == target
+        editor.copy_selection()
+        editor.paste_selection()
+        prisms = editor.doc["light_network"]["prisms"]
+        assert len(prisms) == 2
+        assert prisms[1]["id"] != prisms[0]["id"]
+        assert prisms[1]["x"] == prisms[0]["x"] + editor.grid
+        editor.delete_selection()
+        assert len(editor.doc["light_network"]["prisms"]) == 1
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "prism-a"
+    finally:
+        editor.close()
