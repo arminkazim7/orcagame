@@ -1746,7 +1746,7 @@ class EditorInspectorMixin:
             for key, section in (("light_sources", "sources"),
                                  ("light_mirrors", "mirrors"),
                                  ("light_receivers", "receivers"),
-                                 ("light_prisms", "prisms"), ("light_obstacles", "obstacles")):
+                                 ("light_prisms", "prisms")):
                 for index, obj in enumerate(network.get(section, [])):
                     include(key, index, obj)
 
