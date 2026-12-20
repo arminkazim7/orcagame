@@ -11,6 +11,8 @@ def key(keycode):
 
 
 def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
+    from orca_game.journal import SPECIES_CATALOG
+
     pygame.init()
     ui = Presentation()
 
@@ -39,7 +41,10 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
     assert "pubmed.ncbi.nlm.nih.gov" in spoken
 
     ui.journal_species.add("coral-warden")
-    ui.journal_scroll = 4
+    ui.journal_scroll = next(
+        index for index, entry in enumerate(SPECIES_CATALOG)
+        if entry[0] == "coral-warden"
+    )
     guardian_spoken = ui.narration_text()
     assert "Coral Warden" in guardian_spoken
     assert "In-game guardian record" in guardian_spoken
@@ -632,6 +637,7 @@ def test_atlas_keyboard_navigation_selects_unlocked_levels_before_dive():
 
 def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
     import os
+    from orca_game.journal import SPECIES_CATALOG
 
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     pygame.init()
@@ -653,7 +659,10 @@ def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
 
     # The guardian entry uses the original Coral Warden boss sheet.
     screen.fill((5, 37, 67))
-    ui.journal_scroll = 4
+    ui.journal_scroll = next(
+        index for index, entry in enumerate(SPECIES_CATALOG)
+        if entry[0] == "coral-warden"
+    )
     ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
     assert ui._journal_boss_sheets is not None
     assert "coral-warden" in ui._journal_boss_sheets._frames
