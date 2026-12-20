@@ -911,6 +911,21 @@ def test_light_prism_selection_resolves_inspector_item() -> None:
         editor.close()
 
 
+def test_light_network_inspector_exposes_prism_collection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "prisms": [{"id": "inspector-prism", "x": 20, "y": 30}],
+            "obstacles": [],
+        }
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "light_network.prisms" in specs
+        assert '"inspector-prism"' in specs["light_network.prisms"][2]
+    finally:
+        editor.close()
+
+
 def test_light_prism_radius_can_be_resized_from_canvas_handle() -> None:
     editor = Editor(create_window=False)
     try:
