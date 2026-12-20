@@ -376,10 +376,16 @@ Campaign import extracts the authored Level 13 breath zone and five air pockets,
 Level 16's device-gated directional pressure field, and Level 18's crush-depth
 zone, conditional safety domes, directional fields and pressure-coil/relay network.
 The custom runtime builds the shared breath and pressure systems from these
-versioned profile records. These mechanics currently have no dedicated canvas
-palette tools; their profile collections are edited through the advanced
-inspector. See the RW-4 import and runtime regression coverage in
-`tests/test_custom_level.py`.
+versioned profile records. Their canvas authoring tools are **Breath zone**,
+**Air refill pocket**, **Pressure zone**, **Pressure safety dome**,
+**Directional pressure field**, **Pressure emitter** and **Pressure relay**.
+Zones and rectangular records are placed by dragging; emitters and relays are
+placed with a click. All are selectable, draggable/nudgeable and included in
+Tab/Shift+Tab cycling. The typed inspector remains the place to edit profile
+thresholds, rates, directions, references and other tuning values. See the
+native-profile interaction and keyboard-navigation regressions in
+`tests/test_editor_native_profile_authoring.py`, plus the RW-4 runtime
+coverage in `tests/test_custom_level.py`.
 
 ### Examples
 
