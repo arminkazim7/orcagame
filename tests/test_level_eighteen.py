@@ -34,7 +34,7 @@ def test_level_eighteen_matches_authored_pressure_throne_layout():
         ("throne-spines", "spikes", 1900),
         ("throne-vent-b", "vent", 2900),
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
         (1100, 340, 1), (1810, 260, 1), (3300, 270, 3), (4550, 315, 3)
     ]
