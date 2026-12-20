@@ -75,7 +75,7 @@ print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         try:
             completed = subprocess.run(
                 [sys.executable, "-c", script],
-                cwd=baseline / "ports" / "pygame",
+                cwd=baseline,
                 env=env, check=True, capture_output=True, text=True,
             )
         finally:
