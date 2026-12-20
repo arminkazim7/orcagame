@@ -1403,19 +1403,20 @@ _WORLD_FLORA = {
 
 
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a campaign level with its three realm-specific background flora."""
+    """Return a campaign level with one of its realm's flora species."""
     level = _create_campaign_level_without_flora(number)
     kinds = _WORLD_FLORA[level.world_id]
-    # Keep plants well behind the play plane and spread them along the route.
+    # Each world spans three consecutive campaign levels. Give each level a
+    # different species so the full set is discovered gradually, not repeated
+    # together on every stage. Two distant clusters keep it in the background.
+    species_index = (number - 1) % len(kinds)
+    kind = kinds[species_index]
     positions = (
-        (level.width * 0.22, 185, 1.15),
-        (level.width * 0.53, 255, 1.35),
-        (level.width * 0.82, 205, 1.05),
+        (level.width * 0.28, 190 + species_index * 18, 1.10),
+        (level.width * 0.73, 235 - species_index * 14, 1.25),
     )
     flora = tuple(
         Decoration(kind, x, y, scale)
-        for kind, (x, y, scale) in zip(kinds, positions)
+        for x, y, scale in positions
     )
-    return replace(
-        level, decorations=level.decorations + flora
-    )
+    return replace(level, decorations=level.decorations + flora)

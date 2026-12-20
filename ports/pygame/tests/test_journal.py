@@ -172,24 +172,27 @@ def test_each_realm_has_three_background_flora_species_and_journal_entries():
     from orca_game.world import create_campaign_level
 
     expected = {
-        "coral-coast": {"flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"},
-        "sunken-ruins": {"flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"},
-        "deep-sea-trench": {"flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"},
-        "kelp-forest": {"flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"},
-        "arctic-ice-shelf": {"flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"},
-        "hadal-depths": {"flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"},
-        "nordic-realms": {"flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"},
+        "coral-coast": ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
+        "sunken-ruins": ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
+        "deep-sea-trench": ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
+        "kelp-forest": ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
+        "arctic-ice-shelf": ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
+        "hadal-depths": ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
+        "nordic-realms": ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
     }
+    seen_by_world = {world_id: set() for world_id in expected}
     for level_number in range(1, 22):
         level = create_campaign_level(level_number)
         flora = [item for item in level.decorations if item.kind.startswith("flora-")]
-        assert {item.kind for item in flora} == expected[level.world_id]
+        expected_kind = expected[level.world_id][(level_number - 1) % 3]
+        assert {item.kind for item in flora} == {expected_kind}
+        assert len(flora) == 2
         assert all(item.y <= 255 for item in flora)
-        for kind in expected[level.world_id]:
-            entry = SPECIES_BY_TYPE[kind]
-            assert entry[2] == level.world_name and entry[3] == "flora"
+        seen_by_world[level.world_id].add(expected_kind)
+        entry = SPECIES_BY_TYPE[expected_kind]
+        assert entry[2] == level.world_name and entry[3] == "flora"
 
-
+    assert seen_by_world == {world_id: set(kinds) for world_id, kinds in expected.items()}
 def test_sonar_can_discover_background_flora_as_flora_journal_entries():
     from orca_game.journal import nearest_species
     from orca_game.world import Decoration
