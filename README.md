@@ -1,6 +1,6 @@
 # Orca Adventure — Python/Pygame port
 
-> Player guide: [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md) (written for the JavaScript release). The JavaScript implementation was removed; see [docs/js-reference/README.md](docs/js-reference/README.md).
+> Player guide: [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md). The JavaScript implementation was removed from `main`; its final source is available at tag `javascript-final`.
 
 
 The Python implementation in this directory is a separate port. The JavaScript game at the repository root remains the reference implementation; this port is not yet a feature-complete replacement.

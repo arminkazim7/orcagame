@@ -221,7 +221,7 @@ npm run check
 npm run build
 ```
 
-Automated Node tests live in `tests/`; interactive browser harnesses are grouped under `tests/manual/` and are documented in [`tests/manual/README.md`](js-reference/tests/manual/README.md). Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
+Automated Pygame tests live under `tests/`. Desktop and Pygbag/browser runtime acceptance are documented in [`docs/PARITY_AND_ACCEPTANCE.md`](PARITY_AND_ACCEPTANCE.md); browser playtesting remains a separate acceptance requirement, and passing automated tests alone does not establish visual or gameplay acceptance.
 
 ### Repository guide
 
@@ -232,7 +232,8 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 - `docs/project/architecture/` — technical contracts (`docs/project/ARCHITECTURE.md`), integration state (`docs/project/ARCHITECTURE.md`) and technical design decisions
 - `docs/project/architecture/handoffs/` — resumable feature and specialist handoffs, including the handoff template
 - `docs/` — player guide, feature notes and level-design documentation
-- `docs/js-reference/AGENTS.md` and `src/*/AGENTS.md` — per-module requirements and invariants (the single source for module behaviour)
+- `AGENTS.md` — Pygame implementation rules and current contribution/acceptance boundaries
+- `docs/PARITY_AND_ACCEPTANCE.md` — source parity audits and runtime acceptance evidence
 
 Keep project planning and acceptance criteria in `docs/project/`; keep technical architecture and integration contracts in `docs/project/architecture/`. Use the latest relevant handoff in `docs/project/architecture/handoffs/` to resume work, and use `docs/project/ARCHITECTURE.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
 

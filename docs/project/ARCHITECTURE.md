@@ -16,7 +16,7 @@
 
 **Contract:** 1.0.0 · **Build status:** Not release-ready · **Last reviewed:** 2026-12-08
 
-This file describes the integrated application in `src/`. Per-module requirements are in `docs/js-reference/AGENTS.md` and `src/*/AGENTS.md`; they do not override the current source tree or this status.
+This file describes the Pygame port's integrated application. Behavioral source requirements are represented in `AGENTS.md`, `docs/PARITY_AND_ACCEPTANCE.md`, and the matching Pygame modules. The archived JavaScript source may be consulted at tag `javascript-final`, but it does not override the current Pygame source tree.
 
 ### Current campaign shape
 
@@ -186,7 +186,7 @@ The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()` and `star
 - Save validation completes before mutation. Unknown save versions and inconsistent state are rejected.
 - Runtime pause state is transient and is not included in portable saves.
 - Active-world state is serialized through `WorldSystem.serializeState()` and restored through its validated, side-effect-free restore path.
-- Do not silently migrate an unknown future save version. Update the API reference in `docs/js-reference/save/AGENTS.md` whenever the save schema changes.
+- Do not silently migrate an unknown future save version. Update `orca_game/save_data.py`, `orca_game/resume_data.py`, and the save documentation whenever the schema changes.
 
 ### Verification
 
