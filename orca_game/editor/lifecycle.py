@@ -67,7 +67,8 @@ class EditorLifecycleMixin:
             if hasattr(self, "narrator"):
                 self.narrator.close()
         finally:
-            pygame.quit()
+            if getattr(self, "_owns_pygame", False):
+                pygame.quit()
 
     def close(self) -> None:
         """Stop the editor and release its resources; safe to call repeatedly."""

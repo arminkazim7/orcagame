@@ -1898,14 +1898,14 @@ def test_level_six_current_zones_are_extracted_and_state_gated() -> None:
     level = to_campaign_level(loads_level(dumps_level(document)))
     assert level.current_zones == tuple(document["current_zones"])
     game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
-    game.player.x, game.player.y = 3300, 330
+    game.player.x, game.player.y = 5600, 330
     game.puzzle.states["engine-valve-a"] = False
     game._update_custom_currents(game.player)
     assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
     game.puzzle.states["engine-valve-a"] = True
     game._update_custom_currents(game.player)
     assert (game.player.current_flow_x, game.player.current_flow_y) == (90.0, -12.0)
-    game.player.x, game.player.y = 3800, 330
+    game.player.x, game.player.y = 6000, 330
     game.puzzle.states["engine-valve-a"] = True
     game.puzzle.states["engine-valve-b"] = True
     game._update_custom_currents(game.player)
@@ -6467,7 +6467,7 @@ def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
     editor.doc["start"] = None
     editor.doc["exit"] = None
     editor.doc["boss"] = None
-    editor.doc["surface_profile"]["holes"] = []
+    editor.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []})["holes"] = []
     editor.doc["predator_prey"] = {"roster": [], "refuges": [], "occluders": []}
     editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
     editor.doc["authored_puzzle"] = {"devices": []}

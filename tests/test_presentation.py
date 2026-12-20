@@ -32,7 +32,7 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
 
     # A discovered entry exposes its field note and source domain to narration.
     ui.journal_realm_index = 0
-    ui.journal_scroll = 0
+    ui.journal_scroll = 3  # reef-crab is the fourth Coral Coast catalogue entry.
     ui.journal_species.add("reef-crab")
     spoken = ui.narration_text()
     assert "Sideways locomotion" in spoken

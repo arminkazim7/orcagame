@@ -17,6 +17,19 @@ def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
     }
 
 
+def test_headless_editor_close_does_not_shutdown_shared_pygame_display() -> None:
+    display_was_initialized = pygame.display.get_init()
+    if not display_was_initialized:
+        pygame.display.init()
+    try:
+        editor = Editor(create_window=False)
+        editor.close()
+        assert pygame.display.get_init()
+    finally:
+        if not display_was_initialized:
+            pygame.display.quit()
+
+
 def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
     editor = Editor(create_window=False)
     try:
@@ -56,7 +69,7 @@ def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() 
         editor.doc["start"] = None
         editor.doc["exit"] = None
         editor.doc["boss"] = None
-        editor.doc["surface_profile"]["holes"] = []
+        editor.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []})["holes"] = []
         editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
         editor.doc["authored_puzzle"] = {"devices": []}
         editor.doc["objective"] = {"type": "reach_exit"}

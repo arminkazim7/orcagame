@@ -11,7 +11,7 @@ def test_level_one_matches_authored_coral_coast_geometry():
     assert level.width == 4_800
     assert len(level.platforms) == 19
     assert len(level.hazards) == 2
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 11
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "reef-west"
@@ -202,7 +202,7 @@ def test_kelp_forest_level_ten_static_layout_matches_authored_source():
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
         "sea-berry-10-1", "golden-krill-10-2", "bubble-shell-10-3",
-        "life-10-4", "checkpoint-10-5", "badge-10"
+        "life-10-4", "checkpoint-10-5", "pearl-clam-10", "badge-10"
     }
     assert (items["checkpoint-10-5"].x, items["checkpoint-10-5"].y) == (2140, 465)
     assert (items["badge-10"].x, items["badge-10"].y) == (2355, 442)
