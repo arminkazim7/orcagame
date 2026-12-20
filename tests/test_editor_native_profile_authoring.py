@@ -77,6 +77,22 @@ def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() 
         editor.close()
 
 
+def test_shift_f10_opens_keyboard_context_menu_for_selection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["platforms"] = [{"id": "platform-1", "x": 120, "y": 300, "w": 160, "h": 20, "one_way": False, "angle": 0.0}]
+        editor.selected = ("platforms", 0)
+        editor.selected_items = {editor.selected}
+
+        editor.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F10, mod=pygame.KMOD_SHIFT, unicode=""))
+
+        assert editor.context_open is True
+        assert editor.context_index == 0
+        assert editor._context_actions()
+    finally:
+        editor.close()
+
+
 def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
     editor = Editor(create_window=False)
     try:
