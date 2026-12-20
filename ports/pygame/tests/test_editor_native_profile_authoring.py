@@ -151,6 +151,62 @@ def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
         editor.running = False
 
 
+def test_tab_cycle_reaches_all_native_profile_canvas_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        objective = editor.doc.setdefault("objective", {})
+        objective["acoustic_memory"] = {
+            "bounds": {"x": 1000, "y": 100, "w": 180, "h": 120},
+            "console": {"x": 1220, "y": 160, "radius": 18},
+        }
+        objective["shade"] = {
+            "plates": [{
+                "id": "shade-plate", "x": 1400, "y": 120, "w": 116, "h": 48,
+                "device_id": "shade-switch",
+            }],
+        }
+        objective["companion"] = {
+            "start": {"x": 1600, "y": 160},
+            "task": {"x": 1740, "y": 160, "device_id": "companion-switch"},
+        }
+        editor.doc["breath_profile"] = {
+            "zone": [1900, 100, 520, 300],
+            "pockets": [{"id": "air-pocket", "x": 1920, "y": 120, "w": 90, "h": 60}],
+        }
+        editor.doc["pressure_profile"] = {
+            "zone": [2500, 100, 900, 360],
+            "domes": [{"id": "pressure-dome", "x": 2520, "y": 120, "w": 110, "h": 90}],
+            "fields": [{"id": "pressure-field", "x": 2700, "y": 120, "w": 170, "h": 90}],
+            "emitters": [{
+                "id": "pressure-emitter", "x": 2920, "y": 160, "direction": [1.0, 0.0],
+            }],
+            "relays": [{
+                "id": "pressure-relay", "x": 3100, "y": 160, "emitter_id": "pressure-emitter",
+            }],
+        }
+        editor.doc["light_network"] = {
+            "prisms": [{"id": "light-prism", "x": 3800, "y": 160, "radius": 18}],
+        }
+
+        visited = set()
+        for _ in range(100):
+            editor.cycle_selection()
+            if editor.selected in visited:
+                break
+            visited.add(editor.selected)
+
+        expected = {
+            ("acoustic_chamber", 0), ("acoustic_console", 0),
+            ("shade_plates", 0), ("companion_start", 0), ("companion_task", 0),
+            ("breath_zone", 0), ("breath_pockets", 0),
+            ("pressure_zone", 0), ("pressure_domes", 0), ("pressure_fields", 0),
+            ("pressure_emitters", 0), ("pressure_relays", 0), ("light_prisms", 0),
+        }
+        assert expected <= visited
+    finally:
+        editor.running = False
+
+
 def test_shade_plate_supports_single_click_keyboard_placement() -> None:
     editor = Editor(create_window=False)
     try:
