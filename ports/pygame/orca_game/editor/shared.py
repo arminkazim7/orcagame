@@ -81,7 +81,14 @@ PALETTE = [
     ("Directional pressure pulse", "campaign_pressure_pulse"), ("Thermal field", "campaign_thermal_field"),
     ("Campaign root weight", "campaign_root_weight"), ("Campaign root anchor", "campaign_anchor"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
-    *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
+    *[
+        (
+            f"Background flora: {kind.removeprefix('flora-').replace('-', ' ').title()}"
+            if kind.startswith("flora-") else f"Decoration: {kind}",
+            f"decoration:{kind}",
+        )
+        for kind in _decoration_kinds()
+    ],
 ]
 
 

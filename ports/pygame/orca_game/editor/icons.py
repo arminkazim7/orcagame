@@ -50,6 +50,21 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
         colour = (238, 92, 96)
     elif tool.startswith("boss:"):
         colour = (173, 125, 218)
+    elif tool.startswith("decoration:flora-"):
+        flora_colours = {
+            "fan-coral": (218, 112, 129), "sea-anemone": (178, 113, 174),
+            "reef-sponge": (220, 159, 83), "temple-kelp": (135, 142, 84),
+            "stone-anemone": (167, 130, 104), "ruin-sponge": (170, 125, 86),
+            "abyss-vine": (72, 120, 139), "ghost-coral": (113, 151, 174),
+            "void-sponge": (91, 94, 143), "giant-kelp": (53, 133, 104),
+            "ribbon-grass": (69, 151, 125), "kelp-bloom": (177, 164, 83),
+            "ice-algae": (92, 163, 174), "frost-kelp": (104, 161, 185),
+            "snow-anemone": (155, 190, 204), "vent-tubeweed": (170, 89, 73),
+            "sulfur-fan": (177, 154, 77), "thermal-moss": (108, 146, 104),
+            "rune-kelp": (73, 125, 132), "aurora-reed": (92, 151, 172),
+            "fjord-bloom": (148, 121, 177),
+        }
+        colour = flora_colours.get(tool.removeprefix("decoration:flora-"), (83, 190, 157))
     elif tool.startswith("decoration:"):
         colour = (83, 190, 157)
     elif tool in {"start", "exit"}:
@@ -88,6 +103,19 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
         pygame.draw.polygon(surface, colour, [(20, 4), (34, 13), (30, 32), (20, 37), (10, 32), (6, 13)])
         pygame.draw.circle(surface, (28, 37, 58), (15, 19), 2)
         pygame.draw.circle(surface, (28, 37, 58), (25, 19), 2)
+    elif tool.startswith("decoration:flora-"):
+        unit = size / 40.0
+        tip = tuple(min(255, channel + 65) for channel in colour)
+        stem_width = max(1, round(3 * unit))
+        pygame.draw.line(surface, colour,
+                         (round(20 * unit), round(35 * unit)),
+                         (round(20 * unit), round(6 * unit)), stem_width)
+        for x, y, w, h in ((10, 24, 11, 6), (19, 17, 12, 6), (8, 11, 10, 6)):
+            leaf = pygame.Rect(round(x * unit), round(y * unit),
+                               max(2, round(w * unit)), max(2, round(h * unit)))
+            pygame.draw.ellipse(surface, tip, leaf)
+        pygame.draw.circle(surface, tip, (round(20 * unit), round(6 * unit)),
+                           max(2, round(3 * unit)))
     elif tool.startswith("decoration:"):
         pygame.draw.circle(surface, colour, center, 13, 3)
         pygame.draw.line(surface, colour, (20, 7), (20, 33), 2)
