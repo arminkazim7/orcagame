@@ -2372,7 +2372,7 @@ class EditorEditingMixin:
         if bounds is None or not (
             key == "exit" or key in {
                 "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
-                "predator_prey_refuges", "predator_prey_occluders", "surface_openings", "movable_objects",
+                "predator_prey_refuges", "surface_openings", "movable_objects",
                 "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
             }
