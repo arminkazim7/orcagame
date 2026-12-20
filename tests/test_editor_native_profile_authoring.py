@@ -941,6 +941,29 @@ def test_light_prism_outputs_are_editable_as_validated_json() -> None:
         editor.close()
 
 
+def test_global_light_network_effects_json_handler_accepts_and_preserves_values() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "sources": [{"id": "beam-a", "x": 0, "y": 0, "dir": [1, 0]}],
+            "mirrors": [], "receivers": [], "prisms": [], "obstacles": [],
+            "effects": [],
+        }
+        editor._apply_inspector_value(
+            "light_network.effects",
+            '[{"target":"source","target_id":"beam-a","when":[{"id":"switch-a","state":true}],"action":"disable"}]',
+        )
+        assert editor.doc["light_network"]["effects"] == [{
+            "target": "source", "target_id": "beam-a",
+            "when": [{"id": "switch-a", "state": True}], "action": "disable",
+        }]
+        editor._apply_inspector_value("light_network.effects", '[{"target":')
+        assert editor.doc["light_network"]["effects"][0]["action"] == "disable"
+        assert "valid JSON" in editor.message
+    finally:
+        editor.close()
+
+
 def test_global_light_network_inspector_can_edit_state_effects() -> None:
     editor = Editor(create_window=False)
     try:
