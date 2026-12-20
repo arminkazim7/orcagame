@@ -239,7 +239,7 @@ Use palette group 8 for these profile tools. **Acoustic chamber** draws the Leve
 
 Choose **Companion actor** and click to place the companion's initial spawn marker. The marker is drawn as an actor glyph, can be selected and dragged on the canvas, and is reachable with Tab/Shift+Tab. The objective inspector exposes the actor name, spawn coordinates, movement speed, bounds, enabled/recovery settings, command radius, follow/recovery distances and task range. Choose **Companion task** to place its target; the task marker is also selectable and draggable, and its inspector exposes the linked puzzle device, state, hint and prerequisites. The task device must reference an existing puzzle device.
 
-Choose **Companion occupancy plate** and click or drag on the canvas to add a rectangular area that the companion can hold. The editor creates a linked puzzle device and selects the new plate. Move or resize it directly on the canvas; its inspector lets you change the device link and the device states used while occupied and unoccupied. The plate is stored in `objective.companion.plates`, so it works with the existing custom-level runtime and requires no file-format version change.
+Choose **Companion occupancy plate** and click or drag on the canvas to add a rectangular area that the companion can hold. The editor creates a linked puzzle device and selects the new plate. Move or resize it directly on the canvas; its inspector lets you change the device link and the boolean or integer device states used while occupied and unoccupied. The plate is stored in `objective.companion.plates`, so it works with the existing custom-level runtime and requires no file-format version change.
 
 #### Breath and pressure authoring
 
