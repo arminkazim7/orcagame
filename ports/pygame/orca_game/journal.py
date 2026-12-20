@@ -48,6 +48,27 @@ SPECIES_CATALOG = (
     ("fjord-whale", "Fjord whale", "Nordic Realms", "creature", "friendly-fjord-whale", "Whales use sound to communicate and navigate, especially where visibility is limited.", ""),
     ("great-barracuda", "Great barracuda", "Nordic Realms", "creature", "barracuda", "Great barracuda inhabit tropical and subtropical seas, commonly around reefs, seagrass beds and mangroves.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/great-barracuda/"),
     ("frost-jotunn", "Frost Jötunn", "Nordic Realms", "guardian", "frost-jotunn", "Guardian record: attacks with a fan of ice shards, with a denser pattern in its second phase.", ""),
+    ("fan-coral", "Fan coral", "Coral Coast", "flora", "flora-fan-coral", "Fan coral forms branching colonies that sway gently with passing currents.", ""),
+    ("sea-anemone", "Reef sea anemone", "Coral Coast", "flora", "flora-sea-anemone", "Sea anemones anchor to hard surfaces and extend soft tentacles into the current.", ""),
+    ("reef-sponge", "Reef sponge", "Coral Coast", "flora", "flora-reef-sponge", "Reef sponges filter tiny particles from seawater through porous bodies.", ""),
+    ("temple-kelp", "Temple kelp", "Sunken Ruins", "flora", "flora-temple-kelp", "Long bronze-green fronds grow from cracks in the flooded temple stonework.", ""),
+    ("stone-anemone", "Stone anemone", "Sunken Ruins", "flora", "flora-stone-anemone", "A hardy anemone clings to ancient masonry and opens in sheltered water.", ""),
+    ("ruin-sponge", "Ruin sponge", "Sunken Ruins", "flora", "flora-ruin-sponge", "Muted sponge colonies slowly reclaim submerged pillars and fallen blocks.", ""),
+    ("abyss-vine", "Abyss vine", "Deep Sea Trench", "flora", "flora-abyss-vine", "Pale, threadlike growths trail from the trench walls where sunlight never reaches.", ""),
+    ("ghost-coral", "Ghost coral", "Deep Sea Trench", "flora", "flora-ghost-coral", "Translucent coral-like colonies stand out against the dark trench rock.", ""),
+    ("void-sponge", "Void sponge", "Deep Sea Trench", "flora", "flora-void-sponge", "Deep-water sponges filter the sparse organic matter drifting through the abyss.", ""),
+    ("giant-kelp", "Giant kelp", "Kelp Forest", "flora", "flora-giant-kelp", "Giant kelp grows in tall underwater forests, providing shelter for marine life.", ""),
+    ("ribbon-grass", "Ribbon seagrass", "Kelp Forest", "flora", "flora-ribbon-grass", "Ribbon-like seagrass blades bend together as currents pass through the forest.", ""),
+    ("kelp-bloom", "Kelp bloom", "Kelp Forest", "flora", "flora-kelp-bloom", "Small golden kelp floats add colour to the shaded forest canopy.", ""),
+    ("ice-algae", "Ice algae", "Arctic Ice Shelf", "flora", "flora-ice-algae", "Microscopic algae can grow within sea ice and support polar food webs.", ""),
+    ("frost-kelp", "Frost kelp", "Arctic Ice Shelf", "flora", "flora-frost-kelp", "Short, cold-water fronds cling beneath the ice shelf in sheltered pockets.", ""),
+    ("snow-anemone", "Snow anemone", "Arctic Ice Shelf", "flora", "flora-snow-anemone", "A pale anemone opens among icy rocks where currents bring drifting food.", ""),
+    ("vent-tubeweed", "Vent tubeweed", "Hadal Depths", "flora", "flora-vent-tubeweed", "Tube-dwelling vent communities thrive on chemical energy supplied by seafloor fluids.", ""),
+    ("sulfur-fan", "Sulfur fan", "Hadal Depths", "flora", "flora-sulfur-fan", "Yellow fan-shaped growths cluster near mineral-rich hydrothermal vent fields.", ""),
+    ("thermal-moss", "Thermal moss", "Hadal Depths", "flora", "flora-thermal-moss", "Dense mats of microbial growth colour the warm rock around deep-sea vents.", ""),
+    ("rune-kelp", "Rune kelp", "Nordic Realms", "flora", "flora-rune-kelp", "Dark fronds marked by pale bands sway beneath the cold northern waters.", ""),
+    ("aurora-reed", "Aurora reed", "Nordic Realms", "flora", "flora-aurora-reed", "Slender glowing reeds shimmer softly in the cold fjord currents.", ""),
+    ("fjord-bloom", "Fjord bloom", "Nordic Realms", "flora", "flora-fjord-bloom", "Small hardy blooms brighten sheltered rock ledges beneath the northern sea.", ""),
 )
 REALM_REWARDS = (
     ("Coral Coast", "Coral Bloom", "✿"),
@@ -59,7 +80,7 @@ REALM_REWARDS = (
     ("Nordic Realms", "Runic Wave", "ᚱ"),
 )
 SPECIES_BY_ID = {entry[0]: entry for entry in SPECIES_CATALOG}
-SPECIES_BY_TYPE = {entry[4]: entry for entry in SPECIES_CATALOG if entry[3] == "creature"}
+SPECIES_BY_TYPE = {entry[4]: entry for entry in SPECIES_CATALOG if entry[3] in ("creature", "flora")}
 SPECIES_BY_GUARDIAN = {entry[4]: entry for entry in SPECIES_CATALOG if entry[3] == "guardian"}
 SPECIES_IDS = frozenset(SPECIES_BY_ID)
 

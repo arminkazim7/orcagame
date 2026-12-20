@@ -281,7 +281,48 @@ class Renderer:
             base_x, base_y = round(x), round(y)
             stem = (18, 83, 91)
             highlight = (240, 178, 125)
-            if decoration.kind.startswith("friendly-"):
+            if decoration.kind.startswith("flora-"):
+                # Layered botanical silhouettes sit high in the scenery, behind
+                # the active play space; gentle sway is purely visual.
+                species = decoration.kind.removeprefix("flora-")
+                phase = game.elapsed_seconds * 0.42 + decoration.x * 0.002
+                sway = round(math.sin(phase) * 5 * scale)
+                palettes = {
+                    "fan-coral": ((218, 112, 129), (255, 190, 166)),
+                    "sea-anemone": ((178, 113, 174), (242, 188, 219)),
+                    "reef-sponge": ((220, 159, 83), (255, 218, 142)),
+                    "temple-kelp": ((135, 142, 84), (208, 190, 126)),
+                    "stone-anemone": ((167, 130, 104), (224, 193, 157)),
+                    "ruin-sponge": ((170, 125, 86), (218, 179, 126)),
+                    "abyss-vine": ((72, 120, 139), (145, 203, 206)),
+                    "ghost-coral": ((113, 151, 174), (194, 224, 231)),
+                    "void-sponge": ((91, 94, 143), (159, 166, 214)),
+                    "giant-kelp": ((53, 133, 104), (128, 196, 128)),
+                    "ribbon-grass": ((69, 151, 125), (153, 213, 159)),
+                    "kelp-bloom": ((177, 164, 83), (231, 218, 139)),
+                    "ice-algae": ((92, 163, 174), (181, 232, 229)),
+                    "frost-kelp": ((104, 161, 185), (197, 231, 239)),
+                    "snow-anemone": ((155, 190, 204), (231, 246, 249)),
+                    "vent-tubeweed": ((170, 89, 73), (237, 158, 111)),
+                    "sulfur-fan": ((177, 154, 77), (233, 213, 130)),
+                    "thermal-moss": ((108, 146, 104), (177, 204, 129)),
+                    "rune-kelp": ((73, 125, 132), (160, 205, 185)),
+                    "aurora-reed": ((92, 151, 172), (174, 218, 218)),
+                    "fjord-bloom": ((148, 121, 177), (217, 192, 230)),
+                }
+                body, tip = palettes[species]
+                height = max(18, round(54 * scale))
+                width = max(3, round(5 * scale))
+                pygame.draw.line(screen, body, (base_x, base_y), (base_x + sway, base_y - height), width)
+                for branch in (-1, 0, 1):
+                    offset = round(branch * 12 * scale)
+                    end_x = base_x + sway + offset
+                    end_y = base_y - round(height * (0.58 + 0.12 * (branch + 1)))
+                    pygame.draw.line(screen, body, (base_x + sway // 2, base_y - height // 2), (end_x, end_y), max(2, width - 1))
+                    leaf = pygame.Rect(end_x - round(7 * scale), end_y - round(4 * scale), max(7, round(14 * scale)), max(4, round(8 * scale)))
+                    pygame.draw.ellipse(screen, tip, leaf)
+                pygame.draw.circle(screen, tip, (base_x + sway, base_y - height), max(2, round(3 * scale)))
+            elif decoration.kind.startswith("friendly-"):
                 # Harmless ambient encounters: slow looping motion, no collision,
                 # combat, AI or enemy-spawn registration.
                 species = decoration.kind.removeprefix("friendly-")

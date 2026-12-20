@@ -22,17 +22,17 @@ class Target:
 
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
-    assert len(SPECIES_CATALOG) == 43
-    assert len({entry[0] for entry in SPECIES_CATALOG}) == 43
+    assert len(SPECIES_CATALOG) == 64
+    assert len({entry[0] for entry in SPECIES_CATALOG}) == 64
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
 
 def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
     empty = realm_progress([])
-    assert empty[0][1:] == (0, 7, "Coral Bloom", "✿", False)
+    assert empty[0][1:] == (0, 10, "Coral Bloom", "✿", False)
     coral_ids = [entry[0] for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
     complete = realm_progress(coral_ids)
-    assert complete[0][1] == complete[0][2] == 7
+    assert complete[0][1] == complete[0][2] == 10
     assert complete[0][-1] is True
 
 
@@ -164,3 +164,37 @@ def test_extra_friendly_creatures_are_spread_across_world_levels():
         level = create_campaign_level(level_number)
         kinds = {item.kind for item in level.decorations}
         assert not any(kind in kinds for kind in expected.values())
+
+
+
+def test_each_realm_has_three_background_flora_species_and_journal_entries():
+    from orca_game.journal import SPECIES_BY_TYPE
+    from orca_game.world import create_campaign_level
+
+    expected = {
+        "coral-coast": {"flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"},
+        "sunken-ruins": {"flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"},
+        "deep-sea-trench": {"flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"},
+        "kelp-forest": {"flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"},
+        "arctic-ice-shelf": {"flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"},
+        "hadal-depths": {"flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"},
+        "nordic-realms": {"flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"},
+    }
+    for level_number in range(1, 22):
+        level = create_campaign_level(level_number)
+        flora = [item for item in level.decorations if item.kind.startswith("flora-")]
+        assert {item.kind for item in flora} == expected[level.world_id]
+        assert all(item.y <= 255 for item in flora)
+        for kind in expected[level.world_id]:
+            entry = SPECIES_BY_TYPE[kind]
+            assert entry[2] == level.world_name and entry[3] == "flora"
+
+
+def test_sonar_can_discover_background_flora_as_flora_journal_entries():
+    from orca_game.journal import nearest_species
+    from orca_game.world import Decoration
+
+    ambient = [Decoration("flora-fan-coral", 100, 100)]
+    found = nearest_species([], [], (100, 100), [], radius=200, ambient=ambient)
+    assert found[0][0] == "fan-coral"
+    assert found[0][3] == "flora"
