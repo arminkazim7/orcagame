@@ -63,13 +63,13 @@ def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() 
     try:
         editor.doc["platforms"] = [{"id": "p1", "x": 200, "y": 300, "w": 120, "h": 20, "one_way": False, "angle": 0.0}]
         editor.doc["hazards"] = [{"id": "h1", "kind": "spikes", "x": 300, "y": 300, "w": 40, "h": 20}]
-        editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 100, "y": 260, "platform": "p1"}]
+        editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 400, "y": 260, "platform": "p1"}]
 
         editor.selected = ("platforms", 0)
         editor.cycle_selection()
         assert editor.selected == ("enemies", 0)
         editor.cycle_selection()
-        assert editor.selected == ("platforms", 0)
+        assert editor.selected == ("hazards", 0)
         editor.cycle_selection(reverse=True)
         assert editor.selected == ("enemies", 0)
     finally:
