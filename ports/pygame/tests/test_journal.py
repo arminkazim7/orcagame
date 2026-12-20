@@ -146,13 +146,13 @@ def test_extra_friendly_creatures_are_spread_across_world_levels():
     from orca_game.world import create_campaign_level
 
     expected = {
-        1: "friendly-reef-octopus",
-        5: "friendly-ruin-seahorse",
-        8: "friendly-glass-eel",
-        11: "friendly-kelp-otter",
-        14: "friendly-ice-penguin",
-        17: "friendly-vent-shrimp",
-        20: "friendly-fjord-whale",
+        2: "friendly-reef-octopus",
+        4: "friendly-ruin-seahorse",
+        7: "friendly-glass-eel",
+        10: "friendly-kelp-otter",
+        13: "friendly-ice-penguin",
+        16: "friendly-vent-shrimp",
+        19: "friendly-fjord-whale",
     }
     for level_number, kind in expected.items():
         level = create_campaign_level(level_number)
