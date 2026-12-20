@@ -2378,6 +2378,16 @@ class EditorEditingMixin:
         if not self.selected:
             return None
         key, index = self.selected
+        if key == "light_prisms":
+            network = self.doc.get("light_network", {})
+            prisms = network.get("prisms", []) if isinstance(network, dict) else []
+            if not 0 <= index < len(prisms):
+                return None
+            prism = prisms[index]
+            centre_x = SIDEBAR + (float(prism.get("x", 0.0)) - self.camera_x) * self.zoom
+            centre_y = 42 + (float(prism.get("y", 0.0)) - self.camera_y) * self.zoom
+            radius_handle = (round(centre_x + max(7.0, float(prism.get("radius", 22.0))) * self.zoom), round(centre_y))
+            return geometry.handle_at({"radius": radius_handle}, pos)
         if key == "boss_station":
             station = self.doc.get("objective", {}).get("boss_station")
             if index != 0 or not isinstance(station, dict):
@@ -2411,6 +2421,17 @@ class EditorEditingMixin:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
+        if key == "light_prisms" and handle == "radius":
+            network = self.doc.get("light_network", {})
+            prisms = network.get("prisms", []) if isinstance(network, dict) else []
+            if not 0 <= index < len(prisms):
+                return
+            prism = prisms[index]
+            radius = math.hypot(world[0] - float(prism.get("x", 0.0)),
+                                world[1] - float(prism.get("y", 0.0)))
+            prism["radius"] = max(7.0, radius)
+            self.dirty = True
+            return
         if key == "boss_station" and handle == "radius":
             station = self.doc.get("objective", {}).get("boss_station")
             if not isinstance(station, dict):
