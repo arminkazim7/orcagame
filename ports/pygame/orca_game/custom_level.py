@@ -37,7 +37,7 @@ BOSS_IDS = frozenset({
     "ice-leviathan", "hadal-sovereign", "frost-jotunn",
 })
 POWER_UPS = frozenset({"sea-berry", "golden-krill", "bubble-shell", "double-shot"})
-COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
+COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge", "pearl"})
 HAZARD_KINDS = frozenset({"spikes", "vent"})
 OBJECTIVE_TYPES = frozenset({
     "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
