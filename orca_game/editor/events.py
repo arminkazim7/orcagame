@@ -32,7 +32,12 @@ class EditorEventMixin:
             self.space_pan_held = False
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if hasattr(event, "pos"):
+                mouse_x, mouse_y = event.pos
+            elif pygame.display.get_init() and pygame.display.get_surface() is not None:
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+            else:
+                mouse_x, mouse_y = (0, 0)
             on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
             if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
                 self.space_pan_held = True
@@ -111,7 +116,9 @@ class EditorEventMixin:
             self.palette_focus_tool = entries[0][1] if entries else None
             return
         elif event.type == pygame.KEYDOWN:
-            mods = getattr(event, "mod", pygame.key.get_mods())
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
             if self.inspector_popup:
                 options = self.inspector_popup["options"]
                 if event.key == pygame.K_ESCAPE:
@@ -338,7 +345,14 @@ class EditorEventMixin:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            mouse_pos = getattr(event, "pos", None)
+            if mouse_pos is None:
+                mouse_pos = (
+                    pygame.mouse.get_pos()
+                    if pygame.display.get_init() and pygame.display.get_surface() is not None
+                    else (0, 0)
+                )
+            mouse_x, mouse_y = mouse_pos
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
