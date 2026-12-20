@@ -189,6 +189,12 @@ class EditorEventMixin:
                 if event.key == pygame.K_RETURN:
                     self._activate_layer_focus()
                     return
+            if event.key == pygame.K_F10 and mods & pygame.KMOD_SHIFT:
+                if self.selected is not None:
+                    self.context_open = True
+                    self.context_pos = (SIDEBAR + 24, 66)
+                    self.context_index = 0
+                return
             if event.key == pygame.K_F10:
                 self.menu_open = "File" if self.menu_open is None else None
                 self.menu_index = 0
