@@ -361,6 +361,18 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                     or type(predator_state.get("tick_id")) is not int
                     or predator_state["tick_id"] < 0):
                 return False, "Invalid predator-prey resume checkpoint."
+            # Validate the complete nested checkpoint against the authored
+            # Level 2 runtime before restore_game mutates any live game state.
+            # The shallow shape checks above are not enough: actor ownership,
+            # relationship IDs and hunt-ledger entries are cross-referenced.
+            from .puzzle import LevelTwoPuzzle
+            predator_probe = LevelTwoPuzzle().predator_prey_runtime
+            if predator_probe is None:
+                return False, "Level 2 has no predator-prey runtime for this checkpoint."
+            try:
+                predator_probe.restore_state(predator_state)
+            except (TypeError, ValueError, KeyError):
+                return False, "Invalid predator-prey resume checkpoint.";
     if "shade_traces" in data:
         if data.get("level") != 19 or not isinstance(data["shade_traces"], list) or len(data["shade_traces"]) != 2:
             return False, "Norn's Shade traces do not match the saved campaign level."
