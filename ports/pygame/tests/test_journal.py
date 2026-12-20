@@ -22,14 +22,14 @@ class Target:
 
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
-    assert len(SPECIES_CATALOG) == 22
-    assert len({entry[0] for entry in SPECIES_CATALOG}) == 22
+    assert len(SPECIES_CATALOG) == 36
+    assert len({entry[0] for entry in SPECIES_CATALOG}) == 36
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
 
 def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
     empty = realm_progress([])
-    assert empty[0][1:] == (0, 5, "Coral Bloom", "✿", False)
+    assert empty[0][1:] == (0, 7, "Coral Bloom", "✿", False)
     coral_ids = [entry[0] for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
     complete = realm_progress(coral_ids)
     assert complete[0][1] == complete[0][2] == 5
@@ -102,3 +102,40 @@ def test_javascript_profile_journal_discoveries_import_with_stable_ids():
     }
     migrated = migrate_save(source)
     assert migrated["journal_species"] == ["reef-crab", "antarctic-icefish"]
+
+
+def test_friendly_ambient_creatures_have_stable_journal_entries_in_every_realm():
+    from orca_game.journal import SPECIES_BY_TYPE
+    from orca_game.world import create_campaign_level
+
+    expected = {
+        "coral-coast": {"friendly-reef-seahorse", "friendly-bubble-ray"},
+        "sunken-ruins": {"friendly-ruin-shrimp", "friendly-ruin-turtle"},
+        "deep-sea-trench": {"friendly-abyss-jelly", "friendly-echo-squid"},
+        "kelp-forest": {"friendly-kelp-seahorse", "friendly-leaf-ray"},
+        "arctic-ice-shelf": {"friendly-ice-seal", "friendly-snow-jelly"},
+        "hadal-depths": {"friendly-vent-crab", "friendly-glow-squid"},
+        "nordic-realms": {"friendly-rune-fox", "friendly-aurora-ray"},
+    }
+    for level_number in range(2, 22):
+        level = create_campaign_level(level_number)
+        kinds = {item.kind for item in level.decorations}
+        assert expected[level.world_id] <= kinds
+        assert all(kind in SPECIES_BY_TYPE for kind in expected[level.world_id])
+        entries = [SPECIES_BY_TYPE[kind] for kind in expected[level.world_id]]
+        assert all(entry[2] == level.world_name and entry[3] == "creature" for entry in entries)
+
+
+def test_sonar_journals_nearest_friendly_ambient_creature():
+    from orca_game.journal import nearest_species
+    from orca_game.world import Decoration
+
+    ambient = [
+        Decoration("friendly-reef-seahorse", 100, 100),
+        Decoration("friendly-bubble-ray", 500, 100),
+    ]
+    found = nearest_species([], [], (100, 100), [], radius=200, ambient=ambient)
+    assert found[0][0] == "reef-seahorse"
+    assert found[0][3] == "creature"
+    next_found = nearest_species([], [], (100, 100), ["reef-seahorse"], radius=600, ambient=ambient)
+    assert next_found[0][0] == "bubble-ray"
