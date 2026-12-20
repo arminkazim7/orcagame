@@ -95,7 +95,7 @@ Method: JavaScript values were extracted from `src/` (regex or by running the re
 
 #### Confirmed implementation differences (new)
 1. **`GTA6` cheat name — resolved in PP-8.** Pygame now grants all campaign badges and access to every campaign node, the Echo campaign and The Convergence, persists `cheat_unlocked` in save v13 and imports JavaScript `cheatUnlocked`. Access does not fabricate campaign or Echo clears; Orcalord still requires genuine Hard clears.
-2. **HUD next-life meter missing.** The JS score chip shows a progress bar and a "NEXT LIFE: n pts" tooltip; the port score chip shows the number only, although `Game.add_score` already tracks the 10,000-point milestones. → PP-9.
+2. **HUD next-life meter — resolved (PP-9).** `hud.py` computes points remaining and fractional progress to the next 10,000-point life; the score chip exposes the remaining-points text in its semantic label, and `renderer.py` draws the progress bar beneath the score. The bar resets after each awarded extra life. `tests/test_hud.py` covers the rendered bar at zero, partial, near-complete and post-award scores.
 3. **Per-level best time — resolved in PP-10.** Pygame now stores the fastest finite non-negative completion time in seconds per campaign level, preserves older records without a time, round-trips the field in portable saves, and imports the minimum available JavaScript `bestTime` across Easy/Hard records.
 
 #### Not re-derived in this pass
