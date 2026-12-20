@@ -909,3 +909,23 @@ def test_light_prism_selection_resolves_inspector_item() -> None:
         assert editor._selection_item("light_prisms", 0) is prism
     finally:
         editor.close()
+
+
+def test_light_prism_inspector_drag_and_delete_paths() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "prism-interactions", "x": 240.0, "y": 180.0,
+                 "w": 48.0, "h": 48.0, "orientation": 0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        assert editor._item("light_prisms", 0) is prism
+        editor.selected = ("light_prisms", 0)
+        editor.selected_items = {editor.selected}
+        editor.nudge_selection(16, 8)
+        assert (prism["x"], prism["y"]) == (256.0, 188.0)
+        editor.delete_selection()
+        assert editor.doc["light_network"]["prisms"] == []
+    finally:
+        editor.close()
