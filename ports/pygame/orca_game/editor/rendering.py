@@ -920,6 +920,53 @@ class EditorRenderingMixin:
                                      max(1, round(48 * scale)), height + round(12 * scale))
                 if selected:
                     pygame.draw.rect(self.screen, (255, 255, 255), bounds, 1)
+            elif kind.startswith("friendly-"):
+                friendly_palette = {
+                    "reef-seahorse": (235, 174, 105), "bubble-ray": (112, 205, 215),
+                    "ruin-shrimp": (225, 147, 103), "ruin-turtle": (116, 174, 126),
+                    "abyss-jelly": (137, 130, 205), "echo-squid": (105, 166, 188),
+                    "kelp-seahorse": (128, 191, 112), "leaf-ray": (115, 184, 145),
+                    "ice-seal": (190, 218, 231), "snow-jelly": (177, 219, 240),
+                    "vent-crab": (211, 125, 91), "glow-squid": (111, 183, 177),
+                    "rune-fox": (203, 147, 100), "aurora-ray": (117, 177, 208),
+                    "reef-octopus": (194, 125, 172), "ruin-seahorse": (194, 158, 102),
+                    "glass-eel": (93, 177, 190), "kelp-otter": (145, 117, 83),
+                    "ice-penguin": (55, 82, 112), "vent-shrimp": (229, 119, 89),
+                    "fjord-whale": (94, 139, 173),
+                }
+                colour = friendly_palette.get(kind.removeprefix("friendly-"), (83, 190, 157))
+                scale = max(0.35, min(4.0, float(d.get("scale", 1.0)))) * self.zoom
+                centre = (round(canvas.left + (float(d["x"]) - self.camera_x) * self.zoom),
+                          round(canvas.top + (float(d["y"]) - self.camera_y) * self.zoom))
+                radius = max(5, round(12 * scale))
+                pygame.draw.ellipse(self.screen, (8, 29, 45),
+                                    pygame.Rect(centre[0]-radius-3, centre[1]-radius//2-3,
+                                                2*radius+6, radius+6))
+                if kind.endswith("-ray"):
+                    pygame.draw.polygon(self.screen, colour, [
+                        (centre[0]-radius*2, centre[1]), (centre[0], centre[1]-radius),
+                        (centre[0]+radius*2, centre[1]), (centre[0], centre[1]+radius),
+                    ])
+                elif "jelly" in kind or "squid" in kind:
+                    pygame.draw.circle(self.screen, colour, centre, radius)
+                    for offset in (-1, 0, 1):
+                        x = centre[0] + offset * max(2, radius//2)
+                        pygame.draw.line(self.screen, colour, (x, centre[1]+radius-1),
+                                         (x+offset*2, centre[1]+radius*2), max(1, round(scale)))
+                else:
+                    body = pygame.Rect(centre[0]-radius, centre[1]-radius//2,
+                                       radius*2, radius)
+                    pygame.draw.ellipse(self.screen, colour, body)
+                    pygame.draw.polygon(self.screen, colour, [
+                        (centre[0]-radius, centre[1]), (centre[0]-radius*2, centre[1]-radius),
+                        (centre[0]-radius*2, centre[1]+radius),
+                    ])
+                    pygame.draw.circle(self.screen, (248, 247, 221),
+                                       (centre[0]+radius//2, centre[1]-1), max(2, radius//5))
+                bounds = pygame.Rect(centre[0]-radius*2-4, centre[1]-radius*2-4,
+                                     radius*4+8, radius*4+8)
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 255, 255), bounds, 1)
             else:
                 pos = screen_rect(d["x"], d["y"], 18, 24)
                 pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))

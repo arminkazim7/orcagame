@@ -157,6 +157,48 @@ def test_background_flora_are_placeable_editable_and_visible_in_editor(make_edit
         editor.running = False
 
 
+def test_friendly_creatures_are_placeable_and_visible_in_editor(make_editor, tmp_path) -> None:
+    """All campaign friendly creatures have named palette tools and editable previews."""
+    from orca_game.editor.app import PALETTE, new_document
+    from orca_game.custom_level import load_level
+
+    expected = {
+        "friendly-reef-seahorse", "friendly-bubble-ray", "friendly-ruin-shrimp",
+        "friendly-ruin-turtle", "friendly-abyss-jelly", "friendly-echo-squid",
+        "friendly-kelp-seahorse", "friendly-leaf-ray", "friendly-ice-seal",
+        "friendly-snow-jelly", "friendly-vent-crab", "friendly-glow-squid",
+        "friendly-rune-fox", "friendly-aurora-ray", "friendly-reef-octopus",
+        "friendly-ruin-seahorse", "friendly-glass-eel", "friendly-kelp-otter",
+        "friendly-ice-penguin", "friendly-vent-shrimp", "friendly-fjord-whale",
+    }
+    tools = {
+        tool.split(":", 1)[1]
+        for label, tool in PALETTE
+        if tool.startswith("decoration:friendly-") and label.startswith("Friendly creature:")
+    }
+    assert tools == expected
+
+    editor = make_editor()
+    editor.doc = new_document()
+    try:
+        for index, kind in enumerate(sorted(expected)):
+            editor.tool = f"decoration:{kind}"
+            editor.place((260 + index * 42, 340))
+            assert editor.selected == ("decorations", index)
+            assert editor.doc["decorations"][index]["kind"] == kind
+            editor._apply_property("scale=1.5")
+            assert editor.doc["decorations"][index]["scale"] == 1.5
+            assert editor.hit_test((editor.doc["decorations"][index]["x"], editor.doc["decorations"][index]["y"])) == ("decorations", index)
+        editor.draw()
+        save_path = tmp_path / "friendly-creatures.orcalevel.json"
+        editor.path = save_path
+        editor.save()
+        restored = load_level(str(save_path))
+        assert [item["kind"] for item in restored["decorations"]] == sorted(expected)
+    finally:
+        editor.running = False
+
+
 def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_path) -> None:
     editor = make_editor()
     recovery_attempts = []

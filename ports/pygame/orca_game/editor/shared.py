@@ -84,7 +84,10 @@ PALETTE = [
     *[
         (
             f"Background flora: {kind.removeprefix('flora-').replace('-', ' ').title()}"
-            if kind.startswith("flora-") else f"Decoration: {kind}",
+            if kind.startswith("flora-") else (
+                f"Friendly creature: {kind.removeprefix('friendly-').replace('-', ' ').title()}"
+                if kind.startswith("friendly-") else f"Decoration: {kind}"
+            ),
             f"decoration:{kind}",
         )
         for kind in _decoration_kinds()
