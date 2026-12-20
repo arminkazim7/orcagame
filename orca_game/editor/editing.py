@@ -993,11 +993,12 @@ class EditorEditingMixin:
                             number += 1
                         item["id"] = f"{role}-{number}"
                     else:
+                        prefix = "refuge" if key == "predator_prey_refuges" else "hunt-occluder"
                         used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
                         number = 1
-                        while f"refuge-{number}" in used:
+                        while f"{prefix}-{number}" in used:
                             number += 1
-                        item["id"] = f"refuge-{number}"
+                        item["id"] = f"{prefix}-{number}"
                     items.append(item)
                     target = (key, len(items) - 1)
                 else:
