@@ -466,6 +466,7 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
+                ("light_prisms", "prisms"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -497,7 +498,7 @@ class EditorEditingMixin:
     def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
         ids: set[str] = set()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
                 continue
             if key in geometry.PROFILE_ARRAY_PATHS or key in {
                 "school_lure", "school_plate", "school_entity_current", "duet_cache",
@@ -767,10 +768,10 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers"}[key], []))]
+                                "light_receivers": "receivers", "light_prisms": "prisms"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -855,10 +856,10 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers"}[key], []))]
+                                "light_receivers": "receivers", "light_prisms": "prisms"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -889,7 +890,7 @@ class EditorEditingMixin:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
         light_sections = {
             "light_sources": "sources", "light_mirrors": "mirrors",
-            "light_receivers": "receivers",
+            "light_receivers": "receivers", "light_prisms": "prisms",
         }
         for key, index in targets:
             if key in light_sections:
@@ -941,9 +942,9 @@ class EditorEditingMixin:
                     item["id"] = self._unique_id("boss-station")
                 objective["boss_station"] = item
                 target = (key, 0)
-            elif key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+            elif key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"} and isinstance(original, dict) and "__editor_light_item__" in original:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms"}[key]
                 network = self.doc.setdefault("light_network", {
                     "maxBounces": 0, "maxSegments": 64,
                     "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
@@ -958,6 +959,8 @@ class EditorEditingMixin:
                     while f"light-source-{number}" in used:
                         number += 1
                     item["id"] = f"light-source-{number}"
+                elif key == "light_prisms":
+                    item["id"] = self._unique_id("light-prism")
                 else:
                     devices = self.doc.setdefault("puzzle_devices", [])
                     used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
@@ -1044,9 +1047,9 @@ class EditorEditingMixin:
             return
         self.snapshot()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms"}[key]
                 items = self.doc.get("light_network", {}).get(section, [])
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
@@ -2514,7 +2517,7 @@ class EditorEditingMixin:
         """Resolve a selectable canvas object to its authored record."""
         if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
             return geometry.profile_item(self.doc, key, index)
-        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
                        "light_receivers": "receivers"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
