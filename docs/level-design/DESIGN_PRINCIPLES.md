@@ -52,10 +52,10 @@ Do not overstate the current primitives. Step-position weights support simple sw
 
 ## Campaign design references
 
-- [First Three Worlds](FIRST_THREE_STAGES.md) is the design authority for Levels 1–9.
-- [Remaining Worlds](REMAINING_WORLDS.md) is the design authority for Levels 10–21.
-- [Mechanic Backlog](MECHANIC_BACKLOG.md) tracks proposed mechanics that are not implemented. Do not make a main-path puzzle depend on a backlog item.
-- [Puzzle Runtime](PUZZLE_RUNTIME.md) documents shipped runtime behaviour and known limitations.
+- [First Three Worlds](CAMPAIGN_STAGES.md#first-three-worlds--level-design-plan) is the design authority for Levels 1–9.
+- [Remaining Worlds](CAMPAIGN_STAGES.md#remaining-worlds--level-design-plan) is the design authority for Levels 10–21.
+- [Mechanic Backlog](../BACKLOG.md#new-mechanics-backlog) tracks proposed mechanics that are not implemented. Do not make a main-path puzzle depend on a backlog item.
+- [Puzzle Runtime](PUZZLE_SYSTEMS.md#environmental-puzzle-runtime) documents shipped runtime behaviour and known limitations.
 
 The timed sonar weak-point window is implemented for the guardians at the end of Levels 3, 6, 9, 12, 15, 18 and 21 after their world puzzle is solved. It is not a station-driven multi-phase boss system, and it must not be assumed to exist for later guardians without a corresponding data/runtime integration.
 

@@ -65,7 +65,7 @@ For the latest obstacle-reference merge commit from PR #514, the GitHub combined
 
 **Priority:** High  
 **Type:** Acceptance/verification gap  
-**Affected files:** `orca_game/editor/AGENTS.md`, `AGENTS.md`, `PP15_RUNTIME_ACCEPTANCE.md`
+**Affected files:** `orca_game/editor/AGENTS.md`, `AGENTS.md`, `docs/PARITY_AND_ACCEPTANCE.md`
 
 The editor and repository guides explicitly distinguish headless tests from real acceptance. The editor workflow runs synthetic/headless regressions on Ubuntu, Windows and macOS and builds a Pygbag package. A packaging build does not prove that the browser runtime works interactively.
 
@@ -77,7 +77,7 @@ The documentation does not record completed manual acceptance for:
 - Screen-reader and Braille output using actual assistive technology.
 - Visual parity of the editor/runtime and the campaign mechanics during real play.
 
-**Recommended fix:** Complete the checklists in `PP15_RUNTIME_ACCEPTANCE.md` and `orca_game/editor/AGENTS.md`, recording platform, browser, viewport, assistive technology, date, tester and observed result for each gate. Keep untested entries explicitly pending.
+**Recommended fix:** Complete the checklists in `docs/PARITY_AND_ACCEPTANCE.md` and `orca_game/editor/AGENTS.md`, recording platform, browser, viewport, assistive technology, date, tester and observed result for each gate. Keep untested entries explicitly pending.
 
 ### F-05 — Editor documentation is stale and internally inconsistent
 

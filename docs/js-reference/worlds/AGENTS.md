@@ -1,6 +1,6 @@
 # src/worlds/ — implemented requirements
 
-Read `../AGENTS.md` and the repository `AGENTS.md` first. Authoritative design docs: `docs/level-design/PUZZLE_RUNTIME.md` (what is and is not implemented), `docs/level-design/MECHANIC_BACKLOG.md`. The authored-campaign reference is the last section of this file. Puzzles and levels are **data-driven**: behaviour belongs in a generic primitive here and authoring in `puzzle-data.js`; never add level-number checks to `WorldSystem`. The code wins over this file.
+Read `../AGENTS.md` and the repository `AGENTS.md` first. Authoritative design docs: `docs/level-design/PUZZLE_SYSTEMS.md` (what is and is not implemented), `docs/BACKLOG.md`. The authored-campaign reference is the last section of this file. Puzzles and levels are **data-driven**: behaviour belongs in a generic primitive here and authoring in `puzzle-data.js`; never add level-number checks to `WorldSystem`. The code wins over this file.
 
 ## WorldSystem.js — level lifecycle and simulation
 Requirements implemented:
@@ -47,7 +47,7 @@ Requirements implemented (all data-authored via `puzzle-data.js`, validated in `
 - **Shades:** `interactFromShade` lets a replayed Norn's Shade operate only allowlisted devices.
 - **Save:** `serialize`/`validateSnapshot`/`restore` cover device states, sequence progress, object positions, water level, phase time, kelp growth, floe state, companions and completion; invalid snapshots are rejected with no partial mutation. **Device ids are persisted**: renaming or removing one breaks saves.
 - **Render:** `render(ctx)` draws devices, call waves, hints, phase indicators, water, fields and boss-station cues using only standard 2D calls.
-Rules: use the event bus for outcomes (`puzzle.deviceChanged`, `puzzle.deviceInteracted`, `puzzle.completed`, `puzzle.stateRestored`, `puzzle.pressureBurst`, `puzzle.sonarTarget`); update `PUZZLE_RUNTIME.md` and the backlog when a mechanic ships.
+Rules: use the event bus for outcomes (`puzzle.deviceChanged`, `puzzle.deviceInteracted`, `puzzle.completed`, `puzzle.stateRestored`, `puzzle.pressureBurst`, `puzzle.sonarTarget`); update `docs/level-design/PUZZLE_SYSTEMS.md` and the backlog when a mechanic ships.
 Tests: `tests/worlds/PuzzleSystem.test.mjs` and the many topic files in `tests/worlds/`.
 
 ## puzzle-data.js — authored puzzles

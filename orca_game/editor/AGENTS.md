@@ -776,7 +776,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 - Generic-puzzle precedent and data-driven level precedent: `orca_game/tide_trials.py` (`TideTrialPuzzle`) and the `tide_trial` branch of `Game.__init__`
 - App loop, scaling, key map: `orca_game/app.py`, `orca_game/display_scale.py`, `orca_game/presentation.py`
 - Save/progress (must not be touched by custom play): `orca_game/save_data.py`, `orca_game/resume_data.py`, `orca_game/journal.py`
-- Handoff style to imitate: `docs/project/architecture/handoffs/AGENT_HANDOFF_PYGAME_PORT_BOSS.md`
+- Handoff style to imitate: `docs/project/HANDOFF_ARCHIVE.md`
 - Run locally from the repository root: `py -m pip install -e ".[test]"`, `py -m pytest`, `py main.py`
 
 ---
