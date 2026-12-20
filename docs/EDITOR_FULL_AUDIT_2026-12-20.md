@@ -1,6 +1,6 @@
 # Native Level Editor — Full Gap Audit
 
-**Status update:** 2026-12-20  
+**Status update:** 2026-12-20 (follow-up gap-closure branch)  
 **Repository:** `arminkazim7/orcagame`  
 **Baseline:** `main` after merged PRs #521 and #524  
 **Scope:** Native Pygame custom-level editor compared with the custom-level runtime schema and the editor's documented requirements. This is a source-and-test review, not a desktop/browser playthrough or a fresh test run.
@@ -12,7 +12,7 @@ The earlier audit's principal functional finding is now closed: **standalone lig
 The latest uploaded suite report contained **1,778 tests: 1,753 passed, 16 failed, 0 errors and 9 skipped**. PR #524 has since merged fixes for the reported editor lifecycle, selection, light-object deletion and stale fixture/assertion regressions. A post-merge full-suite report or GitHub Actions result has not been confirmed, so this guide does **not** claim the suite is green.
 
 The remaining items are primarily verification and one focused interaction-coverage gap:
-- Add a direct pointer-drag regression for light prisms.
+- Re-run and publish a fresh full-suite report against the merged `main` commit.
 - Re-run and publish a fresh full-suite report against the merged `main` commit.
 - Complete and record real desktop, browser, HiDPI and assistive-technology acceptance.
 - Confirm whether the repository's required-check merge gates are configured.
@@ -22,7 +22,7 @@ The remaining items are primarily verification and one focused interaction-cover
 | ID | Finding | Previous status | Current status |
 |---|---|---|---|
 | F-01 | Light obstacles lacked native canvas authoring | High implementation gap | **Closed** — native tool and canvas workflow are present |
-| F-02 | Light-prism pointer dragging lacked a direct regression test | Medium test-coverage gap | **Open** — existing test covers inspector, nudge and delete, not pointer down/move/up |
+| F-02 | Light-prism pointer dragging lacked a direct regression test | Medium test-coverage gap | **Closed in this branch** — regression now dispatches pointer down, motion and release, then checks final world coordinates and document validity |
 | F-03 | No fresh green full-suite evidence after suite fixes | High verification gap | **Open** — PR #524 merged; post-merge suite result not confirmed |
 | F-04 | Desktop/browser/assistive-technology acceptance not recorded | High acceptance gap | **Open** — keep manual gates pending until evidence is recorded |
 | F-05 | Editor documentation described stale feature/test state | Medium documentation gap | **Updated in source guidance** — this audit now reflects native obstacles and links verification to the latest report |
@@ -44,7 +44,7 @@ The test `test_light_obstacles_are_native_canvas_objects` provides direct covera
 **Type:** Test-coverage gap  
 **Affected file:** `tests/test_editor_native_profile_authoring.py`
 
-The existing `test_light_prism_inspector_drag_and_delete_paths` verifies inspector lookup, keyboard nudge and deletion. It calls `editor.nudge_selection(16, 8)`; it does not dispatch pointer-down/move/up events through the mouse-drag branch in `orca_game/editor/events.py`.
+The existing `test_light_prism_inspector_drag_and_delete_paths` now dispatches a left-button down inside the prism, a held-button `MOUSEMOTION` to a known screen-space offset, and a matching release. It asserts the expected world-space translation and that the resulting document has no validation errors. The test retains separate nudge, inspector lookup and deletion assertions.
 
 **Recommended follow-up:** Add a synthetic mouse interaction test that:
 1. Places or selects a prism and records its initial coordinates.
@@ -125,11 +125,10 @@ The following capabilities were checked in current source and should remain regr
 
 Reviewed the current editor requirements, palette, geometry, event, rendering, editing and inspector paths; checked focused native editor tests; and reviewed the latest uploaded report and merged PR #524. The repository's JavaScript implementation was removed from `main`; use the `javascript-final` tag as the historical behavioral reference.
 
-This audit does not claim a fresh full-suite execution, three-pass source comparison, live campaign playthrough, real desktop/browser acceptance or visual-parity certification. No tests were run as part of this documentation-only update.
+This follow-up adds a focused pointer-drag regression test and updates its finding status. No local test runner is available through the repository connector workflow; CI execution, fresh full-suite evidence, three-pass source comparison, live campaign playthrough, real desktop/browser acceptance or visual-parity certification are not claimed.
 
 ## Recommended order of work
 
-1. Add direct pointer-drag coverage for light prisms.
-2. Run the full suite on current `main` and publish a fresh report after PR #524.
-3. Complete desktop, browser/Pygbag, HiDPI and assistive-technology acceptance; record evidence.
-4. Verify required branch-protection/ruleset checks and update the governance status.
+1. Run the focused prism pointer-drag regression and full suite on this branch; publish exact CI evidence.
+2. Complete desktop, browser/Pygbag, HiDPI and assistive-technology acceptance; record evidence.
+3. Verify required branch-protection/ruleset checks and update the governance status.
