@@ -393,7 +393,7 @@ The editor audit cited a historical uploaded report of 1,778 tests (1,753 passed
 Run from the repository root:
 
 ```bash
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_editor_native_profile_authoring.py tests/test_editor_native_profile.py
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_editor_native_profile_authoring.py
 python -m compileall -q main.py orca_game tests
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q -rA
 python -m pygbag --build .
