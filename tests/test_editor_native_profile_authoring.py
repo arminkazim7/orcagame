@@ -420,6 +420,12 @@ def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_p
         assert plate["active_state"] == 2
         assert plate["inactive_state"] == 0
 
+        editor.tool = "companion_plate"
+        editor.place((928.0, 432.0))
+        click_plate = companion["plates"][1]
+        assert (click_plate["w"], click_plate["h"]) == (110.0, 54.0)
+        assert hit_test(editor.doc, (928.0, 432.0)) == ("companion_plates", 1)
+
         device = next(item for item in editor.doc["puzzle_devices"]
                       if item["id"] == plate["device_id"])
         assert (device["x"], device["y"]) == (700.0, 310.0)

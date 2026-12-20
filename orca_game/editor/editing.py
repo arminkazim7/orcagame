@@ -1400,7 +1400,7 @@ class EditorEditingMixin:
         top = max(0.0, min(max(0.0, world_height - height), float(y) - height / 2.0))
         device_id = self._ensure_campaign_device(
             self._unique_id("companion-plate-device"), "Companion pressure plate",
-            float(x), float(y),
+            left + width / 2.0, top + height / 2.0,
         )
         plates.append({
             "id": self._unique_id("companion-plate"),
