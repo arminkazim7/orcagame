@@ -4,7 +4,7 @@
 
 The whole repository is the Pygame Community Edition/Pygbag port. The original JavaScript implementation was removed from `main`; the final JavaScript state is preserved at tag `javascript-final` (`1306e2fe8e`). Its requirements are available under `docs/js-reference/`.
 
-When the port and archived JavaScript source disagree, follow the JavaScript behavior unless the difference is intentionally documented as a Pygame-only feature.
+When the port and archived JavaScript source disagree, follow the JavaScript behavior unless the difference is intentionally documented as a deliberate implementation choice.
 
 ## Repository status and source of truth
 
@@ -59,7 +59,7 @@ Before changing or adding a mechanic:
 - Preserve lives, invulnerability, bubbles, power-ups, checkpoint respawn and last-life recovery behavior.
 - Puzzle interactions must validate prerequisites and proximity; proximity alone must not bypass authored requirements.
 - Guardian mechanics must preserve identity, health scaling, phase timing, weakness windows, arena bounds, defeat timing and exit unlocking.
-- Document intentional Pygame-only mechanics or deliberate simplifications. Do not describe a simplification as source parity.
+- Document intentional implementation choices or deliberate simplifications. Do not describe a simplification as source parity.
 
 ### Runtime state and saves
 
@@ -81,14 +81,6 @@ JavaScript live-save import is a strict supported subset. Unknown IDs, invalid r
 - Cache rasterized frames; do not parse SVG files every frame.
 - Missing required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder.
 - Tests must cover manifest metadata and visible drawing. Successfully opening a file is not enough to prove correct rendering.
-
-## Pygame-only features
-
-Pygame-only features are allowed when explicitly documented and are not source-parity requirements.
-
-- Keep custom-level documentation and validation separate from source campaign data.
-- Preserve source IDs and campaign progression when Pygame-only features are used.
-- Do not use Pygame-only unlock or feature state to manufacture campaign/Echo/Convergence completion records.
 
 ## Testing
 
@@ -140,7 +132,7 @@ Do not open duplicate work, force-push `main`, merge your own pull request, or e
 - [ ] Compile, focused tests and full suite were run with exact results.
 - [ ] Desktop and browser acceptance are verified or explicitly pending.
 - [ ] README, parity docs and this guide reflect actual implementation.
-- [ ] Intentional simplifications or Pygame-only behavior are documented.
+- [ ] Intentional simplifications or implementation choices are documented.
 - [ ] Level completion, world completion and bonus unlocks are not conflated.
 
 ## Handoff report
