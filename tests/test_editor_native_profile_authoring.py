@@ -41,6 +41,23 @@ def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
         editor.close()
 
 
+def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor._ensure_predator_prey_profile()
+        editor.tool = "predator_prey_occluder"
+        editor.place_rectangle((100, 100), (180, 160))
+        editor.place_rectangle((260, 100), (340, 160))
+
+        assert editor.selected == ("predator_prey_occluders", 1)
+        editor.cycle_selection()
+        assert editor.selected == ("predator_prey_occluders", 0)
+        editor.cycle_selection(reverse=True)
+        assert editor.selected == ("predator_prey_occluders", 1)
+    finally:
+        editor.close()
+
+
 def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
     editor = Editor(create_window=False)
     try:
