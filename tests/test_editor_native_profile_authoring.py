@@ -17,6 +17,19 @@ def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
     }
 
 
+def test_headless_editor_close_does_not_shutdown_shared_pygame_display() -> None:
+    display_was_initialized = pygame.display.get_init()
+    if not display_was_initialized:
+        pygame.display.init()
+    try:
+        editor = Editor(create_window=False)
+        editor.close()
+        assert pygame.display.get_init()
+    finally:
+        if not display_was_initialized:
+            pygame.display.quit()
+
+
 def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
     editor = Editor(create_window=False)
     try:
