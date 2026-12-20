@@ -1,12 +1,28 @@
 """Native canvas and inspector coverage for authored campaign profiles."""
 
+import os
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
 import pygame
+import pytest
 
 from orca_game.custom_level import load_level, save_level, validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
 from orca_game.editor.model import new_document, next_object_id
 from orca_game.editor.shared import INSPECTOR, PALETTE
+
+
+@pytest.fixture(autouse=True)
+def _pygame_display_for_pointer_tests():
+    """Provide a dummy video mode for synthetic mouse and modifier events."""
+    pygame.init()
+    if pygame.display.get_surface() is None:
+        pygame.display.set_mode((1280, 720))
+    yield
+    pygame.quit()
 
 
 def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
@@ -907,6 +923,9 @@ def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None
             "prisms": [{"id": "prism-a", "x": 240.0, "y": 180.0,
                         "w": 48.0, "h": 48.0, "orientation": 0}],
         }
+        # The default document includes two starter platforms; isolate the
+        # prism so this assertion checks a one-object keyboard cycle.
+        editor.doc["platforms"] = []
         target = ("light_prisms", 0)
         assert target in {(key, index) for key, index, _ in editor._layer_items()}
         editor.selected = target
