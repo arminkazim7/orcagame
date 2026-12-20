@@ -48,3 +48,26 @@ def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_size
 
         assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
         assert pygame.mask.from_surface(surface).count() > 0
+
+
+def test_png_boss_sheet_is_preferred_and_sliced_into_24_frames(tmp_path, pygame_surface):
+    asset_dir = tmp_path / "coral-warden"
+    asset_dir.mkdir()
+    sheet = pygame.Surface((2048, 3072), pygame.SRCALPHA)
+    sheet.fill((0, 0, 0, 0))
+    for row in range(6):
+        for column in range(4):
+            sheet.fill(
+                (30 + row * 20, 40 + column * 20, 180, 255),
+                (column * 512, row * 512, 512, 512),
+            )
+    pygame.image.save(sheet, asset_dir / "sheet.png")
+
+    # A legacy SVG may remain in place; the raster atlas must take precedence.
+    (asset_dir / "sheet.svg").write_text("<not an svg>", encoding="utf-8")
+    sheets = BossSpriteSheets(asset_root=tmp_path)
+
+    assert sheets.ready("coral-warden"), sheets.error_for("coral-warden")
+    assert len(sheets._frames["coral-warden"]) == 6
+    assert all(len(row) == 4 for row in sheets._frames["coral-warden"])
+    assert sheets._frames["coral-warden"][5][3].get_at((0, 0)) == (130, 100, 180, 255)
