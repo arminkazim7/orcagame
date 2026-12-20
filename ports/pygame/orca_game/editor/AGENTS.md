@@ -403,7 +403,17 @@ These are format examples, not evidence of runtime, desktop, browser or screen-r
 Run the following from `ports/pygame/`:
 
 ```bash
-py -m pytest -q tests/test_editor_acceptance.py tests/test_editor_accessibility.py tests/test_editor_architecture.py tests/test_editor_fuzz.py tests/test_narration.py
+py -m pytest -q \
+  tests/test_editor_acceptance.py \
+  tests/test_editor_browser.py \
+  tests/test_editor_accessibility.py \
+  tests/test_editor_architecture.py \
+  tests/test_editor_fuzz.py \
+  tests/test_editor_native_profile_authoring.py \
+  tests/test_editor_predator_prey_inspector.py \
+  tests/test_editor_typed_collection_inspector.py \
+  tests/test_editor_school_companion_inspector.py \
+  tests/test_narration.py
 ```
 
 The acceptance tests cover resizable-layout drawing at 960×540, 1280×720,
