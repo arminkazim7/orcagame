@@ -365,8 +365,8 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             # Level 2 runtime before restore_game mutates any live game state.
             # The shallow shape checks above are not enough: actor ownership,
             # relationship IDs and hunt-ledger entries are cross-referenced.
-            from .puzzle import LevelTwoPuzzle
-            predator_probe = LevelTwoPuzzle().predator_prey_runtime
+            from .game import Game
+            predator_probe = Game(level_number=2).puzzle.predator_prey_runtime
             if predator_probe is None:
                 return False, "Level 2 has no predator-prey runtime for this checkpoint."
             try:
