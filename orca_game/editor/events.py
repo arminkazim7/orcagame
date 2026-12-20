@@ -679,7 +679,7 @@ class EditorEventMixin:
                             if 0 <= index < len(items):
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
-                                if key != "light_sources":
+                                if key not in {"light_sources", "light_obstacles"}:
                                     ref_key = "deviceId" if key == "light_mirrors" else "id"
                                     device_id = items[index].get(ref_key)
                                     device = next((entry for entry in self.doc.get("puzzle_devices", [])
