@@ -872,10 +872,59 @@ class EditorRenderingMixin:
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
             if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(6, pos.width//2), 2)
+        flora_palette = {
+            "fan-coral": ((218, 112, 129), (255, 190, 166)),
+            "sea-anemone": ((178, 113, 174), (242, 188, 219)),
+            "reef-sponge": ((220, 159, 83), (255, 218, 142)),
+            "temple-kelp": ((135, 142, 84), (208, 190, 126)),
+            "stone-anemone": ((167, 130, 104), (224, 193, 157)),
+            "ruin-sponge": ((170, 125, 86), (218, 179, 126)),
+            "abyss-vine": ((72, 120, 139), (145, 203, 206)),
+            "ghost-coral": ((113, 151, 174), (194, 224, 231)),
+            "void-sponge": ((91, 94, 143), (159, 166, 214)),
+            "giant-kelp": ((53, 133, 104), (128, 196, 128)),
+            "ribbon-grass": ((69, 151, 125), (153, 213, 159)),
+            "kelp-bloom": ((177, 164, 83), (231, 218, 139)),
+            "ice-algae": ((92, 163, 174), (181, 232, 229)),
+            "frost-kelp": ((104, 161, 185), (197, 231, 239)),
+            "snow-anemone": ((155, 190, 204), (231, 246, 249)),
+            "vent-tubeweed": ((170, 89, 73), (237, 158, 111)),
+            "sulfur-fan": ((177, 154, 77), (233, 213, 130)),
+            "thermal-moss": ((108, 146, 104), (177, 204, 129)),
+            "rune-kelp": ((73, 125, 132), (160, 205, 185)),
+            "aurora-reed": ((92, 151, 172), (174, 218, 218)),
+            "fjord-bloom": ((148, 121, 177), (217, 192, 230)),
+        }
         for i, d in enumerate(self.doc.get("decorations", [])):
-            pos = screen_rect(d["x"], d["y"], 18, 24)
-            pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
-            if ("decorations", i) in self.selected_items or self.selected == ("decorations", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
+            kind = str(d.get("kind", ""))
+            selected = ("decorations", i) in self.selected_items or self.selected == ("decorations", i)
+            if kind.startswith("flora-"):
+                body, tip = flora_palette.get(kind.removeprefix("flora-"), ((82, 191, 157), (165, 225, 190)))
+                scale = max(0.35, min(4.0, float(d.get("scale", 1.0)))) * self.zoom
+                base_x = round(canvas.left + (float(d["x"]) - self.camera_x) * self.zoom)
+                base_y = round(canvas.top + (float(d["y"]) - self.camera_y) * self.zoom)
+                height = max(8, round(54 * scale))
+                width = max(2, round(5 * scale))
+                sway = round(math.sin(float(d["x"]) * 0.002) * 3 * scale)
+                pygame.draw.line(self.screen, body, (base_x, base_y), (base_x + sway, base_y - height), width)
+                for branch in (-1, 0, 1):
+                    end_x = base_x + sway + round(branch * 12 * scale)
+                    end_y = base_y - round(height * (0.58 + 0.12 * (branch + 1)))
+                    pygame.draw.line(self.screen, body, (base_x + sway // 2, base_y - height // 2),
+                                     (end_x, end_y), max(1, width - 1))
+                    leaf = pygame.Rect(end_x - round(7 * scale), end_y - round(4 * scale),
+                                       max(4, round(14 * scale)), max(3, round(8 * scale)))
+                    pygame.draw.ellipse(self.screen, tip, leaf)
+                pygame.draw.circle(self.screen, tip, (base_x + sway, base_y - height), max(2, round(3 * scale)))
+                bounds = pygame.Rect(base_x - round(24 * scale), base_y - height - round(8 * scale),
+                                     max(1, round(48 * scale)), height + round(12 * scale))
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 255, 255), bounds, 1)
+            else:
+                pos = screen_rect(d["x"], d["y"], 18, 24)
+                pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
+                if selected:
+                    pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
         start = screen_rect(self._required_doc_value("start")["x"], self._required_doc_value("start")["y"], 18, 26)
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self._required_doc_value("exit")
