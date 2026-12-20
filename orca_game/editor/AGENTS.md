@@ -37,7 +37,7 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 - Entry points: `python main.py --editor [file]`, `python -m orca_game.editor`; in the game, Custom Levels (key `U`) and `python main.py --level file`.
 
 ## Tests
-Latest uploaded full-suite report: 2026-12-17 12:24 UTC on `bfc3779d`, 1,548 tests, 1,543 passed, 5 failed. None of the five is an editor-runtime defect that remains open: one was the `javascript_live_import.py` level-branch audit count and one the walker resume palette shape (both fixed on 2026-12-18), one a stale puzzle-data fixture hash (fixed upstream, hash verified), one a HUD badge test and one the light-obstacle control visibility test (upstream fixes exist, not re-run here). Run `pytest` on CI and upload a fresh report before treating the suite as green; see `AGENTS.md` (PP-0). These are headless results; they do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+Latest uploaded full-suite report: 2026-12-20 20:17 UTC on `5a3fd83`, 1,780 tests, 1,762 passed, 9 failed, 0 errors and 9 skipped. PR #532 merged the runtime fixes for headless PNG loading, editor event state access and complete start/exit keyboard traversal, alongside the stale campaign, journal and prism-test corrections. This follow-up corrects the traversal regression's cycle accounting and isolates the cross-type ordering test from the newly traversable fixed anchors; journal tests resolve the guardian by catalogue ID. No fresh full-suite or CI result is available yet, so the uploaded report remains the latest verified count. The 9 skips are source-contract limitations (the JavaScript source was removed and the extended puzzle parity fixture is absent), not test failures. Require a fresh CI/full-suite run before treating the suite as green; see `AGENTS.md` (PP-0). Headless results do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 ## Current implementation state and remaining packages
 Reviewed 2026-12-18 against `main`. Evidence: the real importer was run over all 21 campaign levels on 2026-12-18 (`from_campaign_level` + `validate_level`, importable without pygame): **0 validation errors**; every document carries `campaign_provenance` and none carries `campaign_mechanics`; the live-import adapter was read for the EP-6 list. Headless results only; desktop, browser/Pygbag, HiDPI and assistive-technology acceptance are tracked separately.
@@ -446,17 +446,17 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 ### Verification status
 
-This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-16 at 12:33 UTC on `2b28f20`: **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped**. This commit includes the EP-4 merge (`cf5ce50`) and its regression tests. Passing headless tests do not establish native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-20 at 20:17 UTC on `5a3fd83`: **1,762 passed, 9 failed, 0 errors and 9 skipped (1,780 total)**. PR #532 has merged its report-driven runtime fixes; the follow-up test-harness corrections on `fix/test-report-followup-2026-12-20` await a fresh CI/full-suite run. The prior 2026-12-16 green baseline is historical only. Passing headless tests do not establish native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 - **Windows desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
 - **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
-- **Linux desktop/headless — Verified on:** Headless full suite passed 1,496/1,496 on `2b28f20` (2026-12-16). No interactive desktop session is recorded.
-- **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the latest report. Native monitor DPI scaling is not certified.
-- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the latest report.
-- **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the latest report. It is not a human-operated desktop session.
+- **Linux desktop/headless — Verified on:** The prior green headless suite passed 1,496/1,496 on `2b28f20` (2026-12-16). The latest 2026-12-20 report is not green and awaits rerun after PR #532 and this follow-up. No interactive desktop session is recorded.
+- **Resize/layout — Verified on:** All four simulated sizes (960×540 through 2560×1440) passed in the prior 2026-12-16 green report. Native monitor DPI scaling is not certified.
+- **UI scale — Verified on:** Both 0.75 and 1.25 limits plus persisted settings passed in the prior 2026-12-16 green report.
+- **Keyboard-only — Verified on:** The synthetic-event authoring/save/play-runtime walkthrough passed in the prior 2026-12-16 green report. It is not a human-operated desktop session.
 - **Pygbag/web — Verified on:** A packaging workflow is configured, but no workflow run or browser play-test is recorded for this commit.
 - **Screen reader — Verified on:** Standalone editor focus announcements use the shared narrator adapter and have synthetic regression coverage. No physical screen-reader/Braille session or browser speech acceptance is recorded.
-- **Sprite fallback — Verified on:** Forced enemy/guardian preview-failure coverage for the palette passed in the latest report.
+- **Sprite fallback — Verified on:** Forced enemy/guardian preview-failure coverage for the palette passed in the prior 2026-12-16 green report.
 
 For remaining gaps see "Current implementation state and remaining packages" above. Do not treat the automated report as a native desktop, browser or source-parity sign-off.
 
@@ -842,10 +842,10 @@ These modules are part of the authored-level data contract and must be represent
 
 ### C4. Coverage today, by mechanic family
 
-<!-- state-review-2026-12-16 -->
-> **Automated verification status (2026-12-16).** The latest uploaded full-suite report records **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped** on `2b28f20`, generated at 12:33 UTC. This is the current headless regression baseline; it does not certify native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+<!-- state-review-2026-12-20 -->
+> **Automated verification status (2026-12-20).** The latest uploaded full-suite report records **1,762 passed, 9 failed, 0 errors and 9 skipped (1,780 total)** on `5a3fd83`, generated at 20:17 UTC. PR #532 has merged its report-driven runtime fixes; the remaining test-harness corrections on `fix/test-report-followup-2026-12-20` require a fresh CI/full-suite run. The 9 skips are source-contract limitations, not failures. This status does not certify native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
-The following is a source review of the implementation plus the RW-5 follow-up changes, now backed by the uploaded green regression report. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
+The following is a source review of the implementation plus the RW-5 follow-up changes. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields; Tab/Shift+Tab includes fixed start/exit anchors alongside nested mechanics and boss markers. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
 
 | Family | Imported for | Editor | Custom runtime | Remaining gap |
 |---|---|---|---|---|
