@@ -1118,6 +1118,7 @@ class EditorEditingMixin:
             for key, section in (
                 ("predator_prey_roster", "roster"),
                 ("predator_prey_refuges", "refuges"),
+                ("predator_prey_occluders", "occluders"),
             ):
                 for index in range(len(profile.get(section, []))):
                     include(key, index)
