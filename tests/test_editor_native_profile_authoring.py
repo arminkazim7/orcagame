@@ -807,3 +807,20 @@ def test_canvas_scrollbars_hide_when_document_fits_inside_canvas() -> None:
         assert set(editor._canvas_scrollbar_geometry()) == {"x", "y"}
     finally:
         editor.running = False
+
+
+
+def test_layer_panel_lists_native_predator_prey_occluders() -> None:
+    editor = Editor(create_window=False)
+    try:
+        occluder = {"id": "hunt-screen", "x": 180.0, "y": 220.0, "w": 90.0, "h": 44.0}
+        editor.doc["predator_prey"] = {"occluders": [occluder]}
+        items = editor._layer_items()
+        assert ("predator_prey_occluders", 0, occluder) in items
+
+        editor.layer_panel_open = True
+        editor.layer_focus_index = items.index(("predator_prey_occluders", 0, occluder))
+        assert editor._activate_layer_focus() is True
+        assert editor.selected == ("predator_prey_occluders", 0)
+    finally:
+        editor.running = False
