@@ -184,7 +184,7 @@ Regular enemy types become eligible at the following campaign levels. Eligibilit
 | Frost Wisp | 16 |
 | Barracuda | 19 |
 
-For implementation, save-state and test requirements, see the [enemy runtime and development reference](docs/ENEMIES.md).
+For implementation, save-state and test requirements, see the [enemy runtime and development section of the parity runbook](docs/PARITY_AND_ACCEPTANCE.md#enemy-runtime-and-development-reference).
 
 ### The seven campaign guardians
 
@@ -302,7 +302,7 @@ The player guide is included above. The remaining documents are supporting refer
 
 ### Project status and acceptance
 
-- [Enemy types and encounter progression](docs/ENEMIES.md)
+- [Enemy runtime contracts and acceptance](docs/PARITY_AND_ACCEPTANCE.md#enemy-runtime-and-development-reference)
 - [Parity audits, specifications and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md)
 
 ### Archived material
