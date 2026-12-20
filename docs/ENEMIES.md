@@ -2,9 +2,7 @@
 
 This is the developer-facing reference for enemy implementation, encounter eligibility, persistence and verification. Player-facing enemy descriptions and first-appearance levels live in the root [README](../README.md#enemies-and-guardians); keep that guide concise and avoid duplicating implementation details here.
 
-## Player-facing roster and encounter eligibility
-
-The canonical enemy names, player-facing descriptions and first-eligible campaign levels are maintained in the root [README enemy guide](../README.md#enemies-and-guardians). Keep that roster in one place; this document records the runtime contracts and developer verification that the player guide intentionally omits.
+## Encounter selection behavior
 
 Enemy selection is probability-weighted and level-gated. A type's first-eligible level means it may enter the spawn pool from that level onward; it does not guarantee that every encounter will include it. Hard difficulty increases enemy count and speed and uses the configured faster attack-rate scale.
 
