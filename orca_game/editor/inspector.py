@@ -544,7 +544,7 @@ class EditorInspectorMixin:
                 ("light_network.maxBounces", "Light max bounces", light_network.get("maxBounces", 0), "number", ()),
                 ("light_network.maxSegments", "Light max segments", light_network.get("maxSegments", 64), "number", ()),
             ])
-            for section in ("sources", "mirrors", "receivers", "obstacles"):
+            for section in ("sources", "mirrors", "receivers", "prisms", "obstacles"):
                 specs.append((
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
