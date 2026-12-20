@@ -1524,7 +1524,7 @@ class Game:
         active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
         guardians = (active_boss,) if active_boss is not None else ()
         origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
-        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0)
+        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0, ambient=self.world.decorations)
         if result is None:
             return
         species, _distance = result
