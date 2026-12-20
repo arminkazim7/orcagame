@@ -1305,9 +1305,14 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
         Platform(0, 480, 760, 80, False, "reef-west"),
-        Platform(920, 480, 950, 80, False, "reef-east"),
-        Platform(2030, 480, 930, 80, False, "sandbar"),
-        Platform(3120, 480, 1680, 80, False, "reef-gate"),
+        Platform(920, 420, 950, 80, False, "reef-east"),
+        Platform(2030, 500, 930, 80, False, "sandbar"),
+        Platform(3120, 430, 1680, 80, False, "reef-gate"),
+        Platform(600, 430, 190, 18, True, "reef-rise-step"),
+        Platform(1200, 365, 220, 18, True, "reef-high-ledge"),
+        Platform(2150, 440, 200, 18, True, "sandbar-drop-step"),
+        Platform(3000, 390, 220, 18, True, "reef-return-step"),
+        Platform(3900, 365, 220, 18, True, "reef-gate-rise"),
         Platform(520, 430, 190, 18, True, "coral-arch"),
         Platform(900, 414, 170, 18, True, "shell-step"),
         Platform(1320, 432, 220, 18, True, "reef-ledge"),
@@ -1321,7 +1326,7 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
     )
     hazards = (
         Hazard("urchins-1", "spikes", 690, 458, 70, 22),
-        Hazard("urchins-2", "spikes", 2510, 458, 90, 22),
+        Hazard("urchins-2", "spikes", 2510, 478, 90, 22),
     )
     decorations = (
         Decoration("coral", 350, 470, 1.2),
@@ -1336,8 +1341,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
     )
     enemy_spawn_points = (
         EnemySpawnPoint(300, 360, 0),
-        EnemySpawnPoint(1100, 365, 1),
-        EnemySpawnPoint(2600, 315, 2),
+        EnemySpawnPoint(1100, 305, 1),
+        EnemySpawnPoint(2600, 380, 2),
         EnemySpawnPoint(4500, 320, 3),
     )
 
@@ -1345,8 +1350,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
     collectibles = (
         Collectible("sea-berry-1-1", "powerup", 520, 350, "sea-berry"),
         Collectible("golden-krill-1-2", "powerup", 1660, 250, "golden-krill"),
-        Collectible("bubble-shell-1-3", "powerup", 3270, 345, "bubble-shell"),
-        Collectible("life-1-4", "life", 4200, 410),
+        Collectible("bubble-shell-1-3", "powerup", 3270, 295, "bubble-shell"),
+        Collectible("life-1-4", "life", 4200, 360),
         Collectible("checkpoint-1-5", "checkpoint", checkpoint_x, checkpoint_y),
         # levels.js selects the middle one-way platform for the campaign badge.
         Collectible("badge-1", "badge", 2740, 378),
