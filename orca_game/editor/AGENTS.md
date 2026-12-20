@@ -1031,3 +1031,7 @@ The Draw order layer panel lists every drawable canvas object, including native 
 
 
 Light-network state effects keep their `when` requirements synchronized with puzzle-device deletion. Deleting a referenced device removes only that requirement and preserves the effect and any requirements for other devices.
+
+
+
+Standalone rectangular light-network obstacles are native canvas objects in the Mechanics palette as **Light obstacle**. They are placed as 64×48 rectangles, visibly rendered, and participate in hit-testing, box selection, Select All, Tab/Shift+Tab cycling, layer listing, drag, keyboard nudge, resize, copy/paste, deletion and per-object inspector editing. The global `light_network.obstacles` JSON inspector remains available for advanced editing and for blockers linked to existing movable objects; linked-object blockers are not duplicated as standalone canvas rectangles.
