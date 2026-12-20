@@ -131,6 +131,8 @@ def _create_coral_level_two() -> CampaignLevel:
         Decoration("shell-bed", 2380, 270, 1.3),
         Decoration("coral-tower", 3300, 470, 1.5),
         Decoration("bubble-column", 4200, 250, 1.2),
+        Decoration("friendly-reef-seahorse", 920, 285, 1.0),
+        Decoration("friendly-bubble-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 280, 0),
@@ -195,6 +197,8 @@ def _create_coral_level_three() -> CampaignLevel:
         Decoration("shell-bed", 2380, 270, 1.3),
         Decoration("coral-tower", 3300, 470, 1.5),
         Decoration("bubble-column", 4200, 250, 1.2),
+        Decoration("friendly-reef-seahorse", 920, 285, 1.0),
+        Decoration("friendly-bubble-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 335, 0),
@@ -261,6 +265,8 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
         Decoration("ruin-fish-gold", 900, 300, 1.0),
         Decoration("ruin-fish-glass", 2_200, 245, 0.9),
         Decoration("ruin-fish-lantern", 3_700, 325, 0.85),
+        Decoration("friendly-ruin-shrimp", 920, 285, 1.0),
+        Decoration("friendly-ruin-turtle", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(350, 270, 0),
@@ -327,6 +333,8 @@ def _create_sunken_ruins_level_five() -> CampaignLevel:
         Decoration("ruin-fish-gold", 520, 305, 0.95),
         Decoration("ruin-fish-glass", 1_720, 255, 1.0),
         Decoration("ruin-fish-lantern", 3_420, 325, 0.9),
+        Decoration("friendly-ruin-shrimp", 920, 285, 1.0),
+        Decoration("friendly-ruin-turtle", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 355, 0),
@@ -386,6 +394,8 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
         Decoration("ruin-fish-gold", 850, 315, 1.0),
         Decoration("ruin-fish-glass", 3_250, 245, 1.0),
         Decoration("ruin-fish-lantern", 6_050, 320, 0.95),
+        Decoration("friendly-ruin-shrimp", 920, 285, 1.0),
+        Decoration("friendly-ruin-turtle", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(350, 350, 0),
@@ -449,6 +459,8 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
         Decoration("rift-portal", 2380, 270, 1.3),
         Decoration("trench-rock", 3300, 470, 1.5),
         Decoration("angler-lantern", 4200, 250, 1.2),
+        Decoration("friendly-abyss-jelly", 920, 285, 1.0),
+        Decoration("friendly-echo-squid", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 250, 0),
@@ -502,6 +514,8 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
         Decoration("rift-portal", 2380, 270, 1.3),
         Decoration("trench-rock", 3300, 470, 1.5),
         Decoration("angler-lantern", 4200, 250, 1.2),
+        Decoration("friendly-abyss-jelly", 920, 285, 1.0),
+        Decoration("friendly-echo-squid", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 340, 0),
@@ -558,6 +572,8 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
         Decoration("rift-portal", 2380, 270, 1.3),
         Decoration("trench-rock", 3300, 470, 1.5),
         Decoration("angler-lantern", 4200, 250, 1.2),
+        Decoration("friendly-abyss-jelly", 920, 285, 1.0),
+        Decoration("friendly-echo-squid", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(300, 335, 0),
@@ -613,6 +629,8 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
         Decoration("leaf-canopy", 2380, 270, 1.3),
         Decoration("vine-wall", 3300, 470, 1.5),
         Decoration("forest-flower", 4200, 250, 1.2),
+        Decoration("friendly-kelp-seahorse", 920, 285, 1.0),
+        Decoration("friendly-leaf-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(920, 265, 1),
@@ -666,6 +684,8 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
         Decoration("leaf-canopy", 2380, 270, 1.3),
         Decoration("vine-wall", 3300, 470, 1.5),
         Decoration("forest-flower", 4200, 250, 1.2),
+        Decoration("friendly-kelp-seahorse", 920, 285, 1.0),
+        Decoration("friendly-leaf-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(800, 355, 1),
@@ -723,6 +743,8 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
         Decoration("leaf-canopy", 2380, 270, 1.3),
         Decoration("vine-wall", 3300, 470, 1.5),
         Decoration("forest-flower", 4200, 250, 1.2),
+        Decoration("friendly-kelp-seahorse", 920, 285, 1.0),
+        Decoration("friendly-leaf-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(730, 340, 0),
@@ -777,6 +799,8 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
         Decoration("frozen-cave", 2380, 270, 1.3),
         Decoration("ice-crystal", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-ice-seal", 920, 285, 1.0),
+        Decoration("friendly-snow-jelly", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(970, 250, 1),
@@ -826,6 +850,8 @@ def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
         Decoration("ice-arch", 680, 470, 1.3), Decoration("glacier-spire", 1450, 470, 1.4),
         Decoration("frozen-cave", 2380, 270, 1.3), Decoration("ice-crystal", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-ice-seal", 920, 285, 1.0),
+        Decoration("friendly-snow-jelly", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(500, 350, 0), EnemySpawnPoint(1945, 255, 2),
@@ -873,6 +899,8 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
         Decoration("ice-arch", 680, 470, 1.3), Decoration("glacier-spire", 1450, 470, 1.4),
         Decoration("frozen-cave", 2380, 270, 1.3), Decoration("ice-crystal", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-ice-seal", 920, 285, 1.0),
+        Decoration("friendly-snow-jelly", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(1050, 330, 1), EnemySpawnPoint(1600, 255, 1),
@@ -923,6 +951,8 @@ def _create_hadal_depths_level_sixteen() -> CampaignLevel:
         Decoration("vent-stack", 680, 470, 1.3), Decoration("hadal-chimney", 1450, 470, 1.4),
         Decoration("biolume-pillar", 2380, 270, 1.3), Decoration("pressure-rift", 3300, 470, 1.5),
         Decoration("glow-sponge", 4200, 250, 1.2),
+        Decoration("friendly-vent-crab", 920, 285, 1.0),
+        Decoration("friendly-glow-squid", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(1000, 260, 1), EnemySpawnPoint(1800, 250, 1),
@@ -973,6 +1003,8 @@ def _create_hadal_depths_level_seventeen() -> CampaignLevel:
         Decoration("biolume-pillar", 2380, 270, 1.3),
         Decoration("pressure-rift", 3300, 470, 1.5),
         Decoration("glow-sponge", 4200, 250, 1.2),
+        Decoration("friendly-vent-crab", 920, 285, 1.0),
+        Decoration("friendly-glow-squid", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(1200, 330, 1),
@@ -1025,6 +1057,8 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
         Decoration("biolume-pillar", 2380, 270, 1.3),
         Decoration("pressure-rift", 3300, 470, 1.5),
         Decoration("glow-sponge", 4200, 250, 1.2),
+        Decoration("friendly-vent-crab", 920, 285, 1.0),
+        Decoration("friendly-glow-squid", 3150, 335, 0.9),
     )
     # Match createLevel() nearest supported-floor projection for enemy spawns.
     spawns = (
@@ -1077,6 +1111,8 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
         Decoration("rune-stones", 2380, 270, 1.3),
         Decoration("fjord-bridge", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-rune-fox", 920, 285, 1.0),
+        Decoration("friendly-aurora-ray", 3150, 335, 0.9),
     )
     # Match createLevel() nearest-floor projection with 250px clearance from puzzle devices.
     spawns = (
@@ -1129,6 +1165,8 @@ def _create_nordic_realms_level_twenty() -> CampaignLevel:
         Decoration("rune-stones", 2380, 270, 1.3),
         Decoration("fjord-bridge", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-rune-fox", 920, 285, 1.0),
+        Decoration("friendly-aurora-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(520, 340, 0),
@@ -1180,6 +1218,8 @@ def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
         Decoration("rune-stones", 2380, 270, 1.3),
         Decoration("fjord-bridge", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
+        Decoration("friendly-rune-fox", 920, 285, 1.0),
+        Decoration("friendly-aurora-ray", 3150, 335, 0.9),
     )
     spawns = (
         EnemySpawnPoint(1000, 330, 1),
