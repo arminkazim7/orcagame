@@ -1093,10 +1093,26 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
             "receivers": [], "obstacles": [], "prisms": [prism],
         }
         assert editor._item("light_prisms", 0) is prism
+        editor.screen = pygame.Surface((1280, 720))
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        editor.tool = "select"
+        start = (SIDEBAR + 240, 42 + 180)
+        end = (SIDEBAR + 264, 42 + 192)
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=start,
+        ))
+        assert editor.selected == ("light_prisms", 0)
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=end,
+        ))
+        assert (prism["x"], prism["y"]) == (264.0, 192.0)
+
         editor.selected = ("light_prisms", 0)
         editor.selected_items = {editor.selected}
         editor.nudge_selection(16, 8)
-        assert (prism["x"], prism["y"]) == (256.0, 188.0)
+        assert (prism["x"], prism["y"]) == (280.0, 200.0)
         editor.delete_selection()
         assert editor.doc["light_network"]["prisms"] == []
     finally:
