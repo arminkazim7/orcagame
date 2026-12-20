@@ -11,26 +11,26 @@ from .puzzle import PuzzleDevice
 
 
 CORE_SPEC = ObjectSpec(
-    "colossus-magnetic-core", 58, 48, (1800, 2350, 325, 405),
-    ((2200, 350), (1800, 350), (2350, 350)), snap_radius=36,
+    "colossus-magnetic-core", 58, 48, (2200, 3400, 325, 405),
+    ((2800, 350), (2200, 350), (3400, 350)), snap_radius=36,
     field_response_tags=frozenset({"attractible", "repellible"}),
 )
 CORE_FIELDS = (
     FieldSpec.from_mapping({
         "id": "colossus-west-attractor", "type": "attract",
-        "center": [1800, 350], "radius": 650, "strength": 900,
+        "center": [2200, 350], "radius": 650, "strength": 900,
         "falloff": "linear", "targets": ["attractible"],
         "source_id": "colossus-attractor", "max_acceleration": 900,
     }),
     FieldSpec.from_mapping({
         "id": "colossus-east-repeller", "type": "repel",
-        "center": [1450, 350], "radius": 1200, "strength": 900,
+        "center": [1900, 350], "radius": 1800, "strength": 900,
         "falloff": "linear", "targets": ["repellible"],
         "source_id": "colossus-repeller", "max_acceleration": 900,
     }),
 )
-CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
-CORE_EAST_CRADLE = (2350.0, 350.0, 50.0, 50.0)
+CORE_WEST_CRADLE = (2200.0, 350.0, 50.0, 50.0)
+CORE_EAST_CRADLE = (3400.0, 350.0, 50.0, 50.0)
 
 
 LEVEL_SIX_REQUIRED = (
@@ -53,7 +53,7 @@ class LevelSixPuzzle:
 
     interaction_radius = 112.0
     boss_weakness_window_seconds = 5.0
-    core_stops = (2200.0, 1800.0, 2350.0)
+    core_stops = (2800.0, 2200.0, 3400.0)
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
@@ -104,16 +104,16 @@ class LevelSixPuzzle:
         # Cradles are listed before the magnetic core so the core draws on top.
         return (
             PuzzleDevice("weight-gallery", 850, 345, "Set the sanctuary weight"),
-            PuzzleDevice("colossus-pressure-plate", 1150, 345, "Colossus pressure plate"),
-            PuzzleDevice("colossus-core-cradle-west", 1800, 350, "Western magnetic cradle"),
-            PuzzleDevice("colossus-core-cradle-east", 2350, 350, "Eastern magnetic cradle"),
+            PuzzleDevice("colossus-pressure-plate", 1450, 345, "Colossus pressure plate"),
+            PuzzleDevice("colossus-core-cradle-west", 2200, 350, "Western magnetic cradle"),
+            PuzzleDevice("colossus-core-cradle-east", 3400, 350, "Eastern magnetic cradle"),
             PuzzleDevice("colossus-magnetic-core", self.core_x, self.core_y, "Move the magnetic core between the cradles"),
-            PuzzleDevice("colossus-attractor", 1800, 350, "Set the western coil to attract"),
-            PuzzleDevice("colossus-repeller", 1200, 350, "Set the eastern coil to repel"),
-            PuzzleDevice("observatory-mirror", 2300, 330, "Focus the observatory mirror"),
-            PuzzleDevice("colossus-prism", 2800, 330, "Colossus prism"),
-            PuzzleDevice("engine-valve-a", 3400, 340, "Open the first pressure valve"),
-            PuzzleDevice("engine-valve-b", 3900, 340, "Open the second pressure valve"),
+            PuzzleDevice("colossus-attractor", 1850, 350, "Set the western coil to attract"),
+            PuzzleDevice("colossus-repeller", 2650, 350, "Set the eastern coil to repel"),
+            PuzzleDevice("observatory-mirror", 4550, 330, "Focus the observatory mirror"),
+            PuzzleDevice("colossus-prism", 5350, 330, "Colossus prism"),
+            PuzzleDevice("engine-valve-a", 5800, 340, "Open the first pressure valve"),
+            PuzzleDevice("engine-valve-b", 6200, 340, "Open the second pressure valve"),
         )
 
     def _interactive(self, device: PuzzleDevice) -> bool:
@@ -207,10 +207,10 @@ class LevelSixPuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
         cx, cy = player.center_x, player.center_y
-        if self.states["engine-valve-a"] and 3220 <= cx <= 3720 and 280 <= cy <= 455:
+        if self.states["engine-valve-a"] and 5600 <= cx <= 6000 and 280 <= cy <= 455:
             player.current_flow_x = 90.0
             player.current_flow_y = -12.0
-        elif self.states["engine-valve-b"] and 3720 <= cx <= 4220 and 280 <= cy <= 455:
+        elif self.states["engine-valve-b"] and 6000 <= cx <= 6400 and 280 <= cy <= 455:
             player.current_flow_x = 105.0
             player.current_flow_y = 12.0
 
@@ -249,8 +249,8 @@ class LevelSixPuzzle:
         self.beam_segments = []
 
         # The source lantern aims directly at the observatory mirror.
-        ox, oy = 1750.0, 205.0
-        mirror_x, mirror_y = 2300.0, 330.0
+        ox, oy = 4000.0, 205.0
+        mirror_x, mirror_y = 4550.0, 330.0
         dx, dy = 550.0, 125.0
         length = math.hypot(dx, dy)
         dx, dy = dx / length, dy / length
@@ -280,7 +280,7 @@ class LevelSixPuzzle:
             reflected_y /= reflected_length
             start_x = hit_x + reflected_x * 0.05
             start_y = hit_y + reflected_y * 0.05
-            receiver_x, receiver_y = 2800.0, 330.0
+            receiver_x, receiver_y = 5350.0, 330.0
             receiver_distance = math.hypot(receiver_x - start_x, receiver_y - start_y)
             end_x = start_x + reflected_x * receiver_distance
             end_y = start_y + reflected_y * receiver_distance

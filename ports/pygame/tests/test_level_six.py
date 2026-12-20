@@ -42,8 +42,8 @@ def test_sunken_ruins_level_six_has_authored_colossus_arena():
     assert level.id == "level-06"
     assert level.name == "Sunken Ruins — Dive 3"
     assert level.world_id == "sunken-ruins"
-    assert level.width == 4_800
-    assert len(level.platforms) == 4
+    assert level.width == 8_200
+    assert len(level.platforms) == 5
     assert len(level.hazards) == 3
     assert len(level.decorations) == 9
     assert len(level.enemy_spawn_points) == 4
@@ -55,8 +55,8 @@ def test_level_six_checkpoint_and_campaign_badge_are_on_the_floor():
     items = {item.id: item for item in level.collectibles}
 
     assert len(items) == 6
-    assert (items["checkpoint-6-5"].x, items["checkpoint-6-5"].y) == (2150, 465)
-    assert (items["badge-6"].x, items["badge-6"].y) == (2350, 442)
+    assert (items["checkpoint-6-5"].x, items["checkpoint-6-5"].y) == (3000, 465)
+    assert (items["badge-6"].x, items["badge-6"].y) == (3500, 442)
     assert items["golden-krill-6-2"].power_up == "golden-krill"
 
 
@@ -64,7 +64,7 @@ def test_game_connects_the_ruin_colossus_boss_to_level_six():
     game = Game(level_number=6)
 
     assert game.world.boss_id == "ruin-colossus"
-    assert game.boss_arena == (3100, 480, 1700, 210)
+    assert game.boss_arena == (6500, 480, 1700, 210)
     assert BOSS_DEFINITIONS["ruin-colossus"].name == "Ruin Colossus"
 
 
@@ -137,8 +137,8 @@ def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():
 @pytest.mark.parametrize(
     ("valve", "position", "expected_vx", "expected_vy"),
     [
-        ("engine-valve-a", (3400, 350), 90.0, -12.0),
-        ("engine-valve-b", (3900, 350), 105.0, 12.0),
+        ("engine-valve-a", (5800, 350), 90.0, -12.0),
+        ("engine-valve-b", (6200, 350), 105.0, 12.0),
     ],
 )
 def test_pressure_valves_activate_separate_authored_current_fields(
@@ -171,7 +171,7 @@ def test_campaign_level_seven_is_connected_to_its_authored_runtime():
 def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():
     game = Game(level_number=6)
     _complete_sanctuary(game.puzzle)
-    game.player.x = 3_120
+    game.player.x = 6_520
 
     game._start_boss_if_ready()
 
@@ -184,7 +184,7 @@ def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():
 def test_game_sonar_opens_ruin_colossus_weak_point_window():
     game = Game(level_number=6)
     _complete_sanctuary(game.puzzle)
-    game.player.x = 3_120
+    game.player.x = 6_520
     game._start_boss_if_ready()
 
     game.input.press_key("q")
@@ -207,3 +207,28 @@ def test_level_six_core_uses_shared_attract_and_repel_field_specs():
     assert puzzle.core_objects.specs["colossus-magnetic-core"].field_response_tags == frozenset({
         "attractible", "repellible"
     })
+
+
+
+def test_level_six_interactive_stations_have_clear_separation():
+    puzzle = LevelSixPuzzle()
+    interactive_ids = {
+        "weight-gallery", "colossus-attractor", "colossus-repeller",
+        "colossus-magnetic-core", "observatory-mirror",
+        "engine-valve-a", "engine-valve-b",
+    }
+    devices = [device for device in puzzle.devices if device.id in interactive_ids]
+
+    for index, first in enumerate(devices):
+        for second in devices[index + 1:]:
+            distance = ((first.x - second.x) ** 2 + (first.y - second.y) ** 2) ** 0.5
+            assert distance >= 125.0, f"{first.id} overlaps {second.id}"
+
+
+def test_level_six_expanded_floor_sections_cover_the_longer_route():
+    level = create_campaign_level(6)
+
+    assert level.platforms[-1].x == 6_500
+    assert level.platforms[-1].x + level.platforms[-1].width == level.width
+    assert level.exit_bounds[0] + level.exit_bounds[2] <= level.width
+    assert level.enemy_spawn_points[-1].platform_index == 4
