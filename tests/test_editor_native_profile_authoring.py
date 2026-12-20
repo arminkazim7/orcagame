@@ -911,6 +911,31 @@ def test_light_prism_selection_resolves_inspector_item() -> None:
         editor.close()
 
 
+def test_light_prism_radius_can_be_resized_from_canvas_handle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "resizable-prism", "x": 240.0, "y": 180.0, "radius": 22.0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        editor.selected = ("light_prisms", 0)
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        handle_position = (round(SIDEBAR + prism["x"] + prism["radius"]),
+                           round(42 + prism["y"]))
+        assert editor.resize_handle_at(handle_position) == "radius"
+        bounds = editor.object_bounds("light_prisms", 0)
+        editor.resize_state = (("light_prisms", 0), "radius", bounds.copy(),
+                               (prism["x"] + prism["radius"], prism["y"]))
+        editor.resize_snapshotted = False
+        editor._apply_resize((prism["x"] + 64.0, prism["y"]))
+        assert prism["radius"] == 64.0
+    finally:
+        editor.close()
+
+
 def test_light_prism_inspector_drag_and_delete_paths() -> None:
     editor = Editor(create_window=False)
     try:
