@@ -4,6 +4,22 @@ from __future__ import annotations
 from .shared import *  # noqa: F401,F403
 
 
+def _current_modifiers(event: pygame.event.Event | None = None) -> int:
+    """Read modifiers without requiring a live video device in headless tests."""
+    if event is not None and hasattr(event, "mod"):
+        return int(event.mod)
+    if pygame.display.get_init() and pygame.display.get_surface() is not None:
+        return pygame.key.get_mods()
+    return 0
+
+
+def _current_mouse_position() -> tuple[int, int]:
+    """Return the pointer position when a display exists, otherwise the origin."""
+    if pygame.display.get_init() and pygame.display.get_surface() is not None:
+        return pygame.mouse.get_pos()
+    return (0, 0)
+
+
 class EditorEventMixin:
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
@@ -32,7 +48,7 @@ class EditorEventMixin:
             self.space_pan_held = False
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            mouse_x, mouse_y = _current_mouse_position()
             on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
             if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
                 self.space_pan_held = True
@@ -111,7 +127,7 @@ class EditorEventMixin:
             self.palette_focus_tool = entries[0][1] if entries else None
             return
         elif event.type == pygame.KEYDOWN:
-            mods = getattr(event, "mod", pygame.key.get_mods())
+            mods = _current_modifiers(event)
             if self.inspector_popup:
                 options = self.inspector_popup["options"]
                 if event.key == pygame.K_ESCAPE:
@@ -338,7 +354,7 @@ class EditorEventMixin:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            mouse_x, mouse_y = _current_mouse_position()
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
@@ -355,9 +371,9 @@ class EditorEventMixin:
                     visible_height = max(0, self.screen.get_height()-330-158)
                     maximum = max(0, len(self._inspector_specs())*24-visible_height)
                     self.inspector_scroll = max(0, min(maximum, self.inspector_scroll-event.y*30))
-            elif pygame.key.get_mods() & pygame.KMOD_CTRL:
+            elif _current_modifiers() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
-            elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
+            elif _current_modifiers() & pygame.KMOD_SHIFT:
                 self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.y * 80))
             else:
                 anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
@@ -509,7 +525,7 @@ class EditorEventMixin:
                             self.drag_world = None
                             return
                         target = self.hit_test(world)
-                        mods = pygame.key.get_mods()
+                        mods = _current_modifiers(event)
                         if mods & pygame.KMOD_SHIFT and target:
                             if target in self.selected_items:
                                 self.selected_items.remove(target)
