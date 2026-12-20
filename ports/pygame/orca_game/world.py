@@ -1261,7 +1261,7 @@ def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
     )
 
 
-def create_campaign_level(number: int = 1) -> CampaignLevel:
+def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
     """Return fresh authored layout data for campaign levels 1–21."""
     if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
         raise NotImplementedError(
@@ -1387,4 +1387,35 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         decorations=decorations,
         enemy_spawn_points=enemy_spawn_points,
         collectibles=collectibles,
+    )
+
+
+# Three quiet, world-specific plant species form distant background layers.
+_WORLD_FLORA = {
+    "coral-coast": ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
+    "sunken-ruins": ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
+    "deep-sea-trench": ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
+    "kelp-forest": ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
+    "arctic-ice-shelf": ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
+    "hadal-depths": ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
+    "nordic-realms": ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
+}
+
+
+def create_campaign_level(number: int = 1) -> CampaignLevel:
+    """Return a campaign level with its three realm-specific background flora."""
+    level = _create_campaign_level_without_flora(number)
+    kinds = _WORLD_FLORA[level.world_id]
+    # Keep plants well behind the play plane and spread them along the route.
+    positions = (
+        (level.width * 0.22, 185, 1.15),
+        (level.width * 0.53, 255, 1.35),
+        (level.width * 0.82, 205, 1.05),
+    )
+    flora = tuple(
+        Decoration(kind, x, y, scale)
+        for kind, (x, y, scale) in zip(kinds, positions)
+    )
+    return __import__("dataclasses").replace(
+        level, decorations=level.decorations + flora
     )
