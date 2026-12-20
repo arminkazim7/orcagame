@@ -40,7 +40,7 @@ def test_sunken_ruins_level_five_matches_authored_layout():
     assert level.width == 4_800
     assert len(level.platforms) == 13
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 16
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "gallery-west"
