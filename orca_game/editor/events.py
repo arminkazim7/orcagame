@@ -343,7 +343,7 @@ class EditorEventMixin:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
             elif self.layer_panel_open and pygame.Rect(self.screen.get_width()-INSPECTOR-210,100,200,min(300,self.screen.get_height()-STATUS-120)).collidepoint((mouse_x,mouse_y)):
-                count = sum(len(self.doc.get(key,[])) for key in ("platforms","hazards","decorations","enemies","collectibles"))
+                count = len(self._layer_items())
                 visible = max(1,(min(300,self.screen.get_height()-STATUS-120)-40)//24)
                 self.layer_scroll = max(0,min(max(0,count-visible),self.layer_scroll-event.y))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
