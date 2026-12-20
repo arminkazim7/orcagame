@@ -22,8 +22,8 @@ class Target:
 
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
-    assert len(SPECIES_CATALOG) == 36
-    assert len({entry[0] for entry in SPECIES_CATALOG}) == 36
+    assert len(SPECIES_CATALOG) == 43
+    assert len({entry[0] for entry in SPECIES_CATALOG}) == 43
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
 
@@ -139,3 +139,28 @@ def test_sonar_journals_nearest_friendly_ambient_creature():
     assert found[0][3] == "creature"
     next_found = nearest_species([], [], (100, 100), ["reef-seahorse"], radius=600, ambient=ambient)
     assert next_found[0][0] == "bubble-ray"
+
+
+def test_extra_friendly_creatures_are_spread_across_world_levels():
+    from orca_game.journal import SPECIES_BY_TYPE
+    from orca_game.world import create_campaign_level
+
+    expected = {
+        1: "friendly-reef-octopus",
+        5: "friendly-ruin-seahorse",
+        8: "friendly-glass-eel",
+        11: "friendly-kelp-otter",
+        14: "friendly-ice-penguin",
+        17: "friendly-vent-shrimp",
+        20: "friendly-fjord-whale",
+    }
+    for level_number, kind in expected.items():
+        level = create_campaign_level(level_number)
+        assert kind in {item.kind for item in level.decorations}
+        entry = SPECIES_BY_TYPE[kind]
+        assert entry[2] == level.world_name and entry[3] == "creature"
+
+    for level_number in set(range(1, 22)) - set(expected):
+        level = create_campaign_level(level_number)
+        kinds = {item.kind for item in level.decorations}
+        assert not any(kind in kinds for kind in expected.values())
