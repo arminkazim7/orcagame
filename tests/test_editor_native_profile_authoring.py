@@ -413,12 +413,13 @@ def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_p
             "device_id", "x", "y", "w", "h", "active_state", "inactive_state",
         }.issubset(fields)
         assert fields["device_id"][3] == "enum"
+        assert fields["active_state"][3] == "text"
         assert plate["device_id"] in fields["device_id"][4]
 
-        editor._apply_inspector_value("active_state", 2)
-        editor._apply_inspector_value("inactive_state", 0)
+        editor._apply_inspector_value("active_state", "2")
+        editor._apply_inspector_value("inactive_state", "0")
         assert plate["active_state"] == 2
-        assert plate["inactive_state"] == 0
+        assert type(plate["inactive_state"]) is int and plate["inactive_state"] == 0
 
         editor.tool = "companion_plate"
         editor.place((928.0, 432.0))

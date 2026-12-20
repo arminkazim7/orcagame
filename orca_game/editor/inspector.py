@@ -225,16 +225,18 @@ class EditorInspectorMixin:
                 return specs
             if key == "companion_plates":
                 device_ids = self._reference_options(key, "device_id")
+                def state_text(value: object) -> str:
+                    return "true" if value is True else "false" if value is False else str(value)
                 specs.extend((
                     ("device_id", "Puzzle device", item.get("device_id", ""), "enum", device_ids),
                     ("x", "Plate X", item.get("x", 0.0), "number", ()),
                     ("y", "Plate Y", item.get("y", 0.0), "number", ()),
                     ("w", "Plate width", item.get("w", 110.0), "number", ()),
                     ("h", "Plate height", item.get("h", 54.0), "number", ()),
-                    ("active_state", "Occupied device state", item.get("active_state", True),
-                     "bool" if isinstance(item.get("active_state", True), bool) else "number", ()),
-                    ("inactive_state", "Unoccupied device state", item.get("inactive_state", False),
-                     "bool" if isinstance(item.get("inactive_state", False), bool) else "number", ()),
+                    ("active_state", "Occupied device state (true/false or integer)",
+                     state_text(item.get("active_state", True)), "text", ()),
+                    ("inactive_state", "Unoccupied device state (true/false or integer)",
+                     state_text(item.get("inactive_state", False)), "text", ()),
                 ))
                 return specs
             if key in geometry.PROFILE_ZONE_KEYS:
@@ -854,6 +856,24 @@ class EditorInspectorMixin:
                         self.message = "Pressure direction must be non-zero"
                         return
                     item[field] = vector
+                    return
+                if key == "companion_plates" and field in {"active_state", "inactive_state"}:
+                    if type(value) in (bool, int):
+                        parsed_state = value
+                    elif isinstance(value, str):
+                        token = value.strip().lower()
+                        if token in {"true", "false"}:
+                            parsed_state = token == "true"
+                        else:
+                            try:
+                                parsed_state = int(token)
+                            except ValueError:
+                                self.message = "Companion plate states must be true, false or an integer"
+                                return
+                    else:
+                        self.message = "Companion plate states must be true, false or an integer"
+                        return
+                    item[field] = parsed_state
                     return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
