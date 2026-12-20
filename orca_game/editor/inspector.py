@@ -83,7 +83,7 @@ class EditorInspectorMixin:
             if field == "object_id":
                 return objects
         if key in {"school_route", "school_lure", "school_plate",
-                   "school_entity_current", "diver_plates"} and field in {"device_id", "cache_device_id"}:
+                   "school_entity_current", "diver_plates", "companion_plates"} and field in {"device_id", "cache_device_id"}:
             return devices
         if key == "companion_task" and field == "prerequisites":
             return devices
@@ -223,6 +223,22 @@ class EditorInspectorMixin:
                 specs.append(("objective.companion.name", "Companion name",
                               companion.get("name", "Companion"), "text", ()))
                 return specs
+            if key == "companion_plates":
+                device_ids = self._reference_options(key, "device_id")
+                def state_text(value: object) -> str:
+                    return "true" if value is True else "false" if value is False else str(value)
+                specs.extend((
+                    ("device_id", "Puzzle device", item.get("device_id", ""), "enum", device_ids),
+                    ("x", "Plate X", item.get("x", 0.0), "number", ()),
+                    ("y", "Plate Y", item.get("y", 0.0), "number", ()),
+                    ("w", "Plate width", item.get("w", 110.0), "number", ()),
+                    ("h", "Plate height", item.get("h", 54.0), "number", ()),
+                    ("active_state", "Occupied device state (true/false or integer)",
+                     state_text(item.get("active_state", True)), "text", ()),
+                    ("inactive_state", "Unoccupied device state (true/false or integer)",
+                     state_text(item.get("inactive_state", False)), "text", ()),
+                ))
+                return specs
             if key in geometry.PROFILE_ZONE_KEYS:
                 zone = item.get("zone", [])
                 if isinstance(zone, list) and len(zone) == 4:
@@ -251,7 +267,7 @@ class EditorInspectorMixin:
                     kind, options = "refs", reference_options
                 elif reference_options and field in {"device_id", "cache_device_id"} and key in {
                     "school_route", "school_lure", "school_plate", "school_entity_current",
-                    "diver_plates", "companion_task",
+                    "diver_plates", "companion_plates", "companion_task",
                 }:
                     kind, options = "enum", reference_options
                 elif key == "diver_plates" and field == "actor_index":
@@ -841,6 +857,24 @@ class EditorInspectorMixin:
                         return
                     item[field] = vector
                     return
+                if key == "companion_plates" and field in {"active_state", "inactive_state"}:
+                    if type(value) in (bool, int):
+                        parsed_state = value
+                    elif isinstance(value, str):
+                        token = value.strip().lower()
+                        if token in {"true", "false"}:
+                            parsed_state = token == "true"
+                        else:
+                            try:
+                                parsed_state = int(token)
+                            except ValueError:
+                                self.message = "Companion plate states must be true, false or an integer"
+                                return
+                    else:
+                        self.message = "Companion plate states must be true, false or an integer"
+                        return
+                    item[field] = parsed_state
+                    return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
                 if key == "kelp_fields" and field.startswith("gate."):
@@ -1361,7 +1395,7 @@ class EditorInspectorMixin:
                     value = parsed
                 elif field == "device_id" and key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and value == "none":
                     value = None
-                elif isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
+                elif not (key == "companion_plates" and field in {"active_state", "inactive_state"}) and isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
                     try:
                         numeric = float(value)
                     except (TypeError, ValueError):

@@ -53,6 +53,7 @@ PROFILE_ARRAY_PATHS = {
     "light_prisms": ("light_network", "prisms"),
     "school_route": ("objective", "school", "route"),
     "diver_plates": ("objective", "diver_plates"),
+    "companion_plates": ("objective", "companion", "plates"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
@@ -291,7 +292,7 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
     # Small profile anchors take precedence over their enclosing profile zones.
     for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
-                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "duet_cache", "diver_plates", "school_entity_current", "shade_plates",
+                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "duet_cache", "diver_plates", "companion_plates", "school_entity_current", "shade_plates",
                 "breath_pockets", "pressure_domes", "pressure_fields",
                 "acoustic_chamber"):
         items = profile_collection(document, key)

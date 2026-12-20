@@ -202,6 +202,10 @@ class EditorRenderingMixin:
             if "companion_start" in points and "companion_task" in points:
                 pygame.draw.line(self.screen, (150, 190, 185),
                                  points["companion_start"], points["companion_task"], 1)
+            for index, plate in enumerate(companion.get("plates", [])):
+                if isinstance(plate, dict):
+                    draw_rect("companion_plates", index, plate, (126, 218, 190),
+                              f"Companion plate · {plate.get('device_id', '')}")
 
         school = objective.get("school", {}) if isinstance(objective, dict) else {}
         if isinstance(school, dict) and school:
