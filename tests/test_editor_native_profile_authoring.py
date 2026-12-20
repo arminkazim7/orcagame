@@ -824,3 +824,24 @@ def test_layer_panel_lists_native_predator_prey_occluders() -> None:
         assert editor.selected == ("predator_prey_occluders", 0)
     finally:
         editor.running = False
+
+
+
+def test_layer_panel_scroll_range_includes_native_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((1280, 720))
+        editor.layer_panel_open = True
+        editor.doc["predator_prey"] = {
+            "occluders": [
+                {"id": f"occluder-{index}", "x": 100.0 + index * 110.0,
+                 "y": 180.0, "w": 70.0, "h": 40.0}
+                for index in range(14)
+            ],
+        }
+        pygame.mouse.set_pos((editor.screen.get_width() - INSPECTOR - 110, 150))
+        editor._handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=-1))
+        assert editor.layer_scroll == 1
+        assert len(editor._layer_items()) == 14
+    finally:
+        editor.running = False
