@@ -281,7 +281,49 @@ class Renderer:
             base_x, base_y = round(x), round(y)
             stem = (18, 83, 91)
             highlight = (240, 178, 125)
-            if decoration.kind.startswith("ruin-fish-"):
+            if decoration.kind.startswith("friendly-"):
+                # Harmless ambient encounters: slow looping motion, no collision,
+                # combat, AI or enemy-spawn registration.
+                species = decoration.kind.removeprefix("friendly-")
+                phase = game.elapsed_seconds * 0.8 + decoration.x * 0.003
+                cx = base_x + round(math.sin(phase) * 18)
+                cy = base_y + round(math.sin(phase * 1.4) * 7)
+                palette = {
+                    "reef-seahorse": ((235, 174, 105), (164, 101, 79)),
+                    "bubble-ray": ((112, 205, 215), (55, 139, 166)),
+                    "ruin-shrimp": ((225, 147, 103), (153, 85, 72)),
+                    "ruin-turtle": ((116, 174, 126), (61, 117, 91)),
+                    "abyss-jelly": ((137, 130, 205), (205, 190, 245)),
+                    "echo-squid": ((105, 166, 188), (185, 225, 225)),
+                    "kelp-seahorse": ((128, 191, 112), (64, 130, 86)),
+                    "leaf-ray": ((115, 184, 145), (57, 123, 103)),
+                    "ice-seal": ((190, 218, 231), (105, 159, 190)),
+                    "snow-jelly": ((177, 219, 240), (235, 249, 255)),
+                    "vent-crab": ((211, 125, 91), (130, 75, 67)),
+                    "glow-squid": ((111, 183, 177), (196, 247, 215)),
+                    "rune-fox": ((203, 147, 100), (247, 207, 135)),
+                    "aurora-ray": ((117, 177, 208), (192, 230, 238)),
+                }
+                body, accent = palette[species]
+                size = max(5, round(13 * scale))
+                if species.endswith("ray"):
+                    pygame.draw.polygon(screen, body, [(cx - size * 2, cy), (cx, cy - size), (cx + size * 2, cy), (cx, cy + size)])
+                    pygame.draw.line(screen, accent, (cx, cy), (cx, cy + size * 2), max(1, round(scale)))
+                elif "jelly" in species or "squid" in species:
+                    pygame.draw.circle(screen, body, (cx, cy), size)
+                    for tentacle in (-1, 0, 1):
+                        tx = cx + tentacle * max(3, size // 2)
+                        pygame.draw.line(screen, accent, (tx, cy + size - 2), (tx + round(math.sin(phase + tentacle) * 4), cy + size * 2), max(1, round(2 * scale)))
+                    pygame.draw.circle(screen, (245, 248, 231), (cx + size // 3, cy - 1), max(1, size // 5))
+                elif "turtle" in species or "seal" in species or "fox" in species:
+                    pygame.draw.ellipse(screen, body, pygame.Rect(cx - size * 2, cy - size, size * 4, size * 2))
+                    pygame.draw.circle(screen, accent, (cx + size, cy - size // 2), max(2, size // 3))
+                    pygame.draw.circle(screen, (35, 49, 62), (cx + size + 1, cy - size // 2), 1)
+                else:
+                    pygame.draw.ellipse(screen, body, pygame.Rect(cx - size, cy - size // 2, size * 2, size))
+                    pygame.draw.polygon(screen, accent, [(cx - size, cy), (cx - size * 2, cy - size), (cx - size * 2, cy + size)])
+                    pygame.draw.circle(screen, (248, 247, 221), (cx + size // 2, cy - 1), max(2, size // 5))
+            elif decoration.kind.startswith("ruin-fish-"):
                 # Three harmless species drift through the flooded temple halls.
                 species = decoration.kind.removeprefix("ruin-fish-")
                 phase = game.elapsed_seconds * 1.15 + decoration.x * 0.004
