@@ -94,7 +94,12 @@ class BossSpriteSheets:
 
         try:
             if path.suffix.lower() == ".png":
-                sheet = pygame.image.load(str(path)).convert_alpha()
+                sheet = pygame.image.load(str(path))
+                # convert_alpha() requires a display mode. Keep the decoded
+                # per-pixel alpha surface as-is for journal previews and other
+                # headless callers; optimise it only when a display exists.
+                if pygame.display.get_init() and pygame.display.get_surface() is not None:
+                    sheet = sheet.convert_alpha()
                 expected_size = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
                 if sheet.get_size() != expected_size:
                     raise ValueError(
