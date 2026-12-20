@@ -134,3 +134,39 @@ def test_sunken_ruins_friendly_fish_render_without_becoming_enemy_spawns():
         assert all(not (spawn.enemy_type or "").startswith("ruin-fish")
                    for spawn in game.world.enemy_spawn_points)
     pygame.quit()
+
+
+def test_every_campaign_world_has_two_additional_friendly_ambient_encounters():
+    from orca_game.world import create_campaign_level
+
+    expected = {
+        "coral-coast": {"friendly-reef-seahorse", "friendly-bubble-ray"},
+        "sunken-ruins": {"friendly-ruin-shrimp", "friendly-ruin-turtle"},
+        "deep-sea-trench": {"friendly-abyss-jelly", "friendly-echo-squid"},
+        "kelp-forest": {"friendly-kelp-seahorse", "friendly-leaf-ray"},
+        "arctic-ice-shelf": {"friendly-ice-seal", "friendly-snow-jelly"},
+        "hadal-depths": {"friendly-vent-crab", "friendly-glow-squid"},
+        "nordic-realms": {"friendly-rune-fox", "friendly-aurora-ray"},
+    }
+    for level_number in range(2, 22):
+        level = create_campaign_level(level_number)
+        kinds = {item.kind for item in level.decorations}
+        assert expected[level.world_id] <= kinds
+        assert all(0 < item.x < level.width and 0 < item.y < level.height
+                   for item in level.decorations if item.kind in expected[level.world_id])
+        assert all(not (spawn.enemy_type or "").startswith("friendly-")
+                   for spawn in level.enemy_spawn_points)
+
+
+def test_friendly_ambient_creatures_render_in_all_seven_worlds():
+    import pygame
+    from orca_game.game import Game
+    from orca_game.renderer import Renderer
+
+    pygame.init()
+    screen = pygame.Surface((960, 540))
+    for level_number in range(2, 22):
+        game = Game(level_number)
+        game.elapsed_seconds = 2.0
+        Renderer().draw(screen, game)
+    pygame.quit()
