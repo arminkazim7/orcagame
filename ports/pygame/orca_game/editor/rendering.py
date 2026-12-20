@@ -870,8 +870,23 @@ class EditorRenderingMixin:
                 self.screen.blit(self.small.render(str(label)[:18], True, (255, 215, 150)), (pos.right + 3, pos.top))
         for i, c in enumerate(self.doc.get("collectibles", [])):
             pos = screen_rect(c["x"], c["y"], 24, 24)
-            pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
-            if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(6, pos.width//2), 2)
+            kind = c.get("kind")
+            if kind == "pearl":
+                # Draw a recognizable open clam and pearl rather than the
+                # generic collectible marker so the new item is identifiable
+                # while arranging it in the editor.
+                shell = (177, 190, 207)
+                pygame.draw.ellipse(self.screen, (49, 74, 96), pos.inflate(3, 3))
+                pygame.draw.arc(self.screen, shell, pos.inflate(-2, -2), math.pi, math.tau, max(2, pos.width // 7))
+                pearl_radius = max(3, pos.width // 5)
+                pearl_center = (pos.centerx, pos.centery - max(2, pos.height // 7))
+                pygame.draw.circle(self.screen, (255, 244, 205), pearl_center, pearl_radius)
+                pygame.draw.circle(self.screen, (255, 255, 255), (pearl_center[0] - 1, pearl_center[1] - 1), max(1, pearl_radius // 3))
+            else:
+                colour = (255, 218, 112) if kind != "badge" else (255, 222, 125)
+                pygame.draw.circle(self.screen, colour, pos.center, max(5, pos.width//2))
+            if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), pos.center, max(15, pos.width//2 + 3), 2)
         flora_palette = {
             "fan-coral": ((218, 112, 129), (255, 190, 166)),
             "sea-anemone": ((178, 113, 174), (242, 188, 219)),
