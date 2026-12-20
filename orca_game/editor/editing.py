@@ -641,6 +641,14 @@ class EditorEditingMixin:
                 item for item in network.get("sources", [])
                 if not isinstance(item, dict) or item.get("id") not in target_ids
             ]
+            for effect in network.get("effects", []):
+                if not isinstance(effect, dict) or not isinstance(effect.get("when"), list):
+                    continue
+                effect["when"] = [
+                    requirement for requirement in effect["when"]
+                    if not isinstance(requirement, dict)
+                    or requirement.get("id", requirement.get("device_id")) not in reference_ids
+                ]
         objective = self.doc.get("objective", {})
         school = objective.get("school", {}) if isinstance(objective, dict) else {}
         if isinstance(school, dict):
