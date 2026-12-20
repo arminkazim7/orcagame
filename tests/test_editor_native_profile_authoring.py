@@ -433,13 +433,23 @@ def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_p
         assert (device["x"], device["y"]) == (716.0, 302.0)
         assert hit_test(editor.doc, (716.0, 302.0)) == ("companion_plates", 0)
 
+        bounds = editor.object_bounds("companion_plates", 0)
+        editor.resize_state = (
+            ("companion_plates", 0), "e", bounds.copy(),
+            (float(bounds.right), float(bounds.centery)),
+        )
+        editor.resize_snapshotted = False
+        editor._apply_resize((float(bounds.right + 24), float(bounds.centery)))
+        assert plate["w"] == 144.0
+        assert (device["x"], device["y"]) == (728.0, 302.0)
+
         path = tmp_path / "companion-occupancy-plate.orcalevel.json"
         save_level(path, editor.doc)
         restored = load_level(path)
         restored_plate = restored["objective"]["companion"]["plates"][0]
         assert restored_plate["device_id"] == plate["device_id"]
         assert (restored_plate["x"], restored_plate["y"], restored_plate["w"], restored_plate["h"]) == (
-            656.0, 272.0, 120.0, 60.0,
+            656.0, 272.0, 144.0, 60.0,
         )
         assert restored_plate["active_state"] == 2
         assert restored_plate["inactive_state"] == 0

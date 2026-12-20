@@ -2363,7 +2363,7 @@ class EditorEditingMixin:
             key == "exit" or key in {
                 "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
-                "moving_platforms", "acoustic_chamber", "shade_plates", "breath_zone",
+                "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
             }
         ):
@@ -2446,6 +2446,13 @@ class EditorEditingMixin:
                          "w": width, "h": height})
         else:
             item.update({"x": left, "y": top, "w": width, "h": height})
+            if key == "companion_plates":
+                device_id = item.get("device_id")
+                device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                               if isinstance(entry, dict) and entry.get("id") == device_id), None)
+                if device is not None:
+                    device["x"] = left + width / 2.0
+                    device["y"] = top + height / 2.0
             if key in {"campaign_root_weights", "campaign_anchors"}:
                 item["start_x"], item["start_y"] = left + width / 2, top + height / 2
                 item["x"], item["y"] = left, top
