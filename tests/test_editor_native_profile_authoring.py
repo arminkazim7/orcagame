@@ -926,6 +926,8 @@ def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None
         # The default document includes two starter platforms; isolate the
         # prism so this assertion checks a one-object keyboard cycle.
         editor.doc["platforms"] = []
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
         target = ("light_prisms", 0)
         assert target in {(key, index) for key, index, _ in editor._layer_items()}
         editor.selected = target
