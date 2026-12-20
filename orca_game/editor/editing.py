@@ -428,37 +428,37 @@ class EditorEditingMixin:
         return None
 
     def select_all(self) -> None:
-        # Include every collection that the editor can copy/paste as a canvas
-        # object, not just the original platforming primitives.
+        # Keep Select All aligned with keyboard cycling so every drawable native
+        # object can participate in copy, delete, and other multi-selection work.
+        candidates: list[tuple[str, int]] = []
+
+        def include(key: str, index: int) -> None:
+            if self.object_bounds(key, index) is not None:
+                candidates.append((key, index))
+
         collection_keys = (
             "platforms", "hazards", "enemies", "collectibles", "decorations",
             "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
             "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
             "moving_platforms",
         )
-        candidates = [
-            (key, index)
-            for key in collection_keys
-            for index in range(len(self.doc.get(key, [])))
-        ]
-        candidates.extend(
-            ("surface_openings", index)
-            for index in range(len(self.doc.get("surface_profile", {}).get("holes", [])))
-        )
+        for key in collection_keys:
+            for index in range(len(self.doc.get(key, []))):
+                include(key, index)
+
+        for index in range(len(self.doc.get("surface_profile", {}).get("holes", []))):
+            include("surface_openings", index)
+
         profile = self.doc.get("predator_prey", {})
         if isinstance(profile, dict):
-            candidates.extend(
-                ("predator_prey_roster", index)
-                for index in range(len(profile.get("roster", [])))
-            )
-            candidates.extend(
-                ("predator_prey_refuges", index)
-                for index in range(len(profile.get("refuges", [])))
-            )
-            candidates.extend(
-                ("predator_prey_occluders", index)
-                for index in range(len(profile.get("occluders", [])))
-            )
+            for key, section in (
+                ("predator_prey_roster", "roster"),
+                ("predator_prey_refuges", "refuges"),
+                ("predator_prey_occluders", "occluders"),
+            ):
+                for index in range(len(profile.get(section, []))):
+                    include(key, index)
+
         network = self.doc.get("light_network", {})
         if isinstance(network, dict):
             for key, section in (
@@ -467,13 +467,29 @@ class EditorEditingMixin:
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
             ):
-                candidates.extend(
-                    (key, index) for index in range(len(network.get(section, [])))
+                for index in range(len(network.get(section, []))):
+                    include(key, index)
+
+        for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                    *geometry.PROFILE_ZONE_KEYS.keys()):
+            for index in range(len(geometry.profile_collection(self.doc, key))):
+                include(key, index)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index in range(len(authored.get("devices", []))):
+                include("authored_puzzle_devices", index)
+
+        for key in ("start", "exit", "boss", "boss_station"):
+            if key == "boss_station":
+                present = isinstance(self.doc.get("objective", {}).get(key), dict)
+            else:
+                present = isinstance(self.doc.get(key), dict) and (
+                    key != "boss" or self.doc.get(key) is not None
                 )
-        candidates.extend(
-            ("companion_plates", index)
-            for index in range(len(geometry.profile_collection(self.doc, "companion_plates")))
-        )
+            if present:
+                include(key, 0)
+
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
