@@ -868,8 +868,10 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
                 for index in range(14)
             ],
         }
-        pygame.mouse.set_pos((editor.screen.get_width() - INSPECTOR - 110, 150))
-        editor._handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=-1))
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEWHEEL, y=-1,
+            pos=(editor.screen.get_width() - INSPECTOR - 110, 150),
+        ))
         assert editor.layer_scroll == 1
         assert len(editor._layer_items()) == 14
     finally:
@@ -901,6 +903,12 @@ def test_select_all_includes_native_profile_objects_and_anchors() -> None:
 def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None:
     editor = Editor(create_window=False)
     try:
+        # Isolate the traversal assertion to this one authored object; the
+        # default document also contains a platform and level anchors.
+        editor.doc["platforms"] = []
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
+        editor.doc["boss"] = None
         editor.doc["light_network"] = {
             "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
             "receivers": [], "obstacles": [],
