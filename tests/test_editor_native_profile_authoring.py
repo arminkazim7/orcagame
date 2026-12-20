@@ -911,6 +911,36 @@ def test_light_prism_selection_resolves_inspector_item() -> None:
         editor.close()
 
 
+def test_light_prism_outputs_are_editable_as_validated_json() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {
+            "id": "editable-prism", "x": 180, "y": 120, "radius": 22,
+            "outputs": [
+                {"angle": -0.5, "color": "#ffcc88", "intensity": 0.6},
+                {"angle": 0.5, "color": "#88ccff", "intensity": 0.4},
+            ],
+        }
+        editor.doc["light_network"] = {"prisms": [prism]}
+        editor.selected = ("light_prisms", 0)
+
+        outputs = {row[0]: row for row in editor._inspector_specs()}["outputs"]
+        assert outputs[2] == '[{"angle":-0.5,"color":"#ffcc88","intensity":0.6},{"angle":0.5,"color":"#88ccff","intensity":0.4}]'
+
+        editor._apply_inspector_value("outputs", '[{"angle":-1,"color":"#ffffff"},{"angle":1,"color":"#88ccff"}]')
+        assert prism["outputs"] == [
+            {"angle": -1, "color": "#ffffff"}, {"angle": 1, "color": "#88ccff"},
+        ]
+        editor._apply_inspector_value("outputs", '[{"angle":0,"color":"#ffffff"}]')
+        assert len(prism["outputs"]) == 2
+        assert "2–4" in editor.message
+        editor._apply_inspector_value("outputs", '[{"angle":"bad","color":"#ffffff"},{"angle":1,"color":"#88ccff"}]')
+        assert len(prism["outputs"]) == 2
+        assert "2–4" in editor.message
+    finally:
+        editor.close()
+
+
 def test_light_network_inspector_exposes_prism_collection() -> None:
     editor = Editor(create_window=False)
     try:
