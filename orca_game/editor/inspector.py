@@ -1102,7 +1102,7 @@ class EditorInspectorMixin:
                 if not minimum <= value <= maximum:
                     self.message = f"Light {name} must be from {minimum} to {maximum}"
                     return
-            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+            elif name in {"sources", "mirrors", "receivers", "prisms", "obstacles"}:
                 try:
                     parsed = value if isinstance(value, list) else json.loads(str(value))
                 except (TypeError, json.JSONDecodeError):
