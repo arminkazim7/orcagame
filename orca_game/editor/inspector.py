@@ -3,6 +3,7 @@ from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.
 from .shared import *  # noqa: F401,F403
+from .shared import _decoration_kinds
 
 
 class EditorInspectorMixin:
@@ -40,6 +41,19 @@ class EditorInspectorMixin:
         if isinstance(self.doc.get(key), list):
             return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
+
+    def _selection_item(self, key: str, index: int):
+        """Resolve an arbitrary canvas item without changing the active selection."""
+        previous = self.selected
+        try:
+            self.selected = (key, index)
+            return self._property_item()
+        finally:
+            self.selected = previous
+
+    def _item(self, key: str, index: int):
+        """Compatibility alias used by editor actions and authoring integrations."""
+        return self._selection_item(key, index)
 
     def _reference_options(self, key: str, field: str) -> tuple[str, ...]:
         platforms = tuple(str(item.get("id")) for item in self.doc.get("platforms", [])
@@ -321,7 +335,7 @@ class EditorInspectorMixin:
                 elif field == "type": kind, options = "enum", enum_values["type"]
                 elif field == "kind":
                     options = (("spikes", "vent") if key == "hazards" else
-                               ("powerup", "life", "checkpoint", "badge") if key == "collectibles" else
+                               ("powerup", "life", "checkpoint", "badge", "pearl") if key == "collectibles" else
                                tuple(_decoration_kinds()))
                     kind = "enum"
                 elif field == "power_up": kind, options = "enum", enum_values["power_up"]
@@ -1141,6 +1155,7 @@ class EditorInspectorMixin:
                         and bool(effect.get("target_id", effect.get("id")))
                         and (
                             effect.get("action") in {"enable", "disable"}
+                            or type(effect.get("enabled")) is bool
                             or (
                                 effect.get("target") == "mirror"
                                 and effect.get("action") == "clear_normal"
