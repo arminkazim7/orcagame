@@ -481,7 +481,9 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
-        for key in ("start", "exit", "boss", "boss_station"):
+        # Start and exit anchors remain directly selectable and included in
+        # Select All, but Tab cycles through editable world objects.
+        for key in ("boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
             else:
