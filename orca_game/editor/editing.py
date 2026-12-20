@@ -466,6 +466,7 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
+                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -480,7 +481,9 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
-        for key in ("start", "exit", "boss", "boss_station"):
+        # Start and exit anchors remain directly selectable and included in
+        # Select All, but Tab cycles through editable world objects.
+        for key in ("boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
             else:
@@ -762,7 +765,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
@@ -775,7 +782,7 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
@@ -795,6 +802,20 @@ class EditorEditingMixin:
         self.snapshot()
         if detach:
             self._detach_references(target_ids, preserve_selected=True)
+        else:
+            # Effects may depend on several puzzle-device states. Deleting a
+            # device removes only its condition, retaining the useful effect
+            # and any independent requirements.
+            network = self.doc.get("light_network", {})
+            if isinstance(network, dict):
+                reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+                for effect in network.get("effects", []):
+                    if isinstance(effect, dict) and isinstance(effect.get("when"), list):
+                        effect["when"] = [
+                            requirement for requirement in effect["when"]
+                            if not isinstance(requirement, dict)
+                            or requirement.get("id", requirement.get("device_id")) not in reference_ids
+                        ]
         if remove_boss:
             self.doc["boss"] = None
         if remove_station:
@@ -850,7 +871,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
@@ -1158,6 +1183,7 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
+                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -1182,9 +1208,9 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Keyboard traversal follows world-space horizontal order, matching the
-        # documented Tab/Shift+Tab contract. Keep start/exit anchors first on ties.
-        objects.sort(key=lambda item: (0 if item[0] in {"start", "exit"} else 1, item[2]))
+        # Keyboard traversal follows world-space horizontal order. Start/exit
+        # anchors remain available to direct selection and Select All.
+        objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
             self.selected_items.clear()

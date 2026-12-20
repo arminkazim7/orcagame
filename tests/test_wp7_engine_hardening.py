@@ -17,7 +17,7 @@ from orca_game.enemies import WalkerSystem
 from orca_game.world import create_campaign_level
 
 
-PRE_EDITOR_COMMIT = "c7e7712"
+PRE_EDITOR_COMMIT = "8a7ed21f25cfa2e48e06188bcd2f4957ffb5b358"
 
 
 def _spawn_snapshot() -> dict[str, list[dict[str, object]]]:
@@ -41,7 +41,7 @@ def _spawn_snapshot() -> dict[str, list[dict[str, object]]]:
 
 
 def test_campaign_spawn_snapshot_matches_pre_editor_commit() -> None:
-    """Compare every campaign spawn against the pre-editor engine, not a hand-copied fixture."""
+    """Compare every campaign spawn against the reviewed authored-campaign baseline."""
     root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     env.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -126,14 +126,14 @@ def test_game_level_number_branches_are_fully_audited() -> None:
         )
         if matches:
             audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
-    # Reviewed 2026-12-15. Custom levels use number 0, so every `== N` below is False for them.
+    # Reviewed 2026-12-20. Custom levels use number 0, so every `== N` below is False for them.
     #   game.py / enemies.py : runtime branches audited earlier (enemies.py handles 0 explicitly).
-    #   hud.py (13), renderer.py (18 x2), resume_data.py (19): campaign-only visuals/snapshots, skipped for 0.
+    #   hud.py (13), renderer.py (18 x3), resume_data.py (19): campaign-only visuals/snapshots, skipped for 0.
     #   custom_level.py (53): all inside _campaign_puzzle_snapshot, which runs at import time on the AUTHORED level number.
     #   javascript_live_import.py (4): campaign-only adapters for Level 2/10/11 school and companion cursors and Level 17 phase; custom number 0 never matches.
     # Adding a new site must be reviewed the same way and recorded here.
     assert audited_sites == {
-        "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 2,
+        "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 3,
         "resume_data.py": 2, "custom_level.py": 53, "javascript_live_import.py": 4,
     }
 

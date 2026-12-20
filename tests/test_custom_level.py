@@ -606,7 +606,7 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     editor.dirty = False
     editor.message = ""
     editor.select_all()
-    assert len(editor.selected_items) == 6
+    assert len(editor.selected_items) == 8
 
     old_platform_x = editor.doc["platforms"][0]["x"]
     editor.nudge_selection(10, 0)
@@ -1320,8 +1320,8 @@ def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._move_layer_focus(-1) is True
-    # The layer panel now includes all five placeable categories.
-    assert editor.layer_focus_index == 5
+    # Wrap to the final entry in the complete canvas-object layer list.
+    assert editor.layer_focus_index == len(editor._layer_items()) - 1
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._activate_layer_focus() is True
@@ -6456,6 +6456,21 @@ def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
 def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
     editor = Editor(create_window=False)
     editor.doc = sample_level()
+    # Isolate this traversal contract from default anchors and geometry so
+    # the rightmost authored object is unambiguous.
+    for key in (
+        "platforms", "hazards", "enemies", "collectibles", "decorations",
+        "movable_objects", "movable_fields", "ecosystem_fields", "gravity_fields",
+        "current_zones", "echo_surfaces", "kelp_fields", "moving_platforms",
+    ):
+        editor.doc[key] = []
+    editor.doc["start"] = None
+    editor.doc["exit"] = None
+    editor.doc["boss"] = None
+    editor.doc["surface_profile"]["holes"] = []
+    editor.doc["predator_prey"] = {"roster": [], "refuges": [], "occluders": []}
+    editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
+    editor.doc["authored_puzzle"] = {"devices": []}
     editor.doc["puzzle_devices"] = [
         {"id": "first-switch", "x": 180, "y": 120},
         {"id": "last-switch", "x": 480, "y": 120},

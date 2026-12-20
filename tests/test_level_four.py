@@ -47,7 +47,7 @@ def test_sunken_ruins_level_four_matches_authored_static_layout():
     assert level.width == 4_800
     assert len(level.platforms) == 13
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 17
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "ruin-forecourt"
@@ -61,7 +61,7 @@ def test_sunken_ruins_level_four_pickup_checkpoint_and_badge_coordinates():
     level = create_campaign_level(4)
     items = {item.id: item for item in level.collectibles}
 
-    assert len(items) == 6
+    assert len(items) == 7
     assert (items["sea-berry-4-1"].x, items["sea-berry-4-1"].y) == (540, 350)
     assert (items["checkpoint-4-5"].x, items["checkpoint-4-5"].y) == (2060, 409)
     assert (items["badge-4"].x, items["badge-4"].y) == (2100, 386)

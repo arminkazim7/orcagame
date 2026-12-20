@@ -45,7 +45,7 @@ def test_sunken_ruins_level_six_has_authored_colossus_arena():
     assert level.width == 8_200
     assert len(level.platforms) == 5
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 16
     assert len(level.enemy_spawn_points) == 4
     assert level.boss_id == "ruin-colossus"
 

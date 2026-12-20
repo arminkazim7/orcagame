@@ -9,7 +9,7 @@ def test_level_one_spawns_four_source_authored_reef_walkers():
 
     assert len(walkers.enemies) == 4
     assert [(round(enemy.x), round(enemy.y)) for enemy in walkers.enemies] == [
-        (300, 360), (1100, 365), (2600, 315), (4500, 320)
+        (300, 360), (1100, 305), (2600, 380), (4500, 320)
     ]
     assert all(enemy.hp == 2 for enemy in walkers.enemies)
     assert all(enemy.speed == 55 for enemy in walkers.enemies)

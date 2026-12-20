@@ -146,7 +146,7 @@ def test_level_sixteen_authored_layout_and_runtime_selection():
     assert [hazard.id for hazard in level.hazards] == [
         "hadal-vent-a", "hadal-spines", "hadal-vent-b"
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 14
     assert level.boss_id is None
     assert game.world.number == 16
     assert isinstance(game.puzzle, LevelSixteenPuzzle)

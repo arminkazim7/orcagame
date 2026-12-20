@@ -129,11 +129,12 @@ def _move_axis(spec: ObjectSpec, pos: dict[str, float], axis: str, delta: float,
     steps = max(1, math.ceil(abs(delta) / 8))
     increment = delta / steps
     for _ in range(steps):
-        nxt = pos[axis] + increment
+        raw_nxt = pos[axis] + increment
+        lower, upper = (min_x, max_x) if axis == "x" else (min_y, max_y)
+        nxt = max(lower, min(upper, raw_nxt))
+        reached_bound = nxt != raw_nxt
         next_x = nxt if axis == "x" else pos["x"]
         next_y = nxt if axis == "y" else pos["y"]
-        if next_x < min_x or next_x > max_x or next_y < min_y or next_y > max_y:
-            break
         left, right = next_x - half_w, next_x + half_w
         top, bottom = next_y - half_h, next_y + half_h
         old_bottom = pos["y"] + half_h
@@ -156,6 +157,8 @@ def _move_axis(spec: ObjectSpec, pos: dict[str, float], axis: str, delta: float,
                 pos["y"] = by + bh + half_h
             break
         pos[axis] = nxt
+        if reached_bound:
+            break
 
 
 

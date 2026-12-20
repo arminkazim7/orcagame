@@ -59,9 +59,20 @@ class EditorLifecycleMixin:
             self._capture_editor_error(traceback.format_exc())
 
     def _shutdown(self) -> None:
-        if hasattr(self, "narrator"):
-            self.narrator.close()
-        pygame.quit()
+        """Release shared Pygame resources once, even when close follows a run loop."""
+        if getattr(self, "_shutdown_complete", False):
+            return
+        self._shutdown_complete = True
+        try:
+            if hasattr(self, "narrator"):
+                self.narrator.close()
+        finally:
+            pygame.quit()
+
+    def close(self) -> None:
+        """Stop the editor and release its resources; safe to call repeatedly."""
+        self.running = False
+        self._shutdown()
 
     def run(self) -> None:
         """Run the traditional blocking desktop event loop."""

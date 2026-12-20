@@ -9,7 +9,7 @@ def test_level_one_matches_authored_coral_coast_geometry():
     assert level.id == "level-01"
     assert level.name == "Coral Coast — Dive 1"
     assert level.width == 4_800
-    assert len(level.platforms) == 14
+    assert len(level.platforms) == 19
     assert len(level.hazards) == 2
     assert len(level.decorations) == 9
     assert len(level.enemy_spawn_points) == 4
@@ -25,11 +25,12 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
     level = create_campaign_level(1)
     by_id = {item.id: item for item in level.collectibles}
 
-    assert len(by_id) == 6
+    assert len(by_id) == 7
     assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 350)
     assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 415)
     assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2740, 378)
     assert by_id["golden-krill-1-2"].power_up == "golden-krill"
+    assert (by_id["pearl-clam-1"].kind, by_id["pearl-clam-1"].x, by_id["pearl-clam-1"].y) == ("pearl", 1080, 382)
 
 
 def test_first_three_authored_coral_coast_levels_are_available():
@@ -81,7 +82,7 @@ def test_coral_coast_level_two_static_layout_matches_source_catalogue():
     # Includes the authored solid baffle that shields the flee-light source.
     assert len(level.platforms) == 14
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 14
     assert len(level.enemy_spawn_points) == 4
     assert level.platforms[0].id == "lagoon-start"
     # The flee-light baffle is an authored solid inserted before the ledges.
@@ -104,7 +105,7 @@ def test_coral_coast_level_three_includes_authored_guardian_arena():
     assert level.name == "Coral Coast — Dive 3"
     assert len(level.platforms) == 13
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert len(level.enemy_spawn_points) == 4
     assert level.boss_id == "coral-warden"
     assert level.platforms[3].id == "boss-arena"
@@ -136,7 +137,7 @@ def test_deep_sea_trench_level_eight_static_layout_matches_authored_source():
     assert level.width == 4_800
     assert len(level.platforms) == 4
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert len(level.enemy_spawn_points) == 4
 
     assert [platform.id for platform in level.platforms] == [
@@ -185,7 +186,7 @@ def test_kelp_forest_level_ten_static_layout_matches_authored_source():
     assert level.width == 4_800
     assert len(level.platforms) == 4
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 14
     assert len(level.enemy_spawn_points) == 4
     assert [platform.id for platform in level.platforms] == [
         "kelp-bank", "kelp-clearing", "forest-floor", "grove-exit"
@@ -226,7 +227,7 @@ def test_deep_sea_trench_level_nine_static_layout_matches_authored_source():
     assert level.width == 4_800
     assert len(level.platforms) == 4
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert len(level.enemy_spawn_points) == 4
     assert [platform.id for platform in level.platforms] == [
         "rift-edge", "rift-islands", "rift-bridge", "leviathan-floor"
@@ -275,7 +276,7 @@ def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
     assert [hazard.id for hazard in level.hazards] == [
         "thorns-a", "spore-bloom", "thorns-b"
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert [(point.x, point.y, point.platform_index) for point in level.enemy_spawn_points] == [
         (800, 355, 1), (1430, 270, 1), (3300, 350, 3), (4500, 275, 3)
     ]

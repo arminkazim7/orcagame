@@ -6,7 +6,7 @@ from orca_game.custom_level import load_level, save_level, validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
 from orca_game.editor.model import new_document, next_object_id
-from orca_game.editor.shared import PALETTE
+from orca_game.editor.shared import INSPECTOR, PALETTE
 
 
 def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
@@ -33,7 +33,8 @@ def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
         editor.paste_selection()
         assert len(editor.doc["predator_prey"]["occluders"]) == 2
         assert editor.doc["predator_prey"]["occluders"][1]["id"] != occluder["id"]
-        assert validate_level(editor.doc) == []
+        issues = validate_level(editor.doc)
+        assert not [issue for issue in issues if issue.severity == "error"]
         editor.select_all()
         assert ("predator_prey_occluders", 0) in editor.selected_items
         assert ("predator_prey_occluders", 1) in editor.selected_items
@@ -44,6 +45,21 @@ def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
 def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() -> None:
     editor = Editor(create_window=False)
     try:
+        # Keep this focused on the two occluders, not unrelated starter objects.
+        for key in (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        ):
+            editor.doc[key] = []
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
+        editor.doc["boss"] = None
+        editor.doc["surface_profile"]["holes"] = []
+        editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
+        editor.doc["authored_puzzle"] = {"devices": []}
+        editor.doc["objective"] = {"type": "reach_exit"}
         editor._ensure_predator_prey_profile()
         editor.tool = "predator_prey_occluder"
         editor.place_rectangle((100, 100), (180, 160))

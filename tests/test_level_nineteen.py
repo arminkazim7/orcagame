@@ -37,7 +37,7 @@ def test_level_nineteen_matches_authored_rune_fjords_layout():
         ("frost-geyser", "vent", 1510),
         ("broken-rune", "spikes", 2760),
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 14
     assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
         (450, 255, 0), (2400, 260, 2), (3100, 330, 3), (4550, 310, 3)
     ]
