@@ -115,6 +115,7 @@ def javascript_save(version=3):
                 },
                 "hard": {
                     "1": {"completions": 1, "bestScore": 1700, "bestTime": 80},
+                    "3": {"completions": 0, "bestScore": 0, "bestTime": 95},
                 },
             },
             "goldLevels": [],
