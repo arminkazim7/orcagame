@@ -281,7 +281,44 @@ class Renderer:
             base_x, base_y = round(x), round(y)
             stem = (18, 83, 91)
             highlight = (240, 178, 125)
-            if "bubble" in decoration.kind:
+            if decoration.kind.startswith("ruin-fish-"):
+                # Three harmless species drift through the flooded temple halls.
+                species = decoration.kind.removeprefix("ruin-fish-")
+                phase = game.elapsed_seconds * 1.15 + decoration.x * 0.004
+                fish_x = base_x + round(math.sin(phase) * 23)
+                fish_y = base_y + round(math.sin(phase * 1.7) * 6)
+                direction = 1 if math.cos(phase) >= 0 else -1
+                if species == "gold":
+                    body, fin, stripe = (225, 164, 83), (181, 103, 65), (255, 224, 153)
+                    width, height = round(25 * scale), round(13 * scale)
+                elif species == "glass":
+                    body, fin, stripe = (133, 207, 204), (74, 145, 157), (224, 246, 224)
+                    width, height = round(29 * scale), round(10 * scale)
+                else:
+                    body, fin, stripe = (103, 112, 166), (76, 80, 133), (156, 226, 225)
+                    width, height = round(22 * scale), round(12 * scale)
+                half_w, half_h = max(5, width // 2), max(4, height // 2)
+                tail_x = fish_x - direction * half_w
+                pygame.draw.polygon(screen, fin, [
+                    (tail_x, fish_y),
+                    (tail_x - direction * round(8 * scale), fish_y - round(6 * scale)),
+                    (tail_x - direction * round(8 * scale), fish_y + round(6 * scale)),
+                ])
+                body_rect = pygame.Rect(fish_x - half_w, fish_y - half_h, half_w * 2, half_h * 2)
+                pygame.draw.ellipse(screen, body, body_rect)
+                pygame.draw.ellipse(screen, stripe, body_rect, max(1, round(scale)))
+                pygame.draw.polygon(screen, fin, [
+                    (fish_x, fish_y), (fish_x - round(3 * scale), fish_y - round(8 * scale)),
+                    (fish_x + round(5 * scale), fish_y - half_h),
+                ])
+                eye_x = fish_x + direction * max(2, round(half_w * 0.55))
+                pygame.draw.circle(screen, (248, 247, 221), (eye_x, fish_y - 1), max(2, round(2 * scale)))
+                pygame.draw.circle(screen, (35, 49, 62), (eye_x + direction, fish_y - 1), 1)
+                if species == "lantern":
+                    lure = (fish_x + direction * round(2 * scale), fish_y - half_h - round(7 * scale))
+                    pygame.draw.line(screen, stripe, (fish_x, fish_y - half_h), lure, 1)
+                    pygame.draw.circle(screen, (194, 248, 218), lure, max(2, round(3 * scale)))
+            elif "bubble" in decoration.kind:
                 for index in range(5):
                     radius = max(2, round((5 + index % 2 * 2) * scale))
                     pygame.draw.circle(
