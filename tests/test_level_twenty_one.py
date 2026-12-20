@@ -33,7 +33,7 @@ def test_level_twenty_one_matches_authored_ragnarok_sanctum_layout():
         ("world-root-spikes", "spikes", 1930),
         ("storm-surge", "vent", 2920),
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
         "sea-berry-21-1", "golden-krill-21-2", "bubble-shell-21-3",
