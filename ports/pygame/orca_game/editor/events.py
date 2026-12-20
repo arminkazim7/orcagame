@@ -360,6 +360,18 @@ class EditorEventMixin:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and not self.dialog:
+                for axis, bar in self._canvas_scrollbar_geometry().items():
+                    track, thumb = bar["track"], bar["thumb"]
+                    if track.collidepoint(event.pos):
+                        coordinate = event.pos[0] if axis == "x" else event.pos[1]
+                        track_start = track.x if axis == "x" else track.y
+                        thumb_start = thumb.x if axis == "x" else thumb.y
+                        thumb_length = thumb.width if axis == "x" else thumb.height
+                        grab_offset = coordinate - thumb_start if thumb.collidepoint(event.pos) else thumb_length // 2
+                        self.canvas_scrollbar_drag = (axis, grab_offset)
+                        self._set_canvas_scrollbar_from_pointer(axis, coordinate, grab_offset)
+                        return
             if event.button == 1 and self.space_pan_held and SIDEBAR <= event.pos[0] < self.screen.get_width() - INSPECTOR and event.pos[1] >= 42:
                 self.drag_start = event.pos
                 return
@@ -511,6 +523,10 @@ class EditorEventMixin:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.canvas_scrollbar_drag:
+            axis, grab_offset = self.canvas_scrollbar_drag
+            coordinate = event.pos[0] if axis == "x" else event.pos[1]
+            self._set_canvas_scrollbar_from_pointer(axis, coordinate, grab_offset)
         elif event.type == pygame.MOUSEMOTION and self.layer_drag:
             self.layer_drop_index = None
             self.layer_drop_target = None
@@ -556,6 +572,9 @@ class EditorEventMixin:
         elif event.type == pygame.MOUSEMOTION:
             self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
+            if event.button == 1 and self.canvas_scrollbar_drag is not None:
+                self.canvas_scrollbar_drag = None
+                return
             if event.button in (1, 2): self.drag_start = None
             if event.button == 1 and self.layer_drag:
                 source_key, source_index = self.layer_drag
