@@ -65,6 +65,21 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
             "fjord-bloom": (148, 121, 177),
         }
         colour = flora_colours.get(tool.removeprefix("decoration:flora-"), (83, 190, 157))
+    elif tool.startswith("decoration:friendly-"):
+        friendly_colours = {
+            "reef-seahorse": (235, 174, 105), "bubble-ray": (112, 205, 215),
+            "ruin-shrimp": (225, 147, 103), "ruin-turtle": (116, 174, 126),
+            "abyss-jelly": (137, 130, 205), "echo-squid": (105, 166, 188),
+            "kelp-seahorse": (128, 191, 112), "leaf-ray": (115, 184, 145),
+            "ice-seal": (190, 218, 231), "snow-jelly": (177, 219, 240),
+            "vent-crab": (211, 125, 91), "glow-squid": (111, 183, 177),
+            "rune-fox": (203, 147, 100), "aurora-ray": (117, 177, 208),
+            "reef-octopus": (194, 125, 172), "ruin-seahorse": (194, 158, 102),
+            "glass-eel": (93, 177, 190), "kelp-otter": (145, 117, 83),
+            "ice-penguin": (55, 82, 112), "vent-shrimp": (229, 119, 89),
+            "fjord-whale": (94, 139, 173),
+        }
+        colour = friendly_colours.get(tool.removeprefix("decoration:friendly-"), (83, 190, 157))
     elif tool.startswith("decoration:"):
         colour = (83, 190, 157)
     elif tool in {"start", "exit"}:
@@ -116,6 +131,12 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
             pygame.draw.ellipse(surface, tip, leaf)
         pygame.draw.circle(surface, tip, (round(20 * unit), round(6 * unit)),
                            max(2, round(3 * unit)))
+    elif tool.startswith("decoration:friendly-"):
+        pygame.draw.ellipse(surface, (13, 38, 55), pygame.Rect(5, 12, size - 10, size - 24))
+        pygame.draw.ellipse(surface, colour, pygame.Rect(7, 14, size - 14, size - 28))
+        pygame.draw.polygon(surface, colour, [(8, size//2), (2, size//2-8), (2, size//2+8)])
+        pygame.draw.circle(surface, (248, 247, 221), (size-13, size//2-2), 3)
+        pygame.draw.circle(surface, (25, 42, 55), (size-12, size//2-2), 1)
     elif tool.startswith("decoration:"):
         pygame.draw.circle(surface, colour, center, 13, 3)
         pygame.draw.line(surface, colour, (20, 7), (20, 33), 2)
