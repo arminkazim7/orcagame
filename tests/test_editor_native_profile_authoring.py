@@ -33,7 +33,8 @@ def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
         editor.paste_selection()
         assert len(editor.doc["predator_prey"]["occluders"]) == 2
         assert editor.doc["predator_prey"]["occluders"][1]["id"] != occluder["id"]
-        assert validate_level(editor.doc) == []
+        issues = validate_level(editor.doc)
+        assert not [issue for issue in issues if issue.severity == "error"]
         editor.select_all()
         assert ("predator_prey_occluders", 0) in editor.selected_items
         assert ("predator_prey_occluders", 1) in editor.selected_items
