@@ -466,7 +466,6 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
-                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -776,7 +775,7 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
@@ -864,7 +863,7 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
@@ -1159,7 +1158,6 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
-                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
