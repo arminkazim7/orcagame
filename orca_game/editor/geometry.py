@@ -332,6 +332,11 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             actor = profile["roster"][i]
             if math.hypot(x - float(actor["x"]), y - float(actor["y"])) <= 14:
                 return "predator_prey_roster", i
+        for i in range(len(profile.get("occluders", [])) - 1, -1, -1):
+            occluder = profile["occluders"][i]
+            if (float(occluder["x"]) <= x <= float(occluder["x"]) + float(occluder["w"])
+                    and float(occluder["y"]) <= y <= float(occluder["y"]) + float(occluder["h"])):
+                return "predator_prey_occluders", i
         for i in range(len(profile.get("refuges", [])) - 1, -1, -1):
             refuge = profile["refuges"][i]
             if (float(refuge["x"]) <= x <= float(refuge["x"]) + float(refuge["w"])
