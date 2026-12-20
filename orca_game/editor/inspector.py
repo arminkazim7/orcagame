@@ -1395,7 +1395,7 @@ class EditorInspectorMixin:
                     value = parsed
                 elif field == "device_id" and key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and value == "none":
                     value = None
-                elif isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
+                elif not (key == "companion_plates" and field in {"active_state", "inactive_state"}) and isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
                     try:
                         numeric = float(value)
                     except (TypeError, ValueError):
