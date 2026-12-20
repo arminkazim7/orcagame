@@ -7499,3 +7499,25 @@ def test_ep5_legacy_campaign_runtime_keeps_level_twelve_optics_and_sequences() -
     puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector")
     assert puzzle.states["tide-receiver"] is True
     assert len(puzzle.beam_segments) == 2
+
+
+
+def test_pearl_clam_collectible_survives_validation_and_campaign_conversion() -> None:
+    data = sample_level()
+    data["collectibles"] = [{
+        "id": "editor-pearl-clam", "kind": "pearl", "x": 820, "y": 390,
+    }]
+
+    issues = validate_level(data)
+    assert not [
+        issue for issue in issues
+        if issue.object_id == "editor-pearl-clam"
+        and issue.severity == "warning"
+        and "unknown collectible kind" in issue.message
+    ]
+
+    restored = loads_level(dumps_level(data))
+    campaign = to_campaign_level(restored)
+    assert [(item.id, item.kind, item.x, item.y) for item in campaign.collectibles] == [
+        ("editor-pearl-clam", "pearl", 820.0, 390.0),
+    ]
