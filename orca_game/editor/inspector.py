@@ -355,6 +355,8 @@ class EditorInspectorMixin:
                     value = "none"
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key == "light_prisms" and field == "outputs":
+                    value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             if key == "boss_station":
                 recovery_bounds = item.get("safe_recovery_bounds")
@@ -983,7 +985,7 @@ class EditorInspectorMixin:
             name = field.split(".", 1)[1]
             if name in {"maxBounces", "maxSegments"}:
                 network[name] = int(value)
-            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+            elif name in {"sources", "mirrors", "receivers", "prisms", "obstacles"}:
                 network[name] = value
         elif field.startswith("objective.steps.") and field != "objective.steps.add":
             parts = field.split(".")
@@ -1113,6 +1115,28 @@ class EditorInspectorMixin:
             else:
                 self.message = f"Unknown light network property: {name}"
                 return
+        if self.selected and self.selected[0] == "light_prisms" and field == "outputs":
+            try:
+                parsed = value if isinstance(value, list) else json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Light prism outputs must be valid JSON"
+                return
+            valid = (
+                isinstance(parsed, list) and 2 <= len(parsed) <= 4
+                and all(
+                    isinstance(output, dict)
+                    and type(output.get("angle")) in (int, float)
+                    and math.isfinite(float(output["angle"]))
+                    and isinstance(output.get("color"), str) and bool(output["color"])
+                    and type(output.get("intensity", 1.0)) in (int, float)
+                    and math.isfinite(float(output.get("intensity", 1.0)))
+                    for output in parsed
+                )
+            )
+            if not valid:
+                self.message = "Light prism outputs must contain 2–4 objects with finite angles, non-empty colors and finite intensities"
+                return
+            value = parsed
         if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
             if value in {"none", ""}:
                 value = None
