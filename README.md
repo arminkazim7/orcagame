@@ -164,7 +164,27 @@ The game features **15 regular enemy types**, **seven campaign guardians**, and 
 | **Lanternfish** | Deep-sea fish with a glowing lure | Fires a single luminous projectile |
 | **Barracuda** | Long blue predator with sharp teeth | Hunts at range and dashes after a wind-up |
 
-Fish are introduced progressively from level 2 through level 19. See [Enemy Types and Encounter Progression](docs/ENEMIES.md) for the full encounter progression and save-state details.
+Regular enemy types become eligible at the following campaign levels. Eligibility is probability-weighted, so an enemy's introduction level does not guarantee it will appear in every encounter.
+
+| Enemy | First eligible level |
+|---|---:|
+| Walker | 1 |
+| Flyer | 1 |
+| Clownfish | 2 |
+| Shooter | 4 |
+| Piranha | 4 |
+| Razorfin | 6 |
+| Angelfish | 6 |
+| Electric Ray | 7 |
+| Undertow Eel | 8 |
+| Swordfish | 9 |
+| Bubble Mine | 10 |
+| Lionfish | 12 |
+| Lanternfish | 14 |
+| Frost Wisp | 16 |
+| Barracuda | 19 |
+
+For implementation, save-state and test requirements, see the [enemy runtime and development reference](docs/ENEMIES.md).
 
 ### The seven campaign guardians
 
