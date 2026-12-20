@@ -1015,3 +1015,6 @@ EOF
 
 ## Where editor documents live
 Everything about the level editor is in this file and in `handoffs/` next to it (per-agent change log; append new editor handoffs there). The former `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md` were merged into this file.
+
+
+Friendly ambient creatures are available in the Decor palette as named `Friendly creature: ...` tools. They can be placed as decorations and support selection, movement, deletion, copy/paste, scale editing and save/reload. The editor canvas draws species-coloured silhouettes.
