@@ -446,6 +446,13 @@ class EditorEditingMixin:
             for index in range(len(self.doc.get(key, []))):
                 include(key, index)
 
+        # Start and exit anchors are fixed in the level flow, but remain
+        # part of keyboard traversal so every canvas-selectable object can
+        # be reached without switching to the mouse.
+        for key in ("start", "exit"):
+            if isinstance(self.doc.get(key), dict):
+                include(key, 0)
+
         for index in range(len(self.doc.get("surface_profile", {}).get("holes", []))):
             include("surface_openings", index)
 
@@ -1211,8 +1218,8 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Keyboard traversal follows world-space horizontal order and omits
-        # fixed start/exit anchors, which remain directly selectable.
+        # Keyboard traversal follows world-space horizontal order, including
+        # the fixed start/exit anchors so keyboard users can reach them too.
         objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
