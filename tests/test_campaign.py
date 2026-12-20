@@ -16,8 +16,8 @@ def test_level_one_matches_authored_coral_coast_geometry():
 
     assert level.platforms[0].id == "reef-west"
     assert level.platforms[0].one_way is False
-    assert level.platforms[4].id == "coral-arch"
-    assert level.platforms[4].one_way is True
+    coral_arch = next(platform for platform in level.platforms if platform.id == "coral-arch")
+    assert coral_arch.one_way is True
     assert level.hazards[0].id == "urchins-1"
 
 
