@@ -4,22 +4,19 @@ on:
   push:
     branches: [main]
     paths:
-      - "ports/pygame/orca_game/bonus/**"
-      - "ports/pygame/tests/test_bonus.py"
+      - "orca_game/bonus/**"
+      - "tests/test_bonus.py"
       - ".github/workflows/bonus-port.yml"
   pull_request:
     branches: [main]
     paths:
-      - "ports/pygame/orca_game/bonus/**"
-      - "ports/pygame/tests/test_bonus.py"
+      - "orca_game/bonus/**"
+      - "tests/test_bonus.py"
       - ".github/workflows/bonus-port.yml"
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ports/pygame
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

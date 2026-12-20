@@ -5,7 +5,7 @@ A file is ticked only after its requirements were read from the code and written
 
 Format of each `AGENTS.md` entry: file, what it implements (requirements), invariants other code relies on, save/co-op implications, and the tests that guard it.
 
-## src/ (root) -> src/AGENTS.md
+## src/ (root) -> docs/js-reference/AGENTS.md
 - [x] src/main.js
 - [x] src/game-config.js
 - [x] src/game-state.js
@@ -15,12 +15,12 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/check-all.mjs
 - [x] src/run-tests.mjs
 
-## src/audio -> src/audio/AGENTS.md
+## src/audio -> docs/js-reference/audio/AGENTS.md
 - [x] src/audio/AudioManager.js
 - [x] src/audio/level-motifs.js
 - [x] src/audio/index.js
 
-## src/engine -> src/engine/AGENTS.md
+## src/engine -> docs/js-reference/engine/AGENTS.md
 - [x] src/engine/GameEngine.js
 - [x] src/engine/Camera.js
 - [x] src/engine/Collision.js
@@ -29,10 +29,10 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/engine/Renderer.js
 - [x] src/engine/index.js
 
-## src/input -> src/input/AGENTS.md
+## src/input -> docs/js-reference/input/AGENTS.md
 - [x] src/input/controls.js
 
-## src/player -> src/player/AGENTS.md
+## src/player -> docs/js-reference/player/AGENTS.md
 - [x] src/player/Orca.js
 - [x] src/player/OrcaPhysics.js
 - [x] src/player/OrcaAnimation.js
@@ -42,7 +42,7 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/player/characterManifests.js
 - [x] src/player/index.js
 
-## src/progression -> src/progression/AGENTS.md
+## src/progression -> docs/js-reference/progression/AGENTS.md
 - [x] src/progression/ProgressionManager.js
 - [x] src/progression/LifeManager.js
 - [x] src/progression/ScoreManager.js
@@ -51,16 +51,16 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/progression/species.js
 - [x] src/progression/index.js
 
-## src/save -> src/save/AGENTS.md
+## src/save -> docs/js-reference/save/AGENTS.md
 - [x] src/save/SaveManager.js
 - [x] src/save/index.js
 
-## src/ui -> src/ui/AGENTS.md
+## src/ui -> docs/js-reference/ui/AGENTS.md
 - [x] src/ui/UIManager.js
 - [x] src/ui/bindWorldEvents.js
 - [x] src/ui/index.js
 
-## src/enemies -> src/enemies/AGENTS.md
+## src/enemies -> docs/js-reference/enemies/AGENTS.md
 - [x] src/enemies/index.js
 - [x] src/enemies/bosses.js
 - [x] src/enemies/bonusBosses.js
@@ -71,7 +71,7 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/enemies/enemyManifests.js
 - [x] src/enemies/bossManifests.js
 
-## src/worlds -> src/worlds/AGENTS.md
+## src/worlds -> docs/js-reference/worlds/AGENTS.md
 - [x] src/worlds/WorldSystem.js
 - [x] src/worlds/levels.js
 - [x] src/worlds/level-data.js
@@ -91,7 +91,7 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/worlds/SurvivalZoneGeometry.js
 - [x] src/worlds/LevelRenderer.js
 
-## Asset generators -> src/assets/AGENTS.md
+## Asset generators -> docs/js-reference/assets/AGENTS.md
 - [x] src/assets/characters/orca/generate-sheets.mjs
 - [x] src/assets/characters/octopus/generate-sheets.mjs
 - [x] src/assets/characters/raccoon/generate-sheets.mjs
@@ -99,6 +99,6 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/assets/bosses/generate-sheets.mjs
 - [x] src/assets/bosses/coral-warden/generate-sheet.mjs
 
-## Python port -> ports/pygame/AGENTS.md
-- [x] ports/pygame (module map, parity gaps, verification record)
-- [x] ports/pygame/orca_game/bonus -> ports/pygame/orca_game/bonus/AGENTS.md
+## Python port -> AGENTS.md
+- [x] . (module map, parity gaps, verification record)
+- [x] orca_game/bonus -> orca_game/bonus/AGENTS.md
