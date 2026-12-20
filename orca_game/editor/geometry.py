@@ -54,6 +54,7 @@ PROFILE_ARRAY_PATHS = {
     "school_route": ("objective", "school", "route"),
     "diver_plates": ("objective", "diver_plates"),
     "companion_plates": ("objective", "companion", "plates"),
+    "predator_prey_occluders": ("predator_prey", "occluders"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
