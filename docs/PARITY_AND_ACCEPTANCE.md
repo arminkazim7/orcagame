@@ -2,6 +2,12 @@
 
 > Consolidated on 2026-12-20 from 5 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
+## Consolidated behavioral reference boundary
+
+The archived JavaScript implementation is no longer stored in `docs/js-reference/`. Direct comparison can be made from tag `javascript-final` (`1306e2fe8e000fe29eb590bc9ad8152f595253a5`). Pygame-facing implementation requirements belong in `AGENTS.md`, the relevant module and level docs, and this acceptance document.
+
+Automated tests, desktop play and Pygbag/browser runtime acceptance are separate gates. Passing a unit or integration test never establishes visual parity, input feel, audio balance or browser compatibility.
+
 ## Contents
 
 - [PP-7 — JavaScript/Pygame behavioural parity audit](#pp-7--javascriptpygame-behavioural-parity-audit) — `PP7_BEHAVIOURAL_PARITY_AUDIT.md`
@@ -80,7 +86,7 @@ Method: JavaScript values were extracted from `src/` (regex or by running the re
 | Campaign guardians | `bosses.js` `BOSS_DEFS`: world, size, easy health, walk speed, attack interval, pattern for all 7 | All match (`bosses.py`). |
 | Echo guardians and Convergence | `bosses.js` bonus entries: world, size, health, walk speed, attack interval, pattern, rule | All 8 match (`bonus/data.py`, `bonus/bosses.py`); the port names the Convergence rule `convergence-cycle` internally. |
 | Daily Tide Trials | Ran `generateDailyTideTrials` in Node for 2026-12-18, 2027-01-01 and 2026-02-28 (9 trials) | Seed, share code, realm and device IDs match for all 9 (`tide_trials.py`). |
-| Menu/HUD/UI features | `docs/js-reference/ui/AGENTS.md` requirement list | Differences below. |
+| Menu/HUD/UI features | Pygame presentation and HUD requirements in `AGENTS.md` and `docs/PLAYER_GUIDE.md` | Differences below. |
 | Progression records | `ProgressionManager.js` records | Difference below. |
 
 #### Confirmed implementation differences (new)

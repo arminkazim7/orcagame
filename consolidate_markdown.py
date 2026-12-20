@@ -69,7 +69,7 @@ GROUPS = [
     {"target": f"{LD}/PUZZLE_SYSTEMS.md", "title": "Puzzle runtime, solver and Tide Trials",
      "sources": [f"{LD}/PUZZLE_RUNTIME.md", f"{LD}/PUZZLE_SOLVER.md", f"{LD}/TIDE_TRIALS_API.md"]},
 ]
-MOVES = {"docs/AGENTS_COVERAGE_CHECKLIST.md": "docs/js-reference/COVERAGE_CHECKLIST.md"}
+MOVES = {}
 DELETE = ["restructure_to_port_root.py"]
 STALE_REPORTS = ["docs/archive/root-test-reports/REPORT.md", "docs/archive/root-test-reports/junit.xml",
                  "docs/archive/root-test-reports/report.json"]

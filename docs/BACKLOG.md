@@ -112,7 +112,7 @@ The detailed implementation notes below document the five entries in the impleme
 
 **Tests.** Call range and cooldown; listener filtering; harmony window success and timeout; co-op independence; invalid `listensTo` / `callRadius` definitions throw with the device ID; audio call does not throw when audio is locked or disabled.
 
-**Acceptance.** Three calls work and are audible and visible; one authored room demonstrates each response; solo and co-op both solvable; docs (`docs/js-reference/audio/AGENTS.md`, `docs/level-design/PUZZLE_SYSTEMS.md`) updated; browser check recorded.
+**Acceptance.** Three calls work and are audible and visible; one authored room demonstrates each response; solo and co-op are both solvable; Pygame implementation and puzzle documentation are updated; browser acceptance is recorded.
 
 **Risks and questions.** Key layout on one keyboard for two players; avoid making calls a second sonar; tune cooldowns so calls cannot be spammed through a puzzle.
 

@@ -9,9 +9,9 @@ When the port and archived JavaScript source disagree, follow the JavaScript beh
 ## Repository status and source of truth
 
 - `main` is the current Pygame implementation.
-- `docs/js-reference/AGENTS.md` and `docs/js-reference/<module>/AGENTS.md` describe the behavioral reference requirements.
-- `docs/js-reference/worlds/AGENTS.md` contains campaign and level identity rules.
-- `docs/PARITY_AND_ACCEPTANCE.md` records parity audits and acceptance work.
+- `docs/PARITY_AND_ACCEPTANCE.md` records behavioral parity audits and the source-vs-Pygame comparison boundary.
+- `docs/level-design/` contains campaign identity, puzzle and level-design contracts.
+- The archived JavaScript source at tag `javascript-final` remains available for direct source comparison.
 - Code wins over stale documentation. If code, tests, and documentation disagree, keep the change focused and update the documentation in the same change.
 
 ## Campaign identity

@@ -1,5 +1,13 @@
 # Puzzle runtime, solver and Tide Trials
 
+## Consolidated Pygame contract
+
+The Pygame port uses one shared puzzle runtime with per-level adapters. `puzzle.py` owns generic device state, interactions, prerequisites, sequences, sonar, currents, fields and save/restore primitives; level modules own authored level-specific composition. New mechanics should extend these shared systems rather than add competing implementations or level-number branches.
+
+Stable puzzle and device IDs are save-breaking data. Any new mutable runtime state must serialize, validate, restore safely, and have round-trip and invalid-snapshot coverage. Puzzle actions must remain deterministic under fixed-step simulation and solvable by solo play unless the source explicitly makes co-op convenient rather than required.
+
+The current Pygame world implementation also owns environment, encounter and camera integration. Cross-module communication should use explicit runtime events and public APIs rather than reaching into another module's private state.
+
 > Consolidated on 2026-12-20 from 3 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
 ## Contents
