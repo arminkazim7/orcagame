@@ -2519,7 +2519,7 @@ class EditorEditingMixin:
             return geometry.profile_item(self.doc, key, index)
         if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
         elif key == "surface_openings":
             items = self.doc.get("surface_profile", {}).get("holes", [])
