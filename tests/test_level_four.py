@@ -47,7 +47,7 @@ def test_sunken_ruins_level_four_matches_authored_static_layout():
     assert level.width == 4_800
     assert len(level.platforms) == 13
     assert len(level.hazards) == 3
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 17
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "ruin-forecourt"
