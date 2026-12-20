@@ -85,11 +85,15 @@ class BossSpriteSheets:
             self.errors[boss_id] = f"No original guardian sprite sheet for {boss_id}"
             return False
 
-        png_path = self.asset_root / boss_id / "sheet.png"
-        svg_path = self.asset_root / boss_id / "sheet.svg"
-        path = png_path if png_path.is_file() else svg_path
+        boss_dir = self.asset_root / boss_id
+        png_path = boss_dir / "sheet.png"
+        # Uploaded atlases often retain descriptive export names. Prefer the
+        # canonical sheet.png, then discover a PNG in the boss folder before
+        # falling back to the legacy SVG atlas.
+        png_candidates = sorted(boss_dir.glob("*.png"))
+        path = png_path if png_path.is_file() else (png_candidates[0] if png_candidates else boss_dir / "sheet.svg")
         if not path.is_file():
-            self.errors[boss_id] = f"Missing boss sprite sheet (expected {png_path} or {svg_path})"
+            self.errors[boss_id] = f"Missing boss sprite sheet (expected a PNG in {boss_dir} or {boss_dir / 'sheet.svg'})"
             return False
 
         try:
@@ -128,7 +132,7 @@ class BossSpriteSheets:
                 for row in range(ROWS)
             )
             return True
-        except (OSError, pygame.error) as error:
+        except (OSError, pygame.error, ValueError) as error:
             self.errors[boss_id] = f"Could not load {boss_id} sprites from {path}: {error}"
             return False
 
