@@ -1042,6 +1042,9 @@ class EditorInspectorMixin:
                 companion[parts[0]] = value
         elif field == "objective.shade.interactions":
             self.doc.setdefault("objective", {}).setdefault("shade", {})["interactions"] = value
+        elif field.startswith("light_network."):
+            name = field.split(".", 1)[1]
+            self.doc.setdefault("light_network", {})[name] = value
         elif field.startswith("breath_profile.") or field.startswith("pressure_profile."):
             profile_key, rest = field.split(".", 1)
             profile = self.doc.setdefault(profile_key, {})
