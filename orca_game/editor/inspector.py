@@ -1632,8 +1632,60 @@ class EditorInspectorMixin:
         self.message = f"Reordered {key[:-1]} draw order"
 
     def _layer_items(self) -> list[tuple[str, int, dict]]:
-        return [(key, index, obj) for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")
-                for index, obj in enumerate(self.doc.get(key, []))]
+        """Return every drawable canvas object, not just legacy base-level items."""
+        items: list[tuple[str, int, dict]] = []
+
+        def include(key: str, index: int, obj: object) -> None:
+            if isinstance(obj, dict) and self.object_bounds(key, index) is not None:
+                items.append((key, index, obj))
+
+        collection_keys = (
+            "platforms", "hazards", "decorations", "enemies", "collectibles",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        )
+        for key in collection_keys:
+            for index, obj in enumerate(self.doc.get(key, [])):
+                include(key, index, obj)
+
+        for index, obj in enumerate(self.doc.get("surface_profile", {}).get("holes", [])):
+            include("surface_openings", index, obj)
+
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            for key, section in (("predator_prey_roster", "roster"),
+                                 ("predator_prey_refuges", "refuges"),
+                                 ("predator_prey_occluders", "occluders")):
+                for index, obj in enumerate(profile.get(section, [])):
+                    include(key, index, obj)
+
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (("light_sources", "sources"),
+                                 ("light_mirrors", "mirrors"),
+                                 ("light_receivers", "receivers")):
+                for index, obj in enumerate(network.get(section, [])):
+                    include(key, index, obj)
+
+        for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                    *geometry.PROFILE_ZONE_KEYS.keys()):
+            for index, obj in enumerate(geometry.profile_collection(self.doc, key)):
+                include(key, index, obj)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index, obj in enumerate(authored.get("devices", [])):
+                include("authored_puzzle_devices", index, obj)
+
+        for key in ("start", "exit", "boss"):
+            obj = self.doc.get(key)
+            if isinstance(obj, dict):
+                include(key, 0, obj)
+        station = self.doc.get("objective", {}).get("boss_station")
+        if isinstance(station, dict):
+            include("boss_station", 0, station)
+        return items
 
     def _move_layer_focus(self, delta: int) -> bool:
         items = self._layer_items()
