@@ -48,7 +48,6 @@ SPECIES_CATALOG = (
     ("fjord-whale", "Fjord whale", "Nordic Realms", "creature", "friendly-fjord-whale", "Whales use sound to communicate and navigate, especially where visibility is limited.", ""),
     ("great-barracuda", "Great barracuda", "Nordic Realms", "creature", "barracuda", "Great barracuda inhabit tropical and subtropical seas, commonly around reefs, seagrass beds and mangroves.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/great-barracuda/"),
     ("frost-jotunn", "Frost Jötunn", "Nordic Realms", "guardian", "frost-jotunn", "Guardian record: attacks with a fan of ice shards, with a denser pattern in its second phase.", ""),
-)
     ("fan-coral", "Fan coral", "Coral Coast", "flora", "flora-fan-coral", "Fan coral forms branching colonies that sway gently with passing currents.", ""),
     ("sea-anemone", "Reef sea anemone", "Coral Coast", "flora", "flora-sea-anemone", "Sea anemones anchor to hard surfaces and extend soft tentacles into the current.", ""),
     ("reef-sponge", "Reef sponge", "Coral Coast", "flora", "flora-reef-sponge", "Reef sponges filter tiny particles from seawater through porous bodies.", ""),
@@ -70,6 +69,7 @@ SPECIES_CATALOG = (
     ("rune-kelp", "Rune kelp", "Nordic Realms", "flora", "flora-rune-kelp", "Dark fronds marked by pale bands sway beneath the cold northern waters.", ""),
     ("aurora-reed", "Aurora reed", "Nordic Realms", "flora", "flora-aurora-reed", "Slender glowing reeds shimmer softly in the cold fjord currents.", ""),
     ("fjord-bloom", "Fjord bloom", "Nordic Realms", "flora", "flora-fjord-bloom", "Small hardy blooms brighten sheltered rock ledges beneath the northern sea.", ""),
+)
 REALM_REWARDS = (
     ("Coral Coast", "Coral Bloom", "✿"),
     ("Sunken Ruins", "Ruins Sigil", "◇"),
