@@ -1028,3 +1028,6 @@ Pearl clam collectibles are available in the Items palette as `Pearl clam`. They
 
 
 The Draw order layer panel lists every drawable canvas object, including native mechanic/profile objects (predator/prey roster, refuges and occluders; light-network objects; profile geometry; authored puzzle devices and anchors). Keyboard focus and Enter selection must work for those objects just as for legacy platforms, hazards, decorations, enemies and collectibles.
+
+
+Light-network state effects keep their `when` requirements synchronized with puzzle-device deletion. Deleting a referenced device removes only that requirement and preserves the effect and any requirements for other devices.

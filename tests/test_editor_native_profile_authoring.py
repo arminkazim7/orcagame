@@ -1101,3 +1101,29 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
         assert editor.doc["light_network"]["prisms"] == []
     finally:
         editor.close()
+
+
+def test_deleting_puzzle_device_detaches_light_network_effect_requirements() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["puzzle_devices"] = [_device("switch-a")]
+        editor.doc["light_network"] = {
+            "sources": [{"id": "beam-a", "x": 0, "y": 0, "direction": [1, 0]}],
+            "mirrors": [], "receivers": [], "prisms": [], "obstacles": [],
+            "effects": [{
+                "target": "source", "target_id": "beam-a", "action": "disable",
+                "when": [{"id": "switch-a", "state": True},
+                         {"device_id": "switch-b", "state": False}],
+            }],
+        }
+        editor.selected = ("puzzle_devices", 0)
+        editor.selected_items = {editor.selected}
+        editor.delete_selection()
+
+        assert editor.doc["puzzle_devices"] == []
+        assert editor.doc["light_network"]["effects"] == [{
+            "target": "source", "target_id": "beam-a", "action": "disable",
+            "when": [{"device_id": "switch-b", "state": False}],
+        }]
+    finally:
+        editor.close()
