@@ -1174,13 +1174,27 @@ def test_light_obstacles_are_native_canvas_objects() -> None:
 
         editor.select_all()
         assert target in editor.selected_items
+
+        editor.screen = pygame.Surface((1280, 720))
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        editor.tool = "select"
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=(SIDEBAR + 320, 42 + 240),
+        ))
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=(SIDEBAR + 344, 42 + 252),
+        ))
+        assert editor.selected == target
+        assert (obstacle["x"], obstacle["y"]) == (312.0, 228.0)
+
         editor.selected = target
         editor.selected_items = {target}
         editor.nudge_selection(16.0, 8.0)
-        assert (obstacle["x"], obstacle["y"]) == (304.0, 224.0)
+        assert (obstacle["x"], obstacle["y"]) == (328.0, 236.0)
 
         bounds = editor.object_bounds(*target)
-        from orca_game.editor.shared import SIDEBAR
         handle_pos = (SIDEBAR + bounds.right, 42 + bounds.centery)
         assert editor.resize_handle_at(handle_pos) == "e"
         editor.resize_state = (target, "e", bounds.copy(), (bounds.right, bounds.centery))
