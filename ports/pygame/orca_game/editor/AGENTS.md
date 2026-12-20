@@ -1021,3 +1021,6 @@ Friendly ambient creatures are available in the Decor palette as named `Friendly
 
 
 Pearl clam collectibles are available in the Items palette as `Pearl clam`. They use the pearl collectible kind and support the standard collectible selection, movement, deletion, copy/paste and save/reload workflows.
+
+
+Editor feature parity audit: every collectible kind used by campaign levels, including `pearl`, is supported by custom-level validation and campaign conversion. Pearl clams have a dedicated canvas preview as well as an Items palette tool. The palette-wide placement/save-load smoke test covers all editor tools; flora and friendly-creature smoke tests cover all campaign decoration species.
