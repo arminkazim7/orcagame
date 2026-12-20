@@ -6,8 +6,9 @@ from .shared import *  # noqa: F401,F403
 
 def _current_modifiers(event: pygame.event.Event | None = None) -> int:
     """Read modifiers without requiring a live video device in headless tests."""
-    if event is not None and hasattr(event, "mod"):
-        return int(event.mod)
+    modifiers = getattr(event, "mod", None) if event is not None else None
+    if modifiers is not None:
+        return int(modifiers)
     if pygame.display.get_init() and pygame.display.get_surface() is not None:
         return pygame.key.get_mods()
     return 0
@@ -354,6 +355,8 @@ class EditorEventMixin:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
+            if self.screen is None:
+                return
             mouse_x, mouse_y = _current_mouse_position()
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
