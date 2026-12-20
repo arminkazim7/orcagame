@@ -55,7 +55,7 @@ PALETTE = [
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"), ("Pearl clam", "pearl"),
     ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
     ("Magnetic field", "magnetic_field"), ("Light source", "light_source"),
-    ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"), ("Light prism", "light_prism"),
+    ("Light mirror", "light_mirror"), ("Light receiver", "light_receiver"), ("Light prism", "light_prism"), ("Light obstacle", "light_obstacle"),
     ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
     ("Moving platform / Floe", "moving_platform"),
     ("Current zone", "current_zone"), ("Echo surface", "echo_surface"),
