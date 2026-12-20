@@ -345,6 +345,9 @@ class EditorEventMixin:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
             mouse_pos = getattr(event, "pos", None)
             if mouse_pos is None:
                 mouse_pos = (
@@ -369,9 +372,9 @@ class EditorEventMixin:
                     visible_height = max(0, self.screen.get_height()-330-158)
                     maximum = max(0, len(self._inspector_specs())*24-visible_height)
                     self.inspector_scroll = max(0, min(maximum, self.inspector_scroll-event.y*30))
-            elif pygame.key.get_mods() & pygame.KMOD_CTRL:
+            elif mods & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
-            elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
+            elif mods & pygame.KMOD_SHIFT:
                 self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.y * 80))
             else:
                 anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
@@ -380,6 +383,9 @@ class EditorEventMixin:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
             if event.button == 1 and not self.dialog:
                 for axis, bar in self._canvas_scrollbar_geometry().items():
                     track, thumb = bar["track"], bar["thumb"]
@@ -523,7 +529,6 @@ class EditorEventMixin:
                             self.drag_world = None
                             return
                         target = self.hit_test(world)
-                        mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
                             if target in self.selected_items:
                                 self.selected_items.remove(target)
