@@ -1,17 +1,17 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-20T18:49:04+00:00
-- Commit: `336de65020254ccbe16f898f41d0cf7f50ca7a39` (`main`)
-- Commit subject: Merge pull request #522 from arminkazim7/docs/consolidate-pygame-agents
-- Total: 1778  ·  passed 1753  ·  failed 16  ·  errors 0  ·  skipped 9
+- Generated: 2026-12-20T20:17:39+00:00
+- Commit: `5a3fd83fc4403472db06ed29165fb0807d62096e` (`main`)
+- Commit subject: Merge pull request #531 from arminkazim7/art/polish-boss-sprites-lifelike
+- Total: 1780  ·  passed 1762  ·  failed 9  ·  errors 0  ·  skipped 9
 - Result: **FAIL**
 
-## Failures (16)
+## Failures (9)
 
 ### FAILED: tests.test_campaign :: test_level_one_matches_authored_coral_coast_geometry
 
 - Where: `tests.test_campaign`
-- Message: AssertionError: assert 11 == 9
+- Message: AssertionError: assert 'reef-rise-step' == 'coral-arch'
 
 ```
 def test_level_one_matches_authored_coral_coast_geometry():
@@ -22,195 +22,74 @@ def test_level_one_matches_authored_coral_coast_geometry():
         assert level.width == 4_800
         assert len(level.platforms) == 19
         assert len(level.hazards) == 2
->       assert len(level.decorations) == 9
-E       AssertionError: assert 11 == 9
-E        +  where 11 = len((Decoration(kind='coral', x=350, y=470, scale=1.2), Decoration(kind='coral', x=1510, y=470, scale=1.0), Decoration(kin...0), Decoration(kind='coral-arch', x=680, y=470, scale=1.3), Decoration(kind='reef-fan', x=1450, y=470, scale=1.4), ...))
-E        +    where (Decoration(kind='coral', x=350, y=470, scale=1.2), Decoration(kind='coral', x=1510, y=470, scale=1.0), Decoration(kin...0), Decoration(kind='coral-arch', x=680, y=470, scale=1.3), Decoration(kind='reef-fan', x=1450, y=470, scale=1.4), ...) = CampaignLevel(number=1, id='level-01', name='Coral Coast — Dive 1', world_id='coral-coast', world_name='Coral Coast', ...breath_profile=None, pressure_profile=None, gravity_fields=(), moving_platforms=(), kelp_fields=(), predator_prey=None).decorations
-
-tests\test_campaign.py:14: AssertionError
-```
-
-### FAILED: tests.test_campaign :: test_kelp_forest_level_ten_static_layout_matches_authored_source
-
-- Where: `tests.test_campaign`
-- Message: AssertionError: assert {'badge-10', ...clam-10', ...} == {'badge-10', ...a-berry-10-1'}
-
-```
-def test_kelp_forest_level_ten_static_layout_matches_authored_source():
-        level = create_campaign_level(10)
-    
-        assert level.id == "level-10"
-        assert level.name == "Kelp Forest — Dive 1"
-        assert level.world_id == "kelp-forest"
-        assert level.world_name == "Kelp Forest"
-        assert level.width == 4_800
-        assert len(level.platforms) == 4
-        assert len(level.hazards) == 3
-        assert len(level.decorations) == 14
+        assert len(level.decorations) == 11
         assert len(level.enemy_spawn_points) == 4
-        assert [platform.id for platform in level.platforms] == [
-            "kelp-bank", "kelp-clearing", "forest-floor", "grove-exit"
-        ]
-        assert [(platform.x, platform.width) for platform in level.platforms] == [
-            (0, 740), (900, 900), (1960, 820), (2940, 1860)
-        ]
-        assert [hazard.id for hazard in level.hazards] == [
-            "thorn-root", "spore-vent", "thorn-bed"
-        ]
-        assert [point.platform_index for point in level.enemy_spawn_points] == [1, 1, 3, 3]
     
-        items = {item.id: item for item in level.collectibles}
->       assert set(items) == {
-            "sea-berry-10-1", "golden-krill-10-2", "bubble-shell-10-3",
-            "life-10-4", "checkpoint-10-5", "badge-10"
+        assert level.platforms[0].id == "reef-west"
+        assert level.platforms[0].one_way is False
+>       assert level.platforms[4].id == "coral-arch"
+E       AssertionError: assert 'reef-rise-step' == 'coral-arch'
+E         
+E         #x1B[0m#x1B[91m- coral-arch#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E         #x1B[92m+ reef-rise-step#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+
+tests\test_campaign.py:19: AssertionError
+```
+
+### FAILED: tests.test_custom_level :: test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects
+
+- Where: `tests.test_custom_level`
+- Message: AssertionError: assert {('authored_p...lds', 0), ...} <= {('authored_p...ons', 0), ...}
+
+```
+def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
+        editor = Editor(create_window=False)
+        editor.doc = sample_level()
+        editor.doc.update({
+            "puzzle_devices": [{"id": "switch", "x": 180, "y": 120}],
+            "moving_platforms": [{"id": "lift", "x": 260, "y": 120, "w": 80, "h": 20}],
+            "movable_objects": [{"id": "crate", "x": 340, "y": 150, "w": 40, "h": 40}],
+            "movable_fields": [{"id": "magnet", "center": [420, 160], "radius": 40}],
+            "ecosystem_fields": [{"id": "ecosystem", "center": [520, 160], "radius": 40}],
+            "gravity_fields": [{"id": "gravity", "center": [620, 160], "radius": 40}],
+            "current_zones": [{"id": "current", "x": 680, "y": 120, "w": 80, "h": 80}],
+            "echo_surfaces": [{"id": "echo", "x": 780, "y": 120, "w": 80, "h": 20}],
+            "kelp_fields": [{"id": "kelp", "x": 880, "y": 120, "w": 80, "h": 100}],
+            "boss": {"id": "coral-warden"},
+            "authored_puzzle": {"devices": [{"id": "source-device", "x": 980, "y": 160}]},
+        })
+        editor.doc["surface_profile"] = {
+            "waterline_y": 100,
+            "holes": [{"id": "opening", "x": 1080, "y": 100, "w": 48, "h": 16}],
         }
-E       AssertionError: assert {'badge-10', ...clam-10', ...} == {'badge-10', ...a-berry-10-1'}
-E         
-E         Extra items in the left set:
-E         #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mpearl-clam-10#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         Use -v to get more diff
-
-tests\test_campaign.py:203: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_editor_keyboard_selection_nudge_copy_paste_and_delete
-
-- Where: `tests.test_custom_level`
-- Message: AssertionError: assert 6 == 8
-
-```
-def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
-        from orca_game.editor.app import Editor
-    
-        editor = Editor(create_window=False)
-        editor.doc = sample_level()
+        editor.doc["predator_prey"] = {
+            "roster": [{"id": "prey", "x": 1160, "y": 160, "species_id": "reef-minnow"}],
+            "refuges": [{"id": "refuge", "x": 1220, "y": 120, "w": 80, "h": 60}],
+        }
+        editor.doc["light_network"] = {
+            "sources": [{"id": "source", "x": 1340, "y": 160}],
+            "mirrors": [{"deviceId": "mirror", "x": 1420, "y": 160, "radius": 20}],
+            "receivers": [{"id": "receiver", "x": 1500, "y": 160, "radius": 20}],
+        }
+        editor.doc["objective"]["boss_station"] = {
+            "id": "station", "x": 1580, "y": 160, "radius": 24,
+        }
         editor.selected = None
-        editor.selected_items = set()
-        editor.clipboard = []
-        editor.grid = 20
-        editor.undo = []
-        editor.redo = []
-        editor.dirty = False
-        editor.message = ""
-        editor.select_all()
->       assert len(editor.selected_items) == 8
-E       AssertionError: assert 6 == 8
-E        +  where 6 = len({('collectibles', 0), ('decorations', 0), ('enemies', 0), ('hazards', 0), ('platforms', 0), ('platforms', 1)})
-E        +    where {('collectibles', 0), ('decorations', 0), ('enemies', 0), ('hazards', 0), ('platforms', 0), ('platforms', 1)} = <orca_game.editor.app.Editor object at 0x000001D8204BBA50>.selected_items
-
-tests\test_custom_level.py:609: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_level_six_current_zones_are_extracted_and_state_gated
-
-- Where: `tests.test_custom_level`
-- Message: assert (0.0, 0.0) == (90.0, -12.0)
-
-```
-def test_level_six_current_zones_are_extracted_and_state_gated() -> None:
-        authored = create_campaign_level(6)
-        document = from_campaign_level(authored)
-        zones = {zone["id"]: zone for zone in document["current_zones"]}
-        assert set(zones) == {"colossus-upper-current", "colossus-lower-current"}
-        assert zones["colossus-upper-current"]["requires"] == [{"id": "engine-valve-a", "state": True}]
-        assert zones["colossus-lower-current"]["requires"] == [{"id": "engine-valve-b", "state": True}]
-        level = to_campaign_level(loads_level(dumps_level(document)))
-        assert level.current_zones == tuple(document["current_zones"])
-        game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
-        game.player.x, game.player.y = 3300, 330
-        game.puzzle.states["engine-valve-a"] = False
-        game._update_custom_currents(game.player)
-        assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
-        game.puzzle.states["engine-valve-a"] = True
-        game._update_custom_currents(game.player)
->       assert (game.player.current_flow_x, game.player.current_flow_y) == (90.0, -12.0)
-E       assert (0.0, 0.0) == (90.0, -12.0)
-E         
-E         At index 0 diff: #x1B[0m#x1B[94m0.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m90.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         Use -v to get more diff
-
-tests\test_custom_level.py:1907: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_editor_reverse_tab_cycle_starts_at_last_canvas_object
-
-- Where: `tests.test_custom_level`
-- Message: KeyError: 'surface_profile'
-
-```
-def test_editor_reverse_tab_cycle_starts_at_last_canvas_object() -> None:
-        editor = Editor(create_window=False)
-        editor.doc = sample_level()
-        # Isolate this traversal contract from default anchors and geometry so
-        # the rightmost authored object is unambiguous.
-        for key in (
-            "platforms", "hazards", "enemies", "collectibles", "decorations",
-            "movable_objects", "movable_fields", "ecosystem_fields", "gravity_fields",
-            "current_zones", "echo_surfaces", "kelp_fields", "moving_platforms",
-        ):
-            editor.doc[key] = []
-        editor.doc["start"] = None
-        editor.doc["exit"] = None
-        editor.doc["boss"] = None
->       editor.doc["surface_profile"]["holes"] = []
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       KeyError: 'surface_profile'
-
-tests\test_custom_level.py:6470: KeyError
-```
-
-### FAILED: tests.test_editor_native_profile_authoring :: test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle
-
-- Where: `tests.test_editor_native_profile_authoring`
-- Message: KeyError: 'surface_profile'
-
-```
-def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() -> None:
-        editor = Editor(create_window=False)
-        try:
-            # Keep this focused on the two occluders, not unrelated starter objects.
-            for key in (
-                "platforms", "hazards", "enemies", "collectibles", "decorations",
-                "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
-                "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
-                "moving_platforms",
-            ):
-                editor.doc[key] = []
-            editor.doc["start"] = None
-            editor.doc["exit"] = None
-            editor.doc["boss"] = None
->           editor.doc["surface_profile"]["holes"] = []
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E           KeyError: 'surface_profile'
-
-tests\test_editor_native_profile_authoring.py:59: KeyError
-```
-
-### FAILED: tests.test_editor_native_profile_authoring :: test_keyboard_selection_cycle_follows_horizontal_world_order_across_types
-
-- Where: `tests.test_editor_native_profile_authoring`
-- Message: AssertionError: assert ('exit', 0) == ('hazards', 0)
-
-```
-def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() -> None:
-        editor = Editor(create_window=False)
-        try:
-            editor.doc["platforms"] = [{"id": "p1", "x": 300, "y": 300, "w": 120, "h": 20, "one_way": False, "angle": 0.0}]
-            editor.doc["hazards"] = [{"id": "h1", "kind": "spikes", "x": 100, "y": 300, "w": 40, "h": 20}]
-            editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 400, "y": 260, "platform": "p1"}]
-            editor.doc["collectibles"] = [{"id": "c1", "kind": "badge", "x": 200, "y": 260}]
+        editor.selected_items.clear()
     
-            editor.selected = ("platforms", 0)
+        visited = set()
+        first = None
+        for _ in range(100):
             editor.cycle_selection()
-            assert editor.selected == ("enemies", 0)
-            editor.cycle_selection()
->           assert editor.selected == ("hazards", 0)
-E           AssertionError: assert ('exit', 0) == ('hazards', 0)
-E             
-E             At index 0 diff: #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mexit#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mhazards#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E             Use -v to get more diff
-
-tests\test_editor_native_profile_authoring.py:89: AssertionError
+            if first is None:
+                first = editor.selected
+            elif editor.selected == first:
+                break
+            visited.add(editor.selected)
+    
+        expected = {
+            ("puzzle_devices", 0), ("moving_platforms", 0), ("movable_objects", 0),
+            ("movable_fields", 0)
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_shift_f10_opens_keyboard_context_menu_for_selection
@@ -228,13 +107,13 @@ def test_shift_f10_opens_keyboard_context_menu_for_selection() -> None:
     
 >           editor.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F10, mod=pygame.KMOD_SHIFT, unicode=""))
 
-tests\test_editor_native_profile_authoring.py:103: 
+tests\test_editor_native_profile_authoring.py:116: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 orca_game\editor\events.py:19: in handle
     self._handle_event(event)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <orca_game.editor.app.Editor object at 0x000001D822C87ED0>
+self = <orca_game.editor.app.Editor object at 0x000001B3084216D0>
 event = <Event(768-KeyDown {'key': 1073741891, 'mod': 3, 'unicode': ''})>
 
     def _handle_event(self, event: pygame.event.Event) -> None:
@@ -288,40 +167,13 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
 >           pygame.mouse.set_pos((editor.screen.get_width() - INSPECTOR - 110, 150))
 E           pygame.error: video system not initialized
 
-tests\test_editor_native_profile_authoring.py:858: error
-```
-
-### FAILED: tests.test_editor_native_profile_authoring :: test_select_all_includes_native_profile_objects_and_anchors
-
-- Where: `tests.test_editor_native_profile_authoring`
-- Message: AssertionError: assert ('start', 0) in {('authored_puzzle_devices', 0), ('light_prisms', 0), ('platforms', 0), ('platforms', 1)}
-
-```
-def test_select_all_includes_native_profile_objects_and_anchors() -> None:
-        editor = Editor(create_window=False)
-        try:
-            editor.doc["start"] = {"x": 120.0, "y": 180.0}
-            editor.doc["authored_puzzle"] = {
-                "devices": [{"id": "authored-device", "x": 420.0, "y": 180.0,
-                             "w": 48.0, "h": 48.0}]
-            }
-            editor.doc["light_network"] = {
-                "sources": [], "mirrors": [], "receivers": [],
-                "prisms": [{"id": "prism-a", "x": 620.0, "y": 180.0,
-                            "w": 36.0, "h": 36.0}],
-            }
-            editor.select_all()
->           assert ("start", 0) in editor.selected_items
-E           AssertionError: assert ('start', 0) in {('authored_puzzle_devices', 0), ('light_prisms', 0), ('platforms', 0), ('platforms', 1)}
-E            +  where {('authored_puzzle_devices', 0), ('light_prisms', 0), ('platforms', 0), ('platforms', 1)} = <orca_game.editor.app.Editor object at 0x000001D82292EC90>.selected_items
-
-tests\test_editor_native_profile_authoring.py:881: AssertionError
+tests\test_editor_native_profile_authoring.py:871: error
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_light_prisms_support_complete_selection_copy_paste_and_delete
 
 - Where: `tests.test_editor_native_profile_authoring`
-- Message: IndexError: pop index out of range
+- Message: AssertionError: assert ('platforms', 0) == ('light_prisms', 0)
 
 ```
 def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None:
@@ -338,40 +190,13 @@ def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None
             editor.selected = target
             editor.selected_items = {target}
             editor.cycle_selection()
-            assert editor.selected == target
-            editor.copy_selection()
-            editor.paste_selection()
-            prisms = editor.doc["light_network"]["prisms"]
-            assert len(prisms) == 2
-            assert prisms[1]["id"] != prisms[0]["id"]
-            assert prisms[1]["x"] == prisms[0]["x"] + editor.grid
->           editor.delete_selection()
+>           assert editor.selected == target
+E           AssertionError: assert ('platforms', 0) == ('light_prisms', 0)
+E             
+E             At index 0 diff: #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mplatforms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mlight_prisms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             Use -v to get more diff
 
-tests\test_editor_native_profile_authoring.py:909: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-orca_game\editor\editing.py:918: in delete_selection
-    self._delete_selection_now(targets)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <orca_game.editor.app.Editor object at 0x000001D822B32990>, targets = {('light_prisms', 1)}, detach = False
-
-    def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
-        removable = [(key, index) for key, index in targets
-                     if isinstance(self.doc.get(key), list)
-                     and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {
-            "predator_prey_roster": "roster",
-            "predator_prey_refuges": "refuges",
-            "predator_prey_occluders": "occluders",
-        }
-        profile = self.doc.get("predator_prey", {})
-        removable_nested = [
-            (key, index) for key, index in targets
-            if key in nested_keys and isinstance(profile, dict)
-            and 0 <= index < len(profile.get(nested_keys[key], []))
-        ]
-        removable_surface_openings = [
-            (key, index) for k
+tests\test_editor_native_profile_authoring.py:915: AssertionError
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_light_prism_inspector_drag_and_delete_paths
@@ -401,10 +226,10 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
                 pygame.MOUSEBUTTONDOWN, button=1, pos=start,
             ))
 
-tests\test_editor_native_profile_authoring.py:1119: 
+tests\test_editor_native_profile_authoring.py:1132: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <orca_game.editor.app.Editor object at 0x000001D8221B92D0>
+self = <orca_game.editor.app.Editor object at 0x000001B3084827D0>
 event = <Event(1025-MouseButtonDown {'button': 1, 'pos': (430, 222)})>
 
     def _handle_event(self, event: pygame.event.Event) -> None:
@@ -469,10 +294,10 @@ def test_light_obstacles_are_native_canvas_objects() -> None:
                 pygame.MOUSEBUTTONDOWN, button=1, pos=(SIDEBAR + 320, 42 + 240),
             ))
 
-tests\test_editor_native_profile_authoring.py:1215: 
+tests\test_editor_native_profile_authoring.py:1234: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <orca_game.editor.app.Editor object at 0x000001D822F78590>
+self = <orca_game.editor.app.Editor object at 0x000001B309BABF50>
 event = <Event(1025-MouseButtonDown {'button': 1, 'pos': (510, 282)})>
 
     def _handle_event(self, event: pygame.event.Event) -> None:
@@ -491,53 +316,10 @@ event = <Event(1025-MouseButtonDown {'button': 1, 'pos': (510, 282)})>
             if on_canvas and not self.palette_search_focus and self.inspector_focu
 ```
 
-### FAILED: tests.test_level_nineteen :: test_level_nineteen_matches_authored_rune_fjords_layout
-
-- Where: `tests.test_level_nineteen`
-- Message: AssertionError: assert {'badge-19', ...clam-19', ...} == {'badge-19', ...a-berry-19-1'}
-
-```
-def test_level_nineteen_matches_authored_rune_fjords_layout():
-        level = create_campaign_level(19)
-    
-        assert level.id == "level-19"
-        assert level.name == "Nordic Realms — Dive 1"
-        assert level.world_id == "nordic-realms"
-        assert level.world_name == "Nordic Realms"
-        assert level.boss_id is None
-        assert [(p.id, p.x, p.width) for p in level.platforms] == [
-            ("fjord-shore", 0, 700),
-            ("rune-bridge", 860, 880),
-            ("frozen-rootway", 1900, 900),
-            ("valhalla-road", 2960, 1840),
-        ]
-        assert [(h.id, h.kind, h.x) for h in level.hazards] == [
-            ("rune-thorns", "spikes", 620),
-            ("frost-geyser", "vent", 1510),
-            ("broken-rune", "spikes", 2760),
-        ]
-        assert len(level.decorations) == 14
-        assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
-            (450, 255, 0), (2400, 260, 2), (3100, 330, 3), (4550, 310, 3)
-        ]
-        items = {item.id: item for item in level.collectibles}
->       assert set(items) == {
-            "sea-berry-19-1", "golden-krill-19-2", "bubble-shell-19-3",
-            "life-19-4", "checkpoint-19-5", "badge-19",
-        }
-E       AssertionError: assert {'badge-19', ...clam-19', ...} == {'badge-19', ...a-berry-19-1'}
-E         
-E         Extra items in the left set:
-E         #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mpearl-clam-19#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         Use -v to get more diff
-
-tests\test_level_nineteen.py:45: AssertionError
-```
-
 ### FAILED: tests.test_presentation :: test_journal_hotkeys_navigation_and_screen_reader_field_notes
 
 - Where: `tests.test_presentation`
-- Message: AssertionError: assert 'Sideways locomotion' in 'Expedition Journal. 1 of 64 discoveries recorded. Coral Coast. 1 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
+- Message: AssertionError: assert 'Coral Warden' in 'Expedition Journal. 2 of 64 discoveries recorded. Coral Coast. 2 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
 
 ```
 def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
@@ -562,77 +344,68 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
     
         # A discovered entry exposes its field note and source domain to narration.
         ui.journal_realm_index = 0
-        ui.journal_scroll = 0
+        ui.journal_scroll = 3  # reef-crab is the fourth Coral Coast catalogue entry.
         ui.journal_species.add("reef-crab")
         spoken = ui.narration_text()
->       assert "Sideways locomotion" in spoken
-E       AssertionError: assert 'Sideways locomotion' in 'Expedition Journal. 1 of 64 discoveries recorded. Coral Coast. 1 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
+        assert "Sideways locomotion" in spoken
+        assert "pubmed.ncbi.nlm.nih.gov" in spoken
+    
+        ui.journal_species.add("coral-warden")
+        ui.journal_scroll = 4
+        guardian_spoken = ui.narration_text()
+>       assert "Coral Warden" in guardian_spoken
+E       AssertionError: assert 'Coral Warden' in 'Expedition Journal. 2 of 64 discoveries recorded. Coral Coast. 2 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
 
-tests\test_presentation.py:38: AssertionError
+tests\test_presentation.py:44: AssertionError
 ```
 
-### FAILED: tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+### FAILED: tests.test_presentation :: test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets
 
-- Where: `tests.test_wp7_engine_hardening`
-- Message: NotADirectoryError: [WinError 267] The directory name is invalid
+- Where: `tests.test_presentation`
+- Message: AssertionError: assert 'coral-warden' in {}
 
 ```
-def test_campaign_spawn_snapshot_matches_pre_editor_commit() -> None:
-        """Compare every campaign spawn against the reviewed authored-campaign baseline."""
-        root = Path(__file__).resolve().parents[1]
-        env = os.environ.copy()
-        env.setdefault("SDL_VIDEODRIVER", "dummy")
-        env.setdefault("SDL_AUDIODRIVER", "dummy")
-        script = r"""
-    import json
-    from orca_game.enemies import WalkerSystem
-    from orca_game.world import create_campaign_level
-    result = {}
-    for difficulty in ("easy", "hard"):
-        for number in range(1, 22):
-            system = WalkerSystem(create_campaign_level(number), difficulty=difficulty)
-            result[f"{number}:{difficulty}"] = [
-                {
-                    "type": enemy.type,
-                    "x": round(enemy.x, 6),
-                    "y": round(enemy.y, 6),
-                    "patrol_min": round(enemy.patrol_min, 6),
-                    "patrol_max": round(enemy.patrol_max, 6),
-                }
-                for enemy in system.enemies
-            ]
-    print(json.dumps(result, sort_keys=True, separators=(",", ":")))
-    """
-        with tempfile.TemporaryDirectory(prefix="orca-pre-editor-") as directory:
-            baseline = Path(directory) / "baseline"
-            subprocess.run(
-                ["git", "worktree", "add", "--detach", str(baseline), PRE_EDITOR_COMMIT],
-                cwd=root, check=True, capture_output=True, text=True,
-            )
-            try:
->               completed = subprocess.run(
-                    [sys.executable, "-c", script],
-                    cwd=baseline / "ports" / "pygame",
-                    env=env, check=True, capture_output=True, text=True,
-                )
+def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
+        import os
+    
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+        pygame.init()
+        screen = pygame.Surface((960, 540))
+        screen.fill((5, 37, 67))
+        ui = Presentation()
+        ui.mode = "journal"
+        ui.journal_species.update({"reef-crab", "coral-warden"})
+        font = pygame.font.Font(None, 26)
+        small = pygame.font.Font(None, 20)
+        title = pygame.font.Font(None, 38)
+    
+        # Reef crab maps to the original walker sheet in the species catalogue.
+        ui.journal_scroll = 0
+        ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
+        assert ui._journal_enemy_sheets is not None
+        assert "walker" in ui._journal_enemy_sheets._frames, ui._journal_enemy_sheets.errors
+        assert ui._journal_enemy_sheets._frames["walker"][0][0].get_bounding_rect().width > 0
+    
+        # The guardian entry uses the original Coral Warden boss sheet.
+        screen.fill((5, 37, 67))
+        ui.journal_scroll = 4
+        ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
+        assert ui._journal_boss_sheets is not None
+>       assert "coral-warden" in ui._journal_boss_sheets._frames
+E       AssertionError: assert 'coral-warden' in {}
+E        +  where {} = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001B30898D510>._frames
+E        +    where <orca_game.boss_sprites.BossSpriteSheets object at 0x000001B30898D510> = <orca_game.presentation.Presentation object at 0x000001B3089256D0>._journal_boss_sheets
 
-tests\test_wp7_engine_hardening.py:76: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\subprocess.py:548: in run
-    with Popen(*popenargs, **kwargs) as process:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\subprocess.py:1026: in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_presentation.py:659: AssertionError
 ```
 
 ## Slowest tests
 
-- 4.50s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
-- 2.63s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 1.61s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
-- 1.49s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[examples]
-- 1.43s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 6.53s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
+- 2.65s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 1.72s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.69s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 1.33s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
 
 ## Skipped (9)
 
