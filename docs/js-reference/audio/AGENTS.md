@@ -109,7 +109,7 @@ Orca Voice integrates `playCall('whistle')`, `playCall('pulse')` and `playCall('
 
 #### Boss music
 
-Tracks `boss-1` … `boss-7`, `echo-1` … `echo-7` and `convergence` are defined (see `src/audio/AGENTS.md`). Calling `playBossMusic` stops the previous scheduler before starting the new theme. A boss theme loops until `stopMusic`, another track request, or audio pause. On boss defeat, the integration layer should stop the boss theme and play the boss-defeat/fanfare sequence, then call `playMusic()` when regular gameplay resumes.
+Tracks `boss-1` … `boss-7`, `echo-1` … `echo-7` and `convergence` are defined (see `docs/js-reference/audio/AGENTS.md`). Calling `playBossMusic` stops the previous scheduler before starting the new theme. A boss theme loops until `stopMusic`, another track request, or audio pause. On boss defeat, the integration layer should stop the boss theme and play the boss-defeat/fanfare sequence, then call `playMusic()` when regular gameplay resumes.
 
 ### Sound Radar and captions
 
@@ -121,7 +121,7 @@ Browsers may block audio until a user gesture. The module does not try to bypass
 
 ### Integration note
 
-The shared event names are defined in `project/architecture/INTERFACES.md`. Bonus Life is a separate `bonusLife.collected` event, not a `powerup.collected` subtype. The integrated runtime is the authoritative example of event wiring.
+The shared event names are defined in `docs/project/architecture/INTERFACES.md`. Bonus Life is a separate `bonusLife.collected` event, not a `powerup.collected` subtype. The integrated runtime is the authoritative example of event wiring.
 
 
 ### Adaptive level song (F-02)

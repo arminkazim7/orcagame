@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-_REPORT_TOOL = Path(__file__).resolve().parents[2] / "tools" / "test_report.py"
+_REPORT_TOOL = Path(__file__).resolve().parent / "tools" / "test_report.py"
 
 
 @pytest.hookimpl(trylast=True)

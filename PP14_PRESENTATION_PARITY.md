@@ -13,7 +13,7 @@ review.
 
 ## Acceptance
 
-Run from `ports/pygame/`:
+Run from the repository root:
 
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_presentation_parity.py tests/test_badges_collection.py tests/test_journal.py

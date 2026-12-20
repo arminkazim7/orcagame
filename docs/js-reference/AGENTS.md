@@ -1,5 +1,8 @@
 # src/ (root files) — implemented requirements
 
+> **Archived (JavaScript era).** Paths such as `src/...` refer to tag `javascript-final`. The Python/Pygame port is the current implementation; see the repository `AGENTS.md`.
+
+
 Read the repository-level `AGENTS.md` first. This file records what each top-level JavaScript file in `src/` implements today, derived from the code. Subdirectories have their own `AGENTS.md`. If this file and the code disagree, the code wins; fix this file in the same change.
 
 ## main.js — runtime composition (`createGameRuntime`)

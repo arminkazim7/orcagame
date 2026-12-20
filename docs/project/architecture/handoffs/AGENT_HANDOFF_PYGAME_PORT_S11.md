@@ -8,11 +8,11 @@
 
 ## Files changed
 
-- `ports/pygame/tests/test_level_seven.py`
+- `tests/test_level_seven.py`
   - Corrected the bounded-buffer assertion from 2333 to 2300.
   - The test helper `player_at(center_x, center_y)` subtracts half the player dimensions before constructing the player, so the supplied x coordinate is already the player's centre. `LevelSevenPuzzle.sonar()` records `Player.center_x`; the oldest retained pulse after six recordings is therefore centred at 2300.
   - No gameplay implementation change was required.
-- `ports/pygame/README.md`
+- `README.md`
   - Replaced the stale claim that the current implementation records the swimmer's left edge with the actual test-fixture mismatch.
 
 ## Verification
@@ -24,6 +24,6 @@
 
 ## Remaining work
 
-- Run the focused and full pytest suites from `ports/pygame/` when the Pygame CE environment is available.
-- Continue with the confirmed parity gaps in `ports/pygame/README.md` and `MIGRATION_STATUS.md`; the next substantial source gap currently documented is the Level 18 Pressure Throne puzzle and its valve-gated water, pressure fields, relay and boss-station dependencies.
+- Run the focused and full pytest suites from the repository root when the Pygame CE environment is available.
+- Continue with the confirmed parity gaps in `README.md` and `MIGRATION_STATUS.md`; the next substantial source gap currently documented is the Level 18 Pressure Throne puzzle and its valve-gated water, pressure fields, relay and boss-station dependencies.
 - Desktop and Pygbag/browser visual acceptance remain outstanding.

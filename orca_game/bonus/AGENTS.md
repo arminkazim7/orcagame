@@ -1,6 +1,6 @@
 # AGENTS.md — `orca_game.bonus` (Echo 1–7 and The Convergence)
 
-Port of the JS echo-guardian rules (`src/enemies/AGENTS.md`, "Echo guardians") and bonus levels (`src/worlds/AGENTS.md`). The JS rules win on any disagreement; keep the seven rule names and the Convergence cycle in step with `src/enemies/bonusBosses.js`. Port-wide rules: `ports/pygame/AGENTS.md`.
+Port of the JS echo-guardian rules (`docs/js-reference/enemies/AGENTS.md`, "Echo guardians") and bonus levels (`docs/js-reference/worlds/AGENTS.md`). The JS rules win on any disagreement; keep the seven rule names and the Convergence cycle in step with `src/enemies/bonusBosses.js`. Port-wide rules: `AGENTS.md`.
 
 # Package overview
 
@@ -36,7 +36,7 @@ convergence = create_boss(final["boss"]["id"], final["boss"]["arena"])
 
 ## Validation
 
-From `ports/pygame/`:
+From the repository root:
 
 ```bash
 python -m pip install pytest

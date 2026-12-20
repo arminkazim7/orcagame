@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[3]
-PORT = ROOT / "ports" / "pygame" / "orca_game"
+ROOT = Path(__file__).resolve().parents[1]
+PORT = ROOT / "orca_game"
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "puzzle-data-parity.json"
 SOURCE_PATH = ROOT / "src" / "worlds" / "puzzle-data.js"
 
@@ -161,6 +161,11 @@ def _class_constant(relative_path: str, class_name: str, attribute: str):
     raise AssertionError(f"{class_name}.{attribute} is missing")
 
 
+@pytest.mark.skipif(
+    not SOURCE_PATH.exists(),
+    reason="the JavaScript source was removed (tag javascript-final); "
+    "tests/fixtures/puzzle-data-parity.json is the frozen source contract",
+)
 def test_fixture_is_fresh_from_javascript_source() -> None:
     fixture = _load_fixture()
     # GitHub Actions also runs on Windows, where checkout may normalize LF to CRLF.

@@ -134,4 +134,4 @@ The Journal emits `player.sonarPulse` for each rising-edge sonar activation and 
 
 ### Save integration
 
-The integrated `SaveManager` serializes each manager through the live instances passed at construction. Portable save schema version is `SAVE_VERSION = 3`; this is distinct from the in-memory runtime state version. See the API reference in `src/save/AGENTS.md` for the validated JSON shape, migration rules and restoration sequence.
+The integrated `SaveManager` serializes each manager through the live instances passed at construction. Portable save schema version is `SAVE_VERSION = 3`; this is distinct from the in-memory runtime state version. See the API reference in `docs/js-reference/save/AGENTS.md` for the validated JSON shape, migration rules and restoration sequence.

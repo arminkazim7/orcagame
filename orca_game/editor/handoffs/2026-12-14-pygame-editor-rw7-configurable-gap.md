@@ -3,7 +3,7 @@
 - Date: 2026-12-14
 - Branch: `feature/pygame-editor-rw7-configurable-gap-warning`
 - Base: `main`
-- Scope: `ports/pygame/` only, plus this handoff.
+- Scope: the repository root only, plus this handoff.
 
 ## Changes
 

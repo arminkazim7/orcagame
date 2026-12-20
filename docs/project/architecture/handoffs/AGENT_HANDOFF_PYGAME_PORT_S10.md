@@ -8,18 +8,18 @@
 
 ## Files created or modified
 
-- Added `ports/pygame/orca_game/level_seven.py`:
+- Added `orca_game/level_seven.py`:
   - Three sonar-revealed campaign beacons.
   - Resonant crystal relay that activates the gallery receiver.
   - Optional acoustic memory chamber with a four-pulse bounded buffer.
   - Material-tagged stone/hollow return capture, replay ordering, cancellation, two-origin threshold and temporary optional-cache reveal.
   - Recording/playback remain transient; no save schema change.
-- Modified `ports/pygame/orca_game/world.py` with the authored Level 7 layout, hazards, decorations, spawn points, pickups, checkpoint, badge and Trench theme.
-- Modified `ports/pygame/orca_game/game.py` to compose LevelSevenPuzzle, provide level guidance and use the correct world name for badge feedback.
-- Modified `ports/pygame/orca_game/renderer.py` to draw the memory chamber bounds, stone/hollow surfaces, console, recording origins and replay pulse cue.
-- Modified `ports/pygame/orca_game/app.py` to add F7.
-- Added `ports/pygame/tests/test_level_seven.py`.
-- Updated `ports/pygame/tests/test_campaign.py`, `ports/pygame/README.md` and `ports/pygame/MIGRATION_STATUS.md`.
+- Modified `orca_game/world.py` with the authored Level 7 layout, hazards, decorations, spawn points, pickups, checkpoint, badge and Trench theme.
+- Modified `orca_game/game.py` to compose LevelSevenPuzzle, provide level guidance and use the correct world name for badge feedback.
+- Modified `orca_game/renderer.py` to draw the memory chamber bounds, stone/hollow surfaces, console, recording origins and replay pulse cue.
+- Modified `orca_game/app.py` to add F7.
+- Added `tests/test_level_seven.py`.
+- Updated `tests/test_campaign.py`, `README.md` and `MIGRATION_STATUS.md`.
 
 ## Controls and gameplay
 
@@ -41,7 +41,7 @@
 
 ## Verification
 
-Focused command from `ports/pygame/`:
+Focused command from the repository root:
 
 ```powershell
 py -m pytest tests/test_level_seven.py tests/test_campaign.py

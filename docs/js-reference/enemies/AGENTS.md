@@ -1,6 +1,6 @@
 # src/enemies/ — implemented requirements
 
-Read `../AGENTS.md` and the repository `AGENTS.md` first. Sprite-sheet layouts are in `src/assets/AGENTS.md`; echo-guardian rules are the last section here. The code wins over this file.
+Read `../AGENTS.md` and the repository `AGENTS.md` first. Sprite-sheet layouts are in `docs/js-reference/assets/AGENTS.md`; echo-guardian rules are the last section here. The code wins over this file.
 
 ## index.js — `EncounterSystem` (one instance per runtime)
 Requirements implemented:

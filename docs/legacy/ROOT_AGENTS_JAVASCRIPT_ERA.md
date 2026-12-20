@@ -1,17 +1,20 @@
 # Working instructions for coding agents
 
+> **Archived (JavaScript era).** Paths such as `src/...` refer to tag `javascript-final`. The Python/Pygame port is the current implementation; see the repository `AGENTS.md`. Only the repository-wide rules were carried into `AGENTS.md`.
+
+
 Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaScript ES modules, no runtime dependencies, Node's built-in test runner. These instructions apply to any agent (or person) changing this repository. Read this file first, then the docs for the area you touch.
 
 ## 1. Source of truth (highest first)
 
 1. The code and the latest CI run on `main`.
-2. `project/architecture/INTEGRATION_STATUS.md` and `project/architecture/INTERFACES.md` for module contracts.
-3. `docs/` (`docs/level-design/` for puzzle and level design, `src/assets/AGENTS.md`).
-4. `project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
+2. `docs/project/architecture/INTEGRATION_STATUS.md` and `docs/project/architecture/INTERFACES.md` for module contracts.
+3. `docs/` (`docs/level-design/` for puzzle and level design, `docs/js-reference/assets/AGENTS.md`).
+4. `docs/project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
 
-The Python/Pygame port has its own agent files: `ports/pygame/AGENTS.md` (module map and parity gaps against the JS modules); further agent files are listed there and live under `ports/pygame/orca_game/`.
+The Python/Pygame port has its own agent files: `AGENTS.md` (module map and parity gaps against the JS modules); further agent files are listed there and live under `orca_game/`.
 
-Per-module requirements, invariants and guarding tests live in one place: `src/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/AGENTS_COVERAGE_CHECKLIST.md`). Each module file ends with its API reference (methods, events, schemas), so there is exactly one file per module. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `project/architecture/handoffs/` holds resumable task handoffs (use the template).
+Per-module requirements, invariants and guarding tests live in one place: `docs/js-reference/AGENTS.md` and `src/<module>/AGENTS.md` (checklist: `docs/AGENTS_COVERAGE_CHECKLIST.md`). Each module file ends with its API reference (methods, events, schemas), so there is exactly one file per module. `docs/level-design/DESIGN_PRINCIPLES.md` is the design authority for levels. `docs/project/architecture/handoffs/` holds resumable task handoffs (use the template).
 
 If documents disagree with the code, the code wins; then fix the document in the same change.
 
@@ -27,7 +30,7 @@ Run everything from `src/`. Node 20+.
 
 Play locally from the repo root: `python3 -m http.server 8000`, then open `/index.html`. The game uses ES modules, so it must be served over HTTP.
 
-Every test run writes a report for agents: JUnit XML plus a failure-first `REPORT.md` and `report.json` in `test-reports/js/` (`npm test`) or `ports/pygame/test-reports/` (`python -m pytest`). Feed `REPORT.md` to an agent instead of the raw console log. The directories are gitignored and CI uploads them as artifacts; `tools/test_report.py` builds the summary from any JUnit XML.
+Every test run writes a report for agents: JUnit XML plus a failure-first `REPORT.md` and `report.json` in `test-reports/js/` (`npm test`) or `test-reports/` (`python -m pytest`). Feed `REPORT.md` to an agent instead of the raw console log. The directories are gitignored and CI uploads them as artifacts; `tools/test_report.py` builds the summary from any JUnit XML.
 
 To run one test file: `node --experimental-default-type=module --test tests/worlds/PuzzleSystem.test.mjs` (from the repo root).
 
@@ -42,7 +45,7 @@ CI (`.github/workflows/node-tests.yml`) runs test, check, install and build on e
 5. **Complete files, not fragments.** Do not leave TODO stubs or pseudocode in committed code.
 6. **Use the event bus** (`src/event-bus.js`) for cross-module communication. Do not reach into another module's private state.
 7. **Do not create competing versions of shared systems.** Extend `PuzzleSystem`, `LightBeamSystem`, `EncounterSystem`, `SaveManager` etc. rather than adding a parallel one.
-8. **Ask before changing public APIs** documented in a module's `AGENTS.md` API reference or `project/architecture/INTERFACES.md`, and update those documents in the same change.
+8. **Ask before changing public APIs** documented in a module's `AGENTS.md` API reference or `docs/project/architecture/INTERFACES.md`, and update those documents in the same change.
 9. **Browser-only acceptance stays unchecked** in the acceptance checklist until someone has played it in a real browser. Passing tests is not visual or gameplay acceptance.
 
 ## 3a. Pitfalls this codebase has already hit
@@ -90,7 +93,7 @@ Anything that must survive save/load or a respawn needs all of the following in 
 2. **Validate** it on load: type, finite numbers, bounded sizes, known IDs. Reject bad data with no partial mutation.
 3. **Restore** it, and default safely when old saves lack it.
 4. **Test** the round trip, an invalid snapshot, and an old snapshot without the new field.
-5. Keep the API reference in `src/save/AGENTS.md` (and the owning module's `AGENTS.md`) in step.
+5. Keep the API reference in `docs/js-reference/save/AGENTS.md` (and the owning module's `AGENTS.md`) in step.
 
 ## 6. New or changed mechanics
 
@@ -105,7 +108,7 @@ The canonical roadmap is `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## 7. Art, sprites and levels
 
-- Characters and bosses are drawn from sprite sheets on fixed templates (`src/assets/templates/`, `src/assets/AGENTS.md`). Keep the grid, facing and anchor rules; keep the procedural fallback working when a sheet is missing.
+- Characters and bosses are drawn from sprite sheets on fixed templates (`src/assets/templates/`, `docs/js-reference/assets/AGENTS.md`). Keep the grid, facing and anchor rules; keep the procedural fallback working when a sheet is missing.
 - Sheets generated by scripts (`generate-sheets.mjs`, `generate-sheet.mjs`) must stay reproducible: change the script and regenerate, do not hand-edit the SVG.
 - Changing a level layout means re-running the level tests and re-checking checkpoint reachability, spawn clearance from puzzle devices, and badge placement.
 
@@ -129,7 +132,7 @@ The canonical roadmap is `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## 10. Handoff report (end of every task)
 
-Use `project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
+Use `docs/project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
 
 - What was implemented, and which requirements were **not** implemented
 - Files changed and any public API changes
@@ -152,14 +155,14 @@ Use `project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum includ
 
 ## 12. Python/Pygame port agent workflow
 
-When a task concerns the Python port, read `ports/pygame/AGENTS.md` before editing. That file is the detailed implementation contract for the Pygame CE/Pygbag port; this section defines the required incremental agent workflow.
+When a task concerns the Python port, read `AGENTS.md` before editing. That file is the detailed implementation contract for the Pygame CE/Pygbag port; this section defines the required incremental agent workflow.
 
 ### 12.1 Work in small, verifiable steps
 
 Do not attempt a broad port in one change. Work through the following sequence, completing and reporting each step before starting the next:
 
 1. **Establish the baseline.** Inspect the Python entry point, game loop, campaign catalogue, player, physics, puzzles, enemies, guardians, renderer, assets and tests. Run the existing compile and test commands. Record implemented, partial and missing behavior; do not infer test success.
-2. **Reconcile campaign identity.** Compare `src/game-config.js`, `src/worlds/AGENTS.md` (authored campaign), authored level data and the player-facing campaign guide. The canonical structure is seven regular worlds (21 levels) plus **World 8 — Bonus stages** (seven Echo encounters and The Convergence finale). Keep the seven regular-world records separate from the World 8 bonus grouping; do not invent an eighth regular realm, level range or regular guardian.
+2. **Reconcile campaign identity.** Compare `src/game-config.js`, `docs/js-reference/worlds/AGENTS.md` (authored campaign), authored level data and the player-facing campaign guide. The canonical structure is seven regular worlds (21 levels) plus **World 8 — Bonus stages** (seven Echo encounters and The Convergence finale). Keep the seven regular-world records separate from the World 8 bonus grouping; do not invent an eighth regular realm, level range or regular guardian.
 3. **Map the architecture.** Trace the JavaScript source behavior and map each responsibility to the existing Python modules. Extend shared systems instead of creating competing implementations. Keep level data, shared mechanics and mutable runtime state separate.
 4. **Select the next confirmed level.** Work in campaign level-number order only after its source record, stable ID and owning world are known. The current guide baseline is Python levels 1–7; verify the live repository before relying on that snapshot.
 5. **Write a behavior inventory before coding.** Record layout dimensions and world-space coordinates, platforms, collision types, hazards, enemy and guardian spawns, pickups, checkpoints, exits, puzzle IDs/dependencies, timers, environmental effects, hints, failure/recovery behavior and completion conditions.
@@ -170,7 +173,7 @@ Do not attempt a broad port in one change. Work through the following sequence, 
 10. **Integrate the level.** Register its data and runtime systems; confirm selection loads the intended level and owning world, with no silent fallback or stale state.
 11. **Add focused tests.** Cover metadata, geometry, interactions and blocked paths, movement/collision, hazards, pickups, checkpoints/recovery, enemies/guardians, exit conditions and level switching. Tests must be deterministic.
 12. **Run validation.** Run the focused tests first, then the complete Python test suite and compile check. Launch desktop and build/run Pygbag when the environment permits. Record every command and its actual result; explicitly mark unrun acceptance gates as pending.
-13. **Update documentation.** Keep `ports/pygame/README.md`, and the migration checklist in `ports/pygame/AGENTS.md` aligned with actual implementation. Do not call a level playable merely because its data or assets exist.
+13. **Update documentation.** Keep `README.md`, and the migration checklist in `AGENTS.md` aligned with actual implementation. Do not call a level playable merely because its data or assets exist.
 14. **Repeat for the next level.** Continue in campaign order, one independently reviewable level-sized change at a time.
 15. **Complete shared systems.** Audit and implement remaining player physics, enemy and guardian behaviors, environmental systems and puzzle primitives. Document any temporary simplification and never claim source parity for it.
 16. **Complete campaign progression.** Implement progression and atlas navigation against the canonical structure: seven regular-world records plus the separately unlocked World 8 — Bonus stages grouping. Keep regular level completion, regular-world completion and bonus unlock rules distinct. Keep level completion distinct from world completion.

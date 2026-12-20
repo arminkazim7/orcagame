@@ -1,5 +1,8 @@
 # Orca Adventure
 
+> **Written for the JavaScript release.** The controls, levels and enemies apply to the port as well; the 'Start playing' and 'Developer guide' parts describe tooling that was removed. See `README.md` for how to run the current game.
+
+
 A browser-based underwater platform adventure built with HTML5 Canvas and JavaScript ES modules. Explore seven themed campaign worlds and an eighth bonus world, solve environmental puzzles, defeat guardians and collect level badges.
 
 ## Player guide
@@ -149,7 +152,7 @@ The game features **15 regular enemy types**, **seven campaign guardians**, and 
 | **Lanternfish** | Deep-sea fish with a glowing lure | Fires a single luminous projectile |
 | **Barracuda** | Long blue predator with sharp teeth | Hunts at range and dashes after a wind-up |
 
-Fish are introduced progressively from level 2 through level 19. See [Enemy Types and Encounter Progression](docs/ENEMIES.md) for the full encounter progression and save-state details.
+Fish are introduced progressively from level 2 through level 19. See [Enemy Types and Encounter Progression](ENEMIES.md) for the full encounter progression and save-state details.
 
 ### The seven campaign guardians
 
@@ -218,25 +221,25 @@ npm run check
 npm run build
 ```
 
-Automated Node tests live in `tests/`; interactive browser harnesses are grouped under `tests/manual/` and are documented in [`tests/manual/README.md`](tests/manual/README.md). Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
+Automated Node tests live in `tests/`; interactive browser harnesses are grouped under `tests/manual/` and are documented in [`tests/manual/README.md`](js-reference/tests/manual/README.md). Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
 
 ### Repository guide
 
 - `index.html` — browser game entry point
 - `src/` — integrated game runtime, production source and build scripts
 - `tests/` — automated Node tests and interactive browser harnesses under `tests/manual/`
-- `project/` — project scope, acceptance checklist, repository structure and verification plan
-- `project/architecture/` — technical contracts (`INTERFACES.md`), integration state (`INTEGRATION_STATUS.md`) and technical design decisions
-- `project/architecture/handoffs/` — resumable feature and specialist handoffs, including the handoff template
+- `docs/project/` — project scope, acceptance checklist, repository structure and verification plan
+- `docs/project/architecture/` — technical contracts (`INTERFACES.md`), integration state (`INTEGRATION_STATUS.md`) and technical design decisions
+- `docs/project/architecture/handoffs/` — resumable feature and specialist handoffs, including the handoff template
 - `docs/` — player guide, feature notes and level-design documentation
-- `src/AGENTS.md` and `src/*/AGENTS.md` — per-module requirements and invariants (the single source for module behaviour)
+- `docs/js-reference/AGENTS.md` and `src/*/AGENTS.md` — per-module requirements and invariants (the single source for module behaviour)
 
-Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `project/architecture/`. Use the latest relevant handoff in `project/architecture/handoffs/` to resume work, and use `project/architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
+Keep project planning and acceptance criteria in `docs/project/`; keep technical architecture and integration contracts in `docs/project/architecture/`. Use the latest relevant handoff in `docs/project/architecture/handoffs/` to resume work, and use `docs/project/architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
 
 
 
 ## Experimental Python/Pygame port
 
-A separate Python implementation is maintained in [`ports/pygame/`](ports/pygame/README.md), alongside the browser game as an independent port. It currently has **21 playable campaign levels** across all seven campaign worlds. Level 21 adds Ragnarok Sanctum, including the ordered fjord runes, moving World Root, gravity anchor, sanctum prism route and Frost Jötunn encounter. It uses the Orca, Raccoon, Octopus and Fox character sheets, all 15 regular-enemy sprite sheets and the campaign guardian sprite sets. Press 1–4 to select a character and F1–F21 to launch the 21 ported stages.
+A separate Python implementation is maintained in [the repository root](../README.md), alongside the browser game as an independent port. It currently has **21 playable campaign levels** across all seven campaign worlds. Level 21 adds Ragnarok Sanctum, including the ordered fjord runes, moving World Root, gravity anchor, sanctum prism route and Frost Jötunn encounter. It uses the Orca, Raccoon, Octopus and Fox character sheets, all 15 regular-enemy sprite sheets and the campaign guardian sprite sets. Press 1–4 to select a character and F1–F21 to launch the 21 ported stages.
 
-The Python version is **not feature-complete** and does not replace the browser game. The JavaScript implementation on `main` remains the production game and reference. The seven bonus Echo encounters, final Convergence, and local co-op are integrated in Pygame, including Player 2 ownership of level-specific mechanics, two-player environmental effects, independent controls and per-diver void-fall recovery. Reusable environmental systems, the full Pygame UI and synthesized audio are also integrated, with authored environmental coverage still level-scoped. Desktop profile/progression JSON saves and mid-level resume snapshots are integrated; resume intentionally restarts enemy/boss AI and transient runtime objects, and browser persistence still needs acceptance. See the Python [port agent file](ports/pygame/AGENTS.md) for the current scope and outstanding work. Python tests, desktop rendering and Pygbag/browser builds must be verified separately before treating the port as release-ready.
+The Python version is **not feature-complete** and does not replace the browser game. The JavaScript implementation on `main` remains the production game and reference. The seven bonus Echo encounters, final Convergence, and local co-op are integrated in Pygame, including Player 2 ownership of level-specific mechanics, two-player environmental effects, independent controls and per-diver void-fall recovery. Reusable environmental systems, the full Pygame UI and synthesized audio are also integrated, with authored environmental coverage still level-scoped. Desktop profile/progression JSON saves and mid-level resume snapshots are integrated; resume intentionally restarts enemy/boss AI and transient runtime objects, and browser persistence still needs acceptance. See the Python [port agent file](../AGENTS.md) for the current scope and outstanding work. Python tests, desktop rendering and Pygbag/browser builds must be verified separately before treating the port as release-ready.

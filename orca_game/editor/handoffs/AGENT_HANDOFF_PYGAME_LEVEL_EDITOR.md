@@ -2,13 +2,13 @@
 
 - Current branch: `feature/pygame-editor-search-focus-indicator`; previous file-browser/draw-order, context-menu and palette-navigation phases are on `main`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
-- Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
+- Scope: continuation of the Pygame-only editor feature in `LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside the repository root; this handoff is the only required repository-level document.
 - New work in this follow-up:
-  - `ports/pygame/orca_game/app.py` and `main.py`: `py main.py --level path.orcalevel.json` starts the custom level through the normal Game/Renderer loop. Custom mode skips campaign `Presentation.observe`, campaign progression writes, resume writes/clears, and save import/export; F1–F21 campaign jumps are disabled during the custom run.
-  - `ports/pygame/orca_game/editor/app.py`: F5/Shift+F5 play-test using the real `Game` and `Renderer` in the same window, returning to the editor without replacing the document/camera/selection/undo state; import authored levels 1–21; open-file list; basic keyboard property editing, copy/cut/paste/duplicate, nudge/cycle, validation panel toggle, help overlay and periodic recovery autosave.
-  - `ports/pygame/orca_game/editor/icons.py`: procedural palette icon generation with no new binary assets or SVG dependency.
-  - `ports/pygame/orca_game/custom_level.py`: boss arena validation now uses the selected `BOSS_DEFINITIONS[id].width`, rather than one fixed width threshold; unsupported boss + `defeat_boss` is an error.
-  - `ports/pygame/orca_game/custom_puzzle.py`: a `defeat_all_enemies` objective with no authored enemies starts complete.
+  - `orca_game/app.py` and `main.py`: `py main.py --level path.orcalevel.json` starts the custom level through the normal Game/Renderer loop. Custom mode skips campaign `Presentation.observe`, campaign progression writes, resume writes/clears, and save import/export; F1–F21 campaign jumps are disabled during the custom run.
+  - `orca_game/editor/app.py`: F5/Shift+F5 play-test using the real `Game` and `Renderer` in the same window, returning to the editor without replacing the document/camera/selection/undo state; import authored levels 1–21; open-file list; basic keyboard property editing, copy/cut/paste/duplicate, nudge/cycle, validation panel toggle, help overlay and periodic recovery autosave.
+  - `orca_game/editor/icons.py`: procedural palette icon generation with no new binary assets or SVG dependency.
+  - `orca_game/custom_level.py`: boss arena validation now uses the selected `BOSS_DEFINITIONS[id].width`, rather than one fixed width threshold; unsupported boss + `defeat_boss` is an error.
+  - `orca_game/custom_puzzle.py`: a `defeat_all_enemies` objective with no authored enemies starts complete.
   - Tests cover custom objective completion, boss arena start/defeat gating, campaign-save default immutability and boss-specific arena width.
   - Added `examples/guardian_arena.orcalevel.json` and `examples/enemy_showcase.orcalevel.json`; updated `LEVEL_EDITOR.md`, `README.md`, and autosave ignore patterns.
 - Compatibility and engine audit:
@@ -53,7 +53,7 @@
   - Recovery-history indexing and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
-- Run locally from `ports/pygame/`:
+- Run locally from the repository root:
   - `py -m pip install -e ".[test]"`
   - `py -m compileall -q orca_game`
   - `py -m pytest`
@@ -61,14 +61,14 @@
   - `py main.py --level examples/guardian_arena.orcalevel.json`
 
 - Current palette-search focus refinement on this branch:
-  - `ports/pygame/orca_game/editor/app.py`: focused palette search now has a high-contrast outline, visible caret and a focused empty-state prompt; inactive search retains a subdued outline.
-  - `ports/pygame/LEVEL_EDITOR.md`: documents the visible focus treatment.
+  - `orca_game/editor/app.py`: focused palette search now has a high-contrast outline, visible caret and a focused empty-state prompt; inactive search retains a subdued outline.
+  - `LEVEL_EDITOR.md`: documents the visible focus treatment.
   - Verification: tests, compile check and desktop rendering have not been run for this change; no passing result is claimed.
 
 - Current draw-order panel keyboard-accessibility phase:
-  - `ports/pygame/orca_game/editor/app.py`: F9 opens the draw-order panel with the first row focused; Up/Down navigates with wraparound and scrolls focused rows into view; Enter selects the focused object; Esc closes the panel, including when there are no drawable rows. A high-contrast outline identifies the focused row, and clicking a row transfers keyboard focus to it.
-  - `ports/pygame/tests/test_custom_level.py`: covers focus wraparound, activation/selection and empty-list handling.
-  - `ports/pygame/LEVEL_EDITOR.md`: documents the keyboard workflow.
+  - `orca_game/editor/app.py`: F9 opens the draw-order panel with the first row focused; Up/Down navigates with wraparound and scrolls focused rows into view; Enter selects the focused object; Esc closes the panel, including when there are no drawable rows. A high-contrast outline identifies the focused row, and clicking a row transfers keyboard focus to it.
+  - `tests/test_custom_level.py`: covers focus wraparound, activation/selection and empty-list handling.
+  - `LEVEL_EDITOR.md`: documents the keyboard workflow.
   - Verification: tests, compile check and desktop interaction have not been run for this phase; no passing result is claimed.
 
 
@@ -86,9 +86,9 @@
 ## WP-9 — Documentation, examples and handoff (2026-12-13)
 
 - WP-8 was merged to `main` via [PR #334](https://github.com/arminkazim7/orcagame/pull/334) before this work began.
-- `ports/pygame/LEVEL_EDITOR.md` now labels itself as an implementation/control reference rather than a platform acceptance report; records explicit verification status for Windows, macOS, Linux/headless, Pygbag/web and screen readers; replaces the former "Current limitations" list with a pointer to §16 of `LEVEL_EDITOR_AGENT_BRIEF.md`; and links the example files.
-- Added `ports/pygame/examples/ruin_colossus_arena.orcalevel.json`, a second boss example using the Ruin Colossus.
-- Added `ports/pygame/examples/switchgate_reef.orcalevel.json`, an example of the WP-8 `complete_devices` objective and interactive puzzle switch.
+- `LEVEL_EDITOR.md` now labels itself as an implementation/control reference rather than a platform acceptance report; records explicit verification status for Windows, macOS, Linux/headless, Pygbag/web and screen readers; replaces the former "Current limitations" list with a pointer to §16 of `LEVEL_EDITOR_AGENT_BRIEF.md`; and links the example files.
+- Added `examples/ruin_colossus_arena.orcalevel.json`, a second boss example using the Ruin Colossus.
+- Added `examples/switchgate_reef.orcalevel.json`, an example of the WP-8 `complete_devices` objective and interactive puzzle switch.
 - Updated `LEVEL_EDITOR_KEYBOARD_ONLY.md` to say the corresponding automated regression test exists but was not run for this handoff. This preserves the walkthrough while avoiding an unsupported pass claim.
 - Updated §13 and the WP-9 note in `LEVEL_EDITOR_AGENT_BRIEF.md` with the current example inventory and the rule that additional mechanic-family examples accompany actual schema/editor/runtime support.
 
@@ -131,9 +131,9 @@ These are exact counts for this handoff's execution environment, not claims abou
 
 - Replaced the single whole-network JSON inspector row with native numeric controls for `maxBounces` and `maxSegments`, enforcing the same documented bounds as the level validator (0–32 and 1–128).
 - Split the optical component arrays into independent source, mirror, receiver and obstacle JSON-array fields. Each field validates that it contains an array of objects before mutating the document, so editing one component family no longer requires replacing the entire network.
-- Updated `ports/pygame/tests/test_custom_level.py` to cover native control types, numeric bounds, successful collection updates and malformed collection rejection.
-- Updated `ports/pygame/LEVEL_EDITOR.md` to describe the controls and explicitly state that canvas placement/visual optical editing remain future work.
-- Files changed: `ports/pygame/orca_game/editor/app.py`, `ports/pygame/tests/test_custom_level.py`, `ports/pygame/LEVEL_EDITOR.md`, and this handoff. No public runtime API or save-format version change.
+- Updated `tests/test_custom_level.py` to cover native control types, numeric bounds, successful collection updates and malformed collection rejection.
+- Updated `LEVEL_EDITOR.md` to describe the controls and explicitly state that canvas placement/visual optical editing remain future work.
+- Files changed: `orca_game/editor/app.py`, `tests/test_custom_level.py`, `LEVEL_EDITOR.md`, and this handoff. No public runtime API or save-format version change.
 - Tests actually executed: none. This environment has GitHub source editing but no local Pygame checkout/test runner; compileall, focused pytest, full pytest, headless smoke and desktop acceptance are not run. CI status must be checked on the PR head before merge.
 - Status: implemented, untested. The array members remain JSON-text edited and optical elements are not yet placeable/movable on the canvas.
 
@@ -143,7 +143,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a Light source palette tool. Canvas click creates a source record in the typed `light_network.sources` collection with a unique ID, origin, default direction, range, color and hazard defaults.
 - Added a visible direction/range guide and selected-state marker. Source markers participate in hit testing, selection bounds, drag movement, keyboard nudging and the ordinary Delete workflow.
 - Added regression coverage for placement, selection, bounds, nudging and deletion.
-- Updated `ports/pygame/LEVEL_EDITOR.md`. This remains a source-only authoring slice: mirror/receiver placement, source direction handles, beam tracing preview, multi-select transforms, layer panel integration and clipboard duplication remain future work.
+- Updated `LEVEL_EDITOR.md`. This remains a source-only authoring slice: mirror/receiver placement, source direction handles, beam tracing preview, multi-select transforms, layer panel integration and clipboard duplication remain future work.
 - Tests actually executed: none; this environment does not provide a local Pygame checkout/test runner. CI and desktop acceptance are required before merge.
 
 
@@ -191,16 +191,16 @@ These are exact counts for this handoff's execution environment, not claims abou
 
 - Follow-up branch: `feature/pygame-editor-rw6-surface-profiles`.
 - Audited the current implementation before changing code. The Surface profile and Surface opening palette tools, profile inspector fields, JSON validation, `SurfaceProfile` conversion, custom-game `SurfaceSystem` integration and derived `BreathSystem` were already present on `main`; the brief and user guide had stale statements saying otherwise.
-- Added a custom-runtime regression in `ports/pygame/tests/test_custom_level.py`. It round-trips a custom surface profile, verifies the waterline-derived breath zone and opening-derived refill pocket, checks that air drains outside the pocket, and exercises both a successful breach through an authored opening and collision with solid ice.
+- Added a custom-runtime regression in `tests/test_custom_level.py`. It round-trips a custom surface profile, verifies the waterline-derived breath zone and opening-derived refill pocket, checks that air drains outside the pocket, and exercises both a successful breach through an authored opening and collision with solid ice.
 - Added editor regression coverage for placing a surface profile/opening and editing the waterline and opening JSON through the inspector, including rejection of malformed JSON without replacing the existing openings.
-- Updated `ports/pygame/LEVEL_EDITOR.md` and this agent brief to describe the actual palette, inspector and runtime behaviour. Updated RW-1's status: the Level 5 subset assertion is already fixed and the obsolete scripts are absent; making the Pygame check required still needs repository-administrator branch-protection access.
+- Updated `LEVEL_EDITOR.md` and this agent brief to describe the actual palette, inspector and runtime behaviour. Updated RW-1's status: the Level 5 subset assertion is already fixed and the obsolete scripts are absent; making the Pygame check required still needs repository-administrator branch-protection access.
 - Verification: the new tests have **not** been run in this editing environment. No passing result is claimed. GitHub Actions must run against the PR head before RW-6 is marked green. Desktop and Pygbag/browser acceptance remain separate outstanding checks.
 
 
 ## RW-8 — editor application modularization
 
 - Branch: `refactor/pygame-editor-rw8-modular-app`.
-- `ports/pygame/orca_game/editor/app.py` is reduced from 3,848 lines on the inspected branch baseline to fewer than 1,000 lines. It remains the public `Editor` composition root and event-loop shell.
+- `orca_game/editor/app.py` is reduced from 3,848 lines on the inspected branch baseline to fewer than 1,000 lines. It remains the public `Editor` composition root and event-loop shell.
 - Extracted controller modules:
   - `rendering.py`: canvas/world, help, thumbnail and error rendering.
   - `inspector.py`: property editing, inspector navigation, layer ordering and panel rendering.
@@ -216,7 +216,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 ## 2026-12-14 — RW-9 permanent editor interaction fuzz test
 
 - Branch: `test/pygame-editor-rw9-seeded-fuzz`, based on current `main`.
-- Added `ports/pygame/tests/test_editor_fuzz.py`: eight fixed random seeds, 30 events per seed (240 events total).
+- Added `tests/test_editor_fuzz.py`: eight fixed random seeds, 30 events per seed (240 events total).
 - The test constructs the real window-backed `Editor` using the existing `make_editor` fixture under SDL's dummy video driver. It generates mouse movement, mouse button down/up, wheel, keyboard down/up and text-input events.
 - It calls `Editor.handle(event)` and `Editor.draw()` after each generated event. It intentionally does not use `Editor.run()`, whose production exception guard turns crashes into a recoverable error screen; direct calls ensure unexpected exceptions fail pytest.
 - The generator avoids quit, play-test and save/open shortcuts so the fuzz test does not start a nested game or write user level files. It resets any recovery modal on each fresh editor to keep the initial state deterministic.
@@ -227,7 +227,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 ## 2026-12-14 — RW-10 editor acceptance automation
 
 - Branch: `test/pygame-editor-rw10-acceptance`, based on current `main`.
-- Added `ports/pygame/tests/test_editor_acceptance.py`:
+- Added `tests/test_editor_acceptance.py`:
   - Draws the real editor at 960×540, 1280×720, 1920×1080 and 2560×1440 after applying resizable display sizes and a synthetic resize event. The largest sizes stress a 2× logical framebuffer, but do not validate physical monitor DPI.
   - Exercises both UI-scale clamps (0.75 and 1.25) and persisted settings.
   - Forces enemy and guardian sprite preview loaders to fail and asserts every palette entry still returns a non-empty procedural icon.
@@ -357,7 +357,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added native inspector fields for Kelp gate enabled state, X/Y/width/height and growth threshold; designers no longer need to edit the gate rectangle as raw JSON.
 - Gate dimensions must be positive; threshold must be finite and within 0..1. Existing schema validation already enforces the same bounds on loaded documents.
 - Added inspector validation coverage and a campaign/custom regression for Level 10 kelp import, growth/current response, gate release and entanglement after JSON round-trip.
-- Updated `ports/pygame/LEVEL_EDITOR.md` and the agent brief.
+- Updated `LEVEL_EDITOR.md` and the agent brief.
 - PR #384 is draft pending CI. Tests were added but not executed in this editing environment.
 
 
@@ -374,7 +374,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 
 ## 2026-12-14 — Mechanic-family showcase example
 
-- Added `ports/pygame/examples/mechanics_showcase.orcalevel.json`, a combined authoring example for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles, and a sonar-triggered boss station.
+- Added `examples/mechanics_showcase.orcalevel.json`, a combined authoring example for ordered device sequences, movable/magnetic objects, ecosystem and current fields, echo surfaces, gravity, moving platforms, gated kelp, predator/prey, light routing, breath and pressure profiles, and a sonar-triggered boss station.
 - Added `test_mechanics_showcase_example_validates_and_round_trips` to validate the example, serialize/reload it, convert it to a campaign level and assert the mechanic families are present.
 - Updated `LEVEL_EDITOR.md` and `LEVEL_EDITOR_AGENT_BRIEF.md` to document the sample and distinguish format coverage from runtime/manual acceptance.
 - Verification: the test has been added but has not been executed in this environment. CI must run the PR head before the sample is treated as verified; manual gameplay and desktop/browser acceptance remain open.
@@ -401,7 +401,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 ## 2026-12-15 — PR #192 merged; uploaded full-suite report green
 
 - PR #192 merged as `f4f13ddaf65ca483105ccd5de8d3b249f9010db4`.
-- The latest uploaded `ports/pygame/test-reports/REPORT.md` was generated at 2026-12-15 10:08 UTC on that commit and records **1,358 passed, 0 failed, 0 errors, 0 skipped**.
+- The latest uploaded `test-reports/REPORT.md` was generated at 2026-12-15 10:08 UTC on that commit and records **1,358 passed, 0 failed, 0 errors, 0 skipped**.
 - PR #192 closes the two regressions from the preceding report: imported Level 13 runtime breath-zone geometry now follows the authored surface-profile waterline without changing the exported breath-profile snapshot; the generic imported Level 21 puzzle reveals the sanctum cache during a ready co-op duet while keeping its activation state solo-only. The native Level 21 puzzle remains unchanged.
 - The full report includes all 21 campaign-import/playability cases, the editor's six acceptance-matrix cases, eight editor fuzz seeds and the synthetic keyboard-only authoring walkthrough. The mechanics-showcase validation/round-trip regression also passed.
 - GitHub Actions returned no workflow run or commit status for `f4f13dd`. The uploaded report is evidence for the automated suite only; native desktop, true HiDPI, Pygbag/browser play, physical assistive-technology and end-to-end visual/gameplay acceptance remain unverified.
@@ -419,7 +419,7 @@ These are exact counts for this handoff's execution environment, not claims abou
 ## 2026-12-15 — RW-8 editor shell decomposition completed
 
 - Branch: `feature/editor-shell-decomposition-rw8`, based on current `main` after the standalone editor accessibility merge.
-- Reduced `ports/pygame/orca_game/editor/app.py` from 1,186 lines to 231 lines (955 lines removed from the composition root; 80.5% smaller). The public `Editor` class, `main()` entry point, constructor signature, headless construction path and existing method names remain available.
+- Reduced `orca_game/editor/app.py` from 1,186 lines to 231 lines (955 lines removed from the composition root; 80.5% smaller). The public `Editor` class, `main()` entry point, constructor signature, headless construction path and existing method names remain available.
 - Extracted focused mixins:
   - `accessibility.py`: narrator settings and focus announcements.
   - `events.py`: keyboard/pointer event wrapper and the editor event dispatcher.

@@ -1,8 +1,11 @@
 # Orca Adventure — Python/Pygame port
 
+> Player guide: [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md) (written for the JavaScript release). The JavaScript implementation was removed; see [docs/js-reference/README.md](docs/js-reference/README.md).
+
+
 The Python implementation in this directory is a separate port. The JavaScript game at the repository root remains the reference implementation; this port is not yet a feature-complete replacement.
 
-See the [main README](../../README.md) for the player guide, campaign and level descriptions, enemies, controls, co-op instructions and gameplay walkthroughs. This file is limited to setup and run instructions. Implementation status, parity gaps, open acceptance work and the contribution rules are in [AGENTS.md](AGENTS.md).
+See the [main README](docs/PLAYER_GUIDE.md) for the player guide, campaign and level descriptions, enemies, controls, co-op instructions and gameplay walkthroughs. This file is limited to setup and run instructions. Implementation status, parity gaps, open acceptance work and the contribution rules are in [AGENTS.md](AGENTS.md).
 
 ## Status
 The port is **not yet a feature-complete replacement** for the JavaScript game. The Surface (F-05) is an intentional Pygame-only Arctic traversal extension, not a pending JavaScript parity item. PP-1 score-based extra lives, PP-2 Orcalord progression, PP-8 `GTA6` cheat unlock, PP-9 next-life HUD meter and PP-10 per-level best-time records and PP-11 breath/pressure validation parity, PP-12 Deep Sea Trench darkness/lantern lighting and PP-13 enemy/guardian rendering parity regression guards are implemented on merged feature branches; PP-14 presentation regression guards are implemented in merged PR #461. PP-15 adds a repeatable desktop/browser runtime acceptance runbook; it does not claim that manual acceptance has been performed. Automated execution and desktop/browser visual acceptance remain pending.
@@ -64,7 +67,7 @@ These are development shortcuts for selecting content directly; the normal title
 | F1–F21 | Campaign Levels 1–21, respectively |
 | Ctrl+B, Ctrl+N, Ctrl+M, Ctrl+G, Ctrl+H, Ctrl+J, Ctrl+K | Echo 1–7, respectively |
 
-For gameplay controls and in-game menu instructions, use the [main README](../../README.md).
+For gameplay controls and in-game menu instructions, use the [main README](docs/PLAYER_GUIDE.md).
 
 ## Technical references
 

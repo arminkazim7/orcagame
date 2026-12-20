@@ -1,17 +1,19 @@
 # AGENTS.md — Python/Pygame port
 
-Scope: everything under `ports/pygame/`. The root `AGENTS.md` rules still apply (code wins over docs, never claim an unrun test passed, small commits). The JavaScript game in `src/` is the **behavioural reference**: its requirements live in `src/AGENTS.md` and `src/<module>/AGENTS.md`. This file records, per JS module, where the port implements it, what differs, and what is port-only. It is the single agent file for the port; the bonus package keeps `orca_game/bonus/AGENTS.md`.
+> **Repository layout.** The Python/Pygame port is the whole repository. The original JavaScript implementation was removed from `main`; the last commit containing it is tagged `javascript-final` (1306e2fe8e). Wherever this file mentions `src/...` it means that path at the tag (`git show javascript-final:src/...`). Archived JavaScript-era material is described in [docs/js-reference/README.md](docs/js-reference/README.md).
+
+Scope: the whole repository (the Python/Pygame port). The repository-wide rules are in *Repository-wide agent rules* at the end of this file (code wins over docs, never claim an unrun test passed, small commits). The original JavaScript game (removed from `main`; tag `javascript-final`) is the **behavioural reference**: its requirements are archived in `docs/js-reference/AGENTS.md` and `docs/js-reference/<module>/AGENTS.md`. This file records, per JS module, where the port implements it, what differs, and what is port-only. It is the single agent file for the port; the bonus package keeps `orca_game/bonus/AGENTS.md`.
 
 Reviewed 2026-12-18 against `main` (structure cleaned and test status re-verified on 2026-12-19 at `5bb2da25`): version constants (`SAVE_VERSION` 13, `RESUME_VERSION` 1, `PORTABLE_FORMAT_VERSION` 1), the live-import adapter, the Level 2 platform and PP-7 subsystem comparison were checked in code. The static parity audit is complete (three passes, 2026-12-19) and recorded in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md); Package status lives in *Remaining implementation work*; test status lives only in *Verification record*; the runtime acceptance runbook is [PP15_RUNTIME_ACCEPTANCE.md](PP15_RUNTIME_ACCEPTANCE.md). Automated tests, desktop play, Pygbag/browser and accessibility acceptance remain separate gates.
 
 ## Rules for port work
-1. **Parity target.** When the port and `src/` disagree, `src/` is right unless this file lists the difference as deliberate. Change JS and port together, or record the gap in the gap table below.
+1. **Parity target.** When the port and the archived JavaScript source (`src/`, tag `javascript-final`) disagree, the JavaScript is right unless this file lists the difference as deliberate. Change JS and port together, or record the gap in the gap table below.
 2. **Vocabulary.** World = themed region (seven regular worlds, plus World 8 = Echo 1–7 and The Convergence). Level = one playable course. Campaign level numbers 1–21 are never world numbers.
 3. **Data, simulation and assets.** Follow the *Data and identity*, *Simulation and gameplay parity* and *Asset and animation* sections below; they are the only statement of those rules.
 4. **Tests.** Every new behaviour gets a deterministic headless test, including blocked paths. Headless runs use `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`. `tests/conftest.py` imports pygame, so without pygame-ce only modules that do not import it can be tested, with `--noconftest`.
 5. **Docs.** Update this file, the migration checklist below and the README status table in the same change that alters behaviour. Report exact commands and results; acceptance has three separate gates (automated tests, desktop play, Pygbag/browser) and passing one never implies another.
 
-## Commands (from `ports/pygame/`)
+## Commands (from the repository root)
 - Install: `python -m pip install -e ".[test,web]"` (`pygame-ce>=2.5.8`, `CairoSVG>=2.7.1`, Python ≥ 3.10).
 - Check: `python -m compileall -q main.py orca_game tests` then `python -m pytest`.
 - Run: `python main.py`. Browser: `python -m pygbag .`
@@ -33,7 +35,7 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 | `enemies/` | `enemies.py`, `bosses.py`, `enemy_sprites.py`, `boss_sprites.py`, `bonus/bosses.py`, `bonus_runtime.py` | 15 regular enemy types and 7 campaign guardians use source stats and patterns; Echo guardians run the seven fight rules (tide-cycle, echo-recall, void-veil, thorn-regrowth, mirror-ward, pressure-wake, rune-sequence) and the Convergence has its seven-motif cycle. Guardian resume snapshots are validated and bounded. |
 | `worlds/` | `world.py`, `puzzle.py`, `level_five.py` … `level_twenty_one.py`, `light_beams.py`, `environment.py`, `movable_objects.py`, `moving_platforms.py`, `ecosystem_fields.py`, `predator_prey.py`, `predator_prey_runtime.py`, `school_runtime.py`, `tide_trials.py`, `sonar_radar.py`, `bonus/` | Levels 1–21, Echo 1–7 and The Convergence are playable (Level 18 included). Puzzles are per-level Python modules plus shared primitives; each JS puzzle change still needs a matching hand-edited port change, with PP-5 drift checks for device IDs, required states, named sequences and selected sonar ranges. Ecosystem fields and predator/prey follow the authored JS contracts and are implemented (F-06); Level 2 route and ecosystem behaviour still require desktop/browser acceptance. Sound Radar and captions are ported (F-03). Daily Tide Trials are ported. Deep Sea Trench Levels 7–9 now use 0.72 ambient darkness, source-authored player/spore/scenery lights and platform-occluded visibility windows (PP-12); visual tuning/acceptance remains pending. The Surface is an intentional Pygame-only Arctic traversal extension (F-05; contract below), not a parity gap. |
 | `audio/` | `audio.py` | Source-authored gameplay, seven campaign-boss, seven Echo-remix and Convergence tracks; source half-beat melody/bass scheduling; campaign/Echo adaptive motifs with authored device values and completion cadences; multi-note Orca calls; complete multi-note SFX/victory fanfare and positional sonar ping with source gain staging; independent persisted music/effects settings. |
-| `assets/` | `ports/pygame/assets/` | Copies of the JS sheets; boss and enemy sheet loaders are shared and cached. |
+| `assets/` | `assets/` | Copies of the JS sheets; boss and enemy sheet loaders are shared and cached. |
 
 ## Port-only features (no JS counterpart; JS AGENTS files do not apply)
 - **The Surface (F-05) — canonical contract.** This is an intentional Pygame-only Arctic traversal extension; the JavaScript source defines under-ice breath zones but no surface crossing, breach, re-entry or spyhop behavior, and no source parity is expected. `CampaignLevel.surface_profile` opts a level into the feature; authored custom-level documents serialize this profile with `schema_version: 1`. Arctic campaign Levels 13–15 use a waterline at Y=70 and five openings aligned to the existing under-ice breath pockets; non-Arctic levels and Tide Trials do not opt in. Solid ice blocks upward crossings outside openings. Crossing upward through an opening requires the profile minimum vertical speed and starts a bounded ballistic arc with air gravity, surface drag and maximum airtime; return to the water is allowed only through an authored opening, while solid ice blocks other re-entry. Low-speed held-up contact at an opening supports spyhop, with camera look-ahead while breaching or spyhopping. Breath/grace/damage timers and surface airborne/spyhop state are per diver; resume snapshots validate and restore bounded state for one or two divers, and recovery resets the affected diver. The authored profile validates finite tuning, positive opening dimensions and a maximum of 16 openings. This feature is not imported from JavaScript active-run saves.
@@ -43,7 +45,7 @@ Left column is the JS module; the requirements are in its `AGENTS.md`.
 1. Level 2's flee-light route and Level 11's school/current route have matching runtime code; their remaining status is hands-on desktop/browser acceptance.
 2. Source-authored anchor/route schools on campaign Levels 1 and 3 and Echo 1 and 4 now use `AuthoredSchoolRuntime` for movement, rendering, active-run import and validated checkpoint persistence. Level 2 and Level 11 school adapters remain in place. No per-school member/scatter roster is currently authored by the source.
 3. Echo/Convergence regular-enemy live import and checkpoint persistence are on `main` (PR #242); PR #243 fixed the reported snapshot, restore-difficulty and school-timestep regressions. PR #249 fixed the three Player 2 interaction regressions in the subsequent report. Campaign companion actors are currently authored only on Levels 10–12, which are mapped. The current source uses one timed Seedshot target, not multiple simultaneous shootable-device timers. Campaign boss creation currently fixes `vy=0`, `teleportCooldown=0`, `bonus=null`, and the authored dimensions match the Pygame definitions; non-default values remain guarded by fallback checks.
-4. PP-5 now exports and checks the full authored source contract: campaign geometry, school/companion contracts, campaign and Echo light-network bindings, all guardian gameplay tuning and the Level 17/Echo 3/Echo 6 phase records. CI regenerates the source fixture on every relevant port or JS data change.
+4. PP-5 now exports and checks the full authored source contract: campaign geometry, school/companion contracts, campaign and Echo light-network bindings, all guardian gameplay tuning and the Level 17/Echo 3/Echo 6 phase records. The fixture is frozen: the JavaScript source was removed and CI no longer regenerates it (see PP-5).
 5. PP-7's static subsystem audit and the base-track, note-scheduling, adaptive-motif, SFX/victory-fanfare/sonar-ping, Orca-call, Player 2 control and Norn's Shade key-dispatch fixes are recorded in [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md) and merged PR #247. PR #249 is also merged and resolves the three Player 2 interaction failures. Test status: see *Verification record*. Full-level playthroughs, guardian visual acceptance, desktop input/audio, Pygbag runtime and accessibility acceptance remain open.
 
 ## Verification record
@@ -85,7 +87,7 @@ This is the only section of this file that states test results; other sections l
 - If Python deliberately simplifies a mechanic (for example, moving a magnetic object between authored stops instead of simulating continuous forces), document the difference. Never describe a simplified mechanic as source parity.
 
 ## Asset and animation rules
-- Prefer original SVG assets from `src/assets/`; copy them unchanged into `ports/pygame/assets/` unless a documented technical conversion is required.
+- Prefer original SVG assets from `src/assets/`; copy them unchanged into `assets/` unless a documented technical conversion is required.
 - Treat sprite sheets as data contracts: frame dimensions, columns, rows, semantic state-to-row mapping, frame rate, draw scale and facing must match the source manifest.
 - Do not assume all characters share row counts or animation names. Use explicit manifests and documented fallbacks.
 - Keep asset paths package-relative for desktop and Pygbag.
@@ -181,13 +183,13 @@ Pygame resume snapshots require a complete dataclass-shaped player (and partner 
 - Desktop and browser import flows both tested.
 
 ## Enemy and guardian encounter acceptance (manual record)
-This checklist is the manual acceptance record for the port's regular enemies and campaign guardians. Automated tests validate deterministic rules and sprite rasterisation; they do not prove the encounters are readable, fair or playable in the desktop and browser builds. Mark an item complete only after observing it in both builds, and record desktop and browser results separately. Related tests (run from `ports/pygame/`): `tests/test_enemy_encounters.py`, `tests/test_bosses.py`, `tests/test_enemy_sprite_loading.py`, `tests/test_boss_sprite_loading.py`; none has been run in the authoring sandbox (no pygame-ce).
+This checklist is the manual acceptance record for the port's regular enemies and campaign guardians. Automated tests validate deterministic rules and sprite rasterisation; they do not prove the encounters are readable, fair or playable in the desktop and browser builds. Mark an item complete only after observing it in both builds, and record desktop and browser results separately. Related tests (run from the repository root): `tests/test_enemy_encounters.py`, `tests/test_bosses.py`, `tests/test_enemy_sprite_loading.py`, `tests/test_boss_sprite_loading.py`; none has been run in the authoring sandbox (no pygame-ce).
 
 This checklist is the manual acceptance record for the Pygame port. Automated tests validate deterministic rules and sprite rasterization; they do not prove that the encounters are readable, fair or playable in the desktop and browser builds.
 
 ### Source-parity review
 
-Reference implementation: `the files described in `src/enemies/AGENTS.md`.
+Reference implementation: `the files described in `docs/js-reference/enemies/AGENTS.md`.
 
 | Regular enemy | Source-authored behaviour to verify | Visual state to observe |
 |---|---|---|
@@ -288,6 +290,8 @@ Source limits: the standard JS save omits Player 2 and JS `Math.random` state; o
 Implemented: shared field evaluator, Level 2 school integration, simultaneous tagged fields with occlusion, combined lure and flee-light through the shared evaluator, custom-level predator/prey lifecycle, and validated Level 2 campaign ecosystem resume state. The JavaScript campaign authors no predator/prey roster, so there is no campaign roster to invent or port. Remaining checks are source-data drift coverage (PP-5) and desktop/browser acceptance.
 
 ### PP-5 — Puzzle-data parity guard: remaining coverage
+
+> **After the JavaScript removal.** `tests/fixtures/puzzle-data-parity.json` is the frozen source contract. `test_fixture_is_fresh_from_javascript_source` is skipped because the source no longer exists, and CI no longer regenerates the fixture. To refresh it, regenerate from the tag (see `docs/js-reference/README.md`).
 Implemented: `tools/export-puzzle-data-parity.mjs` exports a versioned source fixture from `level-data.js`, `puzzle-data.js` and `bosses.js`; CI regenerates it before pytest and runs the same checks against current JS source. Tests cover **5a** every source-authored platform, hazard, decoration and enemy spawn on campaign Levels 1–21 (allowing port-only extra geometry); **5b** campaign/Echo school routes, the Level 11 entity-group roster, all three companion task contracts, campaign mirror/receiver device references and exact Echo/Convergence light-network data; **5c** gameplay tuning for all 15 guardians, defeat duration and the exact Level 17/Echo 3/Echo 6 phase timing records. Echo 1–7 and Convergence puzzle device IDs, required states and ordered sequences are also guarded. The exporter normalizes checkout line endings before Git-blob hashing. Node is needed only to refresh the fixture; the Python test suite remains Node-free.
 
 ### PP-6 — complete
@@ -357,7 +361,7 @@ The shared field evaluator, Level 2 school integration, custom-level predator/pr
 - Test combined lure/flee-light activation and response-tag filtering during the complete predator/prey encounter.
 - Save and resume during the relevant encounter; verify field controls, puzzle latches and creature/object references remain valid and transient acceleration is recomputed.
 
-Source-data drift checks belong to PP-5; matching-runtime behavior comparison belongs to PP-7. See the [authored behavior contract](../../project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](../../project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
+Source-data drift checks belong to PP-5; matching-runtime behavior comparison belongs to PP-7. See the [authored behavior contract](docs/project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](docs/project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
 
 #### Runtime, presentation and accessibility
 - Retest previously reported presentation/interaction defects on the current build: interaction/gear prompts obscuring coral decoration in Levels 1–3; the Level 4 Forecourt statue mirror interaction becoming stuck after pressing `E`; Journal creature-icon/text overlap; and Badge Collection count consistency. These are retest items, not confirmed current-build failures; update this list with the observed result.
@@ -485,8 +489,91 @@ The checklist below separates genuinely missing source features from systems tha
 
 The seven Echo level builders, seven Echo guardian rule engines and Primordial Convergence arena/attack cycle are now an internal `orca_game.bonus` subpackage. `orca_game.bonus_runtime` adapts its plain-data definitions to the typed Pygame world, puzzle, projectile and encounter models. Echo objects now move continuously under swimmer push and gravity fields, while light networks are geometrically traced through mirrors to receivers and occluded by platforms; overlapping currents are combined with a bounded vector result. The normal title/realm/stage flow launches Echo 1–7 only after all 21 campaign badges have been collected, and unlocks Convergence after all seven Echo guardians are cleared. Campaign badge IDs, Echo guardian clears and Convergence completion persist in versioned progression saves. Mid-encounter Echo guardian AI and in-flight guardian projectiles now resume from validated snapshots; full visual/gameplay acceptance and source-parity verification remain outstanding.
 
+## Repository-wide agent rules
+Carried over from the former root `AGENTS.md`. Its JavaScript-era sections (commands, code map, event bus, build) are archived in [docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md](docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md).
+
+### Non-negotiable rules
+1. **Never claim something passed unless you ran it.** Report exact commands and results. If you could not run something (no network, no browser), say so plainly and list what is unverified.
+2. **No silent omissions.** If you cannot do part of a request, say which part and why.
+3. **Original assets only.** All art, audio and text must be original; no copyrighted material.
+5. **Complete files, not fragments.** Do not leave TODO stubs or pseudocode in committed code.
+9. **Browser-only acceptance stays unchecked** in the acceptance checklist until someone has played it in a real browser. Passing tests is not visual or gameplay acceptance.
+
+### Workflow
+1. **Before starting:** check open pull requests and recent commits for the same work. Do not open a competing duplicate; extend or coordinate with the existing branch.
+2. **Branch** from `main`: `feature/<topic>`, `fix/<topic>`, `docs/<topic>`. One topic per branch.
+3. **Commit** in small, reviewable steps with imperative messages ("Validate magnetic polarity and stop radius").
+4. **Pull request:** describe what changed and why, the exact commands you ran with their results, known limitations, and which acceptance-checklist items or backlog entries the change touches. Link related issues.
+5. **Do not** force-push `main`, merge your own pull request, rewrite history others rely on, or edit generated files by hand.
+6. **Keep diffs focused.** Unrelated cleanups go in a separate pull request.
+7. When a request is ambiguous, state your assumption in the PR (or ask) instead of guessing silently.
+
+### Handoff report (end of every task)
+Use `docs/project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
+
+- What was implemented, and which requirements were **not** implemented
+- Files changed and any public API changes
+- Commands run with real results, plus anything you could not run
+- Save/restore and co-op implications
+- Known bugs, limits and tuning that needs playtesting
+- Docs updated
+
+### Port agent workflow (small, verifiable steps)
+The sections above are the detailed implementation contract for the Pygame CE/Pygbag port; this section defines the required incremental agent workflow.
+
+#### 1. Work in small, verifiable steps
+
+Do not attempt a broad port in one change. Work through the following sequence, completing and reporting each step before starting the next:
+
+1. **Establish the baseline.** Inspect the Python entry point, game loop, campaign catalogue, player, physics, puzzles, enemies, guardians, renderer, assets and tests. Run the existing compile and test commands. Record implemented, partial and missing behavior; do not infer test success.
+2. **Reconcile campaign identity.** Compare `src/game-config.js`, `docs/js-reference/worlds/AGENTS.md` (authored campaign), authored level data and the player-facing campaign guide. The canonical structure is seven regular worlds (21 levels) plus **World 8 — Bonus stages** (seven Echo encounters and The Convergence finale). Keep the seven regular-world records separate from the World 8 bonus grouping; do not invent an eighth regular realm, level range or regular guardian.
+3. **Map the architecture.** Trace the JavaScript source behavior and map each responsibility to the existing Python modules. Extend shared systems instead of creating competing implementations. Keep level data, shared mechanics and mutable runtime state separate.
+4. **Select the next confirmed level.** Work in campaign level-number order only after its source record, stable ID and owning world are known. The current guide baseline is Python levels 1–7; verify the live repository before relying on that snapshot.
+5. **Write a behavior inventory before coding.** Record layout dimensions and world-space coordinates, platforms, collision types, hazards, enemy and guardian spawns, pickups, checkpoints, exits, puzzle IDs/dependencies, timers, environmental effects, hints, failure/recovery behavior and completion conditions.
+6. **Port authored data faithfully.** Preserve stable source IDs and authored values. Do not copy a neighboring level and merely rename it. Explain any unavoidable coordinate or representation conversion.
+7. **Implement layout and collision first.** Add geometry, boundaries, spawn points and collision regions. Test reachability and traversal before adding the level's puzzle or encounter complexity.
+8. **Implement level gameplay.** Add puzzle prerequisites and interactions, hazards, enemies, pickups, checkpoints and exit gating. Keep immutable catalogue data separate from per-run mutable state.
+9. **Implement special encounters.** Where applicable, match guardian identity, health/scaling, attack timing, vulnerability windows, arena constraints, defeat behavior and exit gating.
+10. **Integrate the level.** Register its data and runtime systems; confirm selection loads the intended level and owning world, with no silent fallback or stale state.
+11. **Add focused tests.** Cover metadata, geometry, interactions and blocked paths, movement/collision, hazards, pickups, checkpoints/recovery, enemies/guardians, exit conditions and level switching. Tests must be deterministic.
+12. **Run validation.** Run the focused tests first, then the complete Python test suite and compile check. Launch desktop and build/run Pygbag when the environment permits. Record every command and its actual result; explicitly mark unrun acceptance gates as pending.
+13. **Update documentation.** Keep `README.md`, and the migration checklist in `AGENTS.md` aligned with actual implementation. Do not call a level playable merely because its data or assets exist.
+14. **Repeat for the next level.** Continue in campaign order, one independently reviewable level-sized change at a time.
+15. **Complete shared systems.** Audit and implement remaining player physics, enemy and guardian behaviors, environmental systems and puzzle primitives. Document any temporary simplification and never claim source parity for it.
+16. **Complete campaign progression.** Implement progression and atlas navigation against the canonical structure: seven regular-world records plus the separately unlocked World 8 — Bonus stages grouping. Keep regular level completion, regular-world completion and bonus unlock rules distinct. Keep level completion distinct from world completion.
+17. **Complete additional content and platform features.** Port Echo content and the Convergence finale according to their authored identities; then complete save/load, menus, audio and co-op as required by the product scope.
+18. **Release acceptance.** Verify automated tests, desktop visual/play acceptance, and browser/Pygbag build/runtime acceptance as separate gates. Update documentation and prepare a focused PR with known limitations and exact validation results.
+
+#### 2. Required status reporting
+
+For each step, report:
+- **Status:** Not started, In progress, Needs review, or Complete.
+- **Scope:** the specific behavior or files being handled.
+- **Changes:** what was actually implemented.
+- **Validation:** exact commands run and their results.
+- **Remaining work:** known gaps, assumptions, and acceptance checks not performed.
+
+A step is **Complete** only when its stated acceptance check is satisfied. Writing code or adding a data record alone is not completion. Do not silently skip a step; explain blockers and ask for canonical design input when required.
+
+#### 3. Incremental branch and review discipline
+
+- Check the current repository state, open PRs and recent commits before creating a branch or PR. Extend an existing relevant branch/PR when appropriate; do not create duplicates.
+- Keep each change focused and reviewable. Prefer one level or one shared mechanic per change, with tests and documentation.
+- Do not bundle campaign-catalogue guesses, unrelated refactors or multiple unverified levels into one change.
+- PR descriptions must state what changed, what did not change, exact test/build outcomes, known simplifications and pending desktop/browser checks.
+- Never claim desktop or browser acceptance from automated tests alone.
+
+
 ## Other documents
 - `README.md` — setup, run commands and shortcuts.
 - `orca_game/editor/AGENTS.md` — the level editor (requirements, packages EP-n, user guide); `orca_game/bonus/AGENTS.md` — the Echo/Convergence package.
 - Package side documents: [PP7_BEHAVIOURAL_PARITY_AUDIT.md](PP7_BEHAVIOURAL_PARITY_AUDIT.md), [PP12_DARKNESS_LIGHTING_SPEC.md](PP12_DARKNESS_LIGHTING_SPEC.md), [PP13_RENDERING_PARITY.md](PP13_RENDERING_PARITY.md), [PP14_PRESENTATION_PARITY.md](PP14_PRESENTATION_PARITY.md), [PP15_RUNTIME_ACCEPTANCE.md](PP15_RUNTIME_ACCEPTANCE.md).
 - The former `PORTING_GUIDE.md`, `MIGRATION_STATUS.md`, `JAVASCRIPT_LIVE_SAVE_IMPORT.md` and `ENCOUNTER_VISUAL_ACCEPTANCE.md` were merged into this file. If any document contradicts this file or the code, fix the document.
+
+## Archived JavaScript-era material
+- `docs/js-reference/` — the JavaScript requirement files (`AGENTS.md` per module), art templates and manual-test notes; start at its README.
+- `docs/PLAYER_GUIDE.md` — the player guide written for the JavaScript release (controls, levels, enemies).
+- `docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md` — the former root agent instructions.
+- `docs/project/` — former project documents (acceptance checklist, architecture, agent handoffs, deployment files for the JavaScript site).
+- `docs/level-design/` and the other files in `docs/` — design documents.
+- `docs/archive/root-test-reports/` — stale test reports that were stored at the old repository root.

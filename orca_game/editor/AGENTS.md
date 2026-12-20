@@ -1,6 +1,6 @@
 # AGENTS.md — Pygame level editor (`orca_game/editor/`, port-only)
 
-The editor and the custom-level runtime have **no JavaScript counterpart**; the `src/` AGENTS files do not apply. Port-wide rules are in `ports/pygame/AGENTS.md`. This is the single file for the editor: requirements, code layout, remaining implementation packages (EP-x), the user guide and control reference, the original requirement baseline (B1–B14), campaign parity (Part C) and the defect log (D-xx).
+The editor and the custom-level runtime have **no JavaScript counterpart**; the `src/` AGENTS files do not apply. Port-wide rules are in `AGENTS.md`. This is the single file for the editor: requirements, code layout, remaining implementation packages (EP-x), the user guide and control reference, the original requirement baseline (B1–B14), campaign parity (Part C) and the defect log (D-xx).
 
 ## Requirements
 1. **Never modify authored content.** The 21 campaign levels, Echo/Convergence stages, boss definitions and enemy AI are read-only inputs; `from_campaign_level` imports them as starting points and must not change them. Custom levels run as internal level number `0`.
@@ -37,7 +37,7 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 - Entry points: `python main.py --editor [file]`, `python -m orca_game.editor`; in the game, Custom Levels (key `U`) and `python main.py --level file`.
 
 ## Tests
-Latest uploaded full-suite report: 2026-12-17 12:24 UTC on `bfc3779d`, 1,548 tests, 1,543 passed, 5 failed. None of the five is an editor-runtime defect that remains open: one was the `javascript_live_import.py` level-branch audit count and one the walker resume palette shape (both fixed on 2026-12-18), one a stale puzzle-data fixture hash (fixed upstream, hash verified), one a HUD badge test and one the light-obstacle control visibility test (upstream fixes exist, not re-run here). Run `pytest` on CI and upload a fresh report before treating the suite as green; see `ports/pygame/AGENTS.md` (PP-0). These are headless results; they do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+Latest uploaded full-suite report: 2026-12-17 12:24 UTC on `bfc3779d`, 1,548 tests, 1,543 passed, 5 failed. None of the five is an editor-runtime defect that remains open: one was the `javascript_live_import.py` level-branch audit count and one the walker resume palette shape (both fixed on 2026-12-18), one a stale puzzle-data fixture hash (fixed upstream, hash verified), one a HUD badge test and one the light-obstacle control visibility test (upstream fixes exist, not re-run here). Run `pytest` on CI and upload a fresh report before treating the suite as green; see `AGENTS.md` (PP-0). These are headless results; they do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 ## Current implementation state and remaining packages
 Reviewed 2026-12-18 against `main`. Evidence: the real importer was run over all 21 campaign levels on 2026-12-18 (`from_campaign_level` + `validate_level`, importable without pygame): **0 validation errors**; every document carries `campaign_provenance` and none carries `campaign_mechanics`; the live-import adapter was read for the EP-6 list. Headless results only; desktop, browser/Pygbag, HiDPI and assistive-technology acceptance are tracked separately.
@@ -62,7 +62,7 @@ The previously listed cases are **source-format constraints or future-proofing**
 4. Echo/Convergence regular-enemy and enemy-owned-projectile state is implemented and regression-covered.
 5. The current source authors companions only on Levels 10–12; all three actors are mapped.
 
-Not representable in the standard source save: Player 2 (recreated beside Player 1 by the documented restore rule), JavaScript `Math.random` internal state (Pygame uses a deterministic snapshot-derived seed), and firing-entity identity in legacy hostile-projectile snapshots that omit it. Unsupported or ambiguous state returns an actionable profile/progression-only fallback and never replaces existing resume data. See PP-3 in `ports/pygame/AGENTS.md` for the canonical source constraints and acceptance notes.
+Not representable in the standard source save: Player 2 (recreated beside Player 1 by the documented restore rule), JavaScript `Math.random` internal state (Pygame uses a deterministic snapshot-derived seed), and firing-entity identity in legacy hostile-projectile snapshots that omit it. Unsupported or ambiguous state returns an actionable profile/progression-only fallback and never replaces existing resume data. See PP-3 in `AGENTS.md` for the canonical source constraints and acceptance notes.
 ### Package EP-7 — Typed collection inspector
 
 **Status: implemented (merged in #234); no open implementation work.** The inspector exposes typed numeric, boolean and text controls, device/object/species pickers, and bounded add/remove/reorder actions across the structured collections listed below. The later light-network regression—keeping obstacle controls visible while a source or mirror is selected—was fixed in #443. The kelp gate width/height guard and imported-authored-device transition creation are covered by focused regression tests. Interactive desktop, browser/Pygbag and assistive-technology acceptance remain separate manual gates.
@@ -84,7 +84,7 @@ The editor continues to read and write `orca-level` v1. Unknown legacy structure
 
 ### Launch
 
-From `ports/pygame/` after installing the project:
+From the repository root after installing the project:
 
 ```sh
 py -m pip install -e ".[test]"
@@ -104,7 +104,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 
 ### Playing custom levels from the game
 
-The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
+The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
 
 The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
 
@@ -401,7 +401,7 @@ These are format examples, not evidence of runtime, desktop, browser or screen-r
 
 ### Automated editor acceptance checks
 
-Run the following from `ports/pygame/`:
+Run the following from the repository root:
 
 ```bash
 py -m pytest -q \
@@ -431,7 +431,7 @@ Pygbag build is not a browser play-test.
 
 ### Automated editor interaction fuzzing
 
-Run `py -m pytest -q tests/test_editor_fuzz.py` from `ports/pygame/` to
+Run `py -m pytest -q tests/test_editor_fuzz.py` from the repository root to
 exercise the real window-backed editor under SDL's dummy video driver. The
 regression runs eight fixed random seeds with 30 events per seed, mixing mouse
 motion/buttons, wheel scrolling, keyboard down/up and text input. It calls
@@ -468,8 +468,8 @@ These are the original requirements. Numbering B1–B14 equals the old §1–§1
 4. **The editor**: package `orca_game/editor/` started with `python -m orca_game.editor [file.json]` and from `main.py --editor`. See §6–§8.
 5. **Icons** for every placeable element, generated procedurally at runtime (no new binary assets required). See §7.
 6. **Play-test from the editor** (one key) and return to the editor at the same view/selection afterwards.
-7. **Tests** under `ports/pygame/tests/` (headless, `SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`). See §10.
-8. **Docs**: the user guide section of this file (usage, shortcuts, file format) and a handoff file in `ports/pygame/orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
+7. **Tests** under `tests/` (headless, `SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`). See §10.
+8. **Docs**: the user guide section of this file (usage, shortcuts, file format) and a handoff file in `orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` following the style of the existing handoffs (what changed, what was verified, what was *not* verified).
 9. Add the new packages to `[tool.setuptools] packages` in `pyproject.toml` (currently only `orca_game` and `orca_game.bonus`; a new `orca_game.editor` package will not be installed otherwise).
 
 ### B2. Facts about the code that drove the design (written for the original brief; several rows are now historical — see the current-state section for the present status)
@@ -505,7 +505,7 @@ These were checked in the repo when the brief was written.
 
 ### B4. Level file format (v1)
 
-JSON, UTF-8, extension `.orcalevel.json`. Default folder: `ports/pygame/custom_levels/` (create on first save; add to `.gitignore` only the `*.autosave.json` files).
+JSON, UTF-8, extension `.orcalevel.json`. Default folder: `custom_levels/` (create on first save; add to `.gitignore` only the `*.autosave.json` files).
 
 ```jsonc
 {
@@ -726,7 +726,7 @@ Add focused tests (do not rely on a display; use SDL dummy drivers and `pygame.S
 7. **Smoke**: instantiate the editor app, feed synthetic `pygame.event.Event`s (place a platform, enemy, collectible, set start/exit, save, press F5, return), assert the document and saved file.
 8. **Icons**: every palette entry has a non-empty icon surface, including when enemy/boss sprite loading is forced to fail.
 
-In the handoff file state honestly what was and was not run (as the existing handoffs do). Run the full suite (`py -m pytest` from `ports/pygame/`) and include the result.
+In the handoff file state honestly what was and was not run (as the existing handoffs do). Run the full suite (`py -m pytest` from the repository root) and include the result.
 
 ### B11. Phases (suggested order; each phase should leave the repo green)
 
@@ -758,7 +758,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 | Reserved level number for custom runs | `0` (verify nothing indexes arrays by it) |
 | Boss trigger | Boss spawns when the objective prerequisites are met; for `reach_exit`/`defeat_boss` it spawns when the player enters the arena's left edge |
 | Max level width | 20 000 px (camera and world assumptions: verify nothing breaks above the authored 4 800) |
-| Where custom levels live | `ports/pygame/custom_levels/` (gitignored autosaves, committed examples allowed) |
+| Where custom levels live | `custom_levels/` (gitignored autosaves, committed examples allowed) |
 | Include 2–3 example levels | Yes: `examples/tutorial_reef.orcalevel.json`, one with a boss, one enemy showcase (used by tests too) |
 
 ### B14. File map for quick orientation
@@ -772,8 +772,8 @@ In the handoff file state honestly what was and was not run (as the existing han
 - Generic-puzzle precedent and data-driven level precedent: `orca_game/tide_trials.py` (`TideTrialPuzzle`) and the `tide_trial` branch of `Game.__init__`
 - App loop, scaling, key map: `orca_game/app.py`, `orca_game/display_scale.py`, `orca_game/presentation.py`
 - Save/progress (must not be touched by custom play): `orca_game/save_data.py`, `orca_game/resume_data.py`, `orca_game/journal.py`
-- Handoff style to imitate: `project/architecture/handoffs/AGENT_HANDOFF_PYGAME_PORT_BOSS.md`
-- Run locally from `ports/pygame/`: `py -m pip install -e ".[test]"`, `py -m pytest`, `py main.py`
+- Handoff style to imitate: `docs/project/architecture/handoffs/AGENT_HANDOFF_PYGAME_PORT_BOSS.md`
+- Run locally from the repository root: `py -m pip install -e ".[test]"`, `py -m pytest`, `py main.py`
 
 ---
 
@@ -921,7 +921,7 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | ID | Defect | Resolution |
 |---|---|---|
 | D-11 | Level 2 could not be imported or played: the importer activated the garden ecosystem fields (`garden-cache-school-attractor`, `garden-flee-lamp-field`) although their target, the glowfish school, is not imported; the validator correctly rejects inert fields, so `to_campaign_level` raised. | R-09 (interim): only fields with a compatible movable target are activated; the others stay preserved in `authored_puzzle["ecosystem_fields"]`. Remove the filter once the school import lands and its tests pass. |
-| D-12 | `ports/pygame/test-reports/{junit.xml,report.json,REPORT.md}` are tracked although `AGENTS.md` says the directory is git-ignored. Every local run rewrites them, and the committed copy went stale (claimed 1,162 tests / 0 failures while the real result was 1,317 / 44). | Untrack `junit.xml` and `report.json` (`git rm --cached`) and ignore them; quote CI results instead. `REPORT.md` may stay only if it is explicitly labelled historical. |
+| D-12 | `test-reports/{junit.xml,report.json,REPORT.md}` are tracked although `AGENTS.md` says the directory is git-ignored. Every local run rewrites them, and the committed copy went stale (claimed 1,162 tests / 0 failures while the real result was 1,317 / 44). | Untrack `junit.xml` and `report.json` (`git rm --cached`) and ignore them; quote CI results instead. `REPORT.md` may stay only if it is explicitly labelled historical. |
 | D-13 | At least 25 PRs merged while the suite was red (first red: #166, 11:15; 44 failures at head). | Required status check; no xfail without a recorded reason. |
 | D-14 | `test_game_level_number_branches_are_fully_audited` expected 10 sites in `custom_level.py`; there are 44, all inside `_campaign_puzzle_snapshot` (import time, authored level number). | T-08. |
 | D-15 | This brief overclaimed ("implementation complete", "scripted parity covers …") for families whose parity tests fail. | the C4 status override; keep claims tied to a green run. |
@@ -958,7 +958,7 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 ### D3. How to reproduce the checks
 
 ```bash
-cd ports/pygame
+cd .
 pip install -e ".[test]"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
 

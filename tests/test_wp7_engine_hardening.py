@@ -42,7 +42,7 @@ def _spawn_snapshot() -> dict[str, list[dict[str, object]]]:
 
 def test_campaign_spawn_snapshot_matches_pre_editor_commit() -> None:
     """Compare every campaign spawn against the pre-editor engine, not a hand-copied fixture."""
-    root = Path(__file__).resolve().parents[3]
+    root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     env.setdefault("SDL_VIDEODRIVER", "dummy")
     env.setdefault("SDL_AUDIODRIVER", "dummy")

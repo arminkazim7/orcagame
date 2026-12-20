@@ -1,8 +1,8 @@
 # Verification Plan: backlog items awaiting verification
 
-This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](../docs/FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](../docs/level-design/MECHANIC_BACKLOG.md) (23 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
+This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](../FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](../level-design/MECHANIC_BACKLOG.md) (23 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
 
-Passing automated tests alone is not acceptance (see `AGENTS.md` and `project/ACCEPTANCE_CHECKLIST.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
+Passing automated tests alone is not acceptance (see `AGENTS.md` and `docs/project/ACCEPTANCE_CHECKLIST.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
 
 ## How to use this plan
 
@@ -10,7 +10,7 @@ Passing automated tests alone is not acceptance (see `AGENTS.md` and `project/AC
 2. Do **Part 1** (browser setup) once per browser session.
 3. Verify items in any order. For each, run its *Automated* step, then every *Browser* step, then the *Edge cases*.
 4. A step passes only if the **Expected** result is observed. If anything differs, stop that item, file an issue with the reproduction (level, keys, what you saw, SHA), and leave the status unchanged.
-5. Record results in Part 4 and update both backlogs and `project/architecture/INTEGRATION_STATUS.md` in the same PR.
+5. Record results in Part 4 and update both backlogs and `docs/project/architecture/INTEGRATION_STATUS.md` in the same PR.
 
 Keys used below: Player 1 = A/D move, W or Space up, S down, **F** shoot, **Q** sonar, **E** interact, **C** whistle, **V** low pulse, **B** contact call. Player 2 = arrows, **Enter** shoot, **Numpad .** sonar, **Numpad 0** interact, **Numpad \*** whistle, **Numpad +** low pulse, **Numpad −** contact call.
 
@@ -533,7 +533,7 @@ F-02   ...
 
 ### Promotion rules
 
-- **All steps pass** and the gate is green for the same SHA: change the item's status to **Done** in its backlog, update the Status paragraph with the date and the evidence link, and tick the matching lines in `project/ACCEPTANCE_CHECKLIST.md` and `project/architecture/INTEGRATION_STATUS.md`.
+- **All steps pass** and the gate is green for the same SHA: change the item's status to **Done** in its backlog, update the Status paragraph with the date and the evidence link, and tick the matching lines in `docs/project/ACCEPTANCE_CHECKLIST.md` and `docs/project/architecture/INTEGRATION_STATUS.md`.
 - **Any step fails:** keep **Implemented (verification pending)**, open an issue with the exact reproduction, and link it from the backlog entry.
 - **Blocked** (for example a level is unreachable): record why. A blocked step is not a pass.
 

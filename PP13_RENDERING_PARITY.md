@@ -24,7 +24,7 @@ source-equivalent rendering contracts rather than duplicating that logic.
 
 ## Acceptance
 
-Run from `ports/pygame/`:
+Run from the repository root:
 
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest tests/test_rendering_parity.py tests/test_enemy_sprites.py tests/test_boss_sprites.py

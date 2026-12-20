@@ -3,15 +3,15 @@
 - Agent number and module: Python migration, slice 4 (all playable character sprites and selection).
 - Source files created/modified:
   - Copied original assets:
-    - `ports/pygame/assets/characters/orca/sheet-classic.svg`
-    - `ports/pygame/assets/characters/raccoon/sheet-classic.svg`
-    - `ports/pygame/assets/characters/octopus/sheet-classic.svg`
-    - `ports/pygame/assets/characters/fox/sheet-classic.svg`
-  - Shared sprite loader: `ports/pygame/orca_game/sprites.py`.
-  - Player data/selection and app key handling: `ports/pygame/orca_game/models.py`, `game.py`, `app.py`.
-  - Rendering and HUD: `ports/pygame/orca_game/renderer.py`.
-  - Tests: `ports/pygame/tests/test_character_selection.py`, `test_character_sprites.py`; expanded original animation tests.
-  - Documentation: `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`, root `README.md`.
+    - `assets/characters/orca/sheet-classic.svg`
+    - `assets/characters/raccoon/sheet-classic.svg`
+    - `assets/characters/octopus/sheet-classic.svg`
+    - `assets/characters/fox/sheet-classic.svg`
+  - Shared sprite loader: `orca_game/sprites.py`.
+  - Player data/selection and app key handling: `orca_game/models.py`, `game.py`, `app.py`.
+  - Rendering and HUD: `orca_game/renderer.py`.
+  - Tests: `tests/test_character_selection.py`, `test_character_sprites.py`; expanded original animation tests.
+  - Documentation: `README.md`, `MIGRATION_STATUS.md`, root `README.md`.
 - Public API (exports, args, return values, events):
   - `SUPPORTED_CHARACTERS` lists `orca`, `raccoon`, `octopus`, `fox`.
   - `CharacterSpriteSheets.draw(target, player, screen_x, screen_y, animation_time, shooting=False)` selects and draws the source sheet frame for `player.character_type`.
@@ -27,12 +27,12 @@
 - State fields this module may mutate:
   - The selection method updates `Player.character_type`; sprite loader caches rasterized frame surfaces and scaled/flipped frames.
 - Setup and usage instructions:
-  - From `ports/pygame/`: `py -m pip install -e ".[test,web]"`
+  - From the repository root: `py -m pip install -e ".[test,web]"`
   - Desktop: `py main.py`; switch character with 1–4.
   - Tests: `py -m pytest`.
   - Browser: `py -m pygbag .`.
 - Test command:
-  - `py -m pytest` from `ports/pygame/`.
+  - `py -m pytest` from the repository root.
 - Tests actually executed:
   - No tests from this slice have been run directly from the branch. Tests for selection validation, animation row selection and all four original SVG layouts were added but remain unverified in a local Pygame installation.
   - Previous 20-check temporary harness result does not cover this slice.
@@ -48,6 +48,6 @@
   - The shared renderer plays the source sheet's frame rows, but does not yet port the complete JavaScript `OrcaAnimation` victory pose/effect layer.
   - Character artwork is unverified until tested with the installed pygame-ce SDL_image/NanoSVG build.
 - Integration notes and initialization order:
-  - All new work remains under `ports/pygame/`; the original JS game is still untouched.
+  - All new work remains under the repository root; the original JS game is still untouched.
   - The source's attack state takes precedence over hurt/invulnerability when shooting; the shared Python state selection has been aligned to that priority.
-  - Pygbag assets must stay under the project directory; all four sheets are copied under `ports/pygame/assets/characters/`.
+  - Pygbag assets must stay under the project directory; all four sheets are copied under `assets/characters/`.

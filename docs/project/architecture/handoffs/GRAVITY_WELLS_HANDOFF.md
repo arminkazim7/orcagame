@@ -10,8 +10,8 @@
   - `docs/level-design/PUZZLE_RUNTIME.md`
   - `docs/level-design/REMAINING_WORLDS.md`
   - `docs/level-design/MECHANIC_BACKLOG.md`
-  - `project/ACCEPTANCE_CHECKLIST.md`
-  - `project/architecture/INTEGRATION_STATUS.md`
+  - `docs/project/ACCEPTANCE_CHECKLIST.md`
+  - `docs/project/architecture/INTEGRATION_STATUS.md`
 - Public API (exports, args, return values, events): No public API or event changes. The existing `PuzzleSystem.update(dt, actors, bossState, sensorEnemies, collisionRects)` contract is reused.
 - Dependencies and expected interfaces: Existing polarity devices, puzzle state/object-position maps, magnetic pushable device definitions, the supplied level platform rectangles and the normal player physics/collision step.
 - State fields read: Polarity controller states, field prerequisites, allowlisted object definitions and positions, player position/velocity/alive state, authored object bounds/stops and collision rectangles.

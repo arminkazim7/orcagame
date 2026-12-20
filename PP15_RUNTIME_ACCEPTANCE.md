@@ -9,7 +9,7 @@ visual parity and assistive-technology checks are separate gates.
 
 ## 1. Automated baseline
 
-From `ports/pygame/`, on the candidate commit:
+From the repository root, on the candidate commit:
 
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q -rA
@@ -20,7 +20,7 @@ For source-data parity, run the repository workflow's fixture export before
 pytest:
 
 ```bash
-node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > ports/pygame/tests/fixtures/puzzle-data-parity.json
+node --experimental-default-type=module tools/export-puzzle-data-parity.mjs > tests/fixtures/puzzle-data-parity.json
 ```
 
 Record the commit SHA, Python/pygame-ce versions, test totals, skips and any
