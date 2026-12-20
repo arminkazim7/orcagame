@@ -6441,6 +6441,11 @@ def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
             break
         visited.add(editor.selected)
 
+    # The first selected item starts the cycle and is not visited again
+    # before the loop stops, so include it in the completed cycle set.
+    if first is not None:
+        visited.add(first)
+
     expected = {
         ("puzzle_devices", 0), ("moving_platforms", 0), ("movable_objects", 0),
         ("movable_fields", 0), ("ecosystem_fields", 0), ("gravity_fields", 0),
