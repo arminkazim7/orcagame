@@ -32,7 +32,7 @@ def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
     assert empty[0][1:] == (0, 7, "Coral Bloom", "✿", False)
     coral_ids = [entry[0] for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
     complete = realm_progress(coral_ids)
-    assert complete[0][1] == complete[0][2] == 5
+    assert complete[0][1] == complete[0][2] == 7
     assert complete[0][-1] is True
 
 
