@@ -1,4 +1,8 @@
-# Enemy types and encounter progression
+# Enemy runtime and development reference
+
+This is the developer-facing reference for enemy implementation, encounter eligibility, persistence and verification. Player-facing enemy descriptions and first-appearance levels live in the root [README](../README.md#enemies-and-guardians); keep that guide concise and avoid duplicating implementation details here.
+
+## Regular enemy encounter eligibility
 
 Orca Adventure has **15 regular enemy types** and 15 registered boss encounters (seven campaign guardians, seven Echo variants and the finale). Regular enemies share contact damage, stomp defeat, projectile-hit handling and difficulty scaling; fish add species-specific movement or attacks.
 
@@ -24,11 +28,13 @@ Orca Adventure has **15 regular enemy types** and 15 registered boss encounters 
 
 Enemy selection is probability-weighted and level-gated. The introduction level means the type becomes eligible in the spawn pool; it does not guarantee every encounter will include it. Hard difficulty increases enemy count and speed, and uses the configured faster attack-rate scale.
 
-## Pygame encounter contract
+## Runtime and implementation contracts
+
+### Pygame encounter contract
 
 Pygame enemies and guardians use `orca_game/enemies.py`, `orca_game/bosses.py`, `orca_game/bonus/` and the shared sprite manifests/loaders. Regular encounters must support nearest-diver targeting in co-op, stomp/contact/projectile damage, easy/hard tuning and validated resume snapshots. Campaign guardian implementations must preserve source IDs, health scaling, phase timing, weakness windows and defeat lifecycle. Echo and Convergence encounters use their dedicated bonus rule engines and must keep rule-specific timers, markers and private state separate from source campaign boss state.
 
-## Save/load contract
+### Save/load contract
 
 Enemy snapshots are plain data and must retain the type-specific AI state needed to resume behavior:
 
@@ -39,7 +45,7 @@ Enemy snapshots are plain data and must retain the type-specific AI state needed
 - Lanternfish: lure cooldown/timer/range
 - Barracuda: chase cooldown/state/timer, velocity, range and target coordinates
 
-When adding an enemy type, update all of the following together:
+When adding an enemy type, update all of the following together, including the player-facing roster and introduction-level table in the root README:
 
 1. `orca_game/enemies.py` — entity factory, dimensions, health, movement, attack state and palette.
 2. `orca_game/enemy_sprites.py` — state-to-row mapping and sprite loading.
