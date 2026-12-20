@@ -941,6 +941,36 @@ def test_light_prism_outputs_are_editable_as_validated_json() -> None:
         editor.close()
 
 
+def test_global_light_network_effects_reject_invalid_targets_actions_and_requirements() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [], "prisms": [],
+            "obstacles": [], "effects": [{
+                "target": "source", "target_id": "beam-a", "action": "disable",
+            }],
+        }
+        original = list(editor.doc["light_network"]["effects"])
+        invalid_effects = [
+            '[{"target":"prism","target_id":"p1","action":"disable"}]',
+            '[{"target":"source","target_id":"s1","action":"rotate"}]',
+            '[{"target":"source","target_id":"s1","action":"set_normal","normal":[1,0]}]',
+            '[{"target":"mirror","target_id":"m1","action":"set_normal","normal":[1,"bad"]}]',
+            '[{"target":"receiver","target_id":"r1","action":"disable","when":[{"state":true}]}]',
+        ]
+        for raw in invalid_effects:
+            editor._apply_inspector_value("light_network.effects", raw)
+            assert editor.doc["light_network"]["effects"] == original
+            assert "Light effects" in editor.message
+        editor._apply_inspector_value(
+            "light_network.effects",
+            '[{"target":"mirror","target_id":"m1","action":"set_normal","normal":[1,0],"when":[{"id":"switch-a","state":true}]}]',
+        )
+        assert editor.doc["light_network"]["effects"][0]["action"] == "set_normal"
+    finally:
+        editor.close()
+
+
 def test_global_light_network_effects_json_handler_accepts_and_preserves_values() -> None:
     editor = Editor(create_window=False)
     try:
