@@ -730,6 +730,39 @@ class Renderer:
             if x < -30 or x > self.width + 30 or y < -30 or y > self.height + 30:
                 continue
             colour = palette.get(item.power_up or item.kind, (235, 244, 224))
+            if item.kind == "powerup":
+                # Power-ups use readable silhouettes rather than interchangeable dots.
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (7, 35, 51), centre, 19)
+                pygame.draw.circle(screen, colour, centre, 15, 2)
+                if item.power_up == "sea-berry":
+                    # Plump berry with a leafy crown and seed highlights.
+                    pygame.draw.ellipse(screen, (168, 65, 48), pygame.Rect(round(x - 10), round(y - 9), 20, 20))
+                    pygame.draw.ellipse(screen, (255, 139, 91), pygame.Rect(round(x - 8), round(y - 8), 15, 16))
+                    pygame.draw.polygon(screen, (88, 190, 112), [(round(x - 8), round(y - 9)), (round(x - 3), round(y - 15)), (round(x), round(y - 9)), (round(x + 5), round(y - 15)), (round(x + 8), round(y - 7)), (round(x + 2), round(y - 5))])
+                    for dx, dy in ((-4, -2), (3, 0), (-2, 5), (5, 6)):
+                        pygame.draw.circle(screen, (255, 236, 177), (round(x + dx), round(y + dy)), 1)
+                    pygame.draw.circle(screen, (255, 220, 184), (round(x - 4), round(y - 4)), 2)
+                elif item.power_up == "golden-krill":
+                    # Golden krill silhouette with tail, fins and a dark eye.
+                    pygame.draw.polygon(screen, (255, 205, 79), [(round(x - 15), round(y)), (round(x - 22), round(y - 7)), (round(x - 21), round(y + 7))])
+                    pygame.draw.ellipse(screen, (226, 145, 42), pygame.Rect(round(x - 14), round(y - 8), 27, 16))
+                    pygame.draw.ellipse(screen, (255, 218, 91), pygame.Rect(round(x - 11), round(y - 7), 20, 12))
+                    pygame.draw.polygon(screen, (255, 183, 63), [(round(x - 3), round(y - 5)), (round(x + 4), round(y - 13)), (round(x + 5), round(y - 3))])
+                    pygame.draw.polygon(screen, (255, 183, 63), [(round(x - 3), round(y + 5)), (round(x + 4), round(y + 12)), (round(x + 5), round(y + 3))])
+                    pygame.draw.circle(screen, (35, 53, 58), (round(x + 9), round(y - 2)), 2)
+                    pygame.draw.line(screen, (255, 244, 184), (round(x - 5), round(y - 5)), (round(x - 3), round(y + 5)), 1)
+                elif item.power_up == "bubble-shell":
+                    # Ribbed shell with a large floating bubble.
+                    pygame.draw.arc(screen, (12, 72, 91), pygame.Rect(round(x - 14), round(y - 5), 28, 19), 0.0, math.pi, 4)
+                    pygame.draw.arc(screen, (125, 225, 238), pygame.Rect(round(x - 13), round(y - 8), 26, 22), 0.0, math.pi, 3)
+                    for dx in (-8, -3, 3, 8):
+                        pygame.draw.line(screen, (183, 245, 249), (round(x + dx), round(y + 1)), (round(x + dx // 2), round(y + 10)), 2)
+                    pygame.draw.circle(screen, (195, 247, 255), (round(x + 7), round(y - 10)), 7)
+                    pygame.draw.circle(screen, (255, 255, 255), (round(x + 5), round(y - 12)), 2)
+                else:
+                    pygame.draw.polygon(screen, colour, [(round(x - 12), round(y)), (round(x), round(y - 12)), (round(x + 12), round(y)), (round(x), round(y + 12))])
+                continue
             if item.kind == "pearl":
                 # Open clam shell with a luminous pearl, distinct from round power-ups.
                 pygame.draw.ellipse(screen, (10, 48, 65), pygame.Rect(round(x - 15), round(y - 9), 30, 20))
