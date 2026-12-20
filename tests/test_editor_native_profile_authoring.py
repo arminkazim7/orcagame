@@ -1134,9 +1134,15 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
         ))
         assert editor.selected == ("light_prisms", 0)
         editor._handle_event(pygame.event.Event(
+            pygame.MOUSEMOTION, pos=end, rel=(24, 12), buttons=(1, 0, 0),
+        ))
+        # The editor commits canvas translation on pointer release; exercise
+        # the complete down/move/up sequence rather than only down/up.
+        editor._handle_event(pygame.event.Event(
             pygame.MOUSEBUTTONUP, button=1, pos=end,
         ))
         assert (prism["x"], prism["y"]) == (264.0, 192.0)
+        assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
 
         editor.selected = ("light_prisms", 0)
         editor.selected_items = {editor.selected}
