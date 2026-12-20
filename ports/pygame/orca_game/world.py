@@ -283,6 +283,7 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
         Collectible("bubble-shell-4-3", "powerup", 3130, 350, "bubble-shell"),
         Collectible("life-4-4", "life", 3960, 410),
         Collectible("checkpoint-4-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("pearl-clam-4", "pearl", 1280, 382),
         Collectible("badge-4", "badge", 2100, 386),
     )
     return CampaignLevel(
@@ -478,6 +479,7 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
         Collectible("bubble-shell-7-3", "powerup", 3420, 315, "bubble-shell"),
         Collectible("life-7-4", "life", 4010, 410),
         Collectible("checkpoint-7-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("pearl-clam-7", "pearl", 1180, 382),
         Collectible("badge-7", "badge", 1980, 392),
     )
     return CampaignLevel(
@@ -649,6 +651,7 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
         Collectible("bubble-shell-10-3", "powerup", 3450, 442, "bubble-shell"),
         Collectible("life-10-4", "life", 3990, 442),
         Collectible("checkpoint-10-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("pearl-clam-10", "pearl", 1280, 382),
         Collectible("badge-10", "badge", 2355, 442),
     )
     return CampaignLevel(
@@ -819,6 +822,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
         Collectible("bubble-shell-13-3", "powerup", 3450, 442, "bubble-shell"),
         Collectible("life-13-4", "life", 3990, 442),
         Collectible("checkpoint-13-5", "checkpoint", 2030, 465),
+        Collectible("pearl-clam-13", "pearl", 1180, 382),
         Collectible("badge-13", "badge", 2305, 442),
     )
     return CampaignLevel(
@@ -971,6 +975,7 @@ def _create_hadal_depths_level_sixteen() -> CampaignLevel:
         Collectible("bubble-shell-16-3", "powerup", 3260, 340, "bubble-shell"),
         Collectible("life-16-4", "life", 4000, 410),
         Collectible("checkpoint-16-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("pearl-clam-16", "pearl", 1280, 382),
         Collectible("badge-16", "badge", 2355, 442),
     )
     return CampaignLevel(
@@ -1134,6 +1139,7 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
         Collectible("bubble-shell-19-3", "powerup", 3400, 442, "bubble-shell"),
         Collectible("life-19-4", "life", 4000, 442),
         Collectible("checkpoint-19-5", "checkpoint", 2020, 465),
+        Collectible("pearl-clam-19", "pearl", 1180, 382),
         Collectible("badge-19", "badge", 2335, 442),
     )
     return CampaignLevel(
@@ -1354,6 +1360,7 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         Collectible("life-1-4", "life", 4200, 360),
         Collectible("checkpoint-1-5", "checkpoint", checkpoint_x, checkpoint_y),
         # levels.js selects the middle one-way platform for the campaign badge.
+        Collectible("pearl-clam-1", "pearl", 1080, 382),
         Collectible("badge-1", "badge", 2740, 378),
     )
 
