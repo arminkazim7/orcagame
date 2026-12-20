@@ -4,7 +4,7 @@
 
 ## Consolidated behavioral reference boundary
 
-The archived JavaScript implementation is no longer stored in `docs/js-reference/`. Direct comparison can be made from tag `javascript-final` (`1306e2fe8e000fe29eb590bc9ad8152f595253a5`). Pygame-facing implementation requirements belong in `AGENTS.md`, the relevant module and level docs, and this acceptance document.
+The archived JavaScript implementation is not stored in this repository's current documentation tree. Direct comparison can be made from tag `javascript-final` (`1306e2fe8e000fe29eb590bc9ad8152f595253a5`). Pygame-facing implementation requirements belong in `AGENTS.md`, the relevant module and level docs, and this acceptance document.
 
 Automated tests, desktop play and Pygbag/browser runtime acceptance are separate gates. Passing a unit or integration test never establishes visual parity, input feel, audio balance or browser compatibility.
 

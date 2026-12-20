@@ -2,7 +2,7 @@
 
 ## Scope
 
-The whole repository is the Pygame Community Edition/Pygbag port. The original JavaScript implementation was removed from `main`; the final JavaScript state is preserved at tag `javascript-final` (`1306e2fe8e`). Its requirements are available under `docs/js-reference/`.
+The whole repository is the Pygame Community Edition/Pygbag port. The original JavaScript implementation was removed from `main`; the final JavaScript state is preserved at tag `javascript-final` (`1306e2fe8e`). For direct behavioral comparison, inspect that tag rather than maintaining a second documentation tree.
 
 When the port and archived JavaScript source disagree, follow the JavaScript behavior unless the difference is intentionally documented as a deliberate implementation choice.
 
