@@ -110,6 +110,9 @@ def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() 
         editor.doc["hazards"] = [{"id": "h1", "kind": "spikes", "x": 100, "y": 300, "w": 40, "h": 20}]
         editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 400, "y": 260, "platform": "p1"}]
         editor.doc["collectibles"] = [{"id": "c1", "kind": "badge", "x": 200, "y": 260}]
+        # Isolate the cross-type ordering assertion from the fixed anchors.
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
 
         editor.selected = ("platforms", 0)
         editor.cycle_selection()
