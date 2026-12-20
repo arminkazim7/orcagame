@@ -1111,6 +1111,40 @@ class EditorInspectorMixin:
                 if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
                     self.message = f"Light {name} must be a JSON array of objects"
                     return
+                if name == "effects":
+                    valid = all(
+                        effect.get("target") in {"source", "mirror", "receiver"}
+                        and isinstance(effect.get("target_id", effect.get("id")), str)
+                        and bool(effect.get("target_id", effect.get("id")))
+                        and (
+                            effect.get("action") in {"enable", "disable"}
+                            or (
+                                effect.get("target") == "mirror"
+                                and effect.get("action") == "clear_normal"
+                            )
+                            or (
+                                effect.get("target") == "mirror"
+                                and effect.get("action") == "set_normal"
+                                and isinstance(effect.get("normal"), list)
+                                and len(effect["normal"]) == 2
+                                and all(
+                                    type(component) in (int, float)
+                                    and math.isfinite(float(component))
+                                    for component in effect["normal"]
+                                )
+                            )
+                        )
+                        and isinstance(effect.get("when", []), list)
+                        and all(
+                            isinstance(requirement, dict)
+                            and isinstance(requirement.get("id", requirement.get("device_id")), str)
+                            for requirement in effect.get("when", [])
+                        )
+                        for effect in parsed
+                    )
+                    if not valid:
+                        self.message = "Light effects must target a source, mirror or receiver with a supported action and valid state requirements"
+                        return
                 value = parsed
             else:
                 self.message = f"Unknown light network property: {name}"
