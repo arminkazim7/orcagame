@@ -170,3 +170,22 @@ def test_friendly_ambient_creatures_render_in_all_seven_worlds():
         game.elapsed_seconds = 2.0
         Renderer().draw(screen, game)
     pygame.quit()
+
+
+
+def test_coral_coast_level_one_has_an_undulating_playable_route():
+    from orca_game.world import create_campaign_level
+
+    level = create_campaign_level(1)
+    main_route = [platform for platform in level.platforms if not platform.one_way]
+    assert [platform.y for platform in main_route] == [480, 420, 500, 430]
+    step_ids = {platform.id for platform in level.platforms if platform.one_way}
+    assert {
+        "reef-rise-step",
+        "reef-high-ledge",
+        "sandbar-drop-step",
+        "reef-return-step",
+        "reef-gate-rise",
+    } <= step_ids
+    assert level.start[1] < main_route[0].y
+    assert level.exit_bounds[1] < main_route[-1].y
