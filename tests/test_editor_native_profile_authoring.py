@@ -56,7 +56,7 @@ def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() 
         editor.doc["start"] = None
         editor.doc["exit"] = None
         editor.doc["boss"] = None
-        editor.doc["surface_profile"]["holes"] = []
+        editor.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []})["holes"] = []
         editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
         editor.doc["authored_puzzle"] = {"devices": []}
         editor.doc["objective"] = {"type": "reach_exit"}
