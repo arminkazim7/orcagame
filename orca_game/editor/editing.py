@@ -466,6 +466,7 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
+                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -762,7 +763,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
@@ -775,7 +780,7 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
                                 "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
@@ -1184,7 +1189,7 @@ class EditorEditingMixin:
 
         # Keyboard traversal follows world-space horizontal order, matching the
         # documented Tab/Shift+Tab contract. Keep start/exit anchors first on ties.
-        objects.sort(key=lambda item: (0 if item[0] in {"start", "exit"} else 1, item[2]))
+        objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
             self.selected_items.clear()
