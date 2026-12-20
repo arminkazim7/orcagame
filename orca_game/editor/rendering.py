@@ -671,6 +671,15 @@ class EditorRenderingMixin:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         predator_profile = self.doc.get("predator_prey", {})
         if isinstance(predator_profile, dict):
+            for i, occluder in enumerate(predator_profile.get("occluders", [])):
+                rect = screen_rect(float(occluder["x"]), float(occluder["y"]), float(occluder["w"]), float(occluder["h"]))
+                pygame.draw.rect(self.screen, (205, 155, 112), rect, 2)
+                pygame.draw.line(self.screen, (205, 155, 112), rect.topleft, rect.bottomright, 1)
+                pygame.draw.line(self.screen, (205, 155, 112), rect.topright, rect.bottomleft, 1)
+                if ("predator_prey_occluders", i) in self.selected_items or self.selected == ("predator_prey_occluders", i):
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(5, 5), 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render(str(occluder.get("id", "hunt-occluder"))[:18], True, (235, 190, 145)), rect.topleft)
             for i, refuge in enumerate(predator_profile.get("refuges", [])):
                 rect = screen_rect(float(refuge["x"]), float(refuge["y"]), float(refuge["w"]), float(refuge["h"]))
                 pygame.draw.rect(self.screen, (82, 192, 154), rect, 2, border_radius=5)
