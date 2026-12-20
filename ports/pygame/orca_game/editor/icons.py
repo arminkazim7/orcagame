@@ -85,7 +85,7 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
     elif tool in {"start", "exit"}:
         colour = (110, 218, 196)
     elif tool in {"life", "checkpoint", "badge"} or tool in {
-        "sea-berry", "golden-krill", "bubble-shell", "double-shot"
+        "sea-berry", "golden-krill", "bubble-shell", "double-shot", "pearl"
     }:
         colour = (255, 202, 111)
     elif tool in {"select", "pan", "erase"}:
@@ -144,7 +144,7 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
         pygame.draw.circle(surface, colour, center, 13)
         glyph = {"checkpoint": "C", "life": "+", "badge": "*",
                  "sea-berry": "S", "golden-krill": "K",
-                 "bubble-shell": "B", "double-shot": "2"}.get(tool, "?")
+                 "bubble-shell": "B", "double-shot": "2", "pearl": "P"}.get(tool, "?")
         font = pygame.font.Font(None, max(14, size // 2))
         text = font.render(glyph, True, (38, 48, 62))
         surface.blit(text, text.get_rect(center=center))
