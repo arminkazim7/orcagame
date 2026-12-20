@@ -217,6 +217,8 @@ class LevelSixPuzzle:
     def update(self, delta_time: float, players: tuple[Player | None, ...] = ()) -> None:
         dt = max(0.0, float(delta_time))
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
+        if self.boss_window_seconds <= 1e-9:
+            self.boss_window_seconds = 0.0
         self.core_objects.positions = self.core_positions
         source_states = {
             "colossus-attractor": (
