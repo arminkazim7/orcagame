@@ -6,7 +6,7 @@ from orca_game.custom_level import load_level, save_level, validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
 from orca_game.editor.model import new_document, next_object_id
-from orca_game.editor.shared import PALETTE
+from orca_game.editor.shared import INSPECTOR, PALETTE
 
 
 def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
