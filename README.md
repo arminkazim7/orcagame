@@ -294,7 +294,7 @@ These are development shortcuts for selecting content directly; the normal title
 
 ## Development status
 
-The Pygame port's implementation scope, known gaps, parity notes, current verification record and outstanding desktop/browser acceptance work are maintained in [AGENTS.md](AGENTS.md) and [the parity and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md). Those are the authoritative, maintained status references; this README intentionally avoids duplicating dated test counts and historical pull-request notes that can become stale.
+The Pygame implementation's parity findings, known gaps, verification record and outstanding desktop/browser acceptance work are maintained in [AGENTS.md](AGENTS.md) and [the parity and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md). The runbook is the single maintained acceptance record.
 
 ## Documentation index
 
@@ -302,7 +302,6 @@ The player guide is included above. The remaining documents are supporting refer
 
 ### Project status and audits
 
-- [Backlog: features, mechanics and remaining gameplay work](docs/BACKLOG.md)
 - [Native Level Editor — Full Gap Audit](docs/EDITOR_FULL_AUDIT_2026-12-20.md)
 - [Enemy types and encounter progression](docs/ENEMIES.md)
 - [Parity audits, specifications and acceptance runbook](docs/PARITY_AND_ACCEPTANCE.md)
@@ -326,7 +325,6 @@ git worktree add ../orca-js javascript-final
 
 ### Project and architecture references
 
-- [Acceptance checklist and verification plan](docs/project/ACCEPTANCE_AND_VERIFICATION.md)
 - [Architecture: integration status, interfaces and terrain handoff](docs/project/ARCHITECTURE.md)
 - [F-06 ecosystem puzzles: handoff and specifications](docs/project/F06_ECOSYSTEM.md)
 - [Archive of agent handoffs](docs/project/HANDOFF_ARCHIVE.md)

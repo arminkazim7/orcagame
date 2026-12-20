@@ -2,6 +2,8 @@
 
 > Consolidated on 2026-12-20 from 5 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
+> **Source of truth:** this is the single maintained record for Pygame parity findings, known implementation gaps, verification evidence and desktop/browser release acceptance. The superseded porting backlog and JavaScript-era acceptance checklist have been retired. Current mechanic specifications remain in `docs/level-design/MECHANICS.md`; this runbook records whether the integrated Pygame implementation has been verified and accepted.
+
 ## Consolidated behavioral reference boundary
 
 The archived JavaScript implementation is not stored in this repository's current documentation tree. Direct comparison can be made from tag `javascript-final` (`1306e2fe8e000fe29eb590bc9ad8152f595253a5`). Pygame-facing implementation requirements belong in `AGENTS.md`, the relevant module and level docs, and this acceptance document.
