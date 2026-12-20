@@ -1386,7 +1386,11 @@ class EditorEditingMixin:
     def _place_companion_plate(self, x: float, y: float,
                                width: float = 110.0, height: float = 54.0) -> bool:
         """Place a companion-triggered occupancy plate linked to a puzzle device."""
-        companion = self._ensure_companion_profile(x - 160.0, y - 80.0)
+        world_width = float(self.doc.get("width", 4800))
+        world_height = float(self.doc.get("height", 840))
+        start_x = max(0.0, min(world_width, float(x) - 160.0))
+        start_y = max(0.0, min(world_height, float(y) - 80.0))
+        companion = self._ensure_companion_profile(start_x, start_y)
         plates = companion.setdefault("plates", [])
         width = max(float(self.grid), float(width))
         height = max(float(self.grid), float(height))
