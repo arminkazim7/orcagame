@@ -1149,6 +1149,7 @@ class EditorEditingMixin:
                 ("light_sources", "sources"),
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
+                ("light_prisms", "prisms"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
