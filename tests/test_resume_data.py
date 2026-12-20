@@ -751,3 +751,21 @@ def test_level_two_campaign_ecosystem_resume_rejects_unknown_controller_creature
         "unknown-shell": {"x": 2870.0, "y": 430.0}
     }
     assert not validate_resume(invalid_object)[0]
+
+
+def test_level_two_predator_prey_checkpoint_is_fully_validated_before_restore():
+    import pytest
+
+    snapshot = snapshot_game(Game(2))
+    predator_state = snapshot["ecosystem_resume"]["predator_prey"]
+    predator_state["hunt_states"] = {"missing-predator": {}}
+
+    valid, reason = validate_resume(snapshot)
+    assert not valid
+    assert "predator-prey" in reason
+
+    target = Game(2)
+    target.player.x = 1234.5
+    with pytest.raises(ValueError, match="predator-prey"):
+        restore_game(target, snapshot)
+    assert target.player.x == 1234.5

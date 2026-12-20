@@ -71,6 +71,8 @@ Anything that survives save/load or respawn must:
 4. Have round-trip and invalid-snapshot tests.
 5. Preserve existing snapshots unchanged when import or validation fails.
 
+Level 2 predator/prey resume data must be validated against a fresh instance of the authored runtime (including roster identity, species, hunt ownership, relationship IDs, hunt-state keys and event ledger) before any live game fields are mutated. A top-level JSON shape check is not sufficient.
+
 JavaScript live-save import is a strict supported subset. Unknown IDs, invalid ranges, unsupported co-op state and ambiguous legacy hostile-projectile ownership must return a clear profile/progression fallback rather than corrupting existing stores.
 
 ## Assets and rendering
