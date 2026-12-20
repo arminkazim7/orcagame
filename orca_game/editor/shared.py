@@ -62,7 +62,7 @@ PALETTE = [
     ("Ecosystem field", "ecosystem_field"), ("Kelp field", "kelp_field"),
     ("Gravity field", "gravity_field"), ("Boss station", "boss_station"),
     ("Predator actor", "predator_actor"), ("Prey actor", "prey_actor"),
-    ("Prey refuge", "predator_prey_refuge"),
+    ("Prey refuge", "predator_prey_refuge"), ("Hunt occluder", "predator_prey_occluder"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     ("Acoustic chamber", "acoustic_chamber"), ("Acoustic console", "acoustic_console"),
     ("Norn's Shade plate", "shade_plate"),
