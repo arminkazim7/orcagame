@@ -216,7 +216,7 @@ Beyond the core fields, a document may carry these optional mechanic sections. A
 | `objective.acoustic_memory` | Bounded sonar chamber, console, echo requirements and reveal behavior (Level 7) | Chamber rectangle, console point tool, numeric inspector and echo-surface multi-select |
 | `objective.shade` | Norn's Shade allowed interactions and memory plates (Level 19) | Interaction-device multi-select, Shade plate rectangle tool and plate inspector |
 | `objective.companion` | Companion actor start, task target, occupancy plates and movement/recovery tuning | Companion actor/task point tools, occupancy-plate rectangle tool, canvas markers/regions and typed objective inspector |
-| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor, Prey refuge and Hunt occluder canvas tools |
+| `predator_prey` | Explicit custom-authored species, directed hunt relationships, creature roster, refuges, occluders and recovery targets | profile inspector JSON fields; Predator actor, Prey actor, Prey refuge and Hunt occluder canvas tools, including keyboard selection cycling |
 | `kelp_fields` | Growing kelp with linked devices, current response, a thresholded gate platform and entanglement (Level 10) | palette tool, linked-device inspector, canvas overlay/resize, native gate controls |
 | `gravity_fields` | Gated attract/repel fields acting on the player (Levels 19–21) | gravity tool, inspector, overlay |
 | `moving_platforms` | Moving ice floes with buoyancy, basin water, valve currents and mooring (Level 14) | moving-platform/floe tool, inspector |
