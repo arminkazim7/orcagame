@@ -481,9 +481,9 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
-        # Start and exit anchors remain directly selectable and included in
-        # Select All, but Tab cycles through editable world objects.
-        for key in ("boss", "boss_station"):
+        # Start and exit anchors are first-class canvas objects and participate
+        # in Select All (Tab traversal intentionally omits these fixed anchors).
+        for key in ("start", "exit", "boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
             else:
@@ -782,10 +782,10 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
+                                "light_receivers": "receivers"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -888,10 +888,10 @@ class EditorEditingMixin:
             and 0 <= index < len(self.doc.get("surface_profile", {}).get("holes", []))
         ]
         removable_light = [(key, index) for key, index in targets
-                           if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms"}
+                           if key in {"light_sources", "light_mirrors", "light_receivers"}
                            and 0 <= index < len(self.doc.get("light_network", {}).get(
                                {"light_sources": "sources", "light_mirrors": "mirrors",
-                                "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key], []))]
+                                "light_receivers": "receivers"}[key], []))]
         removable_profile = [
             (key, index) for key, index in targets
             if (key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS
@@ -1147,10 +1147,13 @@ class EditorEditingMixin:
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
+        seen: set[tuple[str, int]] = set()
 
         def include(key: str, index: int) -> None:
+            token = (key, index)
             bounds = self.object_bounds(key, index)
-            if bounds is not None:
+            if bounds is not None and token not in seen:
+                seen.add(token)
                 objects.append((key, index, bounds.centerx))
 
         collection_keys = (
@@ -1198,7 +1201,7 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
-        for key in ("start", "exit", "boss", "boss_station"):
+        for key in ("boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
             else:
@@ -1208,8 +1211,8 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Keyboard traversal follows world-space horizontal order. Start/exit
-        # anchors remain available to direct selection and Select All.
+        # Keyboard traversal follows world-space horizontal order and omits
+        # fixed start/exit anchors, which remain directly selectable.
         objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
