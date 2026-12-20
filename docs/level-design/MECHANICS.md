@@ -578,3 +578,16 @@ The Seven Echoes and The Convergence continue to use object-routing fields. Grav
 - Moving enemies or companions with gravity by default.
 - Dynamic water levels or a physical orbital simulation.
 - Boss telegraph interruption; the existing guardian station remains the separate, recovery-gated vulnerability mechanism.
+
+
+## Future product concepts
+
+These are product-scope ideas, not outstanding JavaScript-to-Pygame porting tasks or release-acceptance defects. They should become implementation plans only when the project chooses to schedule them.
+
+### The Surface
+
+Explore a surface-level orca experience built around breaching, spyhopping and breathing. A future design should define waterline movement, buoyancy/physics, camera behavior and how surface actions integrate with the existing campaign. This remains a concept, not a current parity requirement.
+
+### Ecosystem puzzles
+
+Expand creature cooperation into broader ecosystem-driven puzzles, where schools and other wildlife participate in authored mechanisms. The existing handoff and design constraints are documented in [F-06 ecosystem puzzles](../project/F06_ECOSYSTEM.md). This remains a product direction rather than an acceptance gate.
