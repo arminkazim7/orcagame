@@ -37,7 +37,7 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 - Entry points: `python main.py --editor [file]`, `python -m orca_game.editor`; in the game, Custom Levels (key `U`) and `python main.py --level file`.
 
 ## Tests
-Latest uploaded full-suite report: 2026-12-17 12:24 UTC on `bfc3779d`, 1,548 tests, 1,543 passed, 5 failed. None of the five is an editor-runtime defect that remains open: one was the `javascript_live_import.py` level-branch audit count and one the walker resume palette shape (both fixed on 2026-12-18), one a stale puzzle-data fixture hash (fixed upstream, hash verified), one a HUD badge test and one the light-obstacle control visibility test (upstream fixes exist, not re-run here). Run `pytest` on CI and upload a fresh report before treating the suite as green; see `AGENTS.md` (PP-0). These are headless results; they do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+Latest uploaded full-suite report: 2026-12-20 20:17 UTC on `5a3fd83`, 1,780 tests, 1,762 passed, 9 failed, 0 errors and 9 skipped. The failures cover an outdated Level 1 platform-order assertion (the source-authored order is retained), start/exit anchors missing from Tab traversal, Pygame modifier/pointer calls in display-less editor tests, a prism-cycle test polluted by default starter platforms, and journal guardian tests using a stale catalogue index plus PNG alpha conversion requiring a display. The current branch `fix/test-report-regressions-2026-12-20-r2` addresses these causes and corrects the affected tests; it has not yet been run in this authoring environment. Require the CI/full-suite result before treating the suite as green; see `AGENTS.md` (PP-0). Headless results do not replace native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 ## Current implementation state and remaining packages
 Reviewed 2026-12-18 against `main`. Evidence: the real importer was run over all 21 campaign levels on 2026-12-18 (`from_campaign_level` + `validate_level`, importable without pygame): **0 validation errors**; every document carries `campaign_provenance` and none carries `campaign_mechanics`; the live-import adapter was read for the EP-6 list. Headless results only; desktop, browser/Pygbag, HiDPI and assistive-technology acceptance are tracked separately.
@@ -446,7 +446,7 @@ desktop, browser, assistive-technology or cross-platform acceptance.
 
 ### Verification status
 
-This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-16 at 12:33 UTC on `2b28f20`: **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped**. This commit includes the EP-4 merge (`cf5ce50`) and its regression tests. Passing headless tests do not establish native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+This document is an implementation and control reference, not a platform acceptance report. The latest uploaded full-suite report was generated 2026-12-20 at 20:17 UTC on `5a3fd83`: **1,762 passed, 9 failed, 0 errors and 9 skipped (1,780 total)**. The report is not green; the regressions are being addressed on `fix/test-report-regressions-2026-12-20-r2`, pending a fresh CI/full-suite run. The prior 2026-12-16 green baseline is historical only. Passing headless tests do not establish native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
 - **Windows desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
 - **macOS desktop — Verified on:** No manual window session recorded; no Actions matrix result was returned for this commit.
@@ -842,10 +842,10 @@ These modules are part of the authored-level data contract and must be represent
 
 ### C4. Coverage today, by mechanic family
 
-<!-- state-review-2026-12-16 -->
-> **Automated verification status (2026-12-16).** The latest uploaded full-suite report records **1,496/1,496 passed, 0 failed, 0 errors, 0 skipped** on `2b28f20`, generated at 12:33 UTC. This is the current headless regression baseline; it does not certify native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
+<!-- state-review-2026-12-20 -->
+> **Automated verification status (2026-12-20).** The latest uploaded full-suite report records **1,762 passed, 9 failed, 0 errors and 9 skipped (1,780 total)** on `5a3fd83`, generated at 20:17 UTC. The report is not green; the report-driven fixes on `fix/test-report-regressions-2026-12-20-r2` still require a fresh CI/full-suite run. This status does not certify native desktop, browser/Pygbag, physical HiDPI or assistive-technology acceptance.
 
-The following is a source review of the implementation plus the RW-5 follow-up changes, now backed by the uploaded green regression report. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
+The following is a source review of the implementation plus the RW-5 follow-up changes. Rectangle selection and Select All enumerate the supported top-level and nested canvas collections. Keyboard nudging translates authored centre coordinates for magnetic, ecosystem and gravity fields; Tab/Shift+Tab now also includes fixed start/exit anchors alongside nested mechanics and boss markers. "Runtime" means a generic custom-level path exists; a green scripted parity test is not a substitute for end-to-end playthroughs or platform acceptance.
 
 | Family | Imported for | Editor | Custom runtime | Remaining gap |
 |---|---|---|---|---|
