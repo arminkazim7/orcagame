@@ -71,6 +71,7 @@ class Editor(
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.space_pan_held = False
+        self.canvas_scrollbar_drag: tuple[str, int] | None = None
         self.drag_world: tuple[float, float] | None = None
         self.box_start: tuple[float, float] | None = None
         self.box_end: tuple[float, float] | None = None

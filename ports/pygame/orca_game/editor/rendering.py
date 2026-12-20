@@ -482,6 +482,83 @@ class EditorRenderingMixin:
                             f"{label} · {item.get('id', '')}"[:25], True, colour),
                             (cx + radius + 3, cy - 8))
 
+    def _canvas_scrollbar_geometry(self, canvas: pygame.Rect | None = None) -> dict[str, dict]:
+        """Return visible scrollbar tracks, thumbs and world-space scroll limits."""
+        if self.screen is None:
+            return {}
+        if canvas is None:
+            sw, sh = self.screen.get_size()
+            canvas = pygame.Rect(SIDEBAR, 42, sw - SIDEBAR - INSPECTOR, sh - STATUS - 42)
+        zoom = max(0.01, float(self.zoom))
+        world_width = max(1.0, float(self._required_doc_value("width")))
+        world_height = max(1.0, float(self._required_doc_value("height")))
+        visible_width = canvas.width / zoom
+        visible_height = canvas.height / zoom
+        max_x = max(0.0, world_width - visible_width)
+        max_y = max(0.0, world_height - visible_height)
+        thickness = 11
+        inset = 3
+        bars: dict[str, dict] = {}
+
+        if max_x > 0.5:
+            track = pygame.Rect(
+                canvas.left + 4, canvas.bottom - thickness - inset,
+                max(1, canvas.width - 8 - (thickness + inset if max_y > 0.5 else 0)),
+                thickness,
+            )
+            thumb_length = min(
+                track.width,
+                max(28, round(track.width * min(1.0, visible_width / world_width))),
+            )
+            travel = max(0, track.width - thumb_length)
+            offset = round(travel * max(0.0, min(max_x, float(self.camera_x))) / max_x)
+            thumb = pygame.Rect(track.x + offset, track.y, thumb_length, track.height)
+            bars["x"] = {"track": track, "thumb": thumb, "travel": travel, "max_scroll": max_x}
+
+        if max_y > 0.5:
+            track = pygame.Rect(
+                canvas.right - thickness - inset, canvas.top + 4, thickness,
+                max(1, canvas.height - 8 - (thickness + inset if max_x > 0.5 else 0)),
+            )
+            thumb_length = min(
+                track.height,
+                max(28, round(track.height * min(1.0, visible_height / world_height))),
+            )
+            travel = max(0, track.height - thumb_length)
+            offset = round(travel * max(0.0, min(max_y, float(self.camera_y))) / max_y)
+            thumb = pygame.Rect(track.x, track.y + offset, track.width, thumb_length)
+            bars["y"] = {"track": track, "thumb": thumb, "travel": travel, "max_scroll": max_y}
+        return bars
+
+    def _set_canvas_scrollbar_from_pointer(self, axis: str, pointer: int, grab_offset: int) -> None:
+        """Map a pointer position on a scrollbar thumb to its camera offset."""
+        bar = self._canvas_scrollbar_geometry().get(axis)
+        if bar is None:
+            return
+        track = bar["track"]
+        thumb = bar["thumb"]
+        track_start = track.x if axis == "x" else track.y
+        thumb_length = thumb.width if axis == "x" else thumb.height
+        travel = bar["travel"]
+        if travel <= 0:
+            setattr(self, "camera_x" if axis == "x" else "camera_y", 0.0)
+            return
+        thumb_start = max(0, min(travel, int(pointer - grab_offset - track_start)))
+        setattr(
+            self, "camera_x" if axis == "x" else "camera_y",
+            bar["max_scroll"] * thumb_start / travel,
+        )
+
+    def _draw_canvas_scrollbars(self, canvas: pygame.Rect) -> None:
+        """Draw compact, high-contrast scrollbars over the canvas edges."""
+        bars = self._canvas_scrollbar_geometry(canvas)
+        for bar in bars.values():
+            track, thumb = bar["track"], bar["thumb"]
+            pygame.draw.rect(self.screen, (9, 20, 31), track, border_radius=5)
+            pygame.draw.rect(self.screen, (69, 111, 130), track, 1, border_radius=5)
+            pygame.draw.rect(self.screen, (82, 166, 190), thumb, border_radius=5)
+            pygame.draw.rect(self.screen, (219, 246, 248), thumb, 1, border_radius=5)
+
     def _draw_world(self, canvas: pygame.Rect) -> None:
         top = pygame.Color(self._required_doc_value("background")["top"])
         bottom = pygame.Color(self._required_doc_value("background")["bottom"])
@@ -858,6 +935,7 @@ class EditorRenderingMixin:
                 pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*y_scale, max(1,platform["w"]*scale), max(1,platform["h"]*y_scale)))
             view = pygame.Rect(mini.x+self.camera_x*scale, mini.y+self.camera_y*y_scale, max(2,canvas.width/self.zoom*scale), max(2,canvas.height/self.zoom*y_scale))
             pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
+        self._draw_canvas_scrollbars(canvas)
 
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
@@ -866,6 +944,7 @@ class EditorRenderingMixin:
             "Ctrl+I Import   Ctrl+Z/Y Undo/Redo   Ctrl+C/X/V Copy/Cut/Paste   Ctrl+D Duplicate",
             "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
+            "Drag the canvas edge scrollbars to pan; click a track to jump to that area",
             "Home Start   End Exit   I/J/K/L Cursor   Enter Place   Tab/Shift+Tab Cycle objects",
             "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette   P Edit string property",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",

@@ -592,3 +592,72 @@ def test_ep3_boss_station_has_typed_recovery_fields_and_radius_handle() -> None:
         assert station["y"] == 290.0
     finally:
         editor.running = False
+
+
+def test_canvas_scrollbars_are_sized_to_document_and_zoomed_viewport() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((1280, 720))
+        editor.doc["width"] = 4800
+        editor.doc["height"] = 1200
+
+        bars = editor._canvas_scrollbar_geometry()
+        assert set(bars) == {"x", "y"}
+        assert bars["x"]["thumb"].width < bars["x"]["track"].width
+        assert bars["y"]["thumb"].height < bars["y"]["track"].height
+        assert bars["x"]["max_scroll"] == 4800 - (1280 - 190 - 250)
+        assert bars["y"]["max_scroll"] == 1200 - (720 - 28 - 42)
+
+        editor.zoom = 2.0
+        zoomed = editor._canvas_scrollbar_geometry()
+        assert zoomed["x"]["thumb"].width < bars["x"]["thumb"].width
+        assert zoomed["y"]["thumb"].height < bars["y"]["thumb"].height
+    finally:
+        editor.running = False
+
+
+def test_canvas_scrollbars_drag_and_track_click_move_camera_to_bounds() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((1280, 720))
+        editor.doc["width"] = 4800
+        editor.doc["height"] = 1200
+
+        horizontal = editor._canvas_scrollbar_geometry()["x"]
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=horizontal["thumb"].center,
+        ))
+        assert editor.canvas_scrollbar_drag is not None
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEMOTION,
+            pos=(horizontal["track"].right - 1, horizontal["thumb"].centery),
+            rel=(0, 0), buttons=(1, 0, 0),
+        ))
+        assert editor.camera_x == horizontal["max_scroll"]
+        editor._handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(0, 0)))
+        assert editor.canvas_scrollbar_drag is None
+
+        vertical = editor._canvas_scrollbar_geometry()["y"]
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN,
+            button=1, pos=(vertical["track"].centerx, vertical["track"].bottom - 1),
+        ))
+        assert editor.camera_y == vertical["max_scroll"]
+        editor._handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(0, 0)))
+        assert editor.canvas_scrollbar_drag is None
+    finally:
+        editor.running = False
+
+
+def test_canvas_scrollbars_hide_when_document_fits_inside_canvas() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((1280, 720))
+        editor.doc["width"] = 600
+        editor.doc["height"] = 500
+        assert editor._canvas_scrollbar_geometry() == {}
+
+        editor.zoom = 2.0
+        assert set(editor._canvas_scrollbar_geometry()) == {"x", "y"}
+    finally:
+        editor.running = False
