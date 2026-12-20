@@ -46,7 +46,7 @@ The effect is visual only: it does not change collision, hazard activation, sona
 - Check that faint hazard silhouettes remain readable for colour-blind players and at low brightness.
 - Test solo and local co-op, including two players illuminating separate areas and removal of a defeated player's lantern.
 - Automated coverage: `tests/worlds/BioluminescenceSystem.test.mjs` verifies deterministic bounded visibility, solid/non-blocking occlusion, source caps, co-op light priority, overlapping lantern rendering, logical-resolution mask sizing and hazard silhouette outlines. `tests/integration/bioluminescence.test.mjs` verifies live Level 7 integration, Trench-only activation/cleanup and independent co-op lantern ownership.
-- Run focused tests, full `npm test`, `npm run check`, `npm run build`, same-SHA Actions and the browser acceptance steps in `docs/project/ACCEPTANCE_AND_VERIFICATION.md` before changing the backlog status to Done.
+- Run focused tests, full `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest`, `python -m compileall -q main.py orca_game tests`, `python -m pygbag --build .`, same-SHA Actions and the browser acceptance steps in `docs/PARITY_AND_ACCEPTANCE.md` before changing the backlog status to Done.
 
 ---
 
@@ -184,7 +184,7 @@ The Rune Fjords puzzle adds a hidden, allowlisted memory sigil, a shade-only mem
 The runtime integration, controls, rendering, co-op ownership, snapshot handling and Level 19 authoring are implemented. Regression coverage includes the recorder duration/sample/interaction bounds, replacement recording, allowlist/prerequisite/range rejection, shade-only plate occupancy, real Level 19 sigil recording and replay through the runtime, per-slot co-op controls and trace ownership, playback save/restore, legacy saves, invalid snapshot rejection, and cleanup on level/menu transitions. W-7 remains **Implemented (verification pending)** until the following are completed:
 
 1. Run `node --experimental-default-type=module --test tests/input/controls.test.mjs tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. The focused suites also cover automatic eight-second stop, the 160-sample and 24-interaction caps, replacement recording, and the integration suite exercises real-runtime co-op controls, per-slot traces, save/restore during playback, legacy saves replay of the authored Level 19 memory sigil, cleanup on level/menu transitions, and rejection of an unapproved saved interaction.
-2. Run the full test suite, `npm run check` and `npm run build`; obtain green GitHub Actions for the exact verified commit.
+2. Run the full test suite, `python -m compileall -q main.py orca_game tests` and `python -m pygbag --build .`; obtain green GitHub Actions for the exact verified commit.
 3. In solo Level 19, record a trace ending on the memory plate, stop, play it, and confirm the shade remains on the plate while the player activates the cache switch.
 4. Repeat with both co-op players. Confirm each slot owns only its own shade and a shade never satisfies a live-player cooperative role.
 5. Verify an unapproved device, unmet prerequisite, out-of-range interaction and invalid trace cannot activate anything.
@@ -279,7 +279,7 @@ Run from the repository root:
 node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/integration/acoustic-memory-audio.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs
 ```
 
-Then run the full project test, check and build gates locally, and complete the browser cases in `docs/project/ACCEPTANCE_AND_VERIFICATION.md`. GitHub Actions are intentionally not part of this workflow. These checks have not yet been executed for this branch. In particular, reachability, visual readability, audio timing/mix, co-op replay, cancellation and save/restore still require browser acceptance.
+Then run the full project test, check and build gates locally, and complete the browser cases in `docs/PARITY_AND_ACCEPTANCE.md`. GitHub Actions are intentionally not part of this workflow. These checks have not yet been executed for this branch. In particular, reachability, visual readability, audio timing/mix, co-op replay, cancellation and save/restore still require browser acceptance.
 
 ---
 
@@ -555,7 +555,7 @@ The Seven Echoes and The Convergence continue to use object-routing fields. Grav
 3. **Visual feedback — implemented:** render polarity glyph labels, active field boundaries and directional flow cues.
 4. **Level composition — implemented:** Levels 19–21 use gated player wells; Level 20 routes both root weights with distinct attract/repel anchors; Level 21 draws the final root anchor into its cradle. All seven Echo Trials and The Convergence retain their object-routing fields.
 5. **Persistence and recovery — implemented:** polarity and object positions use puzzle snapshots; velocities/force accumulators are transient.
-6. **Verification — pending:** run focused and full tests, `npm run check`, and `npm run build` from `src/`; then complete solo/co-op browser playthroughs of the Nordic levels and bonus stages.
+6. **Verification — pending:** run focused and full tests, `python -m compileall -q main.py orca_game tests`, and `python -m pygbag --build .` from `src/`; then complete solo/co-op browser playthroughs of the Nordic levels and bonus stages.
 
 ### Acceptance criteria
 
