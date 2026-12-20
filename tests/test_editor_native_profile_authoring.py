@@ -59,6 +59,7 @@ def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() 
         editor.doc["surface_profile"]["holes"] = []
         editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
         editor.doc["authored_puzzle"] = {"devices": []}
+        editor.doc["objective"] = {"type": "reach_exit"}
         editor._ensure_predator_prey_profile()
         editor.tool = "predator_prey_occluder"
         editor.place_rectangle((100, 100), (180, 160))
