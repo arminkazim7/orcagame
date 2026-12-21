@@ -853,3 +853,24 @@ def test_atlas_screen_reader_respects_all_levels_cheat_without_faking_clears():
     assert ui.completed_levels == set()
     assert ui.hard_completed_levels == set()
     pygame.quit()
+
+def test_opening_options_from_coop_gameplay_releases_both_divers_inputs():
+    pygame.init()
+    ui = Presentation()
+    ui.options["local_coop"] = True
+    game = ui.begin(level=1)
+    assert game.partner is not None
+
+    game.input.press_key(ui.control_bindings["player1"]["left"])
+    game.partner_input.press_key(ui.control_bindings["player2"]["right"])
+    ui._touches[17] = ("player2", ui.control_bindings["player2"]["shoot"])
+    ui._mouse_key = ("player1", ui.control_bindings["player1"]["shoot"])
+
+    ui.handle_event(key(pygame.K_o), game)
+
+    assert ui.mode == "options"
+    assert not game.input.pressed_actions()
+    assert not game.partner_input.pressed_actions()
+    assert ui._touches == {}
+    assert ui._mouse_key is None
+    pygame.quit()
