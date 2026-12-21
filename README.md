@@ -75,6 +75,16 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 - Enemies and bosses target the nearest player. Either player can reach the exit to finish a level, after its boss has been defeated where applicable.
 - Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1.
 
+## Difficulty modes
+
+Choose the next-stage difficulty from **Accessibility & Options**:
+
+- **Easy** keeps the standard relaxed combat balance.
+- **Hard** increases enemy pressure and guardian durability.
+- **Explorer** is a peaceful, puzzle-first mode: regular enemies are absent, campaign and Echo guardians do not attack, and environmental damage and fall penalties are disabled. Guardians remain part of their arenas and their puzzle/weak-point requirements still need to be solved to progress.
+
+The selected mode is saved with the player profile and carried into resumed campaign runs.
+
 ## Campaign and level guide
 
 This section is the single player-facing reference for all campaign and bonus content. Worlds 1–7 contain the 21 regular levels; **World 8 — Bonus stages** contains the seven Echo Trials and their finale, The Convergence. The separate files under `docs/level-design/` remain implementation/design notes rather than alternate player guides.
