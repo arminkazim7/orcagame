@@ -10,6 +10,7 @@ from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, in
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
 from .school_runtime import AuthoredSchoolRuntime, SchoolMemberRuntime
 from .predator_prey import (
+    MAX_PROCESSED_EVENT_IDS,
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
     step_prey_lifecycle_recovery, step_prey_recovery_grace,
@@ -540,7 +541,7 @@ class LevelTwoPuzzle:
                 not isinstance(snapshot.get("assignments"), (list, tuple)) or
                 not isinstance(snapshot.get("hunt_states"), dict) or
                 not isinstance(snapshot.get("processed_event_ids"), (list, tuple)) or
-                len(snapshot["processed_event_ids"]) > 512 or
+                len(snapshot["processed_event_ids"]) > MAX_PROCESSED_EVENT_IDS or
                 any(not isinstance(item, str) or not item or len(item) > 128
                     for item in snapshot["processed_event_ids"]) or
                 len(set(snapshot["processed_event_ids"])) != len(snapshot["processed_event_ids"]) or
@@ -723,8 +724,7 @@ class LevelTwoPuzzle:
                 self.scatter_school(
                     {"x": predator["x"], "y": predator["y"]}, obstacles=collision_rects,
                 )
-                if outcome["event_id"] not in self.school_runtime.processed_event_ids:
-                    self.school_runtime.processed_event_ids.append(outcome["event_id"])
+                self.school_runtime.record_processed_event(outcome["event_id"])
         next_roster = [dict(actor) for actor in committed["roster"]]
         recovery_obstacles = tuple(rect for rect in walls if rect[2] > 0 and rect[3] > 0)[:32]
         for index, actor in enumerate(next_roster):
@@ -957,7 +957,7 @@ class LevelTwoPuzzle:
         )
         if not outcome.get("applied"):
             return outcome
-        if len(ledger) >= 512:
+        if len(ledger) >= MAX_PROCESSED_EVENT_IDS:
             raise ValueError("hunt event ledger capacity reached")
         roster_transition = None if creature_roster is None else apply_hunt_outcome_to_roster(
             roster=creature_roster, outcome=outcome, processed_event_ids=ledger,
@@ -965,7 +965,7 @@ class LevelTwoPuzzle:
         if roster_transition is not None and not roster_transition["applied"]:
             return roster_transition
         self.scatter_school({"x": predator["x"], "y": predator["y"]})
-        self.school_runtime.processed_event_ids.append(event_id)
+        self.school_runtime.record_processed_event(event_id)
         result = {**outcome, "processed_event_ids": tuple(self.school_runtime.processed_event_ids)}
         if roster_transition is not None:
             result["roster_transition"] = roster_transition
