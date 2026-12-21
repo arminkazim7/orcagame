@@ -43,3 +43,17 @@ def test_mouse_and_touch_events_are_remapped():
     assert (mapped.x, mapped.y) == (pytest.approx(0.5), pytest.approx(0.5))
     other = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_a, "mod": 0})
     assert map_event(other, (1920, 1200), LOGICAL) is other
+
+def test_touch_events_in_letterbox_bars_remain_outside_the_canvas():
+    pygame = pytest.importorskip("pygame")
+    from orca_game.display_scale import map_event
+
+    top = pygame.event.Event(pygame.FINGERDOWN, {"x": 0.5, "y": 0.01})
+    bottom = pygame.event.Event(pygame.FINGERDOWN, {"x": 0.5, "y": 0.99})
+    left = pygame.event.Event(pygame.FINGERDOWN, {"x": 0.1, "y": 0.5})
+    right = pygame.event.Event(pygame.FINGERDOWN, {"x": 0.9, "y": 0.5})
+
+    assert map_event(top, (1920, 1200), LOGICAL).y < 0.0
+    assert map_event(bottom, (1920, 1200), LOGICAL).y > 1.0
+    assert map_event(left, (2400, 540), LOGICAL).x < 0.0
+    assert map_event(right, (2400, 540), LOGICAL).x > 1.0
