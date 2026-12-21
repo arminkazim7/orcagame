@@ -54,6 +54,44 @@ def test_second_diver_moves_and_can_fire_independently():
     assert game.projectiles[0].x > partner.x
 
 
+
+@pytest.mark.parametrize("player_index", [0, 1])
+@pytest.mark.parametrize("double_shot", [False, True])
+@pytest.mark.parametrize("facing", [-1, 1])
+def test_both_divers_use_the_same_seedshot_pattern(player_index, double_shot, facing):
+    game = Game(level_number=1, coop=True)
+    actor = game.player if player_index == 0 else game.partner
+    assert actor is not None
+    actor.x, actor.y = 350.0, 210.0
+    actor.facing = facing
+    actor.double_shot = double_shot
+
+    controls = game.input if player_index == 0 else game.partner_input
+    controls.press_key("f" if player_index == 0 else "right ctrl")
+    if player_index == 0:
+        game._update_shooting(1 / 60)
+        cooldown = game.shoot_cooldown
+    else:
+        game._update_partner_shooting(1 / 60)
+        cooldown = game.partner_shoot_cooldown
+
+    muzzle_x = actor.x + actor.width + 2 if facing > 0 else actor.x - 10
+    muzzle_y = actor.y + actor.height * 0.48
+    velocity_x = 560 * facing
+    if double_shot:
+        expected = [
+            (muzzle_x, muzzle_y - 3, velocity_x, -65),
+            (muzzle_x, muzzle_y + 3, velocity_x, 65),
+        ]
+    else:
+        expected = [(muzzle_x, muzzle_y, velocity_x, 0)]
+
+    actual = [(shot.x, shot.y, shot.vx, shot.vy) for shot in game.projectiles]
+    assert actual == pytest.approx(expected)
+    assert cooldown == pytest.approx(0.22)
+    assert [event for event, _details in game.audio_events].count("shoot") == 1
+
+
 def test_shared_camera_tracks_midpoint_of_both_players():
     camera = Camera(viewport_width=400, viewport_height=300, world_width=2000, world_height=800)
     first = Game(level_number=1, coop=True).player
