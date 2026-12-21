@@ -29,7 +29,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/game.py` | 2030 | partial | 2026-12-21: frame loop, damage, score, respawn, exit reviewed; init, custom helpers, sonar/calls/interact, shooting pending |
+| `orca_game/game.py` | 2030 | partial | 2026-12-21: frame loop, init, damage, score, respawn, exit, shooting, sonar, calls reviewed; custom environment helpers, transition_environment, shade, interact, geometry sync, ecosystem snapshot pending |
 | `orca_game/app.py` | 543 | pending | |
 | `orca_game/hud.py` | 93 | pending | |
 | `orca_game/world_map.py` | 287 | pending | |
@@ -37,7 +37,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/sonar_radar.py` | 69 | pending | |
 | `orca_game/puzzle.py` | 1538 | pending | |
 | `orca_game/light_beams.py` | 395 | pending | |
-| `orca_game/environment.py` | 725 | pending | |
+| `orca_game/environment.py` | 725 | reviewed | 2026-12-21 |
 | `orca_game/ecosystem_fields.py` | 273 | pending | |
 | `orca_game/campaign_state_machines.py` | 128 | pending | |
 
