@@ -463,19 +463,25 @@ def test_pressure_depth_default_recovery_matches_javascript_contract():
     (8, ("abyss-glowfish-west", "abyss-glow-crystal", "abyss-glow-sponge")),
     (9, ("rift-glowfish-west", "rift-glow-crystal", "rift-glowfish-east")),
 ])
-def test_trench_lighting_uses_source_authored_lights(level_number, expected_ids):
-    system = TrenchLightingSystem(level_number)
+def test_trench_lighting_uses_per_level_authored_sources(level_number, expected_ids):
+    from orca_game.world import create_campaign_level
+
+    level = create_campaign_level(level_number)
+    system = TrenchLightingSystem(level_number, level.trench_lights)
     lights = system.sources_for((Player(x=10, y=20), None))
     assert system.ambient_alpha == pytest.approx(0.72)
     assert [light.id for light in lights] == ["player-lantern-0", *expected_ids]
     assert lights[0].radius == pytest.approx(184)
-    assert [light.radius for light in lights[1:]] == [
-        item[3] for item in system.AUTHORED[level_number]
-    ]
+    assert tuple(
+        (light.id, light.x, light.y, light.radius, light.kind)
+        for light in system.authored_sources
+    ) == level.trench_lights
 
 
 def test_trench_lighting_reserves_two_player_lanterns_and_caps_total_lights():
-    system = TrenchLightingSystem(7)
+    from orca_game.world import create_campaign_level
+
+    system = TrenchLightingSystem(7, create_campaign_level(7).trench_lights)
     players = (Player(x=10, y=20), Player(x=100, y=120))
     projectiles = [SimpleNamespace(x=index * 10, y=200, alive=True) for index in range(20)]
     lights = system.sources_for(players, projectiles)
@@ -533,3 +539,17 @@ def test_trench_lighting_clamps_ambient_alpha_and_light_radii(monkeypatch, ambie
     assert system.ambient_alpha == expected
     assert lights[0].radius == system.MAX_RADIUS
     assert lights[-1].radius == system.MAX_RADIUS
+
+
+
+def test_trench_light_landmarks_are_authored_only_on_campaign_levels_seven_to_nine():
+    from orca_game.world import create_campaign_level
+
+    for level_number in range(1, 22):
+        level = create_campaign_level(level_number)
+        if level_number in (7, 8, 9):
+            assert len(level.trench_lights) == 3
+            assert len({item[0] for item in level.trench_lights}) == 3
+            assert all(item[3] > 0 for item in level.trench_lights)
+        else:
+            assert level.trench_lights == ()

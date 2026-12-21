@@ -82,6 +82,7 @@ class CampaignLevel:
     moving_platforms: tuple[dict, ...] = ()
     kelp_fields: tuple[dict, ...] = ()
     predator_prey: dict | None = None
+    trench_lights: tuple[tuple[str, float, float, float, str], ...] = ()
 
 
 def _campaign_floor_platforms(platforms: tuple[Platform, ...]) -> tuple[Platform, ...]:
@@ -616,6 +617,11 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
+        trench_lights=(
+            ("trench-glowfish-west", 520, 300, 138, "glowfish"),
+            ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
+            ("trench-glow-sponge", 4210, 250, 116, "sponge"),
+        ),
     )
 
 
@@ -673,6 +679,11 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
+        trench_lights=(
+            ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
+            ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
+            ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
+        ),
     )
 
 
@@ -729,6 +740,11 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
+        trench_lights=(
+            ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
+            ("rift-glow-crystal", 2460, 280, 132, "crystal"),
+            ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
+        ),
         boss_id="abyss-emperor",
     )
 
