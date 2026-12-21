@@ -135,3 +135,23 @@ def test_score_life_meter_is_drawn_and_resets_after_extra_life():
     assert meter_pixels(SCORE_LIFE_THRESHOLD - 1) > 0
     assert meter_pixels(SCORE_LIFE_THRESHOLD) == 0
     pygame.quit()
+
+
+def test_pearl_score_uses_shared_extra_life_milestones():
+    from types import SimpleNamespace
+
+    from orca_game.game import Game
+
+    game = Game(2)
+    game.score = 9_500
+    game.lives = 3
+    game.world = SimpleNamespace(collectibles=(SimpleNamespace(
+        id="test-pearl", x=game.player.x, y=game.player.y,
+        kind="pearl", power_up=None,
+    ),))
+
+    game._collect_items()
+
+    assert game.score == 10_000
+    assert game.lives == 4
+    assert "test-pearl" in game.collected_ids
