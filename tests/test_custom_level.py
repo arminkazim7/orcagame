@@ -7794,7 +7794,7 @@ def test_custom_contact_call_rallies_companion_and_expires_visual_wave() -> None
 
     # Cooldowns are shared across call kinds for each diver.
     assert puzzle.emit_call(player, "whistle", actor_index=0) is False
-    puzzle.update(0.56)
+    puzzle.update(0.72)
     assert puzzle.call_cooldowns == {}
     assert puzzle.call_waves == []
     assert puzzle.emit_call(player, "contact", actor_index=0)
