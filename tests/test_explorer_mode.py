@@ -51,3 +51,15 @@ def test_echo_guardian_can_be_created_in_explorer_without_hostile_projectiles():
 
     assert encounter.update(1 / 30, player, [], 4_800, 840) == []
     assert encounter.projectiles == []
+
+def test_explorer_profile_and_run_settings_are_saveable():
+    from orca_game.resume_data import snapshot_game, validate_resume
+    from orca_game.save_data import default_save, validate_save
+
+    progress = default_save()
+    progress["difficulty"] = "explorer"
+    assert validate_save(progress) == (True, [])
+
+    snapshot = snapshot_game(Game(1, difficulty="explorer"))
+    assert snapshot["difficulty"] == "explorer"
+    assert validate_resume(snapshot) == (True, "")
