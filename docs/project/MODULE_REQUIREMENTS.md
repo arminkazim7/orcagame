@@ -11,7 +11,7 @@ Requirements recorded from reading `orca_game/` against its tests. Each section 
 
 ### `config.py`
 - Holds the logical canvas (960 × 540), target 60 FPS, fixed step 1/60 s, physics clamp 1/30 s, world height 840, ground line 480, level start (80, 432), camera lead 0.36 and the background gradient. All gameplay modules import these rather than redefining them.
-- Open gap: the module docstring refers to `src/game-config.js` and `OrcaPhysics.js`, which no longer exist on `main`; point it at tag `javascript-final`. `WORLD_WIDTH` is 4,800 while `Camera` defaults to 24,000; the actual level width must always be passed to the camera.
+- The module docstring now points to the retained `javascript-final` reference (commit `1306e2fe8e`) instead of deleted JavaScript source paths. `WORLD_WIDTH` is 4,800 while `Camera` defaults to 24,000; the actual level width must always be passed to the camera.
 
 ### `camera.py`
 - Follows the lead player with the horizontal lead 0.36 of the viewport and vertical target 55 % of the viewport height, clamped to `[0, world − viewport]`. With a partner the focus is the midpoint of both centres. `look_ahead_y` shifts the vertical target and `allow_above_world` lets the camera go up to `min(0, look_ahead_y)`; this is used by the Arctic surface.
@@ -148,7 +148,7 @@ Requirements recorded from reading `orca_game/` against its tests. Each section 
 - Remaining (not yet reviewed): `draw_world_map` rendering and its accessibility cues.
 
 ### `level_introductions.py`
-- One `(title, realm, story)` tuple per campaign level, in level order 1–21; bonus stages have none. `Presentation.request_campaign_level` indexes it by `level − 1`, so the tuple must keep exactly 21 entries. The docstring still names the removed JavaScript source file; reference tag `javascript-final`/commit `1306e2fe8e` instead.
+- One `(title, realm, story)` tuple per campaign level, in level order 1–21; bonus stages have none. `Presentation.request_campaign_level` indexes it by `level − 1`, so the tuple must keep exactly 21 entries. The module docstring now points to the retained `javascript-final` reference (commit `1306e2fe8e`), not a deleted source path.
 
 ### `sonar_radar.py`
 - `direction_label` returns one of eight bearings (`right, down-right, below, down-left, left, up-left, above, up-right`) from the screen-space angle, or `nearby` for a zero vector; `distance_label` is `close` ≤ 240, `mid-range` ≤ 520, otherwise `far`; `sonar_caption` composes `Echo: <direction>, <distance> — <label>` with whitespace collapsed and `unknown return` for an empty label. `edge_indicator_position` returns `None` for on-screen targets, otherwise the point where the ray from the viewport centre meets the playable rectangle (margin 22, top reserve 116, bottom reserve 42). Captions must stay in sync with `Game._try_sonar`, which uses them.
