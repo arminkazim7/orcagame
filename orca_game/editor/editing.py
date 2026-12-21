@@ -428,33 +428,44 @@ class EditorEditingMixin:
         return None
 
     def select_all(self) -> None:
-        # Include every collection that the editor can copy/paste as a canvas
-        # object, not just the original platforming primitives.
+        # Keep Select All aligned with keyboard cycling so every drawable native
+        # object can participate in copy, delete, and other multi-selection work.
+        candidates: list[tuple[str, int]] = []
+
+        def include(key: str, index: int) -> None:
+            if self.object_bounds(key, index) is not None:
+                candidates.append((key, index))
+
         collection_keys = (
             "platforms", "hazards", "enemies", "collectibles", "decorations",
             "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
             "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
             "moving_platforms",
         )
-        candidates = [
-            (key, index)
-            for key in collection_keys
-            for index in range(len(self.doc.get(key, [])))
-        ]
-        candidates.extend(
-            ("surface_openings", index)
-            for index in range(len(self.doc.get("surface_profile", {}).get("holes", [])))
-        )
+        for key in collection_keys:
+            for index in range(len(self.doc.get(key, []))):
+                include(key, index)
+
+        # Start and exit anchors are fixed in the level flow, but remain
+        # part of keyboard traversal so every canvas-selectable object can
+        # be reached without switching to the mouse.
+        for key in ("start", "exit"):
+            if isinstance(self.doc.get(key), dict):
+                include(key, 0)
+
+        for index in range(len(self.doc.get("surface_profile", {}).get("holes", []))):
+            include("surface_openings", index)
+
         profile = self.doc.get("predator_prey", {})
         if isinstance(profile, dict):
-            candidates.extend(
-                ("predator_prey_roster", index)
-                for index in range(len(profile.get("roster", [])))
-            )
-            candidates.extend(
-                ("predator_prey_refuges", index)
-                for index in range(len(profile.get("refuges", [])))
-            )
+            for key, section in (
+                ("predator_prey_roster", "roster"),
+                ("predator_prey_refuges", "refuges"),
+                ("predator_prey_occluders", "occluders"),
+            ):
+                for index in range(len(profile.get(section, []))):
+                    include(key, index)
+
         network = self.doc.get("light_network", {})
         if isinstance(network, dict):
             for key, section in (
@@ -462,10 +473,33 @@ class EditorEditingMixin:
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
                 ("light_prisms", "prisms"),
+                ("light_obstacles", "obstacles"),
             ):
-                candidates.extend(
-                    (key, index) for index in range(len(network.get(section, [])))
+                for index in range(len(network.get(section, []))):
+                    include(key, index)
+
+        for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                    *geometry.PROFILE_ZONE_KEYS.keys()):
+            for index in range(len(geometry.profile_collection(self.doc, key))):
+                include(key, index)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index in range(len(authored.get("devices", []))):
+                include("authored_puzzle_devices", index)
+
+        # Start and exit anchors are first-class canvas objects and participate
+        # in Select All (Tab traversal intentionally omits these fixed anchors).
+        for key in ("start", "exit", "boss", "boss_station"):
+            if key == "boss_station":
+                present = isinstance(self.doc.get("objective", {}).get(key), dict)
+            else:
+                present = isinstance(self.doc.get(key), dict) and (
+                    key != "boss" or self.doc.get(key) is not None
                 )
+            if present:
+                include(key, 0)
+
         self.selected_items = set(candidates)
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
@@ -473,7 +507,7 @@ class EditorEditingMixin:
     def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
         ids: set[str] = set()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                 continue
             if key in geometry.PROFILE_ARRAY_PATHS or key in {
                 "school_lure", "school_plate", "school_entity_current", "duet_cache",
@@ -482,7 +516,7 @@ class EditorEditingMixin:
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
                     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
-                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates"}:
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates"}:
                         owned_fields.append("device_id")
                     if key == "school_plate":
                         owned_fields.append("cache_device_id")
@@ -617,6 +651,14 @@ class EditorEditingMixin:
                 item for item in network.get("sources", [])
                 if not isinstance(item, dict) or item.get("id") not in target_ids
             ]
+            for effect in network.get("effects", []):
+                if not isinstance(effect, dict) or not isinstance(effect.get("when"), list):
+                    continue
+                effect["when"] = [
+                    requirement for requirement in effect["when"]
+                    if not isinstance(requirement, dict)
+                    or requirement.get("id", requirement.get("device_id")) not in reference_ids
+                ]
         objective = self.doc.get("objective", {})
         school = objective.get("school", {}) if isinstance(objective, dict) else {}
         if isinstance(school, dict):
@@ -656,6 +698,13 @@ class EditorEditingMixin:
             # configured duet after one of its required devices is deleted.
             objective.pop("duet", None)
         companion = objective.get("companion", {}) if isinstance(objective, dict) else {}
+        companion_plates = companion.get("plates", []) if isinstance(companion, dict) else []
+        if isinstance(companion_plates, list):
+            companion["plates"] = [
+                item for item in companion_plates
+                if not isinstance(item, dict)
+                or (item.get("id") not in target_ids and item.get("device_id") not in target_ids)
+            ]
         task = companion.get("task", {}) if isinstance(companion, dict) else {}
         if isinstance(task, dict):
             if task.get("device_id") in target_ids:
@@ -723,7 +772,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
@@ -756,6 +809,20 @@ class EditorEditingMixin:
         self.snapshot()
         if detach:
             self._detach_references(target_ids, preserve_selected=True)
+        else:
+            # Effects may depend on several puzzle-device states. Deleting a
+            # device removes only its condition, retaining the useful effect
+            # and any independent requirements.
+            network = self.doc.get("light_network", {})
+            if isinstance(network, dict):
+                reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+                for effect in network.get("effects", []):
+                    if isinstance(effect, dict) and isinstance(effect.get("when"), list):
+                        effect["when"] = [
+                            requirement for requirement in effect["when"]
+                            if not isinstance(requirement, dict)
+                            or requirement.get("id", requirement.get("device_id")) not in reference_ids
+                        ]
         if remove_boss:
             self.doc["boss"] = None
         if remove_station:
@@ -783,7 +850,7 @@ class EditorEditingMixin:
         removed_device_ids = set()
         for key, index in sorted(removable_light, key=lambda pair: (pair[0], pair[1]), reverse=True):
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             item = network.get(section, []).pop(index)
             if key == "light_mirrors" and isinstance(item.get("deviceId"), str):
                 removed_device_ids.add(item["deviceId"])
@@ -799,7 +866,7 @@ class EditorEditingMixin:
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_nested) + len(removable_surface_openings) + len(removable_light) + len(removable_profile) + int(remove_boss) + int(remove_station)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -811,7 +878,11 @@ class EditorEditingMixin:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
-        nested_keys = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges"}
+        nested_keys = {
+            "predator_prey_roster": "roster",
+            "predator_prey_refuges": "refuges",
+            "predator_prey_occluders": "occluders",
+        }
         profile = self.doc.get("predator_prey", {})
         removable_nested = [
             (key, index) for key, index in targets
@@ -858,7 +929,7 @@ class EditorEditingMixin:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
         light_sections = {
             "light_sources": "sources", "light_mirrors": "mirrors",
-            "light_receivers": "receivers",
+            "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles",
         }
         for key, index in targets:
             if key in light_sections:
@@ -882,8 +953,8 @@ class EditorEditingMixin:
                 items = self.doc.get("surface_profile", {}).get("holes", [])
                 if isinstance(items, list) and 0 <= index < len(items):
                     self.clipboard.append((key, copy.deepcopy(items[index])))
-            elif key in {"predator_prey_roster", "predator_prey_refuges"}:
-                collection = "roster" if key == "predator_prey_roster" else "refuges"
+            elif key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
+                collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
                 profile = self.doc.get("predator_prey", {})
                 items = profile.get(collection, []) if isinstance(profile, dict) else []
                 if isinstance(items, list) and 0 <= index < len(items):
@@ -910,9 +981,9 @@ class EditorEditingMixin:
                     item["id"] = self._unique_id("boss-station")
                 objective["boss_station"] = item
                 target = (key, 0)
-            elif key in {"light_sources", "light_mirrors", "light_receivers"} and isinstance(original, dict) and "__editor_light_item__" in original:
+            elif key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"} and isinstance(original, dict) and "__editor_light_item__" in original:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                 network = self.doc.setdefault("light_network", {
                     "maxBounces": 0, "maxSegments": 64,
                     "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
@@ -927,6 +998,10 @@ class EditorEditingMixin:
                     while f"light-source-{number}" in used:
                         number += 1
                     item["id"] = f"light-source-{number}"
+                elif key == "light_prisms":
+                    item["id"] = self._unique_id("light-prism")
+                elif key == "light_obstacles":
+                    item["id"] = self._unique_id("light-obstacle")
                 else:
                     devices = self.doc.setdefault("puzzle_devices", [])
                     used = {str(entry.get("id")) for entry in devices if isinstance(entry, dict)}
@@ -964,9 +1039,9 @@ class EditorEditingMixin:
                     holes = self.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []}).setdefault("holes", [])
                     holes.append(item)
                     target = (key, len(holes) - 1)
-                elif key in {"predator_prey_roster", "predator_prey_refuges"}:
+                elif key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
                     profile = self._ensure_predator_prey_profile()
-                    collection = "roster" if key == "predator_prey_roster" else "refuges"
+                    collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
                     items = profile.setdefault(collection, [])
                     if key == "predator_prey_roster":
                         role = str(item.get("id", "prey")).split("-", 1)[0]
@@ -978,11 +1053,12 @@ class EditorEditingMixin:
                             number += 1
                         item["id"] = f"{role}-{number}"
                     else:
+                        prefix = "refuge" if key == "predator_prey_refuges" else "hunt-occluder"
                         used = {str(entry.get("id")) for entry in items if isinstance(entry, dict)}
                         number = 1
-                        while f"refuge-{number}" in used:
+                        while f"{prefix}-{number}" in used:
                             number += 1
-                        item["id"] = f"refuge-{number}"
+                        item["id"] = f"{prefix}-{number}"
                     items.append(item)
                     target = (key, len(items) - 1)
                 else:
@@ -1012,14 +1088,14 @@ class EditorEditingMixin:
             return
         self.snapshot()
         for key, index in targets:
-            if key in {"light_sources", "light_mirrors", "light_receivers"}:
+            if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                 section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers"}[key]
+                           "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                 items = self.doc.get("light_network", {}).get(section, [])
                 if 0 <= index < len(items):
                     items[index]["x"] = float(items[index].get("x", 0)) + dx
                     items[index]["y"] = float(items[index].get("y", 0)) + dy
-                    if key != "light_sources":
+                    if key not in {"light_sources", "light_obstacles"}:
                         ref_key = "deviceId" if key == "light_mirrors" else "id"
                         device_id = items[index].get(ref_key)
                         device = next((entry for entry in self.doc.get("puzzle_devices", [])
@@ -1065,7 +1141,7 @@ class EditorEditingMixin:
                 "campaign_pressure_pulses", "campaign_thermal_fields",
                 "campaign_root_weights", "campaign_anchors", "light_prisms",
                 "school_start", "school_route", "school_lure", "school_plate",
-                "school_entity_current", "diver_plates", "duet_cache",
+                "school_entity_current", "diver_plates", "companion_plates", "predator_prey_occluders", "duet_cache",
             }:
                 self._translate_profile_canvas_object(key, index, dx, dy)
             elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
@@ -1078,10 +1154,13 @@ class EditorEditingMixin:
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
+        seen: set[tuple[str, int]] = set()
 
         def include(key: str, index: int) -> None:
+            token = (key, index)
             bounds = self.object_bounds(key, index)
-            if bounds is not None:
+            if bounds is not None and token not in seen:
+                seen.add(token)
                 objects.append((key, index, bounds.centerx))
 
         collection_keys = (
@@ -1102,6 +1181,7 @@ class EditorEditingMixin:
             for key, section in (
                 ("predator_prey_roster", "roster"),
                 ("predator_prey_refuges", "refuges"),
+                ("predator_prey_occluders", "occluders"),
             ):
                 for index in range(len(profile.get(section, []))):
                     include(key, index)
@@ -1112,6 +1192,8 @@ class EditorEditingMixin:
                 ("light_sources", "sources"),
                 ("light_mirrors", "mirrors"),
                 ("light_receivers", "receivers"),
+                ("light_prisms", "prisms"),
+                ("light_obstacles", "obstacles"),
             ):
                 for index in range(len(network.get(section, []))):
                     include(key, index)
@@ -1126,7 +1208,7 @@ class EditorEditingMixin:
             for index in range(len(authored.get("devices", []))):
                 include("authored_puzzle_devices", index)
 
-        for key in ("start", "exit", "boss", "boss_station"):
+        for key in ("boss", "boss_station"):
             if key == "boss_station":
                 present = isinstance(self.doc.get("objective", {}).get(key), dict)
             else:
@@ -1136,10 +1218,9 @@ class EditorEditingMixin:
             if present:
                 include(key, 0)
 
-        # Follow the editor's canvas-layer order, not horizontal world position.
-        # Start and exit anchors are visited first; reverse traversal then begins
-        # with the last authored canvas object in the collection order.
-        objects.sort(key=lambda item: 0 if item[0] in {"start", "exit"} else 1)
+        # Keyboard traversal follows world-space horizontal order, including
+        # the fixed start/exit anchors so keyboard users can reach them too.
+        objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
             self.selected_items.clear()
@@ -1372,6 +1453,34 @@ class EditorEditingMixin:
         self.selected = ("diver_plates", len(plates) - 1)
         return True
 
+    def _place_companion_plate(self, x: float, y: float,
+                               width: float = 110.0, height: float = 54.0) -> bool:
+        """Place a companion-triggered occupancy plate linked to a puzzle device."""
+        world_width = float(self.doc.get("width", 4800))
+        world_height = float(self.doc.get("height", 840))
+        start_x = max(0.0, min(world_width, float(x) - 160.0))
+        start_y = max(0.0, min(world_height, float(y) - 80.0))
+        companion = self._ensure_companion_profile(start_x, start_y)
+        plates = companion.setdefault("plates", [])
+        width = max(float(self.grid), float(width))
+        height = max(float(self.grid), float(height))
+        world_width = float(self.doc.get("width", 4800))
+        world_height = float(self.doc.get("height", 840))
+        left = max(0.0, min(max(0.0, world_width - width), float(x) - width / 2.0))
+        top = max(0.0, min(max(0.0, world_height - height), float(y) - height / 2.0))
+        device_id = self._ensure_campaign_device(
+            self._unique_id("companion-plate-device"), "Companion pressure plate",
+            left + width / 2.0, top + height / 2.0,
+        )
+        plates.append({
+            "id": self._unique_id("companion-plate"),
+            "device_id": device_id,
+            "x": left, "y": top, "w": width, "h": height,
+            "active_state": True, "inactive_state": False,
+        })
+        self.selected = ("companion_plates", len(plates) - 1)
+        return True
+
     def _place_duet_role(self, x: float, y: float) -> bool:
         duet = self._ensure_duet_profile(x, y)
         if not duet.get("dawn_device"):
@@ -1537,7 +1646,7 @@ class EditorEditingMixin:
             if device is not None:
                 device["x"] = float(item["x"]) + float(item.get("w", 0.0)) / 2.0
                 device["y"] = float(item["y"]) + float(item.get("h", 0.0)) / 2.0
-        elif key == "diver_plates":
+        elif key in {"diver_plates", "companion_plates"}:
             device_id = item.get("device_id")
             device = next((entry for entry in self.doc.get("puzzle_devices", [])
                            if isinstance(entry, dict) and entry.get("id") == device_id), None)
@@ -1990,14 +2099,21 @@ class EditorEditingMixin:
             station = objective["boss_station"]
             station["x"], station["y"] = float(x), float(y)
             self.selected = ("boss_station", 0)
-        elif tool in {"light_source", "light_mirror", "light_receiver", "light_prism"}:
+        elif tool in {"light_source", "light_mirror", "light_receiver", "light_prism", "light_obstacle"}:
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
                 "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
             })
             for section in ("sources", "mirrors", "receivers", "prisms", "obstacles"):
                 network.setdefault(section, [])
-            if tool == "light_prism":
+            if tool == "light_obstacle":
+                network["obstacles"].append({
+                    "id": self._unique_id("light-obstacle"),
+                    "x": float(x) - 32.0, "y": float(y) - 24.0,
+                    "w": 64.0, "h": 48.0, "blocksLight": True,
+                })
+                self.selected = ("light_obstacles", len(network["obstacles"]) - 1)
+            elif tool == "light_prism":
                 prism_id = self._unique_id("light-prism")
                 network["prisms"].append({
                     "id": prism_id, "x": x, "y": y, "radius": 22.0,
@@ -2140,6 +2256,11 @@ class EditorEditingMixin:
                 "w": 120.0, "h": 80.0,
             })
             self.selected = ("predator_prey_refuges", len(refuges) - 1)
+        elif tool == "predator_prey_occluder":
+            profile = self._ensure_predator_prey_profile()
+            occluders = profile.setdefault("occluders", [])
+            occluders.append({"id": self._unique_id("hunt-occluder"), "x": max(0.0, float(x) - 60.0), "y": max(0.0, float(y) - 40.0), "w": 120.0, "h": 80.0})
+            self.selected = ("predator_prey_occluders", len(occluders) - 1)
         elif tool in {"predator_actor", "prey_actor"}:
             profile = self._ensure_predator_prey_profile()
             role = "predator" if tool == "predator_actor" else "prey"
@@ -2171,6 +2292,8 @@ class EditorEditingMixin:
             self._place_diver_plate(float(x), float(y))
         elif tool == "duet_role_plate":
             self._place_duet_role(float(x), float(y))
+        elif tool == "companion_plate":
+            self._place_companion_plate(float(x), float(y))
         elif tool == "companion_start":
             companion = self._ensure_companion_profile(x, y)
             companion["start"] = {"x": float(x), "y": float(y)}
@@ -2308,6 +2431,16 @@ class EditorEditingMixin:
         if not self.selected:
             return None
         key, index = self.selected
+        if key == "light_prisms":
+            network = self.doc.get("light_network", {})
+            prisms = network.get("prisms", []) if isinstance(network, dict) else []
+            if not 0 <= index < len(prisms):
+                return None
+            prism = prisms[index]
+            centre_x = SIDEBAR + (float(prism.get("x", 0.0)) - self.camera_x) * self.zoom
+            centre_y = 42 + (float(prism.get("y", 0.0)) - self.camera_y) * self.zoom
+            radius_handle = (round(centre_x + max(7.0, float(prism.get("radius", 22.0))) * self.zoom), round(centre_y))
+            return geometry.handle_at({"radius": radius_handle}, pos)
         if key == "boss_station":
             station = self.doc.get("objective", {}).get("boss_station")
             if index != 0 or not isinstance(station, dict):
@@ -2320,9 +2453,9 @@ class EditorEditingMixin:
         bounds = self.object_bounds(key, index)
         if bounds is None or not (
             key == "exit" or key in {
-                "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields",
+                "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "light_obstacles",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
-                "moving_platforms", "acoustic_chamber", "shade_plates", "breath_zone",
+                "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
             }
         ):
@@ -2341,6 +2474,17 @@ class EditorEditingMixin:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
+        if key == "light_prisms" and handle == "radius":
+            network = self.doc.get("light_network", {})
+            prisms = network.get("prisms", []) if isinstance(network, dict) else []
+            if not 0 <= index < len(prisms):
+                return
+            prism = prisms[index]
+            radius = math.hypot(world[0] - float(prism.get("x", 0.0)),
+                                world[1] - float(prism.get("y", 0.0)))
+            prism["radius"] = max(7.0, radius)
+            self.dirty = True
+            return
         if key == "boss_station" and handle == "radius":
             station = self.doc.get("objective", {}).get("boss_station")
             if not isinstance(station, dict):
@@ -2405,6 +2549,13 @@ class EditorEditingMixin:
                          "w": width, "h": height})
         else:
             item.update({"x": left, "y": top, "w": width, "h": height})
+            if key == "companion_plates":
+                device_id = item.get("device_id")
+                device = next((entry for entry in self.doc.get("puzzle_devices", [])
+                               if isinstance(entry, dict) and entry.get("id") == device_id), None)
+                if device is not None:
+                    device["x"] = left + width / 2.0
+                    device["y"] = top + height / 2.0
             if key in {"campaign_root_weights", "campaign_anchors"}:
                 item["start_x"], item["start_y"] = left + width / 2, top + height / 2
                 item["x"], item["y"] = left, top
@@ -2440,9 +2591,9 @@ class EditorEditingMixin:
         """Resolve a selectable canvas object to its authored record."""
         if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
             return geometry.profile_item(self.doc, key, index)
-        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
         elif key == "surface_openings":
             items = self.doc.get("surface_profile", {}).get("holes", [])
@@ -2563,6 +2714,17 @@ class EditorEditingMixin:
         if self.tool == "diver_plate":
             self._place_diver_plate(left + width / 2.0, top + height / 2.0, width, height)
             self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "companion_plate":
+            self._place_companion_plate(left + width / 2.0, top + height / 2.0, width, height)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        if self.tool == "predator_prey_occluder":
+            profile = self._ensure_predator_prey_profile()
+            occluders = profile.setdefault("occluders", [])
+            occluders.append({"id": self._unique_id("hunt-occluder"), "x": left, "y": top, "w": width, "h": height})
+            self.selected = ("predator_prey_occluders", len(occluders) - 1)
+            self.selected_items = {self.selected}
             return
         if self.tool == "duet_role_plate":
             self._place_duet_role(left + width / 2.0, top + height / 2.0)

@@ -125,7 +125,24 @@ def test_background_flora_are_placeable_editable_and_visible_in_editor(make_edit
         "flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone",
         "flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss",
         "flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom",
+        "flora-sea-fan", "flora-tube-sponge", "flora-pearl-anemone",
+        "flora-urn-kelp", "flora-relic-fan", "flora-mosaic-coral",
+        "flora-abyssal-ribbon", "flora-ghost-tube-coral", "flora-lantern-sponge",
+        "flora-spiral-kelp", "flora-bladderwrack", "flora-seagrass-plume",
+        "flora-brinicle-algae", "flora-glacier-ribbon", "flora-frost-star",
+        "flora-vent-plume", "flora-sulfur-lace", "flora-glass-tubeweed",
+        "flora-rune-fan", "flora-aurora-lily", "flora-fjord-sea-lace",
     }
+    from orca_game.world import create_campaign_level
+
+    for level_number in range(1, 22):
+        level_flora = {
+            item.kind for item in create_campaign_level(level_number).decorations
+            if item.kind.startswith("flora-")
+        }
+        assert len(level_flora) >= 2, f"campaign level {level_number} needs two flora species"
+        assert level_flora <= expected
+
     flora_tools = {
         tool.split(":", 1)[1]
         for label, tool in PALETTE

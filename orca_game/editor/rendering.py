@@ -202,6 +202,10 @@ class EditorRenderingMixin:
             if "companion_start" in points and "companion_task" in points:
                 pygame.draw.line(self.screen, (150, 190, 185),
                                  points["companion_start"], points["companion_task"], 1)
+            for index, plate in enumerate(companion.get("plates", [])):
+                if isinstance(plate, dict):
+                    draw_rect("companion_plates", index, plate, (126, 218, 190),
+                              f"Companion plate · {plate.get('device_id', '')}")
 
         school = objective.get("school", {}) if isinstance(objective, dict) else {}
         if isinstance(school, dict) and school:
@@ -667,6 +671,15 @@ class EditorRenderingMixin:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         predator_profile = self.doc.get("predator_prey", {})
         if isinstance(predator_profile, dict):
+            for i, occluder in enumerate(predator_profile.get("occluders", [])):
+                rect = screen_rect(float(occluder["x"]), float(occluder["y"]), float(occluder["w"]), float(occluder["h"]))
+                pygame.draw.rect(self.screen, (205, 155, 112), rect, 2)
+                pygame.draw.line(self.screen, (205, 155, 112), rect.topleft, rect.bottomright, 1)
+                pygame.draw.line(self.screen, (205, 155, 112), rect.topright, rect.bottomleft, 1)
+                if ("predator_prey_occluders", i) in self.selected_items or self.selected == ("predator_prey_occluders", i):
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(5, 5), 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render(str(occluder.get("id", "hunt-occluder"))[:18], True, (235, 190, 145)), rect.topleft)
             for i, refuge in enumerate(predator_profile.get("refuges", [])):
                 rect = screen_rect(float(refuge["x"]), float(refuge["y"]), float(refuge["w"]), float(refuge["h"]))
                 pygame.draw.rect(self.screen, (82, 192, 154), rect, 2, border_radius=5)
@@ -791,6 +804,26 @@ class EditorRenderingMixin:
                     label = item.get("deviceId", item.get("id", key))
                     self.screen.blit(self.small.render(str(label)[:18], True, colour),
                                      (centre[0] + radius + 3, centre[1] - 8))
+        for i, obstacle in enumerate(network.get("obstacles", [])):
+            if "object_id" in obstacle or not all(key in obstacle for key in ("x", "y", "w", "h")):
+                continue
+            rect = screen_rect(float(obstacle["x"]), float(obstacle["y"]),
+                               float(obstacle["w"]), float(obstacle["h"]))
+            selected = ("light_obstacles", i) in self.selected_items or self.selected == ("light_obstacles", i)
+            pygame.draw.rect(self.screen, (255, 170, 90) if selected else (220, 130, 70), rect, 2)
+            spacing = max(8, round(12 * self.zoom))
+            for offset in range(-rect.height, rect.width, spacing):
+                x1 = max(rect.left, rect.left + offset)
+                y1 = max(rect.top, rect.top - offset)
+                x2 = min(rect.right, rect.left + offset + rect.height)
+                y2 = min(rect.bottom, rect.top + rect.height + offset)
+                if x1 <= x2 and y1 <= y2:
+                    pygame.draw.line(self.screen, (205, 135, 85), (x1, y1), (x2, y2), 1)
+            if selected:
+                pygame.draw.rect(self.screen, (255, 255, 255), rect.inflate(6, 6), 1)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(obstacle.get("id", "light blocker"))[:18], True,
+                                                    (255, 205, 155)), (rect.left + 3, rect.top + 3))
         for i, prism in enumerate(network.get("prisms", [])):
             centre = screen_rect(float(prism.get("x", 0)) - 4,
                                  float(prism.get("y", 0)) - 4, 8, 8).center

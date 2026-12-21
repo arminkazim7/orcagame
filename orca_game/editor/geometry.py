@@ -51,8 +51,11 @@ PROFILE_ARRAY_PATHS = {
     "campaign_root_weights": ("objective", "campaign_runtime", "root_weights"),
     "campaign_anchors": ("objective", "campaign_runtime", "anchors"),
     "light_prisms": ("light_network", "prisms"),
+    "light_obstacles": ("light_network", "obstacles"),
     "school_route": ("objective", "school", "route"),
     "diver_plates": ("objective", "diver_plates"),
+    "companion_plates": ("objective", "companion", "plates"),
+    "predator_prey_occluders": ("predator_prey", "occluders"),
 }
 PROFILE_ZONE_KEYS = {"breath_zone": "breath_profile", "pressure_zone": "pressure_profile"}
 
@@ -291,8 +294,8 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
     # Small profile anchors take precedence over their enclosing profile zones.
     for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
-                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "duet_cache", "diver_plates", "school_entity_current", "shade_plates",
-                "breath_pockets", "pressure_domes", "pressure_fields",
+                "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "duet_cache", "diver_plates", "companion_plates", "school_entity_current", "shade_plates",
+                "breath_pockets", "pressure_domes", "pressure_fields", "light_obstacles",
                 "acoustic_chamber"):
         items = profile_collection(document, key)
         for index in range(len(items) - 1, -1, -1):
@@ -330,6 +333,11 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             actor = profile["roster"][i]
             if math.hypot(x - float(actor["x"]), y - float(actor["y"])) <= 14:
                 return "predator_prey_roster", i
+        for i in range(len(profile.get("occluders", [])) - 1, -1, -1):
+            occluder = profile["occluders"][i]
+            if (float(occluder["x"]) <= x <= float(occluder["x"]) + float(occluder["w"])
+                    and float(occluder["y"]) <= y <= float(occluder["y"]) + float(occluder["h"])):
+                return "predator_prey_occluders", i
         for i in range(len(profile.get("refuges", [])) - 1, -1, -1):
             refuge = profile["refuges"][i]
             if (float(refuge["x"]) <= x <= float(refuge["x"]) + float(refuge["w"])

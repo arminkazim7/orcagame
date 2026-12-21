@@ -1390,33 +1390,55 @@ def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
     )
 
 
-# Three quiet, world-specific plant species form distant background layers.
+# Realm-specific botanical species are paired per campaign stage. Each
+# level gets two distinct silhouettes, and every stage in a realm introduces
+# a different pair so the full campaign has a broad, discoverable flora set.
 _WORLD_FLORA = {
-    "coral-coast": ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
-    "sunken-ruins": ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
-    "deep-sea-trench": ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
-    "kelp-forest": ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
-    "arctic-ice-shelf": ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
-    "hadal-depths": ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
-    "nordic-realms": ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
+    "coral-coast": (
+        ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
+        ("flora-sea-fan", "flora-tube-sponge", "flora-pearl-anemone"),
+    ),
+    "sunken-ruins": (
+        ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
+        ("flora-urn-kelp", "flora-relic-fan", "flora-mosaic-coral"),
+    ),
+    "deep-sea-trench": (
+        ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
+        ("flora-abyssal-ribbon", "flora-ghost-tube-coral", "flora-lantern-sponge"),
+    ),
+    "kelp-forest": (
+        ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
+        ("flora-spiral-kelp", "flora-bladderwrack", "flora-seagrass-plume"),
+    ),
+    "arctic-ice-shelf": (
+        ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
+        ("flora-brinicle-algae", "flora-glacier-ribbon", "flora-frost-star"),
+    ),
+    "hadal-depths": (
+        ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
+        ("flora-vent-plume", "flora-sulfur-lace", "flora-glass-tubeweed"),
+    ),
+    "nordic-realms": (
+        ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
+        ("flora-rune-fan", "flora-aurora-lily", "flora-fjord-sea-lace"),
+    ),
 }
 
 
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a campaign level with one of its realm's flora species."""
+    """Return a campaign level with two distinct flora species from its realm."""
     level = _create_campaign_level_without_flora(number)
-    kinds = _WORLD_FLORA[level.world_id]
-    # Each world spans three consecutive campaign levels. Give each level a
-    # different species so the full set is discovered gradually, not repeated
-    # together on every stage. Two distant clusters keep it in the background.
-    species_index = (number - 1) % len(kinds)
-    kind = kinds[species_index]
-    positions = (
-        (level.width * 0.28, 190 + species_index * 18, 1.10),
-        (level.width * 0.73, 235 - species_index * 14, 1.25),
+    primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
+    # Each world spans three consecutive campaign levels. Both species vary
+    # by stage; place them in separate distant scenery clusters above the
+    # active route so they add visual identity without obscuring gameplay.
+    species_index = (number - 1) % len(primary_kinds)
+    species = (
+        (primary_kinds[species_index], level.width * 0.28, 190 + species_index * 18, 1.10),
+        (secondary_kinds[species_index], level.width * 0.73, 235 - species_index * 14, 1.25),
     )
     flora = tuple(
         Decoration(kind, x, y, scale)
-        for x, y, scale in positions
+        for kind, x, y, scale in species
     )
     return replace(level, decorations=level.decorations + flora)

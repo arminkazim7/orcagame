@@ -5,7 +5,7 @@ import pytest
 
 from orca_game.bosses import BOSS_DEFINITIONS, BossSystem
 from orca_game.boss_sprites import (
-    BOSS_IDS, BOSS_SPRITE_IDS, STATE_ROWS, choose_boss_animation, choose_boss_state
+    BOSS_IDS, BOSS_SPRITE_IDS, STATE_ROWS, BossSpriteSheets, choose_boss_animation, choose_boss_state
 )
 
 
@@ -95,3 +95,21 @@ def test_boss_attack_animation_starts_at_the_attack_window_not_global_time():
     boss.attack_timer = boss.definition.attack_interval - 0.2
 
     assert choose_boss_animation(boss) == ("attack", pytest.approx(0.2))
+
+
+def test_uploaded_png_atlases_are_used_for_all_available_campaign_bosses():
+    root_dir = Path(__file__).parents[1] / "assets" / "bosses"
+    png_bosses = {
+        "coral-warden",
+        "abyss-emperor",
+        "hadal-sovereign",
+        "ice-leviathan",
+        "kelp-guardian",
+    }
+    sheets = BossSpriteSheets(root_dir)
+
+    for boss_id in png_bosses:
+        assert list((root_dir / boss_id).glob("*.png")), f"Missing uploaded PNG for {boss_id}"
+        assert sheets.ready(boss_id), sheets.error_for(boss_id)
+        assert len(sheets._frames[boss_id]) == 6
+        assert all(len(row) == 4 for row in sheets._frames[boss_id])

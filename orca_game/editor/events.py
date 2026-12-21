@@ -32,7 +32,12 @@ class EditorEventMixin:
             self.space_pan_held = False
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if hasattr(event, "pos"):
+                mouse_x, mouse_y = event.pos
+            elif pygame.display.get_init() and pygame.display.get_surface() is not None:
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+            else:
+                mouse_x, mouse_y = (0, 0)
             on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
             if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
                 self.space_pan_held = True
@@ -111,7 +116,9 @@ class EditorEventMixin:
             self.palette_focus_tool = entries[0][1] if entries else None
             return
         elif event.type == pygame.KEYDOWN:
-            mods = getattr(event, "mod", pygame.key.get_mods())
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
             if self.inspector_popup:
                 options = self.inspector_popup["options"]
                 if event.key == pygame.K_ESCAPE:
@@ -189,6 +196,12 @@ class EditorEventMixin:
                 if event.key == pygame.K_RETURN:
                     self._activate_layer_focus()
                     return
+            if event.key == pygame.K_F10 and mods & pygame.KMOD_SHIFT:
+                if self.selected is not None:
+                    self.context_open = True
+                    self.context_pos = (SIDEBAR + 24, 66)
+                    self.context_index = 0
+                return
             if event.key == pygame.K_F10:
                 self.menu_open = "File" if self.menu_open is None else None
                 self.menu_index = 0
@@ -332,12 +345,22 @@ class EditorEventMixin:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
+            mouse_pos = getattr(event, "pos", None)
+            if mouse_pos is None:
+                mouse_pos = (
+                    pygame.mouse.get_pos()
+                    if pygame.display.get_init() and pygame.display.get_surface() is not None
+                    else (0, 0)
+                )
+            mouse_x, mouse_y = mouse_pos
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
             elif self.layer_panel_open and pygame.Rect(self.screen.get_width()-INSPECTOR-210,100,200,min(300,self.screen.get_height()-STATUS-120)).collidepoint((mouse_x,mouse_y)):
-                count = sum(len(self.doc.get(key,[])) for key in ("platforms","hazards","decorations","enemies","collectibles"))
+                count = len(self._layer_items())
                 visible = max(1,(min(300,self.screen.get_height()-STATUS-120)-40)//24)
                 self.layer_scroll = max(0,min(max(0,count-visible),self.layer_scroll-event.y))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
@@ -349,9 +372,9 @@ class EditorEventMixin:
                     visible_height = max(0, self.screen.get_height()-330-158)
                     maximum = max(0, len(self._inspector_specs())*24-visible_height)
                     self.inspector_scroll = max(0, min(maximum, self.inspector_scroll-event.y*30))
-            elif pygame.key.get_mods() & pygame.KMOD_CTRL:
+            elif mods & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
-            elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
+            elif mods & pygame.KMOD_SHIFT:
                 self.camera_y = max(0, min(self._required_doc_value('height'), self.camera_y - event.y * 80))
             else:
                 anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
@@ -360,6 +383,9 @@ class EditorEventMixin:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            mods = getattr(event, "mod", None)
+            if mods is None:
+                mods = pygame.key.get_mods() if pygame.display.get_init() else 0
             if event.button == 1 and not self.dialog:
                 for axis, bar in self._canvas_scrollbar_geometry().items():
                     track, thumb = bar["track"], bar["thumb"]
@@ -503,7 +529,6 @@ class EditorEventMixin:
                             self.drag_world = None
                             return
                         target = self.hit_test(world)
-                        mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
                             if target in self.selected_items:
                                 self.selected_items.remove(target)
@@ -666,14 +691,14 @@ class EditorEventMixin:
                 if dx or dy:
                     self.snapshot()
                     for key, index in targets:
-                        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+                        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
                             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                                       "light_receivers": "receivers"}[key]
+                                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
                             items = self.doc.get("light_network", {}).get(section, [])
                             if 0 <= index < len(items):
                                 items[index]["x"] = float(items[index].get("x", 0)) + dx
                                 items[index]["y"] = float(items[index].get("y", 0)) + dy
-                                if key != "light_sources":
+                                if key not in {"light_sources", "light_obstacles"}:
                                     ref_key = "deviceId" if key == "light_mirrors" else "id"
                                     device_id = items[index].get(ref_key)
                                     device = next((entry for entry in self.doc.get("puzzle_devices", [])

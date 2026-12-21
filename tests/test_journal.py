@@ -29,10 +29,10 @@ def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
 
 def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
     empty = realm_progress([])
-    assert empty[0][1:] == (0, 10, "Coral Bloom", "✿", False)
+    assert empty[0][1:] == (0, 11, "Coral Bloom", "✿", False)
     coral_ids = [entry[0] for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
     complete = realm_progress(coral_ids)
-    assert complete[0][1] == complete[0][2] == 10
+    assert complete[0][1] == complete[0][2] == 11
     assert complete[0][-1] is True
 
 

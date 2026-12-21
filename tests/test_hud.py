@@ -111,3 +111,27 @@ def test_status_icons_are_drawn_as_vector_shapes():
         renderer._draw_hud_icon(screen, kind, (24, 24), 20, (120, 230, 245))
         assert screen.get_bounding_rect().width > 0, kind
     pygame.quit()
+
+
+def test_score_life_meter_is_drawn_and_resets_after_extra_life():
+    pygame.init()
+    renderer = Renderer(960, 540)
+    screen = pygame.Surface((960, 540))
+    meter_colour = (242, 193, 78)
+
+    def meter_pixels(score):
+        game = Game(1)
+        game.score = score
+        screen.fill((0, 0, 0))
+        renderer._draw_hud(screen, game)
+        return sum(
+            1 for x in range(screen.get_width())
+            for y in range(screen.get_height())
+            if screen.get_at((x, y))[:3] == meter_colour
+        )
+
+    assert meter_pixels(0) == 0
+    assert meter_pixels(SCORE_LIFE_THRESHOLD // 2) > 0
+    assert meter_pixels(SCORE_LIFE_THRESHOLD - 1) > 0
+    assert meter_pixels(SCORE_LIFE_THRESHOLD) == 0
+    pygame.quit()

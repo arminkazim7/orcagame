@@ -3,6 +3,7 @@ from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.
 from .shared import *  # noqa: F401,F403
+from .shared import _decoration_kinds
 
 
 class EditorInspectorMixin:
@@ -20,9 +21,9 @@ class EditorInspectorMixin:
             nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
             devices = nested.get("devices", []) if isinstance(nested, dict) else []
             return devices[index] if isinstance(devices, list) and 0 <= index < len(devices) else None
-        if key in {"predator_prey_roster", "predator_prey_refuges"}:
+        if key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
             profile = self.doc.get("predator_prey", {})
-            collection = "roster" if key == "predator_prey_roster" else "refuges"
+            collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
             items = profile.get(collection, []) if isinstance(profile, dict) else []
             return items[index] if 0 <= index < len(items) else None
         if key == "boss_station":
@@ -32,14 +33,27 @@ class EditorInspectorMixin:
         if key == "surface_openings":
             holes = self.doc.get("surface_profile", {}).get("holes", [])
             return holes[index] if isinstance(holes, list) and 0 <= index < len(holes) else None
-        if key in {"light_sources", "light_mirrors", "light_receivers"}:
+        if key in {"light_sources", "light_mirrors", "light_receivers", "light_prisms", "light_obstacles"}:
             section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                       "light_receivers": "receivers"}[key]
+                       "light_receivers": "receivers", "light_prisms": "prisms", "light_obstacles": "obstacles"}[key]
             items = self.doc.get("light_network", {}).get(section, [])
             return items[index] if 0 <= index < len(items) else None
         if isinstance(self.doc.get(key), list):
             return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
+
+    def _selection_item(self, key: str, index: int):
+        """Resolve an arbitrary canvas item without changing the active selection."""
+        previous = self.selected
+        try:
+            self.selected = (key, index)
+            return self._property_item()
+        finally:
+            self.selected = previous
+
+    def _item(self, key: str, index: int):
+        """Compatibility alias used by editor actions and authoring integrations."""
+        return self._selection_item(key, index)
 
     def _reference_options(self, key: str, field: str) -> tuple[str, ...]:
         platforms = tuple(str(item.get("id")) for item in self.doc.get("platforms", [])
@@ -83,7 +97,7 @@ class EditorInspectorMixin:
             if field == "object_id":
                 return objects
         if key in {"school_route", "school_lure", "school_plate",
-                   "school_entity_current", "diver_plates"} and field in {"device_id", "cache_device_id"}:
+                   "school_entity_current", "diver_plates", "companion_plates"} and field in {"device_id", "cache_device_id"}:
             return devices
         if key == "companion_task" and field == "prerequisites":
             return devices
@@ -223,6 +237,22 @@ class EditorInspectorMixin:
                 specs.append(("objective.companion.name", "Companion name",
                               companion.get("name", "Companion"), "text", ()))
                 return specs
+            if key == "companion_plates":
+                device_ids = self._reference_options(key, "device_id")
+                def state_text(value: object) -> str:
+                    return "true" if value is True else "false" if value is False else str(value)
+                specs.extend((
+                    ("device_id", "Puzzle device", item.get("device_id", ""), "enum", device_ids),
+                    ("x", "Plate X", item.get("x", 0.0), "number", ()),
+                    ("y", "Plate Y", item.get("y", 0.0), "number", ()),
+                    ("w", "Plate width", item.get("w", 110.0), "number", ()),
+                    ("h", "Plate height", item.get("h", 54.0), "number", ()),
+                    ("active_state", "Occupied device state (true/false or integer)",
+                     state_text(item.get("active_state", True)), "text", ()),
+                    ("inactive_state", "Unoccupied device state (true/false or integer)",
+                     state_text(item.get("inactive_state", False)), "text", ()),
+                ))
+                return specs
             if key in geometry.PROFILE_ZONE_KEYS:
                 zone = item.get("zone", [])
                 if isinstance(zone, list) and len(zone) == 4:
@@ -251,7 +281,7 @@ class EditorInspectorMixin:
                     kind, options = "refs", reference_options
                 elif reference_options and field in {"device_id", "cache_device_id"} and key in {
                     "school_route", "school_lure", "school_plate", "school_entity_current",
-                    "diver_plates", "companion_task",
+                    "diver_plates", "companion_plates", "companion_task",
                 }:
                     kind, options = "enum", reference_options
                 elif key == "diver_plates" and field == "actor_index":
@@ -305,7 +335,7 @@ class EditorInspectorMixin:
                 elif field == "type": kind, options = "enum", enum_values["type"]
                 elif field == "kind":
                     options = (("spikes", "vent") if key == "hazards" else
-                               ("powerup", "life", "checkpoint", "badge") if key == "collectibles" else
+                               ("powerup", "life", "checkpoint", "badge", "pearl") if key == "collectibles" else
                                tuple(_decoration_kinds()))
                     kind = "enum"
                 elif field == "power_up": kind, options = "enum", enum_values["power_up"]
@@ -338,6 +368,8 @@ class EditorInspectorMixin:
                 if key in {"pressure_domes", "pressure_fields", "pressure_emitters"} and field == "device_id" and value is None:
                     value = "none"
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "light_prisms" and field == "outputs":
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             if key == "boss_station":
@@ -528,7 +560,7 @@ class EditorInspectorMixin:
                 ("light_network.maxBounces", "Light max bounces", light_network.get("maxBounces", 0), "number", ()),
                 ("light_network.maxSegments", "Light max segments", light_network.get("maxSegments", 64), "number", ()),
             ])
-            for section in ("sources", "mirrors", "receivers", "obstacles"):
+            for section in ("sources", "mirrors", "receivers", "prisms", "obstacles", "effects"):
                 specs.append((
                     f"light_network.{section}", f"Light {section}",
                     json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
@@ -841,6 +873,24 @@ class EditorInspectorMixin:
                         return
                     item[field] = vector
                     return
+                if key == "companion_plates" and field in {"active_state", "inactive_state"}:
+                    if type(value) in (bool, int):
+                        parsed_state = value
+                    elif isinstance(value, str):
+                        token = value.strip().lower()
+                        if token in {"true", "false"}:
+                            parsed_state = token == "true"
+                        else:
+                            try:
+                                parsed_state = int(token)
+                            except ValueError:
+                                self.message = "Companion plate states must be true, false or an integer"
+                                return
+                    else:
+                        self.message = "Companion plate states must be true, false or an integer"
+                        return
+                    item[field] = parsed_state
+                    return
                 if key == "surface_profile":
                     item.setdefault("schema_version", 1)
                 if key == "kelp_fields" and field.startswith("gate."):
@@ -944,12 +994,12 @@ class EditorInspectorMixin:
         elif field.startswith("light_network."):
             network = self.doc.setdefault("light_network", {
                 "maxBounces": 0, "maxSegments": 64,
-                "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+                "sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": [], "effects": [],
             })
             name = field.split(".", 1)[1]
             if name in {"maxBounces", "maxSegments"}:
                 network[name] = int(value)
-            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+            elif name in {"sources", "mirrors", "receivers", "prisms", "obstacles", "effects"}:
                 network[name] = value
         elif field.startswith("objective.steps.") and field != "objective.steps.add":
             parts = field.split(".")
@@ -992,6 +1042,9 @@ class EditorInspectorMixin:
                 companion[parts[0]] = value
         elif field == "objective.shade.interactions":
             self.doc.setdefault("objective", {}).setdefault("shade", {})["interactions"] = value
+        elif field.startswith("light_network."):
+            name = field.split(".", 1)[1]
+            self.doc.setdefault("light_network", {})[name] = value
         elif field.startswith("breath_profile.") or field.startswith("pressure_profile."):
             profile_key, rest = field.split(".", 1)
             profile = self.doc.setdefault(profile_key, {})
@@ -1066,7 +1119,7 @@ class EditorInspectorMixin:
                 if not minimum <= value <= maximum:
                     self.message = f"Light {name} must be from {minimum} to {maximum}"
                     return
-            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+            elif name in {"sources", "mirrors", "receivers", "prisms", "obstacles", "effects"}:
                 try:
                     parsed = value if isinstance(value, list) else json.loads(str(value))
                 except (TypeError, json.JSONDecodeError):
@@ -1075,10 +1128,90 @@ class EditorInspectorMixin:
                 if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
                     self.message = f"Light {name} must be a JSON array of objects"
                     return
+                if name == "obstacles":
+                    movable_ids = {
+                        item.get("id") for item in self.doc.get("movable_objects", [])
+                        if isinstance(item, dict) and isinstance(item.get("id"), str)
+                    }
+                    valid = all(
+                        (
+                            isinstance(obstacle.get("object_id"), str)
+                            and obstacle.get("object_id") in movable_ids
+                        ) or (
+                            all(
+                                type(obstacle.get(key)) in (int, float)
+                                and math.isfinite(float(obstacle[key]))
+                                for key in ("x", "y", "w", "h")
+                            )
+                            and obstacle["w"] > 0
+                            and obstacle["h"] > 0
+                        )
+                        for obstacle in parsed
+                    )
+                    if not valid:
+                        self.message = "Light obstacles must reference an existing movable object or define finite x, y, w and h values with positive dimensions"
+                        return
+                if name == "effects":
+                    valid = all(
+                        effect.get("target") in {"source", "mirror", "receiver"}
+                        and isinstance(effect.get("target_id", effect.get("id")), str)
+                        and bool(effect.get("target_id", effect.get("id")))
+                        and (
+                            effect.get("action") in {"enable", "disable"}
+                            or type(effect.get("enabled")) is bool
+                            or (
+                                effect.get("target") == "mirror"
+                                and effect.get("action") == "clear_normal"
+                            )
+                            or (
+                                effect.get("target") == "mirror"
+                                and effect.get("action") == "set_normal"
+                                and isinstance(effect.get("normal"), list)
+                                and len(effect["normal"]) == 2
+                                and all(
+                                    type(component) in (int, float)
+                                    and math.isfinite(float(component))
+                                    for component in effect["normal"]
+                                )
+                            )
+                        )
+                        and isinstance(effect.get("when", []), list)
+                        and all(
+                            isinstance(requirement, dict)
+                            and isinstance(requirement.get("id", requirement.get("device_id")), str)
+                            for requirement in effect.get("when", [])
+                        )
+                        for effect in parsed
+                    )
+                    if not valid:
+                        self.message = "Light effects must target a source, mirror or receiver with a supported action and valid state requirements"
+                        return
                 value = parsed
             else:
                 self.message = f"Unknown light network property: {name}"
                 return
+        if self.selected and self.selected[0] == "light_prisms" and field == "outputs":
+            try:
+                parsed = value if isinstance(value, list) else json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Light prism outputs must be valid JSON"
+                return
+            valid = (
+                isinstance(parsed, list) and 2 <= len(parsed) <= 4
+                and all(
+                    isinstance(output, dict)
+                    and type(output.get("angle")) in (int, float)
+                    and math.isfinite(float(output["angle"]))
+                    and isinstance(output.get("color"), str) and bool(output["color"])
+                    and type(output.get("intensity", 1.0)) in (int, float)
+                    and math.isfinite(float(output.get("intensity", 1.0)))
+                    for output in parsed
+                )
+            )
+            if not valid:
+                self.message = "Light prism outputs must contain 2–4 objects with finite angles, non-empty colors and finite intensities"
+                return
+            value = parsed
         if self.selected and self.selected[0] == "campaign_sequences" and field == "requires_device_id":
             if value in {"none", ""}:
                 value = None
@@ -1361,7 +1494,7 @@ class EditorInspectorMixin:
                     value = parsed
                 elif field == "device_id" and key in {"shade_plates", "pressure_domes", "pressure_fields", "pressure_emitters"} and value == "none":
                     value = None
-                elif isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
+                elif not (key == "companion_plates" and field in {"active_state", "inactive_state"}) and isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
                     try:
                         numeric = float(value)
                     except (TypeError, ValueError):
@@ -1598,8 +1731,61 @@ class EditorInspectorMixin:
         self.message = f"Reordered {key[:-1]} draw order"
 
     def _layer_items(self) -> list[tuple[str, int, dict]]:
-        return [(key, index, obj) for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")
-                for index, obj in enumerate(self.doc.get(key, []))]
+        """Return every drawable canvas object, not just legacy base-level items."""
+        items: list[tuple[str, int, dict]] = []
+
+        def include(key: str, index: int, obj: object) -> None:
+            if isinstance(obj, dict) and self.object_bounds(key, index) is not None:
+                items.append((key, index, obj))
+
+        collection_keys = (
+            "platforms", "hazards", "decorations", "enemies", "collectibles",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        )
+        for key in collection_keys:
+            for index, obj in enumerate(self.doc.get(key, [])):
+                include(key, index, obj)
+
+        for index, obj in enumerate(self.doc.get("surface_profile", {}).get("holes", [])):
+            include("surface_openings", index, obj)
+
+        profile = self.doc.get("predator_prey", {})
+        if isinstance(profile, dict):
+            for key, section in (("predator_prey_roster", "roster"),
+                                 ("predator_prey_refuges", "refuges"),
+                                 ("predator_prey_occluders", "occluders")):
+                for index, obj in enumerate(profile.get(section, [])):
+                    include(key, index, obj)
+
+        network = self.doc.get("light_network", {})
+        if isinstance(network, dict):
+            for key, section in (("light_sources", "sources"),
+                                 ("light_mirrors", "mirrors"),
+                                 ("light_receivers", "receivers"),
+                                 ("light_prisms", "prisms")):
+                for index, obj in enumerate(network.get(section, [])):
+                    include(key, index, obj)
+
+        for key in (*geometry.PROFILE_SINGLE_PATHS.keys(), *geometry.PROFILE_ARRAY_PATHS.keys(),
+                    *geometry.PROFILE_ZONE_KEYS.keys()):
+            for index, obj in enumerate(geometry.profile_collection(self.doc, key)):
+                include(key, index, obj)
+
+        authored = self.doc.get("authored_puzzle", {})
+        if isinstance(authored, dict):
+            for index, obj in enumerate(authored.get("devices", [])):
+                include("authored_puzzle_devices", index, obj)
+
+        for key in ("start", "exit", "boss"):
+            obj = self.doc.get(key)
+            if isinstance(obj, dict):
+                include(key, 0, obj)
+        station = self.doc.get("objective", {}).get("boss_station")
+        if isinstance(station, dict):
+            include("boss_station", 0, station)
+        return items
 
     def _move_layer_focus(self, delta: int) -> bool:
         items = self._layer_items()

@@ -1,6 +1,6 @@
 # AGENTS.md — `orca_game.bonus` (Echo 1–7 and The Convergence)
 
-Port of the JS echo-guardian rules (`docs/js-reference/enemies/AGENTS.md`, "Echo guardians") and bonus levels (`docs/js-reference/worlds/AGENTS.md`). The JS rules win on any disagreement; keep the seven rule names and the Convergence cycle in step with `src/enemies/bonusBosses.js`. Port-wide rules: `AGENTS.md`.
+Port of the archived JavaScript Echo-guardian rules and bonus levels. For direct source comparison, consult tag `javascript-final` (`src/enemies/bonusBosses.js` and `src/worlds/`); use `docs/PARITY_AND_ACCEPTANCE.md` and `docs/level-design/` for consolidated Pygame-facing requirements. Port-wide rules: repository `AGENTS.md`.
 
 # Package overview
 

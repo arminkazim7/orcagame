@@ -37,14 +37,14 @@ def test_level_nineteen_matches_authored_rune_fjords_layout():
         ("frost-geyser", "vent", 1510),
         ("broken-rune", "spikes", 2760),
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 14
     assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
         (450, 255, 0), (2400, 260, 2), (3100, 330, 3), (4550, 310, 3)
     ]
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
         "sea-berry-19-1", "golden-krill-19-2", "bubble-shell-19-3",
-        "life-19-4", "checkpoint-19-5", "badge-19",
+        "life-19-4", "checkpoint-19-5", "pearl-clam-19", "badge-19",
     }
     assert (items["checkpoint-19-5"].x, items["checkpoint-19-5"].y) == (2020, 465)
     assert (items["badge-19"].x, items["badge-19"].y) == (2335, 442)

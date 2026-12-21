@@ -85,18 +85,45 @@ class BossSpriteSheets:
             self.errors[boss_id] = f"No original guardian sprite sheet for {boss_id}"
             return False
 
-        path = self.asset_root / boss_id / "sheet.svg"
+        boss_dir = self.asset_root / boss_id
+        png_path = boss_dir / "sheet.png"
+        # Uploaded atlases often retain descriptive export names. Prefer the
+        # canonical sheet.png, then discover a PNG in the boss folder before
+        # falling back to the legacy SVG atlas.
+        png_candidates = sorted(boss_dir.glob("*.png"))
+        path = png_path if png_path.is_file() else (png_candidates[0] if png_candidates else boss_dir / "sheet.svg")
         if not path.is_file():
-            self.errors[boss_id] = f"Missing original boss sprite sheet: {path}"
+            self.errors[boss_id] = f"Missing boss sprite sheet (expected a PNG in {boss_dir} or {boss_dir / 'sheet.svg'})"
             return False
 
         try:
-            frames = load_svg_sprite_frames(
-                path,
-                columns=COLUMNS,
-                rows=ROWS,
-                frame_size=(FRAME_SIZE, FRAME_SIZE),
-            )
+            if path.suffix.lower() == ".png":
+                sheet = pygame.image.load(str(path))
+                # convert_alpha() requires an active display mode. Keep the
+                # source surface's per-pixel alpha when loading in headless
+                # tools/tests, and convert only when a display is available.
+                if pygame.display.get_init() and pygame.display.get_surface() is not None:
+                    sheet = sheet.convert_alpha()
+                expected_size = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
+                if sheet.get_size() != expected_size:
+                    raise ValueError(
+                        f"expected {expected_size[0]}x{expected_size[1]} PNG, got "
+                        f"{sheet.get_width()}x{sheet.get_height()}"
+                    )
+                frames = [
+                    sheet.subsurface(
+                        (column * FRAME_SIZE, row * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE)
+                    ).copy()
+                    for row in range(ROWS)
+                    for column in range(COLUMNS)
+                ]
+            else:
+                frames = load_svg_sprite_frames(
+                    path,
+                    columns=COLUMNS,
+                    rows=ROWS,
+                    frame_size=(FRAME_SIZE, FRAME_SIZE),
+                )
             self._frames[boss_id] = tuple(
                 tuple(
                     frames[row * COLUMNS + column]
@@ -105,7 +132,7 @@ class BossSpriteSheets:
                 for row in range(ROWS)
             )
             return True
-        except (OSError, pygame.error) as error:
+        except (OSError, pygame.error, ValueError) as error:
             self.errors[boss_id] = f"Could not load {boss_id} sprites from {path}: {error}"
             return False
 

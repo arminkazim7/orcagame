@@ -6,7 +6,7 @@ from orca_game.custom_level import load_level, save_level, validate_level
 from orca_game.editor import Editor
 from orca_game.editor.geometry import hit_test
 from orca_game.editor.model import new_document, next_object_id
-from orca_game.editor.shared import PALETTE
+from orca_game.editor.shared import INSPECTOR, PALETTE
 
 
 def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
@@ -15,6 +15,115 @@ def _device(device_id: str, x: float = 120.0, y: float = 120.0) -> dict:
         "initial_state": False, "required": True,
         "interaction_radius": 112.0, "requires": [],
     }
+
+
+def test_headless_editor_close_does_not_shutdown_shared_pygame_display() -> None:
+    display_was_initialized = pygame.display.get_init()
+    if not display_was_initialized:
+        pygame.display.init()
+    try:
+        editor = Editor(create_window=False)
+        editor.close()
+        assert pygame.display.get_init()
+    finally:
+        if not display_was_initialized:
+            pygame.display.quit()
+
+
+def test_predator_prey_hunt_occluder_is_a_native_canvas_object() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor._ensure_predator_prey_profile()
+        editor.tool = "predator_prey_occluder"
+        editor.place_rectangle((320, 180), (520, 300))
+        occluder = editor.doc["predator_prey"]["occluders"][0]
+        assert (occluder["x"], occluder["y"], occluder["w"], occluder["h"]) == (320, 180, 200, 120)
+        assert editor.selected == ("predator_prey_occluders", 0)
+        assert hit_test(editor.doc, (400, 220)) == ("predator_prey_occluders", 0)
+        editor.nudge_selection(16, 8)
+        assert (occluder["x"], occluder["y"]) == (336, 188)
+        editor.copy_selection()
+        editor.paste_selection()
+        assert len(editor.doc["predator_prey"]["occluders"]) == 2
+        assert editor.doc["predator_prey"]["occluders"][1]["id"] != occluder["id"]
+        issues = validate_level(editor.doc)
+        assert not [issue for issue in issues if issue.severity == "error"]
+        editor.select_all()
+        assert ("predator_prey_occluders", 0) in editor.selected_items
+        assert ("predator_prey_occluders", 1) in editor.selected_items
+    finally:
+        editor.close()
+
+
+def test_predator_prey_hunt_occluders_participate_in_keyboard_selection_cycle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        # Keep this focused on the two occluders, not unrelated starter objects.
+        for key in (
+            "platforms", "hazards", "enemies", "collectibles", "decorations",
+            "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+            "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
+            "moving_platforms",
+        ):
+            editor.doc[key] = []
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
+        editor.doc["boss"] = None
+        editor.doc.setdefault("surface_profile", {"schema_version": 1, "waterline_y": 0.0, "holes": []})["holes"] = []
+        editor.doc["light_network"] = {"sources": [], "mirrors": [], "receivers": [], "prisms": [], "obstacles": []}
+        editor.doc["authored_puzzle"] = {"devices": []}
+        editor.doc["objective"] = {"type": "reach_exit"}
+        editor._ensure_predator_prey_profile()
+        editor.tool = "predator_prey_occluder"
+        editor.place_rectangle((100, 100), (180, 160))
+        editor.place_rectangle((260, 100), (340, 160))
+
+        assert editor.selected == ("predator_prey_occluders", 1)
+        editor.cycle_selection()
+        assert editor.selected == ("predator_prey_occluders", 0)
+        editor.cycle_selection(reverse=True)
+        assert editor.selected == ("predator_prey_occluders", 1)
+    finally:
+        editor.close()
+
+
+def test_keyboard_selection_cycle_follows_horizontal_world_order_across_types() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["platforms"] = [{"id": "p1", "x": 300, "y": 300, "w": 120, "h": 20, "one_way": False, "angle": 0.0}]
+        editor.doc["hazards"] = [{"id": "h1", "kind": "spikes", "x": 100, "y": 300, "w": 40, "h": 20}]
+        editor.doc["enemies"] = [{"id": "e1", "type": "walker", "x": 400, "y": 260, "platform": "p1"}]
+        editor.doc["collectibles"] = [{"id": "c1", "kind": "badge", "x": 200, "y": 260}]
+        # Isolate cross-type ordering from the fixed start/exit anchors, which
+        # are intentionally included in the editor's complete Tab traversal.
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
+
+        editor.selected = ("platforms", 0)
+        editor.cycle_selection()
+        assert editor.selected == ("enemies", 0)
+        editor.cycle_selection()
+        assert editor.selected == ("hazards", 0)
+        editor.cycle_selection(reverse=True)
+        assert editor.selected == ("enemies", 0)
+    finally:
+        editor.close()
+
+
+def test_shift_f10_opens_keyboard_context_menu_for_selection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["platforms"] = [{"id": "platform-1", "x": 120, "y": 300, "w": 160, "h": 20, "one_way": False, "angle": 0.0}]
+        editor.selected = ("platforms", 0)
+        editor.selected_items = {editor.selected}
+
+        editor.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F10, mod=pygame.KMOD_SHIFT, unicode=""))
+
+        assert editor.context_open is True
+        assert editor.context_index == 0
+        assert editor._context_actions()
+    finally:
+        editor.close()
 
 
 def test_native_profile_canvas_tools_create_select_and_move_objects() -> None:
@@ -396,6 +505,76 @@ def test_companion_actor_can_be_placed_edited_and_saved_visually(tmp_path) -> No
 
 
 
+def test_companion_occupancy_plate_can_be_placed_edited_and_saved_visually(tmp_path) -> None:
+    editor = Editor(create_window=False)
+    try:
+        assert ("Companion occupancy plate", "companion_plate") in PALETTE
+        editor.tool = "companion_plate"
+        editor.place_rectangle((640.0, 280.0), (760.0, 340.0))
+
+        companion = editor.doc["objective"]["companion"]
+        plate = companion["plates"][0]
+        assert (plate["x"], plate["y"], plate["w"], plate["h"]) == (640.0, 280.0, 120.0, 60.0)
+        assert hit_test(editor.doc, (700.0, 310.0)) == ("companion_plates", 0)
+
+        fields = {row[0]: row for row in editor._inspector_specs()}
+        assert {
+            "device_id", "x", "y", "w", "h", "active_state", "inactive_state",
+        }.issubset(fields)
+        assert fields["device_id"][3] == "enum"
+        assert fields["active_state"][3] == "text"
+        assert plate["device_id"] in fields["device_id"][4]
+
+        editor._apply_inspector_value("active_state", "2")
+        editor._apply_inspector_value("inactive_state", "false")
+        assert type(plate["active_state"]) is int and plate["active_state"] == 2
+        editor._apply_inspector_value("active_state", "true")
+        assert plate["active_state"] is True
+        editor._apply_inspector_value("active_state", "2")
+        assert type(plate["active_state"]) is int and plate["active_state"] == 2
+        assert plate["inactive_state"] is False
+
+        editor.tool = "companion_plate"
+        editor.place((928.0, 432.0))
+        click_plate = companion["plates"][1]
+        assert (click_plate["w"], click_plate["h"]) == (110.0, 54.0)
+        assert hit_test(editor.doc, (928.0, 432.0)) == ("companion_plates", 1)
+
+        device = next(item for item in editor.doc["puzzle_devices"]
+                      if item["id"] == plate["device_id"])
+        assert (device["x"], device["y"]) == (700.0, 310.0)
+        assert editor._translate_profile_canvas_object("companion_plates", 0, 16.0, -8.0)
+        assert (device["x"], device["y"]) == (716.0, 302.0)
+        assert hit_test(editor.doc, (716.0, 302.0)) == ("companion_plates", 0)
+
+        bounds = editor.object_bounds("companion_plates", 0)
+        editor.resize_state = (
+            ("companion_plates", 0), "e", bounds.copy(),
+            (float(bounds.right), float(bounds.centery)),
+        )
+        editor.resize_snapshotted = False
+        editor._apply_resize((float(bounds.right + 24), float(bounds.centery)))
+        assert plate["w"] == 144.0
+        assert (device["x"], device["y"]) == (728.0, 302.0)
+
+        path = tmp_path / "companion-occupancy-plate.orcalevel.json"
+        save_level(path, editor.doc)
+        restored = load_level(path)
+        restored_plate = restored["objective"]["companion"]["plates"][0]
+        assert restored_plate["device_id"] == plate["device_id"]
+        assert (restored_plate["x"], restored_plate["y"], restored_plate["w"], restored_plate["h"]) == (
+            656.0, 272.0, 144.0, 60.0,
+        )
+        assert restored_plate["active_state"] == 2
+        assert restored_plate["inactive_state"] is False
+        assert not [
+            issue for issue in validate_level(restored)
+            if issue.severity == "error"
+        ]
+    finally:
+        editor.running = False
+
+
 def test_ep3_breath_and_pressure_profiles_use_only_typed_inspector_fields() -> None:
     editor = Editor(create_window=False)
     try:
@@ -661,3 +840,442 @@ def test_canvas_scrollbars_hide_when_document_fits_inside_canvas() -> None:
         assert set(editor._canvas_scrollbar_geometry()) == {"x", "y"}
     finally:
         editor.running = False
+
+
+
+def test_layer_panel_lists_native_predator_prey_occluders() -> None:
+    editor = Editor(create_window=False)
+    try:
+        occluder = {"id": "hunt-screen", "x": 180.0, "y": 220.0, "w": 90.0, "h": 44.0}
+        editor.doc["predator_prey"] = {"occluders": [occluder]}
+        items = editor._layer_items()
+        assert ("predator_prey_occluders", 0, occluder) in items
+
+        editor.layer_panel_open = True
+        editor.layer_focus_index = items.index(("predator_prey_occluders", 0, occluder))
+        assert editor._activate_layer_focus() is True
+        assert editor.selected == ("predator_prey_occluders", 0)
+    finally:
+        editor.running = False
+
+
+
+def test_layer_panel_scroll_range_includes_native_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.screen = pygame.Surface((1280, 720))
+        editor.layer_panel_open = True
+        editor.doc["predator_prey"] = {
+            "occluders": [
+                {"id": f"occluder-{index}", "x": 100.0 + index * 110.0,
+                 "y": 180.0, "w": 70.0, "h": 40.0}
+                for index in range(14)
+            ],
+        }
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEWHEEL, y=-1,
+            pos=(editor.screen.get_width() - INSPECTOR - 110, 150),
+        ))
+        assert editor.layer_scroll == 1
+        assert len(editor._layer_items()) == 14
+    finally:
+        editor.running = False
+
+
+
+def test_select_all_includes_native_profile_objects_and_anchors() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["start"] = {"x": 120.0, "y": 180.0}
+        editor.doc["authored_puzzle"] = {
+            "devices": [{"id": "authored-device", "x": 420.0, "y": 180.0,
+                         "w": 48.0, "h": 48.0}]
+        }
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [],
+            "prisms": [{"id": "prism-a", "x": 620.0, "y": 180.0,
+                        "w": 36.0, "h": 36.0}],
+        }
+        editor.select_all()
+        assert ("start", 0) in editor.selected_items
+        assert ("authored_puzzle_devices", 0) in editor.selected_items
+        assert ("light_prisms", 0) in editor.selected_items
+    finally:
+        editor.running = False
+
+
+def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None:
+    editor = Editor(create_window=False)
+    try:
+        # Isolate the traversal assertion to this one authored object; the
+        # default document also contains a platform and level anchors.
+        editor.doc["platforms"] = []
+        editor.doc["start"] = None
+        editor.doc["exit"] = None
+        editor.doc["boss"] = None
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [],
+            "prisms": [{"id": "prism-a", "x": 240.0, "y": 180.0,
+                        "w": 48.0, "h": 48.0, "orientation": 0}],
+        }
+        target = ("light_prisms", 0)
+        assert target in {(key, index) for key, index, _ in editor._layer_items()}
+        editor.selected = target
+        editor.selected_items = {target}
+        editor.cycle_selection()
+        assert editor.selected == target
+        editor.copy_selection()
+        editor.paste_selection()
+        prisms = editor.doc["light_network"]["prisms"]
+        assert len(prisms) == 2
+        assert prisms[1]["id"] != prisms[0]["id"]
+        assert prisms[1]["x"] == prisms[0]["x"] + editor.grid
+        editor.delete_selection()
+        assert len(editor.doc["light_network"]["prisms"]) == 1
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "prism-a"
+    finally:
+        editor.close()
+
+
+def test_light_prism_selection_resolves_inspector_item() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "prism-inspector", "x": 240.0, "y": 180.0,
+                 "w": 48.0, "h": 48.0, "orientation": 0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        assert editor._selection_item("light_prisms", 0) is prism
+    finally:
+        editor.close()
+
+
+def test_light_prism_outputs_are_editable_as_validated_json() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {
+            "id": "editable-prism", "x": 180, "y": 120, "radius": 22,
+            "outputs": [
+                {"angle": -0.5, "color": "#ffcc88", "intensity": 0.6},
+                {"angle": 0.5, "color": "#88ccff", "intensity": 0.4},
+            ],
+        }
+        editor.doc["light_network"] = {"prisms": [prism]}
+        editor.selected = ("light_prisms", 0)
+
+        outputs = {row[0]: row for row in editor._inspector_specs()}["outputs"]
+        assert outputs[2] == '[{"angle":-0.5,"color":"#ffcc88","intensity":0.6},{"angle":0.5,"color":"#88ccff","intensity":0.4}]'
+
+        editor._apply_inspector_value("outputs", '[{"angle":-1,"color":"#ffffff"},{"angle":1,"color":"#88ccff"}]')
+        assert prism["outputs"] == [
+            {"angle": -1, "color": "#ffffff"}, {"angle": 1, "color": "#88ccff"},
+        ]
+        editor._apply_inspector_value("outputs", '[{"angle":0,"color":"#ffffff"}]')
+        assert len(prism["outputs"]) == 2
+        assert "2–4" in editor.message
+        editor._apply_inspector_value("outputs", '[{"angle":"bad","color":"#ffffff"},{"angle":1,"color":"#88ccff"}]')
+        assert len(prism["outputs"]) == 2
+        assert "2–4" in editor.message
+    finally:
+        editor.close()
+
+
+def test_global_light_network_effects_reject_invalid_targets_actions_and_requirements() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [], "prisms": [],
+            "obstacles": [], "effects": [{
+                "target": "source", "target_id": "beam-a", "action": "disable",
+            }],
+        }
+        original = list(editor.doc["light_network"]["effects"])
+        invalid_effects = [
+            '[{"target":"prism","target_id":"p1","action":"disable"}]',
+            '[{"target":"source","target_id":"s1","action":"rotate"}]',
+            '[{"target":"source","target_id":"s1","action":"set_normal","normal":[1,0]}]',
+            '[{"target":"mirror","target_id":"m1","action":"set_normal","normal":[1,"bad"]}]',
+            '[{"target":"receiver","target_id":"r1","action":"disable","when":[{"state":true}]}]',
+        ]
+        for raw in invalid_effects:
+            editor._apply_inspector_value("light_network.effects", raw)
+            assert editor.doc["light_network"]["effects"] == original
+            assert "Light effects" in editor.message
+        editor._apply_inspector_value(
+            "light_network.effects",
+            '[{"target":"mirror","target_id":"m1","action":"set_normal","normal":[1,0],"when":[{"id":"switch-a","state":true}]}]',
+        )
+        assert editor.doc["light_network"]["effects"][0]["action"] == "set_normal"
+    finally:
+        editor.close()
+
+
+def test_global_light_network_effects_json_handler_accepts_and_preserves_values() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "sources": [{"id": "beam-a", "x": 0, "y": 0, "dir": [1, 0]}],
+            "mirrors": [], "receivers": [], "prisms": [], "obstacles": [],
+            "effects": [],
+        }
+        editor._apply_inspector_value(
+            "light_network.effects",
+            '[{"target":"source","target_id":"beam-a","when":[{"id":"switch-a","state":true}],"action":"disable"}]',
+        )
+        assert editor.doc["light_network"]["effects"] == [{
+            "target": "source", "target_id": "beam-a",
+            "when": [{"id": "switch-a", "state": True}], "action": "disable",
+        }]
+        editor._apply_inspector_value("light_network.effects", '[{"target":')
+        assert editor.doc["light_network"]["effects"][0]["action"] == "disable"
+        assert "valid JSON" in editor.message
+    finally:
+        editor.close()
+
+
+def test_global_light_network_inspector_can_edit_state_effects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "prisms": [], "obstacles": [], "effects": [],
+        }
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "light_network.effects" in specs
+        editor._apply_inspector_value(
+            "light_network.effects",
+            '[{"target":"source","target_id":"beam-a","when":[{"id":"switch-a","state":true}],"enabled":false}]',
+        )
+        assert editor.doc["light_network"]["effects"] == [{
+            "target": "source", "target_id": "beam-a",
+            "when": [{"id": "switch-a", "state": True}], "enabled": False,
+        }]
+        editor._apply_inspector_value("light_network.effects", '[{"target":')
+        assert editor.doc["light_network"]["effects"][0]["target"] == "source"
+        assert "valid JSON" in editor.message
+    finally:
+        editor.close()
+
+
+def test_global_light_network_inspector_can_edit_prism_collection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "prisms": [{"id": "before", "x": 20, "y": 30}],
+            "obstacles": [],
+        }
+        editor._apply_inspector_value(
+            "light_network.prisms",
+            '[{"id":"after","x":80,"y":90,"radius":24}]',
+        )
+        assert editor.doc["light_network"]["prisms"] == [
+            {"id": "after", "x": 80, "y": 90, "radius": 24},
+        ]
+        editor._apply_inspector_value("light_network.prisms", '[{"id":')
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "after"
+        assert "valid JSON" in editor.message
+        editor._apply_inspector_value("light_network.prisms", '["not-an-object"]')
+        assert editor.doc["light_network"]["prisms"][0]["id"] == "after"
+        assert "array of objects" in editor.message
+    finally:
+        editor.close()
+
+
+def test_light_network_inspector_exposes_prism_collection() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "prisms": [{"id": "inspector-prism", "x": 20, "y": 30}],
+            "obstacles": [],
+        }
+        specs = {row[0]: row for row in editor._inspector_specs()}
+        assert "light_network.prisms" in specs
+        assert '"inspector-prism"' in specs["light_network.prisms"][2]
+    finally:
+        editor.close()
+
+
+def test_light_prism_radius_can_be_resized_from_canvas_handle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "resizable-prism", "x": 240.0, "y": 180.0, "radius": 22.0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        editor.selected = ("light_prisms", 0)
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        handle_position = (round(SIDEBAR + prism["x"] + prism["radius"]),
+                           round(42 + prism["y"]))
+        assert editor.resize_handle_at(handle_position) == "radius"
+        bounds = editor.object_bounds("light_prisms", 0)
+        editor.resize_state = (("light_prisms", 0), "radius", bounds.copy(),
+                               (prism["x"] + prism["radius"], prism["y"]))
+        editor.resize_snapshotted = False
+        editor._apply_resize((prism["x"] + 64.0, prism["y"]))
+        assert prism["radius"] == 64.0
+    finally:
+        editor.close()
+
+
+def test_light_prism_inspector_drag_and_delete_paths() -> None:
+    editor = Editor(create_window=False)
+    try:
+        prism = {"id": "prism-interactions", "x": 240.0, "y": 180.0,
+                 "w": 48.0, "h": 48.0, "orientation": 0}
+        editor.doc["light_network"] = {
+            "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
+            "receivers": [], "obstacles": [], "prisms": [prism],
+        }
+        assert editor._item("light_prisms", 0) is prism
+        editor.screen = pygame.Surface((1280, 720))
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        editor.tool = "select"
+        start = (SIDEBAR + 240, 42 + 180)
+        end = (SIDEBAR + 264, 42 + 192)
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=start,
+        ))
+        assert editor.selected == ("light_prisms", 0)
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEMOTION, pos=end, rel=(24, 12), buttons=(1, 0, 0),
+        ))
+        # The editor commits canvas translation on pointer release; exercise
+        # the complete down/move/up sequence rather than only down/up.
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=end,
+        ))
+        assert (prism["x"], prism["y"]) == (264.0, 192.0)
+        assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+        editor.selected = ("light_prisms", 0)
+        editor.selected_items = {editor.selected}
+        editor.nudge_selection(16, 8)
+        assert (prism["x"], prism["y"]) == (280.0, 200.0)
+        editor.delete_selection()
+        assert editor.doc["light_network"]["prisms"] == []
+    finally:
+        editor.close()
+
+
+def test_deleting_puzzle_device_detaches_light_network_effect_requirements() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["puzzle_devices"] = [_device("switch-a")]
+        editor.doc["light_network"] = {
+            "sources": [{"id": "beam-a", "x": 0, "y": 0, "direction": [1, 0]}],
+            "mirrors": [], "receivers": [], "prisms": [], "obstacles": [],
+            "effects": [{
+                "target": "source", "target_id": "beam-a", "action": "disable",
+                "when": [{"id": "switch-a", "state": True},
+                         {"device_id": "switch-b", "state": False}],
+            }],
+        }
+        editor.selected = ("puzzle_devices", 0)
+        editor.selected_items = {editor.selected}
+        editor.delete_selection()
+
+        assert editor.doc["puzzle_devices"] == []
+        assert editor.doc["light_network"]["effects"] == [{
+            "target": "source", "target_id": "beam-a", "action": "disable",
+            "when": [{"device_id": "switch-b", "state": False}],
+        }]
+    finally:
+        editor.close()
+
+
+def test_light_network_obstacles_require_object_reference_or_valid_rectangle() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.doc["movable_objects"] = [{"id": "crate-a", "x": 10, "y": 20, "w": 30, "h": 40}]
+        editor.doc["light_network"] = {
+            "sources": [], "mirrors": [], "receivers": [], "prisms": [],
+            "obstacles": [{"x": 10, "y": 20, "w": 30, "h": 40}],
+        }
+        valid = '[{"object_id":"crate-a","blocksLight":true},{"x":1,"y":2,"w":3,"h":4}]'
+        editor._apply_inspector_value("light_network.obstacles", valid)
+        assert editor.doc["light_network"]["obstacles"] == [
+            {"object_id": "crate-a", "blocksLight": True},
+            {"x": 1, "y": 2, "w": 3, "h": 4},
+        ]
+        previous = list(editor.doc["light_network"]["obstacles"])
+        for invalid in ('[{"x":1,"y":2,"w":0,"h":4}]', '[{"object_id":""}]', '[{"object_id":"missing-crate"}]', '[{"x":1,"y":2,"w":"wide","h":4}]'):
+            editor._apply_inspector_value("light_network.obstacles", invalid)
+            assert editor.doc["light_network"]["obstacles"] == previous
+            assert "Light obstacles must" in editor.message
+    finally:
+        editor.close()
+
+
+
+def test_light_obstacles_are_native_canvas_objects() -> None:
+    editor = Editor(create_window=False)
+    try:
+        editor.tool = "light_obstacle"
+        editor.place((320.0, 240.0))
+        obstacles = editor.doc["light_network"]["obstacles"]
+        assert len(obstacles) == 1
+        obstacle = obstacles[0]
+        target = ("light_obstacles", 0)
+
+        assert obstacle["id"].startswith("light-obstacle-")
+        assert (obstacle["x"], obstacle["y"], obstacle["w"], obstacle["h"]) == (
+            288.0, 216.0, 64.0, 48.0,
+        )
+        assert editor.object_bounds(*target) == pygame.Rect(288, 216, 64, 48)
+        assert editor.hit_test((300.0, 230.0)) == target
+        assert editor._item(*target) is obstacle
+        assert [item[:2] for item in editor._layer_items()].count(target) == 1
+
+        editor.select_all()
+        assert target in editor.selected_items
+
+        editor.screen = pygame.Surface((1280, 720))
+        editor.zoom = 1.0
+        editor.camera_x = editor.camera_y = 0.0
+        from orca_game.editor.shared import SIDEBAR
+        editor.tool = "select"
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=(SIDEBAR + 320, 42 + 240),
+        ))
+        editor._handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, button=1, pos=(SIDEBAR + 344, 42 + 252),
+        ))
+        assert editor.selected == target
+        assert (obstacle["x"], obstacle["y"]) == (312.0, 228.0)
+
+        editor.selected = target
+        editor.selected_items = {target}
+        editor.nudge_selection(16.0, 8.0)
+        assert (obstacle["x"], obstacle["y"]) == (328.0, 236.0)
+
+        bounds = editor.object_bounds(*target)
+        handle_pos = (SIDEBAR + bounds.right, 42 + bounds.centery)
+        assert editor.resize_handle_at(handle_pos) == "e"
+        editor.resize_state = (target, "e", bounds.copy(), (bounds.right, bounds.centery))
+        editor.resize_snapshotted = False
+        editor._apply_resize((bounds.right + 20.0, bounds.centery))
+        assert obstacle["w"] == 84.0
+
+        editor.copy_selection()
+        editor.paste_selection()
+        assert len(obstacles) == 2
+        assert obstacles[1]["id"] != obstacle["id"]
+        assert obstacles[1]["x"] == obstacle["x"] + editor.grid
+        assert obstacles[1]["y"] == obstacle["y"] + editor.grid
+
+        pasted = ("light_obstacles", 1)
+        editor.selected = pasted
+        editor.selected_items = {pasted}
+        editor.delete_selection()
+        assert obstacles == [obstacle]
+    finally:
+        editor.close()

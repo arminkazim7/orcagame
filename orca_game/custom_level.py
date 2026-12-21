@@ -37,7 +37,7 @@ BOSS_IDS = frozenset({
     "ice-leviathan", "hadal-sovereign", "frost-jotunn",
 })
 POWER_UPS = frozenset({"sea-berry", "golden-krill", "bubble-shell", "double-shot"})
-COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
+COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge", "pearl"})
 HAZARD_KINDS = frozenset({"spikes", "vent"})
 OBJECTIVE_TYPES = frozenset({
     "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
@@ -737,13 +737,13 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
     elif level_number == 6:
         authored_current_zones = [
             {
-                "id": "colossus-upper-current", "x": 3220.0, "y": 280.0,
-                "w": 500.0, "h": 175.0, "flow_x": 90.0, "flow_y": -12.0,
+                "id": "colossus-upper-current", "x": 5600.0, "y": 280.0,
+                "w": 400.0, "h": 175.0, "flow_x": 90.0, "flow_y": -12.0,
                 "requires": [{"id": "engine-valve-a", "state": True}],
             },
             {
-                "id": "colossus-lower-current", "x": 3720.0, "y": 280.0,
-                "w": 500.0, "h": 175.0, "flow_x": 105.0, "flow_y": 12.0,
+                "id": "colossus-lower-current", "x": 6000.0, "y": 280.0,
+                "w": 400.0, "h": 175.0, "flow_x": 105.0, "flow_y": 12.0,
                 "requires": [{"id": "engine-valve-b", "state": True}],
             },
         ]

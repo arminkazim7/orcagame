@@ -28,7 +28,7 @@ def test_level_twenty_matches_authored_roots_of_yggdrasil_layout():
         ("niflheim-mist", "vent", 1740),
         ("giant-spines", "spikes", 2720),
     ]
-    assert len(level.decorations) == 9
+    assert len(level.decorations) == 13
     assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
         (520, 340, 0), (1650, 255, 1), (3000, 260, 3), (4550, 280, 3)
     ]
