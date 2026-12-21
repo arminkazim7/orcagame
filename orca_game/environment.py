@@ -14,6 +14,31 @@ from .light_beams import trace_light_network
 from .models import Player
 
 
+def _validate_finite_survival_values(
+    zone: Sequence[int | float], *values: int | float, label: str,
+) -> None:
+    """Apply the shared finite-number contract for breath and pressure zones."""
+    numbers = (*zone, *values)
+    if len(zone) != 4 or not all(
+        type(value) in (int, float) and math.isfinite(value) for value in numbers
+    ):
+        raise ValueError(f"{label} system values must be finite numbers")
+
+
+def _validate_survival_thresholds(
+    capacity: float,
+    warning_at: float,
+    grace_seconds: float,
+    damage_interval_seconds: float,
+    *,
+    label: str,
+) -> None:
+    """Keep the shared warning, grace and repeating-damage bounds consistent."""
+    if (warning_at < 0 or warning_at >= capacity
+            or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+        raise ValueError(f"Invalid {label} survival settings")
+
+
 @dataclass(frozen=True, slots=True)
 class BreathPocket:
     id: str
@@ -46,18 +71,19 @@ class BreathSystem:
         grace_seconds: float = 5.0,
         damage_interval_seconds: float = 2.5,
     ) -> None:
-        numbers = (*zone, max_air, drain_per_second, refill_per_second, warning_at,
-                   grace_seconds, damage_interval_seconds)
-        if len(zone) != 4 or not all(
-            type(value) in (int, float) and math.isfinite(value) for value in numbers
-        ):
-            raise ValueError("Breath system values must be finite numbers")
+        _validate_finite_survival_values(
+            zone, max_air, drain_per_second, refill_per_second, warning_at,
+            grace_seconds, damage_interval_seconds, label="Breath",
+        )
         zx, zy, zw, zh = zone
         if zw <= 0 or zh <= 0 or max_air <= 0 or drain_per_second < 0:
             raise ValueError("Breath zone and air capacity must be positive")
-        if (refill_per_second <= 0 or warning_at < 0 or warning_at >= max_air
-                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+        if refill_per_second <= 0:
             raise ValueError("Invalid breath survival settings")
+        _validate_survival_thresholds(
+            max_air, warning_at, grace_seconds, damage_interval_seconds,
+            label="breath",
+        )
         if not isinstance(pockets, Sequence) or isinstance(pockets, (str, bytes)) or not 1 <= len(pockets) <= 32:
             raise ValueError("Breath system requires between 1 and 32 pockets")
         pocket_ids: set[str] = set()
@@ -415,19 +441,19 @@ class PressureDepthSystem:
         grace_seconds: float = 5.0,
         damage_interval_seconds: float = 2.5,
     ) -> None:
-        numbers = (*zone, max_exposure, exposure_per_second, recovery_per_second,
-                   warning_at, grace_seconds, damage_interval_seconds)
-        if len(zone) != 4 or not all(
-            type(value) in (int, float) and math.isfinite(value) for value in numbers
-        ):
-            raise ValueError("Pressure system values must be finite numbers")
+        _validate_finite_survival_values(
+            zone, max_exposure, exposure_per_second, recovery_per_second, warning_at,
+            grace_seconds, damage_interval_seconds, label="Pressure",
+        )
         zx, zy, zw, zh = zone
         if zw <= 0 or zh <= 0:
             raise ValueError("Pressure zone bounds must be positive")
-        if (max_exposure <= 0 or exposure_per_second <= 0 or recovery_per_second <= 0
-                or warning_at < 0 or warning_at >= max_exposure
-                or grace_seconds < 1.0 or damage_interval_seconds < 1.0):
+        if max_exposure <= 0 or exposure_per_second <= 0 or recovery_per_second <= 0:
             raise ValueError("Invalid pressure survival settings")
+        _validate_survival_thresholds(
+            max_exposure, warning_at, grace_seconds, damage_interval_seconds,
+            label="pressure",
+        )
         if not isinstance(domes, Sequence) or isinstance(domes, (str, bytes)) or not 1 <= len(domes) <= 12:
             raise ValueError("Pressure system requires between 1 and 12 domes")
         dome_ids: set[str] = set()
