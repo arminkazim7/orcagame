@@ -1,4 +1,4 @@
-from orca_game.controls import InputState
+from orca_game.controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
 
 
 def test_keyboard_aliases_map_to_expected_actions():
@@ -121,3 +121,10 @@ def test_player_two_keypad_aliases_are_normalized_consistently():
         player_two.release_all()
         player_two.press_key(physical_name)
         assert player_two.is_down(action)
+
+
+
+def test_player_two_code_default_matches_saved_default_bindings():
+    from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+
+    assert PLAYER_TWO_DEFAULT_ACTION_BINDINGS == DEFAULT_CONTROL_BINDINGS["player2"]
