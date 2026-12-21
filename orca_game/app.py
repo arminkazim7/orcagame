@@ -156,6 +156,15 @@ def _development_shortcut_target(event, *, custom_mode: bool, enabled: bool):
     return None
 
 
+def _routes_gameplay_keydown(event, previous_mode: str, current_mode: str, game) -> bool:
+    """Only deliver key presses that began while an active game was already running."""
+    return (
+        getattr(event, "type", None) == pygame.KEYDOWN
+        and previous_mode == "playing"
+        and current_mode == "playing"
+        and game is not None
+    )
+
 # Menus draw on a plain backdrop so the live level and its HUD never bleed through the text.
 MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
@@ -453,12 +462,7 @@ async def main(level_path: str | None = None) -> None:
             if game is not None:
                 game.input.configure_bindings(presentation.control_bindings["player1"])
                 game.partner_input.configure_bindings(presentation.control_bindings["player2"])
-            if (
-                event.type == pygame.KEYDOWN
-                and previous_mode == "playing"
-                and presentation.mode == "playing"
-                and game is not None
-            ):
+            if _routes_gameplay_keydown(event, previous_mode, presentation.mode, game):
                 key_name = pygame.key.name(event.key)
                 if game.handle_shade_key(key_name):
                     pass
