@@ -22,17 +22,17 @@ class Target:
 
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
-    assert len(SPECIES_CATALOG) == 64
-    assert len({entry[0] for entry in SPECIES_CATALOG}) == 64
+    assert len(SPECIES_CATALOG) == 85
+    assert len({entry[0] for entry in SPECIES_CATALOG}) == 85
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
 
 def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
     empty = realm_progress([])
-    assert empty[0][1:] == (0, 11, "Coral Bloom", "✿", False)
+    assert empty[0][1:] == (0, 14, "Coral Bloom", "✿", False)
     coral_ids = [entry[0] for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
     complete = realm_progress(coral_ids)
-    assert complete[0][1] == complete[0][2] == 11
+    assert complete[0][1] == complete[0][2] == 14
     assert complete[0][-1] is True
 
 
@@ -82,14 +82,14 @@ def test_sonar_discovery_flows_into_journal_and_persists(tmp_path):
     assert game.journal_events == []
 
     # The profile store is the same persistence boundary used by autosave.
-    presentation.journal_species.update({"coral-warden", "antarctic-icefish"})
+    presentation.journal_species.update({"coral-warden", "antarctic-icefish", "sea-fan"})
     store = SaveDataStore(tmp_path / "journal-progress.json")
     assert store.save_if_changed(presentation.export_progress())
 
     restored = Presentation()
     restored.restore_progress(SaveDataStore(store.path).load())
 
-    assert restored.journal_species == {"reef-crab", "coral-warden", "antarctic-icefish"}
+    assert restored.journal_species == {"reef-crab", "coral-warden", "antarctic-icefish", "sea-fan"}
     assert realm_progress(restored.journal_species)[0][-1] is False
     assert realm_progress(restored.journal_species)[4][1] == 1
 
@@ -167,37 +167,75 @@ def test_extra_friendly_creatures_are_spread_across_world_levels():
 
 
 
-def test_each_realm_has_three_background_flora_species_and_journal_entries():
+def test_each_realm_has_six_background_flora_species_and_journal_entries():
     from orca_game.journal import SPECIES_BY_TYPE
     from orca_game.world import create_campaign_level
 
     expected = {
-        "coral-coast": ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
-        "sunken-ruins": ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
-        "deep-sea-trench": ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
-        "kelp-forest": ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
-        "arctic-ice-shelf": ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
-        "hadal-depths": ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
-        "nordic-realms": ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
+        "coral-coast": (
+            ("flora-fan-coral", "flora-sea-anemone", "flora-reef-sponge"),
+            ("flora-sea-fan", "flora-tube-sponge", "flora-pearl-anemone"),
+        ),
+        "sunken-ruins": (
+            ("flora-temple-kelp", "flora-stone-anemone", "flora-ruin-sponge"),
+            ("flora-urn-kelp", "flora-relic-fan", "flora-mosaic-coral"),
+        ),
+        "deep-sea-trench": (
+            ("flora-abyss-vine", "flora-ghost-coral", "flora-void-sponge"),
+            ("flora-abyssal-ribbon", "flora-ghost-tube-coral", "flora-lantern-sponge"),
+        ),
+        "kelp-forest": (
+            ("flora-giant-kelp", "flora-ribbon-grass", "flora-kelp-bloom"),
+            ("flora-spiral-kelp", "flora-bladderwrack", "flora-seagrass-plume"),
+        ),
+        "arctic-ice-shelf": (
+            ("flora-ice-algae", "flora-frost-kelp", "flora-snow-anemone"),
+            ("flora-brinicle-algae", "flora-glacier-ribbon", "flora-frost-star"),
+        ),
+        "hadal-depths": (
+            ("flora-vent-tubeweed", "flora-sulfur-fan", "flora-thermal-moss"),
+            ("flora-vent-plume", "flora-sulfur-lace", "flora-glass-tubeweed"),
+        ),
+        "nordic-realms": (
+            ("flora-rune-kelp", "flora-aurora-reed", "flora-fjord-bloom"),
+            ("flora-rune-fan", "flora-aurora-lily", "flora-fjord-sea-lace"),
+        ),
     }
     seen_by_world = {world_id: set() for world_id in expected}
     for level_number in range(1, 22):
         level = create_campaign_level(level_number)
+        primary, secondary = expected[level.world_id]
+        species_index = (level_number - 1) % 3
+        expected_kinds = {primary[species_index], secondary[species_index]}
         flora = [item for item in level.decorations if item.kind.startswith("flora-")]
-        expected_kind = expected[level.world_id][(level_number - 1) % 3]
-        assert {item.kind for item in flora} == {expected_kind}
+        assert {item.kind for item in flora} == expected_kinds
         assert len(flora) == 2
         assert all(item.y <= 255 for item in flora)
-        seen_by_world[level.world_id].add(expected_kind)
-        entry = SPECIES_BY_TYPE[expected_kind]
-        assert entry[2] == level.world_name and entry[3] == "flora"
+        for kind in expected_kinds:
+            entry = SPECIES_BY_TYPE[kind]
+            assert entry[2] == level.world_name and entry[3] == "flora"
+            seen_by_world[level.world_id].add(kind)
 
-    assert seen_by_world == {world_id: set(kinds) for world_id, kinds in expected.items()}
-def test_sonar_can_discover_background_flora_as_flora_journal_entries():
+    assert seen_by_world == {
+        world_id: set(primary + secondary)
+        for world_id, (primary, secondary) in expected.items()
+    }
+
+
+def test_sonar_can_discover_primary_and_secondary_background_flora():
     from orca_game.journal import nearest_species
     from orca_game.world import Decoration
 
-    ambient = [Decoration("flora-fan-coral", 100, 100)]
+    ambient = [
+        Decoration("flora-fan-coral", 100, 100),
+        Decoration("flora-sea-fan", 500, 100),
+    ]
     found = nearest_species([], [], (100, 100), [], radius=200, ambient=ambient)
     assert found[0][0] == "fan-coral"
     assert found[0][3] == "flora"
+
+    next_found = nearest_species(
+        [], [], (100, 100), ["fan-coral"], radius=600, ambient=ambient
+    )
+    assert next_found[0][0] == "sea-fan"
+    assert next_found[0][3] == "flora"
