@@ -544,3 +544,48 @@ def test_level_two_whistle_lure_respects_school_response_tags():
 
     assert (puzzle.school_x, puzzle.school_y) == start
     assert puzzle.school_follow_seconds == pytest.approx(7.9)
+
+def test_level_two_school_geometry_follows_the_authored_device_table():
+    puzzle = LevelTwoPuzzle(ecosystem_fields=[])
+    puzzle._static_devices = tuple(
+        type(device)(
+            device.id,
+            1_000.0 if device.id == "garden-lantern" else device.x,
+            20.0 if device.id == "garden-lantern" else device.y,
+            device.label, device.requires, device.shootable, device.hidden,
+        )
+        for device in puzzle._static_devices
+    )
+    puzzle._optional_devices = tuple(
+        type(device)(
+            device.id,
+            520.0 if device.id == "garden-ecosystem-plate" else device.x,
+            100.0 if device.id == "garden-ecosystem-plate" else device.y,
+            device.label, device.requires, device.shootable, device.hidden,
+        )
+        for device in puzzle._optional_devices
+    )
+    for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate",
+                      "hollow-anemone"):
+        puzzle.states[device_id] = True
+    puzzle.school_x, puzzle.school_y = 520.0, 100.0
+
+    # With all route devices complete, the fallback destination is the authored
+    # lantern position. Place that at the current school position to keep the
+    # school on the moved plate while its members accrue occupancy time.
+    puzzle.school_x, puzzle.school_y = 520.0, 100.0
+    puzzle._static_devices = tuple(
+        type(device)(
+            device.id,
+            520.0 if device.id == "garden-lantern" else device.x,
+            100.0 if device.id == "garden-lantern" else device.y,
+            device.label, device.requires, device.shootable, device.hidden,
+        )
+        for device in puzzle._static_devices
+    )
+
+    for _ in range(5):
+        puzzle.update(0.1)
+
+    assert puzzle.states["garden-ecosystem-plate"] is True
+    assert puzzle.school_runtime.bounds == puzzle.school_bounds
