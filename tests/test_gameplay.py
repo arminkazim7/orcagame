@@ -101,6 +101,35 @@ def test_shooting_uses_seedshot_projectiles_and_double_shot_pair():
     assert game.projectiles[1].vx == 560
 
 
+@pytest.mark.parametrize(("facing", "double_shot"), [
+    (-1, False), (-1, True), (1, False), (1, True),
+])
+def test_seedshots_are_culled_at_horizontal_world_bounds(facing, double_shot):
+    game = Game()
+    player = game.player
+    player.x = game.world.width / 2
+    player.y = -10_000
+    player.facing = facing
+    player.double_shot = double_shot
+
+    game._fire(player)
+
+    expected_count = 2 if double_shot else 1
+    assert len(game.projectiles) == expected_count
+    assert all(projectile.vx == pytest.approx(560 * facing) for projectile in game.projectiles)
+    assert [projectile.vy for projectile in game.projectiles] == (
+        [-65, 65] if double_shot else [0]
+    )
+
+    for _ in range(300):
+        game._update_projectiles(1 / 60)
+        if not game.projectiles:
+            break
+
+    assert game.projectiles == []
+    assert any(event == "seedshotRetract" for event, _details in game.audio_events)
+
+
 def test_size_powerups_preserve_player_feet_position():
     game = Game()
     game.player.y = 400
