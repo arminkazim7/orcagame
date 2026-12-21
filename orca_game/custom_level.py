@@ -3050,7 +3050,7 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
             profile = _mapping(raw, key)
             if key == "breath_profile" or "zone" in profile:
                 validate_zone(profile, key)
-            elif not any(profile.get(name) for name in ("fields", "emitters")):
+            elif not any(profile.get(name) for name in ("fields", "emitters", "water_volumes")):
                 raise LevelFileError(f"{key} needs a zone, pressure field or emitter")
             if key == "breath_profile":
                 pockets = _sequence(profile.get("pockets", []), "breath_profile.pockets")
@@ -3083,6 +3083,24 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                 fields = _sequence(profile.get("fields", []), "pressure_profile.fields")
                 emitters = _sequence(profile.get("emitters", []), "pressure_profile.emitters")
                 relays = _sequence(profile.get("relays", []), "pressure_profile.relays")
+                water_volumes = _sequence(profile.get("water_volumes", []), "pressure_profile.water_volumes")
+                if len(water_volumes) > 64:
+                    issues.append(ValidationIssue("error", "pressure_profile.water_volumes supports at most 64 pools", key))
+                validate_rectangles(water_volumes, "pressure_profile.water_volumes", device_gate=True)
+                for index, raw_volume in enumerate(water_volumes):
+                    volume = _mapping(raw_volume, f"pressure_profile.water_volumes[{index}]")
+                    volume_id = _required_text(volume, "id", f"pressure_profile.water_volumes[{index}].id")
+                    top = _number(volume.get("y"), f"{volume_id}.y")
+                    bottom = top + _number(volume.get("h"), f"{volume_id}.h", minimum=0.001)
+                    for name in ("surface_y", "target_y", "closed_target_y"):
+                        value = _number(volume.get(name), f"{volume_id}.{name}")
+                        if not top <= value <= bottom:
+                            issues.append(ValidationIssue(
+                                "error", f"{volume_id}.{name} must remain inside the pool bounds", volume_id
+                            ))
+                    _number(volume.get("transition_speed", 72.0), f"{volume_id}.transition_speed", minimum=0.001)
+                    _number(volume.get("buoyancy", 0.0), f"{volume_id}.buoyancy", minimum=0.0, maximum=2.0)
+                    _number(volume.get("drag", 0.0), f"{volume_id}.drag", minimum=0.0, maximum=2.0)
                 if len(emitters) > 16 or len(relays) > 32:
                     issues.append(ValidationIssue("error", "pressure_profile supports at most 16 emitters and 32 relays", key))
                 emitter_ids: set[str] = set()
