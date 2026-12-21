@@ -59,6 +59,11 @@ SHADE_MEMORY_PLATE = (1320.0, 355.0, 116.0, 48.0)
 SHADE_MEMORY_SWITCH = "shade-secret-switch"
 SHADE_MEMORY_CACHE = "shade-memory-cache"
 
+def _same_typed_state(actual: object, expected: object) -> bool:
+    """Compare puzzle states without Python's bool/int aliasing."""
+    return type(actual) is type(expected) and actual == expected
+
+
 LEVEL_NINETEEN_LIGHT_NETWORK = {
     "sources": [{
         "id": "fjord-lantern", "x": 3650.0, "y": 205.0,
@@ -332,11 +337,11 @@ class LevelNineteenPuzzle:
 
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_NINETEEN_REQUIRED)
+        return all(_same_typed_state(self.states[key], expected) for key, expected in LEVEL_NINETEEN_REQUIRED)
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == value for key, value in LEVEL_NINETEEN_REQUIRED), len(LEVEL_NINETEEN_REQUIRED)
+        return sum(_same_typed_state(self.states[key], value) for key, value in LEVEL_NINETEEN_REQUIRED), len(LEVEL_NINETEEN_REQUIRED)
 
     def _requirements_met(self, device_id: str) -> bool:
         requirements = {
@@ -347,7 +352,7 @@ class LevelNineteenPuzzle:
             "sky-rune": ("tide-rune", True),
         }
         requirement = requirements.get(device_id)
-        return requirement is None or self.states[requirement[0]] == requirement[1]
+        return requirement is None or _same_typed_state(self.states[requirement[0]], requirement[1])
 
     def _device_available(self, device: PuzzleDevice) -> bool:
         if device.id in ("shade-memory-plate", "fjord-prism"):
@@ -360,7 +365,7 @@ class LevelNineteenPuzzle:
             return False
         if device.id in ("shore-rune", "tide-rune", "sky-rune", SHADE_MEMORY_SWITCH, SHADE_MEMORY_CACHE) and self.states[device.id]:
             return False
-        if device.id == "fjord-gate" and self.states[device.id] == 1:
+        if device.id == "fjord-gate" and _same_typed_state(self.states[device.id], 1):
             return False
         return True
 
