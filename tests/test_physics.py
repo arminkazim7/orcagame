@@ -253,3 +253,18 @@ def test_player_is_blocked_when_object_pushes_against_solid_geometry():
     assert objects.x("crate") == pytest.approx(100.0)
     assert player.x + player.width == pytest.approx(object_left)
     assert player.vx == 0.0
+
+def test_game_clamps_fast_swimming_to_both_horizontal_world_bounds():
+    game = Game(level_number=1)
+    player = game.player
+    player.y = 250
+
+    player.x = 0
+    player.vx = -100_000
+    game.update(1 / 30)
+    assert player.x == 0
+
+    player.x = game.world.width - player.width
+    player.vx = 100_000
+    game.update(1 / 30)
+    assert player.x == game.world.width - player.width
