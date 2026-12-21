@@ -268,3 +268,29 @@ def test_guardian_journal_notes_describe_implemented_boss_patterns():
     # The current campaign boss runtime does not implement a pressure-countermeasure
     # interruption, so the Journal must not claim that the Hadal Sovereign has one.
     assert "pressure" not in guardians["hadal-sovereign"].lower()
+
+
+
+def test_runtime_enemy_guardian_and_campaign_flora_types_have_journal_entries():
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.enemies import ENEMY_PALETTES
+    from orca_game.journal import SPECIES_BY_GUARDIAN, SPECIES_BY_TYPE
+    from orca_game.world import create_campaign_level
+
+    enemy_types = set(ENEMY_PALETTES)
+    missing_enemies = enemy_types - set(SPECIES_BY_TYPE)
+    assert not missing_enemies, f"Enemy types missing Journal entries: {sorted(missing_enemies)}"
+
+    guardian_ids = set(BOSS_DEFINITIONS)
+    missing_guardians = guardian_ids - set(SPECIES_BY_GUARDIAN)
+    assert not missing_guardians, f"Guardian IDs missing Journal entries: {sorted(missing_guardians)}"
+
+    campaign_flora = {
+        decoration.kind
+        for level_number in range(1, 22)
+        for decoration in create_campaign_level(level_number).decorations
+        if decoration.kind.startswith("flora-")
+    }
+    missing_flora = campaign_flora - set(SPECIES_BY_TYPE)
+    assert not missing_flora, f"Campaign flora missing Journal entries: {sorted(missing_flora)}"
+    assert all(SPECIES_BY_TYPE[kind][3] == "flora" for kind in campaign_flora)
