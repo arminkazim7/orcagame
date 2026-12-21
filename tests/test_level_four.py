@@ -238,3 +238,41 @@ def test_level_four_uses_shared_bounded_light_network(monkeypatch):
     },)
     assert puzzle.beam_segments == result["segments"]
     assert all("sourceId" in segment and "intensity" in segment for segment in puzzle.beam_segments)
+
+def test_forecourt_magnet_cycles_off_attract_repel_and_back_off():
+    puzzle = LevelFourPuzzle()
+
+    messages = [
+        _interact_at(puzzle, "forecourt-magnet"),
+        _interact_at(puzzle, "forecourt-magnet"),
+        _interact_at(puzzle, "forecourt-magnet"),
+        _interact_at(puzzle, "forecourt-magnet"),
+    ]
+
+    assert [puzzle.states["forecourt-magnet"]] == [1]
+    assert messages == [
+        "The forecourt magnetic coil is attracting the iron relic.",
+        "The forecourt magnetic coil is repelling the iron relic.",
+        "The forecourt magnetic coil is off.",
+        "The forecourt magnetic coil is attracting the iron relic.",
+    ]
+
+
+def test_forecourt_magnet_polarity_attracts_repels_and_off_is_inert():
+    puzzle = LevelFourPuzzle()
+    far = Player(x=10.0, y=10.0)
+    position = puzzle.object_positions["forecourt-iron-relic"]
+
+    position.update({"x": 1800.0, "y": 420.0})
+    puzzle.states["forecourt-magnet"] = 2
+    puzzle.update(0.05, far)
+    repelled_x = puzzle.relic_x
+    assert repelled_x > 1800.0
+
+    puzzle.states["forecourt-magnet"] = 0
+    puzzle.update(0.05, far)
+    assert puzzle.relic_x == pytest.approx(repelled_x)
+
+    puzzle.states["forecourt-magnet"] = 1
+    puzzle.update(0.05, far)
+    assert puzzle.relic_x < repelled_x
