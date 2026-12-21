@@ -11,6 +11,11 @@ from .predator_prey_runtime import PredatorPreyRuntime
 from .school_runtime import SchoolMemberRuntime
 
 
+def _same_typed_state(actual: Any, expected: Any) -> bool:
+    """Compare authored puzzle states without Python's bool/int aliasing."""
+    return type(actual) is type(expected) and actual == expected
+
+
 @dataclass(frozen=True, slots=True)
 class CustomPuzzleDevice:
     id: str
@@ -700,7 +705,7 @@ class CustomLevelPuzzle:
         if self.kind == "complete_devices":
             total = len(self.required_states)
             solved = sum(
-                self.states.get(device_id) == expected
+                _same_typed_state(self.states.get(device_id), expected)
                 for device_id, expected in self.required_states
             )
             return solved, total
@@ -720,7 +725,7 @@ class CustomLevelPuzzle:
 
     def _required_devices_complete(self) -> bool:
         return bool(self.required_states) and all(
-            self.states.get(device_id) == expected
+            _same_typed_state(self.states.get(device_id), expected)
             for device_id, expected in self.required_states
         )
 
@@ -738,7 +743,7 @@ class CustomLevelPuzzle:
             if key[0] == device_id:
                 self.device_transition_timers.pop(key, None)
         for index, transition in enumerate(device.transitions):
-            if transition.get("from_state") == state:
+            if _same_typed_state(transition.get("from_state"), state):
                 self.device_transition_timers[(device_id, index)] = float(transition["after_seconds"])
 
     def update(self, delta_time: float = 0.0, *args: Any, **kwargs: Any) -> None:
@@ -777,7 +782,7 @@ class CustomLevelPuzzle:
             if device is None or transition_index >= len(device.transitions):
                 continue
             transition = device.transitions[transition_index]
-            if self.states.get(device_id) != transition.get("from_state"):
+            if not _same_typed_state(self.states.get(device_id), transition.get("from_state")):
                 continue
             next_state = transition.get("to_state")
             self.states[device_id] = next_state
@@ -799,7 +804,7 @@ class CustomLevelPuzzle:
         if self.kind not in {"sequence_devices", "complete_sequence"} or self.completed or not self.sequence_steps:
             return
         expected_id, expected_state = self.sequence_steps[self.sequence_index]
-        if device_id == expected_id and next_state == expected_state:
+        if device_id == expected_id and _same_typed_state(next_state, expected_state):
             self.sequence_index += 1
             self.sequence_failed = False
             if self.sequence_index == 1 and self.sequence_timeout > 0:
@@ -810,7 +815,7 @@ class CustomLevelPuzzle:
             self.last_hint = f"Sequence step {self.sequence_index}/{len(self.sequence_steps)} complete"
         else:
             first_id, first_state = self.sequence_steps[0]
-            self.sequence_index = 1 if device_id == first_id and next_state == first_state else 0
+            self.sequence_index = 1 if device_id == first_id and _same_typed_state(next_state, first_state) else 0
             self.sequence_remaining = self.sequence_timeout if self.sequence_index and self.sequence_timeout > 0 else 0.0
             self._reset_sequence_devices()
             if self.sequence_index == 1:
@@ -918,7 +923,7 @@ class CustomLevelPuzzle:
             self.boss_station
             and self.boss_station.get("trigger", "device") == "device"
             and device_id == self.boss_station.get("device_id")
-            and state == self.boss_station.get("active_state", True)
+            and _same_typed_state(state, self.boss_station.get("active_state", True))
         ):
             self._open_boss_station()
 
@@ -932,7 +937,7 @@ class CustomLevelPuzzle:
                 or (
                     device.reveal_requires
                     and not all(
-                        self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                        _same_typed_state(self._dependency_state(str(requirement["id"])), requirement.get("state", True))
                         for requirement in device.reveal_requires
                     )
                 )
@@ -1375,15 +1380,15 @@ class CustomLevelPuzzle:
         if self.kelp_fields:
             for field in self.kelp_fields:
                 field_id = str(field["id"])
-                target = 1.0 if self.states.get(
-                    str(field["device_id"])
-                ) == field.get("active_value", True) else 0.0
+                target = 1.0 if _same_typed_state(
+                    self.states.get(str(field["device_id"])), field.get("active_value", True),
+                ) else 0.0
                 flow_x = flow_y = 0.0
                 centre_x = float(field["x"]) + float(field["w"]) / 2
                 centre_y = float(field["y"]) + float(field["h"]) / 2
                 for zone in self.current_zones:
                     zone_active = all(
-                        self.states.get(str(requirement["id"])) == requirement.get("state", True)
+                        _same_typed_state(self.states.get(str(requirement["id"])), requirement.get("state", True))
                         for requirement in zone.get("requires", ())
                     )
                     if not zone_active:
@@ -1501,7 +1506,7 @@ class CustomLevelPuzzle:
                     continue
                 device_id = str(waypoint.get("device_id", ""))
                 expected = waypoint.get("state", True)
-                if self.states.get(device_id) != expected:
+                if not _same_typed_state(self.states.get(device_id), expected):
                     target = (float(waypoint["x"]), float(waypoint["y"]))
                     break
         if target is None and route:
@@ -1603,7 +1608,7 @@ class CustomLevelPuzzle:
         if not isinstance(entity_current, Mapping):
             return
         gate_id = entity_current.get("device_id")
-        if gate_id is not None and self.states.get(str(gate_id)) != entity_current.get("device_value", True):
+        if gate_id is not None and not _same_typed_state(self.states.get(str(gate_id)), entity_current.get("device_value", True)):
             return
         x, y = float(entity_current["x"]), float(entity_current["y"])
         w, h = float(entity_current["w"]), float(entity_current["h"])
@@ -2153,7 +2158,7 @@ class CustomLevelPuzzle:
             unmet_task = [
                 item for item in self.companion_task.get("prerequisites", ())
                 if isinstance(item, Mapping)
-                and self.states.get(str(item.get("id"))) != item.get("state", True)
+                and not _same_typed_state(self.states.get(str(item.get("id"))), item.get("state", True))
             ]
             if unmet_task:
                 self.last_hint = "The companion is waiting for its assigned task prerequisites."
@@ -2200,7 +2205,7 @@ class CustomLevelPuzzle:
                 unmet_task = [
                     item for item in self.companion_task.get("prerequisites", ())
                     if isinstance(item, Mapping)
-                    and self.states.get(str(item.get("id"))) != item.get("state", True)
+                    and not _same_typed_state(self.states.get(str(item.get("id"))), item.get("state", True))
                 ]
                 if unmet_task:
                     self.last_hint = "The companion is waiting for its assigned task prerequisites."
@@ -2214,7 +2219,7 @@ class CustomLevelPuzzle:
                 else:
                     unmet = [
                         requirement for requirement in device.requires
-                        if self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+                        if not _same_typed_state(self._dependency_state(str(requirement["id"])), requirement.get("state", True))
                     ]
                     if unmet:
                         self.last_hint = "The companion cannot complete this task until its prerequisite is met."
@@ -2247,7 +2252,7 @@ class CustomLevelPuzzle:
             height = max(0.0, float(plate.get("h", 0.0)))
             occupied = left < x + width and right > x and top < y + height and bottom > y
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
-            if self.states[device_id] != state:
+            if not _same_typed_state(self.states[device_id], state):
                 self.states[device_id] = state
                 changed = True
         if changed:
@@ -2308,7 +2313,7 @@ class CustomLevelPuzzle:
             else:
                 self.diver_plate_dwell_elapsed[plate_key] = 0.0
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
-            if self.states[device_id] != state:
+            if not _same_typed_state(self.states[device_id], state):
                 self.states[device_id] = state
                 changed = True
 
@@ -2333,7 +2338,7 @@ class CustomLevelPuzzle:
                 len(candidates) < required_players
                 and bool(self.states.get(solo_id, False))
             )
-            if cache_id in self.states and self.states[cache_id] != cache_active:
+            if cache_id in self.states and not _same_typed_state(self.states[cache_id], cache_active):
                 self.states[cache_id] = cache_active
                 changed = True
             # Reveal the optional cache when either the cooperative duet
@@ -2367,13 +2372,13 @@ class CustomLevelPuzzle:
         if kind == "smoker_fields":
             if self.states.get("hidden-smoker-receiver") is True:
                 dynamic.add("hidden-smoker-receiver")
-            if self.states.get("west-basalt-baffle") == 2:
+            if _same_typed_state(self.states.get("west-basalt-baffle"), 2):
                 dynamic.add("west-basalt-baffle")
-            if self.states.get("east-basalt-baffle") == 3:
+            if _same_typed_state(self.states.get("east-basalt-baffle"), 3):
                 dynamic.add("east-basalt-baffle")
             if self.states.get("smoker-regulator") is True:
                 dynamic.add("smoker-regulator")
-            if self.states.get("smoker-core") == 1:
+            if _same_typed_state(self.states.get("smoker-core"), 1):
                 dynamic.add("smoker-core")
         if kind in {"spore_garden_sequence", "kelp_cathedral_sequence"}:
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
@@ -2388,9 +2393,9 @@ class CustomLevelPuzzle:
                 dynamic.update({"tide-receiver", "root-current-switch", "root-cradle"})
                 if self.states.get("tide-valve") is True:
                     dynamic.add("tide-valve")
-                if self.states.get("tide-deflector") == int(self.campaign_runtime.get("deflector_orientation", 1)):
+                if _same_typed_state(self.states.get("tide-deflector"), int(self.campaign_runtime.get("deflector_orientation", 1))):
                     dynamic.add("tide-deflector")
-                if self.states.get("root-seed-stone") == 1:
+                if _same_typed_state(self.states.get("root-seed-stone"), 1):
                     dynamic.add("root-seed-stone")
         if kind == "aurora_vault":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("beacon_sequence", ()))
@@ -2402,7 +2407,7 @@ class CustomLevelPuzzle:
                 dynamic.add("hidden-archive-receiver")
             if self.states.get("vault-frost-relay") is True:
                 dynamic.add("vault-frost-relay")
-            if self.states.get("prism-wheel") == int(self.campaign_runtime.get("aligned_orientation", 2)):
+            if _same_typed_state(self.states.get("prism-wheel"), int(self.campaign_runtime.get("aligned_orientation", 2))):
                 dynamic.add("prism-wheel")
         actor_x = float(getattr(actor, "center_x", actor.x))
         actor_y = float(getattr(actor, "center_y", actor.y))
@@ -2438,7 +2443,7 @@ class CustomLevelPuzzle:
             if not device.hidden or device.id in self.revealed or not device.reveal_requires:
                 continue
             if all(
-                self._dependency_state(str(requirement["id"])) == requirement.get("state", True)
+                _same_typed_state(self._dependency_state(str(requirement["id"])), requirement.get("state", True))
                 for requirement in device.reveal_requires
             ):
                 self.revealed.add(device.id)
@@ -2522,7 +2527,7 @@ class CustomLevelPuzzle:
             return self.last_hint
         unmet = [
             dependency for dependency in device.requires
-            if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
+            if not _same_typed_state(self._dependency_state(str(dependency["id"])), dependency.get("state", True))
         ]
         if unmet:
             return "This device is still locked by another puzzle mechanism."
@@ -2572,9 +2577,9 @@ class CustomLevelPuzzle:
                 # valve and deflector configuration as well, so a stale or
                 # prematurely-derived receiver flag cannot unlock the pillars.
                 optical_path_ready = (
-                    self.states.get(receiver_id) == receiver_state
+                    _same_typed_state(self.states.get(receiver_id), receiver_state)
                     and self.states.get("tide-valve") is True
-                    and self.states.get(deflector_id) == deflector_target
+                    and _same_typed_state(self.states.get(deflector_id), deflector_target)
                 )
                 if not optical_path_ready:
                     self.last_hint = (
@@ -2614,7 +2619,7 @@ class CustomLevelPuzzle:
                 "smoker-regulator": ("east-basalt-baffle", 3),
             }
             requirement = dependencies.get(device_id)
-            if requirement and self.states.get(requirement[0]) != requirement[1]:
+            if requirement and not _same_typed_state(self.states.get(requirement[0]), requirement[1]):
                 self.last_hint = {
                     "west-basalt-baffle": "Use sonar to find and wake the hidden smoker receiver before turning the western baffle.",
                     "smoker-burst-valve": "Align the western basalt baffle before firing the pressure burst.",
@@ -2626,7 +2631,7 @@ class CustomLevelPuzzle:
             return False
 
         def ready(*requirements):
-            return all(self.states.get(key) == value for key, value in requirements)
+            return all(_same_typed_state(self.states.get(key), value) for key, value in requirements)
 
         if kind == "spore_garden_sequence":
             sequence = tuple(str(item) for item in self.campaign_runtime.get("sequence", ()))
@@ -2656,7 +2661,7 @@ class CustomLevelPuzzle:
                 target = int(self.campaign_runtime.get("fan_orientation", 1))
                 self.last_hint = (
                     "The crosswind fan aligns."
-                    if self.states[device_id] == target
+                    if _same_typed_state(self.states[device_id], target)
                     else f"Crosswind fan orientation {self.states[device_id]}. Align it to {target}."
                 )
             elif device_id == "mooncap-frond":
@@ -2685,13 +2690,13 @@ class CustomLevelPuzzle:
                 target = int(self.campaign_runtime.get("deflector_orientation", 1))
                 self.last_hint = (
                     "The tide deflector aligns with the receiver."
-                    if self.states[device_id] == target
+                    if _same_typed_state(self.states[device_id], target)
                     else f"Tide deflector orientation {self.states[device_id]}. Align it to {target}."
                 )
             elif device_id in sequence:
                 first_requirement = self.campaign_runtime.get("first_step_requires", {})
                 if (device_id == sequence[0] and isinstance(first_requirement, Mapping)
-                        and self.states.get(str(first_requirement.get("id"))) != first_requirement.get("state", True)):
+                        and not _same_typed_state(self.states.get(str(first_requirement.get("id"))), first_requirement.get("state", True))):
                     self.last_hint = "Focus the tide deflector until its beam lights the receiver."
                     return True
                 expected = sequence[self.campaign_sequence_index] if self.campaign_sequence_index < len(sequence) else None
@@ -2737,7 +2742,7 @@ class CustomLevelPuzzle:
                 orientation = int(self.campaign_runtime.get("aligned_orientation", 2))
                 self.last_hint = (
                     "The prism wheel focuses the aurora route."
-                    if self.states[device_id] == orientation
+                    if _same_typed_state(self.states[device_id], orientation)
                     else f"Prism wheel orientation {self.states[device_id]}; align it to {orientation}."
                 )
             elif device_id == "hidden-archive-receiver":
@@ -2891,8 +2896,10 @@ class CustomLevelPuzzle:
             requirements = effect.get("when", ())
             ready = all(
                 isinstance(requirement, Mapping)
-                and self.states.get(str(requirement.get("id", "")))
-                    == requirement.get("state", True)
+                and _same_typed_state(
+                    self.states.get(str(requirement.get("id", ""))),
+                    requirement.get("state", True),
+                )
                 for requirement in requirements
             ) if isinstance(requirements, (list, tuple)) else True
             action = effect.get("action")
@@ -2958,11 +2965,11 @@ class CustomLevelPuzzle:
             mirror_requirements = self.campaign_runtime.get("mirror_requirements", ())
             mirror_aligned = (
                 all(
-                    self.states.get(str(requirement.get("id"))) == requirement.get("state", True)
+                    _same_typed_state(self.states.get(str(requirement.get("id"))), requirement.get("state", True))
                     for requirement in mirror_requirements
                     if isinstance(requirement, Mapping)
                 )
-                if mirror_requirements else self.states.get("world-tree-mirror") == 2
+                if mirror_requirements else _same_typed_state(self.states.get("world-tree-mirror"), 2)
             )
             self.states["world-root-prism"] = bool(
                 mirror_aligned
@@ -2986,7 +2993,7 @@ class CustomLevelPuzzle:
                 seated = self.campaign_positions["anchor"] >= float(self.campaign_runtime["anchor_target_x"]) - 1.0
                 self.states["root-anchor"] = int(seated)
                 self.states["root-cradle"] = seated
-            aligned = self.states.get("sanctum-wheel") == 2 and seated
+            aligned = _same_typed_state(self.states.get("sanctum-wheel"), 2) and seated
             self.states["sanctum-prism"] = bool(aligned)
             if aligned:
                 self.beam_segments = (*self.beam_segments,
@@ -3033,7 +3040,7 @@ class CustomLevelPuzzle:
                 if region.get("phase_gated") else True
             )
             device_active = (
-                self.states.get(str(region.get("device_id"))) == region.get("device_value", True)
+                _same_typed_state(self.states.get(str(region.get("device_id"))), region.get("device_value", True))
                 if region.get("device_id") else True
             )
             active = phase_active and device_active
@@ -3061,7 +3068,7 @@ class CustomLevelPuzzle:
                     if field.get("phase_gated") else True
                 )
                 device_active = (
-                    self.states.get(str(field.get("device_id"))) == field.get("device_value", True)
+                    _same_typed_state(self.states.get(str(field.get("device_id"))), field.get("device_value", True))
                     if field.get("device_id") else True
                 )
                 active = phase_active and device_active
@@ -3143,7 +3150,7 @@ class CustomLevelPuzzle:
         if math.hypot(x + width / 2 - device.x, y + height / 2 - device.y) > device.interaction_radius:
             return False
         if any(
-            self._dependency_state(str(requirement["id"])) != requirement.get("state", True)
+            not _same_typed_state(self._dependency_state(str(requirement["id"])), requirement.get("state", True))
             for requirement in device.requires
         ):
             return False
@@ -3188,7 +3195,7 @@ class CustomLevelPuzzle:
                 for actor in candidates
             )
             next_state = active if occupied else inactive
-            if self.states.get(device_id) != next_state:
+            if not _same_typed_state(self.states.get(device_id), next_state):
                 self.states[device_id] = next_state
                 self._refresh_completion()
     def update_floes(self, *args: Any, **kwargs: Any) -> None: return None

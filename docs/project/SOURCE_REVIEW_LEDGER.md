@@ -107,7 +107,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | Module | Lines | Status | Notes |
 |---|---|---|---|
 | `orca_game/custom_level.py` | 4872 | pending | |
-| `orca_game/custom_puzzle.py` | 3160 | pending | |
+| `orca_game/custom_puzzle.py` | 3160 | partial | 2026-12-21: typed state equality, completion/progress, device transitions, sequence advancement and interaction prerequisites reviewed; remaining runtime behavior pending |
 | `orca_game/custom_level_catalog.py` | 51 | pending | |
 
 ## 8 Editor
