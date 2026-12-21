@@ -7891,3 +7891,52 @@ def test_custom_contact_call_rallies_companion_and_expires_visual_wave() -> None
     assert puzzle.call_cooldowns == {}
     assert puzzle.call_waves == []
     assert puzzle.emit_call(player, "contact", actor_index=0)
+
+def test_custom_water_volume_honours_typed_device_and_hold_values() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "sluice", "label": "Sluice", "x": 400, "y": 250, "initial_state": False},
+        {"id": "tide-bell", "label": "Tide bell", "x": 500, "y": 250, "initial_state": False},
+    ]
+    document["pressure_profile"] = {"water_volumes": [{
+        "id": "typed-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+        "surface_y": 380, "target_y": 220, "closed_target_y": 380,
+        "device_id": "sluice", "device_value": 1,
+        "hold_device_id": "tide-bell", "hold_device_value": 2,
+        "transition_speed": 100, "buoyancy": 0.0, "drag": 0.0,
+    }]}
+    game = Game(custom_level=to_campaign_level(loads_level(dumps_level(document))))
+    pool = game.custom_water_volumes[0]
+
+    # bool is an int subclass in Python, but it is not the authored integer state.
+    game.puzzle.states["sluice"] = True
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(380.0)
+
+    game.puzzle.states["sluice"] = 1
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(370.0)
+
+    game.puzzle.states["tide-bell"] = True
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(360.0)
+
+    game.puzzle.states["tide-bell"] = 2
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(360.0)
+
+
+def test_custom_water_volume_rejects_invalid_hold_device_value() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "sluice", "label": "Sluice", "x": 400, "y": 250, "initial_state": False},
+        {"id": "tide-bell", "label": "Tide bell", "x": 500, "y": 250, "initial_state": False},
+    ]
+    document["pressure_profile"] = {"water_volumes": [{
+        "id": "typed-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+        "surface_y": 380, "target_y": 220, "closed_target_y": 380,
+        "hold_device_id": "tide-bell", "hold_device_value": 1.5,
+        "transition_speed": 100, "buoyancy": 0.0, "drag": 0.0,
+    }]}
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("hold_device_value must be boolean or integer" in message for message in errors)
