@@ -55,6 +55,37 @@ def test_breath_and_pressure_share_finite_zone_and_timer_validation():
             PressureDepthSystem(zone, (dome,), **invalid_timer)
 
 
+def test_breath_system_caps_large_frame_delta_to_fifty_milliseconds():
+    system = BreathSystem(
+        zone=(0, 0, 1000, 500),
+        pockets=(BreathPocket("safe", 400, 400, 50, 50),),
+        drain_per_second=10,
+        refill_per_second=20,
+        grace_seconds=1,
+        damage_interval_seconds=1,
+    )
+    diver = Player(x=40, y=100)
+
+    drained = system.update(diver, 1.0)
+    assert drained["air"] == pytest.approx(99.5)
+
+    state = system.state_for(0)
+    state.air = 50
+    state.grace_remaining = 0.5
+    state.damage_remaining = 0.5
+    refilled = system.update(Player(x=410, y=410), 1.0)
+    assert refilled["air"] == pytest.approx(51.0)
+    assert refilled["grace_remaining"] == pytest.approx(1.0)
+    assert refilled["damage_remaining"] == pytest.approx(1.0)
+
+    state.air = 0
+    state.grace_remaining = 0.5
+    state.damage_remaining = 0.5
+    depleted = system.update(diver, 1.0)
+    assert depleted["grace_remaining"] == pytest.approx(0.45)
+    assert depleted["damage"] is False
+
+
 def test_breath_system_tracks_air_independently_for_two_divers():
     system = BreathSystem(
         zone=(0, 0, 1000, 500),
