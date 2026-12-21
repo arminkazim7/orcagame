@@ -22,6 +22,11 @@ def _finite_number(value: Any) -> bool:
     return type(value) in (int, float) and math.isfinite(value)
 
 
+def _same_typed_state(actual: Any, expected: Any) -> bool:
+    """Match puzzle states with JavaScript strict-equality semantics."""
+    return type(actual) is type(expected) and actual == expected
+
+
 def _normalize(vector: Any) -> tuple[float, float] | None:
     if isinstance(vector, Mapping):
         x, y = vector.get("x"), vector.get("y")
@@ -127,8 +132,10 @@ def _state_requirements_met(requirements: Any, states: Mapping[str, Any]) -> boo
     return all(
         isinstance(item, Mapping)
         and isinstance(_value(item, "id", _value(item, "device_id", None)), str)
-        and states.get(str(_value(item, "id", _value(item, "device_id", ""))))
-            == _value(item, "state", True)
+        and _same_typed_state(
+            states.get(str(_value(item, "id", _value(item, "device_id", "")))),
+            _value(item, "state", True),
+        )
         for item in requirements
     )
 
@@ -242,7 +249,10 @@ def trace_light_network(
         requirements = _value(source, "requires", ())
         if isinstance(requirements, (list, tuple)) and any(
             not isinstance(requirement, Mapping)
-            or states.get(str(_value(requirement, "id", ""))) != _value(requirement, "state", True)
+            or not _same_typed_state(
+                states.get(str(_value(requirement, "id", ""))),
+                _value(requirement, "state", True),
+            )
             for requirement in requirements
         ):
             continue

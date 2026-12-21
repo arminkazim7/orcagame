@@ -149,6 +149,57 @@ def test_ray_segments_stay_within_the_authored_work_budget():
 
     assert len(result["segments"]) <= 2
 
+def test_light_effect_and_receiver_prerequisites_use_strict_state_types():
+    network = {
+        "sources": [{
+            "id": "lantern", "x": 0.0, "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0}, "maxDistance": 100.0,
+        }],
+        "receivers": [{
+            "id": "receiver", "x": 70.0, "y": 0.0, "radius": 8.0,
+            "requires": [{"id": "switch", "state": 1}],
+        }],
+        "effects": [{
+            "target": "source", "target_id": "lantern", "action": "disable",
+            "when": [{"id": "switch", "state": 1}],
+        }],
+    }
+
+    # True must not satisfy the numeric state 1 for either effect or receiver.
+    mismatched = trace_light_network(network, {"switch": True})
+    assert mismatched["segments"][0]["source"] == "lantern"
+    assert mismatched["receivers"][0]["active"] is False
+
+    # The exact integer state activates both the disable effect and the receiver prerequisite.
+    matched = trace_light_network(network, {"switch": 1})
+    assert matched["segments"] == []
+    assert matched["receivers"][0]["active"] is False
+
+    # A boolean-authored receiver prerequisite remains matched by boolean True.
+    bool_receiver_network = {
+        "sources": network["sources"],
+        "receivers": [{
+            "id": "receiver", "x": 70.0, "y": 0.0, "radius": 8.0,
+            "requires": [{"id": "switch", "state": True}],
+        }],
+    }
+    boolean_match = trace_light_network(bool_receiver_network, {"switch": True})
+    assert boolean_match["receivers"][0]["active"] is True
+
+
+def test_light_source_prerequisites_use_strict_state_types():
+    network = {
+        "sources": [{
+            "id": "gated-lantern", "x": 0.0, "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0}, "maxDistance": 100.0,
+            "requires": [{"id": "switch", "state": 1}],
+        }],
+    }
+
+    assert trace_light_network(network, {"switch": True})["segments"] == []
+    assert trace_light_network(network, {"switch": 1})["segments"][0]["source"] == "gated-lantern"
+
+
 def test_mirror_reflects_rays_and_honours_the_bounce_limit():
     network = {
         "sources": [{
