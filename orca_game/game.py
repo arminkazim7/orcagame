@@ -1789,7 +1789,9 @@ class Game:
             previous = was_held
         held = controls.is_down("interact")
         if hasattr(self.puzzle, "update_anchor") and self.puzzle.update_anchor(player, held):
-            if not is_partner:
+            if is_partner:
+                self.partner_interact_was_held = held
+            else:
                 self.interact_was_held = held
             if self.puzzle.last_hint:
                 self._set_message(self.puzzle.last_hint)
