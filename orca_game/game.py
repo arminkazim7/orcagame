@@ -1178,21 +1178,58 @@ class Game:
             self.puzzle.set_movable_object_stops(
                 stops, positions=self.movable_objects.positions,
             )
-        return self.puzzle.snapshot_ecosystem_state(players)
+        snapshot = self.puzzle.snapshot_ecosystem_state(players)
+        snapshot["movable_objects"] = (
+            {
+                object_id: {
+                    "x": float(position["x"]), "y": float(position["y"]),
+                }
+                for object_id, position in sorted(self.movable_objects.positions.items())
+            }
+            if self.movable_objects is not None else None
+        )
+        return snapshot
 
     def restore_custom_ecosystem_state(self, snapshot):
         """Restore a custom ecosystem checkpoint against the current player roster."""
         if not self.is_custom or not hasattr(self.puzzle, "restore_ecosystem_state"):
             raise ValueError("ecosystem checkpoints are available only for custom levels")
+        has_movable_positions = isinstance(snapshot, dict) and "movable_objects" in snapshot
+        candidate_movable_positions = None
+        if has_movable_positions:
+            saved_positions = snapshot["movable_objects"]
+            if self.movable_objects is None:
+                if saved_positions is not None:
+                    raise ValueError("custom ecosystem snapshot has movable objects for a level without them")
+            else:
+                specs = self.movable_objects.specs
+                if not isinstance(saved_positions, dict) or set(saved_positions) != set(specs):
+                    raise ValueError("custom ecosystem snapshot movable object IDs do not match this level")
+                candidate_movable_positions = {}
+                for object_id, spec in specs.items():
+                    position = saved_positions[object_id]
+                    if (not isinstance(position, dict) or set(position) != {"x", "y"}
+                            or any(type(position.get(axis)) not in (int, float)
+                                   or not math.isfinite(position[axis]) for axis in ("x", "y"))):
+                        raise ValueError(f"custom ecosystem snapshot has an invalid movable object position: {object_id}")
+                    x, y = float(position["x"]), float(position["y"])
+                    min_x, max_x, min_y, max_y = spec.bounds
+                    if not min_x <= x <= max_x or not min_y <= y <= max_y:
+                        raise ValueError(f"custom ecosystem snapshot movable object {object_id!r} is outside its authored bounds")
+                    candidate_movable_positions[object_id] = {"x": x, "y": y}
         players = tuple(player for player in (self.player, self.partner) if player is not None)
         self.puzzle.restore_ecosystem_state(snapshot, players)
         if self.movable_objects is not None:
-            saved_positions = getattr(self.puzzle, "campaign_object_positions", {})
-            for object_id, position in saved_positions.items():
-                if object_id in self.movable_objects.positions:
-                    self.movable_objects.positions[object_id] = {
-                        "x": float(position[0]), "y": float(position[1]),
-                    }
+            if has_movable_positions:
+                self.movable_objects.positions = candidate_movable_positions
+            else:
+                # Older schema-1 checkpoints only stored legacy campaign root objects.
+                saved_positions = getattr(self.puzzle, "campaign_object_positions", {})
+                for object_id, position in saved_positions.items():
+                    if object_id in self.movable_objects.positions:
+                        self.movable_objects.positions[object_id] = {
+                            "x": float(position[0]), "y": float(position[1]),
+                        }
             # Magnet and ecosystem forces are transient; only authored object
             # positions and puzzle states survive a checkpoint restore.
             self.movable_objects.ecosystem_velocities.clear()
