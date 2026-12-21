@@ -632,7 +632,7 @@ class Presentation:
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_m:
-                    self.mode = "title"
+                    self.mode = "custom_levels" if self.custom_run_active else "title"
             elif self.mode == "victory":
                 if self.custom_run_active and key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE, pygame.K_m):
                     self.mode = "custom_levels"
