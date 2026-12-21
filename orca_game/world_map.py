@@ -200,11 +200,19 @@ def draw_world_map(
                 fill, edge, status = (106, 199, 215), (224, 252, 255), "DIVE"
             else:
                 fill, edge, status = (49, 76, 91), (104, 139, 151), "LOCK"
+            if level in hard_valid:
+                # A warm outer halo and twin glints make Hard clears read as a
+                # special metallic-gold achievement, not merely another yellow node.
+                pygame.draw.circle(screen, (255, 218, 91), point, node_radius + 7, 2)
+                pygame.draw.circle(screen, (255, 241, 174), point, node_radius + 4, 1)
             pygame.draw.circle(screen, (0, 13, 26), (point[0] + 3, point[1] + 4), node_radius + 4)
             pygame.draw.circle(screen, shadow, point, node_radius + 3)
             pygame.draw.circle(screen, fill, point, node_radius)
             pygame.draw.circle(screen, edge, point, 2)
             pygame.draw.circle(screen, edge, point, node_radius, 2)
+            if level in hard_valid:
+                pygame.draw.circle(screen, (255, 255, 220), (point[0] - node_radius // 2, point[1] - node_radius // 2), 3)
+                pygame.draw.circle(screen, (255, 255, 220), (point[0] + node_radius // 2, point[1] + node_radius // 2), 2)
             _text(screen, body_font, f"{level:02d}",
                   (8, 33, 46) if is_clear or is_ready else (214, 230, 235), point)
             if level == selected:
