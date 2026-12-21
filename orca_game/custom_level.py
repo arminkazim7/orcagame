@@ -3003,6 +3003,13 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
         str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
         if isinstance(item, Mapping) and isinstance(item.get("id"), str)
     }
+    light_network = data.get("light_network")
+    if isinstance(light_network, Mapping):
+        device_ids.update(
+            str(item.get("id"))
+            for item in _sequence(light_network.get("receivers", []), "light_network.receivers")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        )
 
     def validate_zone(profile: Mapping[str, Any], label: str) -> None:
         zone = _sequence(profile.get("zone"), f"{label}.zone")
