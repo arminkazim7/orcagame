@@ -249,6 +249,7 @@ def test_either_diver_takes_shared_life_penalty_and_respawns_after_void_fall(fal
     assert partner is not None
     falling_player = game.player if falling_player_index == 0 else partner
     other_player = partner if falling_player_index == 0 else game.player
+    other_player.grounded = False
     other_position = (other_player.x, other_player.y)
     lives_before = game.lives
 
@@ -266,6 +267,29 @@ def test_either_diver_takes_shared_life_penalty_and_respawns_after_void_fall(fal
     game._check_void_fall(falling_player)
     assert game.lives == lives_before - 1
 
+
+
+@pytest.mark.parametrize("falling_player_index", [0, 1])
+def test_fallen_diver_rejoins_grounded_partner(falling_player_index):
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    falling_player = game.player if falling_player_index == 0 else partner
+    safe_player = partner if falling_player_index == 0 else game.player
+    safe_player.x, safe_player.y = 720.0, 280.0
+    safe_player.grounded = True
+
+    falling_player.x, falling_player.y = 300.0, 700.0
+    falling_player.vx, falling_player.vy = 90.0, 220.0
+    lives_before = game.lives
+
+    game._check_void_fall(falling_player)
+
+    assert game.lives == lives_before - 1
+    assert (falling_player.x, falling_player.y) == (safe_player.x, safe_player.y)
+    assert falling_player.vx == falling_player.vy == 0.0
+    assert falling_player.grounded
+    assert falling_player.invulnerability_seconds == pytest.approx(1.1)
 
 def test_partner_void_fall_uses_shared_checkpoint_recovery_when_lives_run_out():
     game = Game(level_number=1, coop=True)
