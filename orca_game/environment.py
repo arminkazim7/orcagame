@@ -13,6 +13,11 @@ from typing import Any
 from .light_beams import trace_light_network
 from .models import Player
 
+def _same_typed_state(actual: Any, expected: Any) -> bool:
+    """Match puzzle gates with the source runtime's strict state semantics."""
+    return type(actual) is type(expected) and actual == expected
+
+
 
 def _validate_finite_survival_values(
     zone: Sequence[int | float], *values: int | float, label: str,
@@ -266,7 +271,7 @@ def apply_pressure_fields(
     if dt <= 0.0:
         return
     for field in fields:
-        if field.device_id is not None and states.get(field.device_id) != field.device_value:
+        if field.device_id is not None and not _same_typed_state(states.get(field.device_id), field.device_value):
             continue
         for actor in actors:
             if actor is None or not (
@@ -502,7 +507,9 @@ class PressureDepthSystem:
         dome = next((
             item for item in self.domes
             if self._overlaps((item.x, item.y, item.width, item.height), player)
-            and (item.device_id is None or puzzle_states.get(item.device_id) == item.device_value)
+            and (item.device_id is None or _same_typed_state(
+                puzzle_states.get(item.device_id), item.device_value,
+            ))
         ), None) if in_zone else None
         previous_exposure, previous_warning = self.exposure, self.warning
         damage = False
