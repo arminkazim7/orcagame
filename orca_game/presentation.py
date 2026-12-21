@@ -863,7 +863,9 @@ class Presentation:
             level = self.selected_level
             world_index = (level - 1) // 3
             world_name, first, last = WORLDS[world_index]
-            available = set(unlocked_campaign_levels(self.completed_levels))
+            available = set(unlocked_campaign_levels(
+                self.completed_levels, all_unlocked=self.cheat_unlocked,
+            ))
             level_state = "cleared" if level in self.completed_levels else "ready to dive" if level in available else "locked"
             guardian_state = (
                 "seal broken" if last in self.completed_levels
