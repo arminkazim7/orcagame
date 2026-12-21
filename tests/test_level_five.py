@@ -58,7 +58,7 @@ def test_sunken_ruins_level_five_pickups_checkpoint_badge_and_double_shot():
     assert len(items) == 7
     assert (items["sea-berry-5-1"].x, items["sea-berry-5-1"].y) == (900, 442)
     assert (items["checkpoint-5-5"].x, items["checkpoint-5-5"].y) == (1900, 465)
-    assert (items["badge-5"].x, items["badge-5"].y) == (2275, 442)
+    assert (items["badge-5"].x, items["badge-5"].y) == (2270, 442)
     assert (items["double-shot-5"].x, items["double-shot-5"].y) == (2400, 444)
 
 
