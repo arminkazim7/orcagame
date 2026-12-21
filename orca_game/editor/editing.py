@@ -1135,7 +1135,7 @@ class EditorEditingMixin:
                 "acoustic_chamber", "acoustic_console", "shade_plates",
                 "companion_start", "companion_task", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes",
-                "pressure_fields", "pressure_emitters", "pressure_relays",
+                "pressure_fields", "pressure_emitters", "pressure_relays", "water_volumes",
                 "campaign_sequences", "campaign_fans", "campaign_deflectors",
                 "campaign_frost_zones", "campaign_phased_currents",
                 "campaign_pressure_pulses", "campaign_thermal_fields",
@@ -2457,7 +2457,7 @@ class EditorEditingMixin:
                 "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "light_obstacles",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
                 "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
-                "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
+                "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields", "water_volumes",
             }
         ):
             return None
