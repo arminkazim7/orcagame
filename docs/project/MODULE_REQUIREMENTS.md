@@ -21,7 +21,7 @@ Requirements recorded from reading `orca_game/` against its tests. Each section 
 ### `controls.py`
 - `InputState` maps held key names to the ten actions `left right up down shoot interact sonar call_whistle call_pulse call_contact`. Key names are lower-cased and normalised through `KEY_NAME_ALIASES` (`return`, `keypad enter`, `/` and `slash` all become `enter`; keypad operators become `keypad decimal/multiply/add/subtract`).
 - `configure_bindings` requires every action to be present, every key non-empty and distinct; any change releases all held keys. Invalid bindings raise `ValueError` and leave the previous bindings unchanged.
-- Cross-player aliases (`KEY_TO_ACTION`) apply only while the bindings equal one of the two built-in layouts; customised bindings are strict and never inherit aliases. Player 2's default layout (arrows, `enter`, `keypad 0`, …) must stay equal to `save_data.DEFAULT_CONTROL_BINDINGS["player2"]`; a test should assert this equality.
+- Cross-player aliases (`KEY_TO_ACTION`) apply only while the bindings equal one of the two built-in layouts; customised bindings are strict and never inherit aliases. **Parity test added in `test/player2-default-layout-parity`:** `PLAYER_TWO_DEFAULT_ACTION_BINDINGS` must equal `save_data.DEFAULT_CONTROL_BINDINGS[\"player2\"]` exactly, preventing default controls from drifting between runtime and save migration.
 - Event handlers translate keys to `press_key`/`release_key`; gameplay reads only `is_down`/`pressed_actions`.
 
 ### `display_scale.py`
