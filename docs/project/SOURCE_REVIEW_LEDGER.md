@@ -39,7 +39,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/light_beams.py` | 395 | reviewed | 2026-12-21: ray stepping, mirror/prism interaction, receiver activation, obstacle handling, work bounds and strict typed prerequisite matching reviewed with regression coverage |
 | `orca_game/environment.py` | 773 | reviewed | 2026-12-21: Trench lighting validates typed per-level profiles; empty profiles disable trench darkness |
 | `orca_game/ecosystem_fields.py` | 273 | reviewed | 2026-12-21 |
-| `orca_game/campaign_state_machines.py` | 133 | reviewed | 2026-12-21: ordered/cycle transitions, requirements, effects and invalid-state recovery reviewed |
+| `orca_game/campaign_state_machines.py` | 133 | reviewed | 2026-12-21: ordered/cycle transitions, requirements, effects, invalid-state recovery and strict typed state matching reviewed with regression coverage |
 
 ## 3 Level runtimes
 
