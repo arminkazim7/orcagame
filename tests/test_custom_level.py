@@ -3577,6 +3577,40 @@ def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() ->
     assert game.partner.x == min(game.world.width - game.partner.width, destination[0] + 82)
 
 
+def test_custom_ecosystem_restore_restarts_movable_objects_at_rest() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "magnetic-stone", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "field_response_tags": ["magnetic"],
+    }]
+    data["objective"] = {"type": "reach_exit"}
+    level = to_campaign_level(data)
+    source = Game(custom_level=level, custom_objective=data["objective"])
+    restored = None
+    try:
+        assert source.movable_objects is not None
+        source.movable_objects.positions["magnetic-stone"] = {"x": 510.0, "y": 380.0}
+        source.movable_objects.ecosystem_velocities["magnetic-stone"] = [125.0, -45.0]
+
+        snapshot = source.snapshot_custom_ecosystem_state()
+        assert "ecosystem_velocities" not in snapshot
+        restored = Game(custom_level=level, custom_objective=data["objective"])
+        assert restored.movable_objects is not None
+        restored.movable_objects.ecosystem_velocities["magnetic-stone"] = [-30.0, 15.0]
+
+        restored.restore_custom_ecosystem_state(snapshot)
+
+        assert restored.movable_objects.positions["magnetic-stone"] == {
+            "x": 510.0, "y": 380.0,
+        }
+        assert restored.movable_objects.ecosystem_velocities == {}
+    finally:
+        source.stop()
+        if restored is not None:
+            restored.stop()
+
+
 def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
     data = sample_level()
     data["movable_objects"] = [{
