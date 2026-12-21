@@ -203,6 +203,40 @@ def test_fjord_ray_is_occluded_by_live_solid_platform_geometry():
     assert puzzle.beam_segments[1]["hit_id"] == "beam-blocker"
 
 
+def test_level_nineteen_completion_and_rune_gates_preserve_state_types():
+    puzzle = LevelNineteenPuzzle()
+    for device_id, expected in LEVEL_NINETEEN_REQUIRED:
+        puzzle.states[device_id] = True if device_id == "fjord-gate" else expected
+
+    # Boolean True must not count as the numeric fjord-gate orientation 1.
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_NINETEEN_REQUIRED) - 1, len(LEVEL_NINETEEN_REQUIRED))
+
+    gate = next(device for device in puzzle.devices if device.id == "fjord-gate")
+    assert puzzle._device_available(gate) is True
+
+    # The tide rune requires boolean True; integer 1 must not satisfy it.
+    puzzle.states["shore-rune"] = 1
+    assert puzzle._requirements_met("tide-rune") is False
+
+
+def test_norns_shade_resume_rejects_unreachable_zero_time_interaction():
+    invalid = {
+        "version": 1,
+        "frames": [{
+            "t": 0.0, "x": 10.0, "y": 20.0, "w": 66.0, "h": 43.0,
+            "interactDeviceId": "shade-memory-sigil",
+        }, {
+            "t": 50.0, "x": 12.0, "y": 20.0, "w": 66.0, "h": 43.0,
+            "interactDeviceId": None,
+        }],
+    }
+
+    assert NornsShadeSystem.validate_resume_state(invalid) is False
+    with pytest.raises(ValueError, match="Invalid Norn's Shade trace"):
+        NornsShadeSystem().restore_resume_state(invalid)
+
+
 def test_norns_shade_traces_are_independent_for_both_coop_slots():
     game = Game(level_number=19, coop=True)
     try:
