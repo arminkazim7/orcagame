@@ -11,6 +11,11 @@ from typing import Any, Mapping, Sequence
 from .models import Platform, Player
 
 
+def _same_typed_state(actual: Any, expected: Any) -> bool:
+    """Match puzzle gates with JavaScript strict-equality semantics."""
+    return type(actual) is type(expected) and actual == expected
+
+
 class MovingPlatformSet:
     """Bounded floating platforms with player pushing, current and mooring state."""
 
@@ -117,7 +122,9 @@ class MovingPlatformSet:
             water = item.get("water")
             if isinstance(water, Mapping):
                 valve_id = water.get("valve_device")
-                active = valve_id is not None and states.get(str(valve_id)) == water.get("device_value", True)
+                active = valve_id is not None and _same_typed_state(
+                    states.get(str(valve_id)), water.get("device_value", True),
+                )
                 target_surface = float(water.get("active_surface_y" if active else "surface_y", y))
                 surface = self.water_surfaces[object_id]
                 transition = float(water.get("transition_speed", 90.0))
@@ -142,7 +149,9 @@ class MovingPlatformSet:
             torque = 0.0
             if isinstance(current, Mapping):
                 gate_id = current.get("device_id")
-                gate_open = gate_id is None or states.get(str(gate_id)) == current.get("device_value", True)
+                gate_open = gate_id is None or _same_typed_state(
+                    states.get(str(gate_id)), current.get("device_value", True),
+                )
                 if gate_open and (
                     x + width / 2 > float(current["x"])
                     and x - width / 2 < float(current["x"]) + float(current["w"])
