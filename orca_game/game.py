@@ -1755,8 +1755,7 @@ class Game:
                 self.badges.add(self.world.number)
                 self._set_message(f"{self.world.world_name} badge collected.")
             elif item.kind == "pearl":
-                self._emit_audio_event("bonusLife")
-                self.score += 500
+                self.add_score(500)
                 self._set_message("Pearl clam collected. +500 points!")
 
     def _set_size(self, scale: float) -> None:
