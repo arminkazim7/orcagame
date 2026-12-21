@@ -2527,7 +2527,7 @@ class CustomLevelPuzzle:
             return self.last_hint
         unmet = [
             dependency for dependency in device.requires
-            if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
+            if not _same_typed_state(self._dependency_state(str(dependency["id"])), dependency.get("state", True))
         ]
         if unmet:
             return "This device is still locked by another puzzle mechanism."
