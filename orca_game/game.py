@@ -636,11 +636,18 @@ class Game:
         for volume in self.custom_water_volumes:
             x, y = float(volume["x"]), float(volume["y"])
             width, height = float(volume["w"]), float(volume["h"])
+            held = (
+                volume.get("hold_device_id") is not None
+                and self.puzzle.states.get(str(volume["hold_device_id"])) is True
+            )
             target = (
-                float(volume["target_y"])
-                if volume.get("device_id") is None
-                or self.puzzle.states.get(str(volume["device_id"])) is True
-                else float(volume.get("closed_target_y", y + height))
+                float(volume.get("surface_y", y + height))
+                if held else (
+                    float(volume["target_y"])
+                    if volume.get("device_id") is None
+                    or self.puzzle.states.get(str(volume["device_id"])) is True
+                    else float(volume.get("closed_target_y", y + height))
+                )
             )
             surface = float(volume.get("surface_y", y + height))
             speed = max(0.0, float(volume.get("transition_speed", 0.0)))
@@ -1791,6 +1798,8 @@ class Game:
         self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
 
     def _take_damage(self, source: str, player: Player | None = None, *, amount: int = 1) -> bool:
+        if self.difficulty == "explorer":
+            return False
         player = player or self.player
         if player.invulnerability_seconds > 0:
             return False
@@ -1925,6 +1934,8 @@ class Game:
 
     def _check_void_fall(self, player: Player | None = None) -> None:
         """Apply the shared fall penalty and respawn the diver who fell."""
+        if self.difficulty == "explorer":
+            return
         player = player or self.player
         is_partner = player is self.partner
         cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds

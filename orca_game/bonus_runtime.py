@@ -394,6 +394,8 @@ class EchoEncounter:
         ]
 
         def fire(x: float, y: float, vx: float, vy: float, opts: dict) -> None:
+            if self.difficulty == "explorer":
+                return
             self.projectiles.append(BonusProjectile(
                 x, y, vx, vy, int(opts.get("damage", 1)), float(opts.get("gravity", 0)),
                 _colour(str(opts.get("color", "#ff9d73"))), float(opts.get("radius", 6)),
@@ -407,6 +409,8 @@ class EchoEncounter:
             player_projectiles=player_shots, window_open=window_open,
         )
         update_boss(self.boss, dt, api)
+        if self.difficulty == "explorer":
+            self.projectiles.clear()
         shot_index = 0
         for p in shots:
             if not p.alive:
