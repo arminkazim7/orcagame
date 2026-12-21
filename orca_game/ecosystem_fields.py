@@ -75,6 +75,8 @@ class FieldSpec:
             raise ValueError("max_acceleration must be finite and non-negative")
         if not isinstance(self.occlusion, str) or self.occlusion not in OCCLUSION_MODES:
             raise ValueError(f"unsupported occlusion mode: {self.occlusion!r}")
+        if self.occlusion == "solid_geometry" and self.type != "flee_light":
+            raise ValueError("solid_geometry occlusion is only supported for flee_light fields")
         if self.type == "flee_light" and self.source_id is None:
             raise ValueError("flee_light fields require a source_id")
 
