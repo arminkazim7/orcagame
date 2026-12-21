@@ -7561,6 +7561,12 @@ def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
     held_surface = west["surface_y"]
     game._apply_custom_water_volumes(1.0)
     assert west["surface_y"] == held_surface
+    game.puzzle.states["tide-memory-bell"] = False
+    game.puzzle.states["tide-memory-sluice"] = False
+    for _ in range(24):
+        game._apply_custom_water_volumes(0.1)
+    assert west["surface_y"] == pytest.approx(380.0)
+    assert east["surface_y"] == pytest.approx(218.0)
 
 
 def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None:
