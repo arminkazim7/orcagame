@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from orca_game.bosses import BOSS_DEFINITIONS
 from orca_game.journal import (
     REALM_REWARDS,
     SPECIES_CATALOG,
@@ -239,3 +240,31 @@ def test_sonar_can_discover_primary_and_secondary_background_flora():
     )
     assert next_found[0][0] == "sea-fan"
     assert next_found[0][3] == "flora"
+
+
+def test_guardian_journal_notes_describe_implemented_boss_patterns():
+    guardians = {
+        entry[4]: entry[5]
+        for entry in SPECIES_CATALOG
+        if entry[3] == "guardian"
+    }
+    expected = {
+        "coral-warden": ("fire-lob", ("arcing fire lobs", "two shots", "three")),
+        "ruin-colossus": ("ice-spread", ("five-shard ice fan", "shortens the interval")),
+        "abyss-emperor": ("dash-charge", ("telegraphs a charge", "dashes across the arena")),
+        "kelp-guardian": ("radial-summon", ("three minions", "eight shards", "ten")),
+        "ice-leviathan": ("teleport-barrage", ("12-projectile radial barrage", "second teleport")),
+        "hadal-sovereign": ("dash-charge", ("directed projectile", "telegraphs a charge", "dashes")),
+        "frost-jotunn": ("ice-spread", ("five-shard ice fan", "shortens the interval")),
+    }
+
+    assert set(guardians) == set(expected) == set(BOSS_DEFINITIONS)
+    for guardian_id, (pattern, phrases) in expected.items():
+        note = guardians[guardian_id].lower()
+        assert BOSS_DEFINITIONS[guardian_id].pattern == pattern
+        assert "guardian record" not in note
+        assert all(phrase in note for phrase in phrases)
+
+    # The current campaign boss runtime does not implement a pressure-countermeasure
+    # interruption, so the Journal must not claim that the Hadal Sovereign has one.
+    assert "pressure" not in guardians["hadal-sovereign"].lower()
