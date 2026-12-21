@@ -1464,7 +1464,11 @@ class LevelFourPuzzle:
             }[self.states[key]]
         elif key == "forecourt-iron-relic":
             if self.states["forecourt-magnet"] != 1:
-                self.last_hint = "Switch on the forecourt magnetic coil before moving the iron relic."
+                self.last_hint = (
+                    "Set the forecourt coil to attract before drawing the relic into its cradle."
+                    if self.states["forecourt-magnet"] == 2
+                    else "Switch on the forecourt magnetic coil before moving the iron relic."
+                )
                 return self.last_hint
             self.last_hint = "Swim into the iron relic to push it, or let the coil's attraction draw it into the cradle."
         elif key in ("forecourt-mirror", "gallery-mirror", "court-mirror"):
