@@ -109,9 +109,9 @@ class LevelOnePuzzle:
         self.shootable_remaining = 0.0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
-        self.boss_window_ms = 0.0
+        self.boss_window_seconds = 0.0
         self.boss_weakness_label = "Coral Warden core"
-        self.boss_weakness_window_ms = 2200.0
+        self.boss_weakness_window_seconds = 2.2
 
     @property
     def completed(self) -> bool:
@@ -189,18 +189,18 @@ class LevelOnePuzzle:
     def sonar(self, player: Player) -> tuple[str, ...]:
         """Open the Coral Warden weakness window after the heart sequence."""
         if self.completed:
-            self.boss_window_ms = self.boss_weakness_window_ms
+            self.boss_window_seconds = self.boss_weakness_window_seconds
             self.last_hint = "CORAL WARDEN CORE EXPOSED — FIRE!"
         else:
             self.last_hint = "Sonar sweep complete. The coral hearts are still dormant."
         return ()
 
     def is_boss_vulnerable(self) -> bool:
-        return self.boss_window_ms > 0.0
+        return self.boss_window_seconds > 0.0
 
     def update(self, delta_time: float, players=()) -> None:
-        self.boss_window_ms = max(
-            0.0, self.boss_window_ms - max(0.0, delta_time) * 1000.0
+        self.boss_window_seconds = max(
+            0.0, self.boss_window_seconds - max(0.0, float(delta_time))
         )
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
@@ -288,6 +288,12 @@ class LevelTwoPuzzle:
     school_follow_height = 0.0
     school_call_radius = 900.0
     school_call_duration_seconds = 8.0
+    call_cooldown_seconds = 0.56
+    call_wave_duration_seconds = 0.72
+    contact_response_wave_duration_seconds = 0.62
+    call_wave_growth_per_second = 1000.0 / 22.0
+    harmony_window_seconds = 0.7
+    school_bob_period_seconds = 0.28
     school_bounds = LEVEL_TWO_SCHOOL_BOUNDS
     school_member_margin = LEVEL_TWO_SCHOOL_MEMBER_MARGIN
     school_route = (
@@ -337,10 +343,10 @@ class LevelTwoPuzzle:
         self.predator_prey_runtime = None
         if predator_prey is not None:
             self.predator_prey_runtime = self._create_predator_prey_runtime(predator_prey)
-        self.elapsed_ms = 0.0
-        self.call_cooldowns: dict[int, float] = {}
-        self.call_history: list[tuple[int, str, float]] = []
-        self.call_waves: list[tuple[float, float, str, int, float]] = []
+        self.elapsed_seconds = 0.0
+        self.call_cooldowns_seconds: dict[int, float] = {}
+        self.call_history_seconds: list[tuple[int, str, float]] = []
+        self.call_waves_seconds: list[tuple[float, float, str, int, float]] = []
         self.harmony_fallback_revealed = False
         self.harmony_cache_revealed = False
         self.shell_objects = MovableObjectSet((PEARL_SHELL_SPEC,))
@@ -757,11 +763,21 @@ class LevelTwoPuzzle:
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None, *, collision_rects=()) -> None:
         dt = max(0.0, min(float(delta_time), 0.1))
         collision_rects = tuple(collision_rects)
-        self.elapsed_ms += dt * 1000
-        self.call_cooldowns = {i: t - dt * 1000 for i, t in self.call_cooldowns.items() if t > dt * 1000}
-        self.call_waves = [(x, y, call, owner, remaining - dt * 1000)
-                           for x, y, call, owner, remaining in self.call_waves if remaining > dt * 1000]
-        self.call_history = [entry for entry in self.call_history if self.elapsed_ms - entry[2] <= 700]
+        self.elapsed_seconds += dt
+        self.call_cooldowns_seconds = {
+            actor: remaining - dt
+            for actor, remaining in self.call_cooldowns_seconds.items()
+            if remaining > dt
+        }
+        self.call_waves_seconds = [
+            (x, y, call, owner, remaining - dt)
+            for x, y, call, owner, remaining in self.call_waves_seconds
+            if remaining > dt
+        ]
+        self.call_history_seconds = [
+            entry for entry in self.call_history_seconds
+            if self.elapsed_seconds - entry[2] <= self.harmony_window_seconds
+        ]
         # Continuous swimmer-driven movement; authored stops only determine objective state.
         self.shell_objects.positions = self.shell_positions
         locked = frozenset() if self.states["crosscurrent-anemone"] else frozenset(("garden-shell-weight",))
@@ -878,7 +894,7 @@ class LevelTwoPuzzle:
                 member["x"] = min(max_x - margin, max(min_x + margin, self.school_x + offset))
                 member["y"] = min(
                     max_y - margin,
-                    max(min_y + margin, self.school_y + math.sin(self.elapsed_ms / 280 + offset) * 5),
+                    max(min_y + margin, self.school_y + math.sin(self.elapsed_seconds / self.school_bob_period_seconds + offset) * 5),
                 )
                 member["vx"] = member["vy"] = 0.0
                 member["arrived"] = True
@@ -901,15 +917,15 @@ class LevelTwoPuzzle:
             self.school_plate_seconds = 0.0
 
         if partner is not None and not self.states["garden-harmony-cache"]:
-            calls = self.call_history
+            calls = self.call_history_seconds
             for actor, call, at in calls:
-                if any(other_actor != actor and other_call != call and abs(other_at - at) <= 700
+                if any(other_actor != actor and other_call != call and abs(other_at - at) <= self.harmony_window_seconds
                        for other_actor, other_call, other_at in calls):
                     self.states["garden-harmony-cache"] = True
                     self.harmony_cache_revealed = True
                     self.last_hint = "Whistle and pulse harmonize. The duet cache is open!"
                     break
-        elif partner is None and self.states["garden-harmony-fallback"] and self.call_history:
+        elif partner is None and self.states["garden-harmony-fallback"] and self.call_history_seconds:
             self.states["garden-harmony-cache"] = True
             self.harmony_cache_revealed = True
             self.last_hint = "The solo harmony release opens the hidden cache."
@@ -960,14 +976,17 @@ class LevelTwoPuzzle:
         return self.school_runtime.scatter_school(threat_position, obstacles=obstacles)
 
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
-        if call not in ("whistle", "pulse", "contact") or self.call_cooldowns.get(actor_index, 0) > 0:
+        if call not in ("whistle", "pulse", "contact") or self.call_cooldowns_seconds.get(actor_index, 0) > 0:
             return False
-        self.call_cooldowns[actor_index] = 560.0
+        self.call_cooldowns_seconds[actor_index] = self.call_cooldown_seconds
         # The Level 2 duet cache is specifically a whistle/pulse harmony.
         # Contact rallies must not satisfy that separate puzzle requirement.
         if call in ("whistle", "pulse"):
-            self.call_history.append((actor_index, call, self.elapsed_ms))
-        self.call_waves.append((player.center_x, player.center_y, call, actor_index, 720.0))
+            self.call_history_seconds.append((actor_index, call, self.elapsed_seconds))
+        self.call_waves_seconds.append((
+            player.center_x, player.center_y, call, actor_index,
+            self.call_wave_duration_seconds,
+        ))
         if call == "whistle":
             if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= self.school_call_radius:
                 self.school_follow_seconds = self.school_call_duration_seconds
@@ -987,8 +1006,9 @@ class LevelTwoPuzzle:
 
     def record_contact_response(self, player: Player, actor_index: int) -> None:
         """Show the source-style contact response wave at the listening diver."""
-        self.call_waves.append((
-            player.center_x, player.center_y, "contact-response", actor_index, 620.0,
+        self.call_waves_seconds.append((
+            player.center_x, player.center_y, "contact-response", actor_index,
+            self.contact_response_wave_duration_seconds,
         ))
 
     def _shell_device(self) -> PuzzleDevice:
@@ -1124,8 +1144,8 @@ class LevelThreePuzzle:
         self.revealed: set[str] = set()
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
-        self.boss_window_ms = 0.0
-        self.boss_weakness_window_ms = 2200.0
+        self.boss_window_seconds = 0.0
+        self.boss_weakness_window_seconds = 2.2
         self.boss_weakness_label = "Coral Warden core"
         self.school_actor = AuthoredSchoolRuntime.for_campaign_level(3)
 
@@ -1143,21 +1163,20 @@ class LevelThreePuzzle:
         return sum(self.states.values()), len(self.devices)
 
     def update(self, delta_time: float, players=()) -> None:
-        elapsed_ms = max(0.0, float(delta_time)) * 1000.0
-        remaining_ms = self.boss_window_ms - elapsed_ms
-        self.boss_window_ms = 0.0 if remaining_ms <= 1e-6 else remaining_ms
+        dt = max(0.0, float(delta_time))
+        self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
 
     def is_boss_vulnerable(self) -> bool:
-        return self.boss_window_ms > 0.0
+        return self.boss_window_seconds > 0.0
 
     def sonar(self, player: Player) -> tuple[str, ...]:
         """Reveal authored hidden devices within the source sonar range."""
         newly_revealed = []
         boss_window_opened = self.completed
         if boss_window_opened:
-            self.boss_window_ms = self.boss_weakness_window_ms
+            self.boss_window_seconds = self.boss_weakness_window_seconds
 
         for device in self.devices:
             if not device.hidden or device.id in self.revealed:
