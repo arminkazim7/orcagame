@@ -266,3 +266,27 @@ def test_enemy_pressure_burst_uses_each_level_runtime_emitter(level_number, valv
         burst["x"], burst["y"], burst["radius"], burst["direction"],
         burst["half_angle"], burst["strength"],
     )]
+
+def test_custom_movable_object_gates_use_strict_typed_state_matching():
+    from types import SimpleNamespace
+
+    game = Game()
+    game.puzzle.states["gate"] = True
+    captured = {}
+    spec = SimpleNamespace(requires=(("gate", 1),))
+    field = SimpleNamespace(requires=(("gate", 1),))
+
+    def step(_dt, _actors, _states, *, solids, locked, field_active,
+             ecosystem_fields, source_states):
+        captured["locked"] = locked
+        captured["field_active"] = field_active(field)
+        return {"crate": -1}
+
+    game.movable_objects = SimpleNamespace(
+        specs={"crate": spec},
+        step=step,
+    )
+    game._step_custom_movable_objects(1 / 60)
+
+    assert captured["locked"] == frozenset({"crate"})
+    assert captured["field_active"] is False
