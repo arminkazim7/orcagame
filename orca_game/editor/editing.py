@@ -445,6 +445,9 @@ class EditorEditingMixin:
         for key in collection_keys:
             for index in range(len(self.doc.get(key, []))):
                 include(key, index)
+        for key in geometry.PROFILE_ARRAY_PATHS:
+            for index in range(len(geometry.profile_collection(self.doc, key))):
+                include(key, index)
 
         # Start and exit anchors are fixed in the level flow, but remain
         # part of keyboard traversal so every canvas-selectable object can
