@@ -899,10 +899,13 @@ class LevelTwoPuzzle:
         return self.school_runtime.scatter_school(threat_position, obstacles=obstacles)
 
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
-        if call not in ("whistle", "pulse") or self.call_cooldowns.get(actor_index, 0) > 0:
+        if call not in ("whistle", "pulse", "contact") or self.call_cooldowns.get(actor_index, 0) > 0:
             return False
         self.call_cooldowns[actor_index] = 560.0
-        self.call_history.append((actor_index, call, self.elapsed_ms))
+        # The Level 2 duet cache is specifically a whistle/pulse harmony.
+        # Contact rallies must not satisfy that separate puzzle requirement.
+        if call in ("whistle", "pulse"):
+            self.call_history.append((actor_index, call, self.elapsed_ms))
         self.call_waves.append((player.center_x, player.center_y, call, actor_index, 720.0))
         if call == "whistle":
             if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= self.school_call_radius:
@@ -916,6 +919,12 @@ class LevelTwoPuzzle:
             elif not self.states["blue-anemone"] and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420:
                 self.last_hint = "Wake the blue basin anemone before calling to the garden crystal."
         return True
+
+    def record_contact_response(self, player: Player, actor_index: int) -> None:
+        """Show the source-style contact response wave at the listening diver."""
+        self.call_waves.append((
+            player.center_x, player.center_y, "contact-response", actor_index, 720.0,
+        ))
 
     def _shell_device(self) -> PuzzleDevice:
         position = self.shell_positions["garden-shell-weight"]
