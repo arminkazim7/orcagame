@@ -106,8 +106,12 @@ class DeviceStateMachines:
                 try:
                     index = values.index(current)
                 except ValueError:
-                    index = 0
-                next_state = values[(index + 1) % len(values)]
+                    # An invalid saved value is recovery data, not a cycle position.
+                    # Restore the first authored state so the next interaction can
+                    # proceed through the configured sequence without skipping one.
+                    next_state = values[0]
+                else:
+                    next_state = values[(index + 1) % len(values)]
                 states[device_id] = next_state
                 _apply_effects(machine.get("effects", ()), states)
                 target = machine.get("target_state")
