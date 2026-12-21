@@ -64,9 +64,12 @@ def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
     )
     rect = pygame.Rect(round(960 * MAP_RECT[0]), round(540 * MAP_RECT[1]),
                        round(960 * MAP_RECT[2]), round(540 * MAP_RECT[3]))
-    explorer = surface.get_at(level_position(1, rect))[:3]
-    easy = surface.get_at(level_position(2, rect))[:3]
-    hard = surface.get_at(level_position(3, rect))[:3]
+    explorer_point = level_position(1, rect)
+    easy_point = level_position(2, rect)
+    hard_point = level_position(3, rect)
+    explorer = surface.get_at((explorer_point[0] + 9, explorer_point[1] + 8))[:3]
+    easy = surface.get_at((easy_point[0] + 9, easy_point[1] + 8))[:3]
+    hard = surface.get_at((hard_point[0] + 9, hard_point[1] + 8))[:3]
     assert explorer == (54, 166, 104)
     assert easy == (218, 164, 60)
     assert hard == (255, 196, 48)
