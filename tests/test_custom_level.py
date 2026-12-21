@@ -418,9 +418,13 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
         "id": "pressure-coil", "label": "Pressure coil", "x": 240, "y": 200,
         "initial_state": 2,
     }]
+    document["light_network"] = {
+        "sources": [], "mirrors": [], "obstacles": [],
+        "receivers": [{"id": "pressure-receiver", "x": 260.0, "y": 220.0, "radius": 18.0}],
+    }
     document["pressure_profile"] = {
         "emitters": [{
-            "id": "test-emitter", "device_id": "pressure-coil", "device_value": 2,
+            "id": "test-emitter", "device_id": "pressure-receiver", "device_value": 2,
             "x": 80.0, "y": 200.0,
             "direction": [1.0, 0.0], "range": 500.0, "half_angle": 1.0,
             "strength": 100.0, "cooldown": 1.0,
@@ -438,6 +442,7 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
     game = Game(custom_level=to_campaign_level(document))
     # Keep the diver inside the relay's downward-facing cone as well as
     # the emitter's forward cone.
+    game.puzzle.states["pressure-receiver"] = 2
     game.player.x, game.player.y = 220.0, 240.0
     for _ in range(7):
         game._apply_custom_pressure_fields(0.05)
