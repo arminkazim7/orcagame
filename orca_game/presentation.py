@@ -72,8 +72,10 @@ class Presentation:
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
+        self.easy_completed_levels: set[int] = set()
         self.badges: set[int] = set()
         self.hard_completed_levels: set[int] = set()
+        self.explorer_completed_levels: set[int] = set()
         self.orcalord_unlocked = False
         self.cheat_unlocked = False
         self.orcalord_notice_pending = False
@@ -209,8 +211,10 @@ class Presentation:
             "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
             "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
+            "easy_completed_levels": sorted(self.easy_completed_levels),
             "badges": sorted(self.badges),
             "hard_completed_levels": sorted(self.hard_completed_levels),
+            "explorer_completed_levels": sorted(self.explorer_completed_levels),
             "orcalord_unlocked": self.orcalord_unlocked,
             "cheat_unlocked": self.cheat_unlocked,
             "journal_species": sorted(self.journal_species),
@@ -239,8 +243,10 @@ class Presentation:
         self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
         self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
+        self.easy_completed_levels = set(data.get("easy_completed_levels", self.completed_levels - set(data.get("hard_completed_levels", []))))
         self.badges = set(data.get("badges", []))
         self.hard_completed_levels = set(data.get("hard_completed_levels", []))
+        self.explorer_completed_levels = set(data.get("explorer_completed_levels", []))
         self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(range(1, 22))
         self.cheat_unlocked = data.get("cheat_unlocked", False) is True
         # Older saves may contain the GTA6 profile name without the persisted
@@ -281,6 +287,10 @@ class Presentation:
                 self.completed_levels.add(level)
                 if game.difficulty == "hard":
                     self.hard_completed_levels.add(level)
+                elif game.difficulty == "explorer":
+                    self.explorer_completed_levels.add(level)
+                else:
+                    self.easy_completed_levels.add(level)
                 key = str(level)
                 record = self.records.setdefault(
                     key, {"best_score": 0, "completions": 0, "best_time": None}
@@ -987,7 +997,7 @@ class Presentation:
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
-            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked)
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked, easy_completed=self.easy_completed_levels, hard_completed=self.hard_completed_levels, explorer_completed=self.explorer_completed_levels)
         elif self.mode == "journal":
             self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "badges":
