@@ -7,6 +7,7 @@ are rejected without overwriting the user's file.
 from __future__ import annotations
 
 import json
+from datetime import date
 import math
 import os
 import re
@@ -92,6 +93,16 @@ def default_save() -> dict[str, Any]:
     }
 
 
+
+def _valid_tide_record_date(key: str) -> bool:
+    """Reject syntactically valid but impossible calendar dates in daily records."""
+    try:
+        date.fromisoformat(key.split(":", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
 def validate_save(data: Any) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(data, dict):
@@ -113,6 +124,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("victory_effect is not supported.")
     if not isinstance(data.get("tide_records"), dict) or any(
         not isinstance(key, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}:(easy|medium|hard)", key)
+        or not _valid_tide_record_date(key)
         or not isinstance(value, dict)
         or type(value.get("best_time_ms")) is not int or value["best_time_ms"] < 1
         or type(value.get("clears")) is not int or value["clears"] < 1
