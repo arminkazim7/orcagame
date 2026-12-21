@@ -38,14 +38,15 @@ def test_sunken_ruins_level_five_matches_authored_layout():
     assert level.name == "Sunken Ruins — Dive 2"
     assert level.world_id == "sunken-ruins"
     assert level.width == 4_800
-    assert len(level.platforms) == 13
+    assert len(level.platforms) == 4
     assert len(level.hazards) == 3
     assert len(level.decorations) == 16
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "gallery-west"
-    assert level.platforms[4].id == "mosaic-step"
-    assert level.platforms[8].id == "broken-roof"
+    assert [platform.id for platform in level.platforms] == [
+        "gallery-west", "gallery-centre", "collapsed-hall", "gallery-east",
+    ]
     assert (level.hazards[0].id, level.hazards[0].x) == ("cracked-floor", 480)
     assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y) == (2350, 270)
 
@@ -55,9 +56,9 @@ def test_sunken_ruins_level_five_pickups_checkpoint_badge_and_double_shot():
     items = {item.id: item for item in level.collectibles}
 
     assert len(items) == 7
-    assert (items["sea-berry-5-1"].x, items["sea-berry-5-1"].y) == (900, 365)
+    assert (items["sea-berry-5-1"].x, items["sea-berry-5-1"].y) == (900, 442)
     assert (items["checkpoint-5-5"].x, items["checkpoint-5-5"].y) == (1900, 465)
-    assert (items["badge-5"].x, items["badge-5"].y) == (2025, 360)
+    assert (items["badge-5"].x, items["badge-5"].y) == (2270, 442)
     assert (items["double-shot-5"].x, items["double-shot-5"].y) == (2400, 444)
 
 

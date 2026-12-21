@@ -173,19 +173,19 @@ def test_friendly_ambient_creatures_render_in_all_seven_worlds():
 
 
 
-def test_coral_coast_level_one_has_an_undulating_playable_route():
+def test_coral_coast_level_one_uses_swim_through_bottom_terrain():
     from orca_game.world import create_campaign_level
 
     level = create_campaign_level(1)
-    main_route = [platform for platform in level.platforms if not platform.one_way]
-    assert [platform.y for platform in main_route] == [480, 420, 500, 430]
-    step_ids = {platform.id for platform in level.platforms if platform.one_way}
-    assert {
-        "reef-rise-step",
-        "reef-high-ledge",
-        "sandbar-drop-step",
-        "reef-return-step",
-        "reef-gate-rise",
-    } <= step_ids
-    assert level.start[1] < main_route[0].y
-    assert level.exit_bounds[1] < main_route[-1].y
+    floors = level.platforms
+    assert [platform.id for platform in floors] == [
+        "reef-west", "reef-east", "sandbar", "reef-gate",
+    ]
+    assert [platform.y for platform in floors] == [480, 420, 500, 430]
+    assert all(platform.one_way is False for platform in floors)
+    assert all(
+        left.x + left.width < right.x
+        for left, right in zip(floors, floors[1:])
+    )
+    assert level.start[1] < floors[0].y
+    assert level.exit_bounds[1] < floors[-1].y

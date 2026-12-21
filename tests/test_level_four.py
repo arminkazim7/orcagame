@@ -45,14 +45,15 @@ def test_sunken_ruins_level_four_matches_authored_static_layout():
     assert level.name == "Sunken Ruins — Dive 1"
     assert level.world_id == "sunken-ruins"
     assert level.width == 4_800
-    assert len(level.platforms) == 13
+    assert len(level.platforms) == 4
     assert len(level.hazards) == 3
     assert len(level.decorations) == 17
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "ruin-forecourt"
-    assert level.platforms[4].id == "fallen-column"
-    assert level.platforms[8].id == "broken-pillar"
+    assert [platform.id for platform in level.platforms] == [
+        "ruin-forecourt", "broken-causeway", "temple-court", "vault-floor",
+    ]
     assert (level.hazards[0].id, level.hazards[0].x) == ("floor-spikes", 650)
     assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y) == (2550, 280)
 
@@ -62,9 +63,9 @@ def test_sunken_ruins_level_four_pickup_checkpoint_and_badge_coordinates():
     items = {item.id: item for item in level.collectibles}
 
     assert len(items) == 7
-    assert (items["sea-berry-4-1"].x, items["sea-berry-4-1"].y) == (540, 350)
-    assert (items["checkpoint-4-5"].x, items["checkpoint-4-5"].y) == (2060, 409)
-    assert (items["badge-4"].x, items["badge-4"].y) == (2100, 386)
+    assert (items["sea-berry-4-1"].x, items["sea-berry-4-1"].y) == (540, 442)
+    assert (items["checkpoint-4-5"].x, items["checkpoint-4-5"].y) == (2060, 465)
+    assert (items["badge-4"].x, items["badge-4"].y) == (2345, 442)
     assert items["golden-krill-4-2"].power_up == "golden-krill"
 
 

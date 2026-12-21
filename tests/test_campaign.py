@@ -9,15 +9,14 @@ def test_level_one_matches_authored_coral_coast_geometry():
     assert level.id == "level-01"
     assert level.name == "Coral Coast — Dive 1"
     assert level.width == 4_800
-    assert len(level.platforms) == 19
+    assert len(level.platforms) == 4
     assert len(level.hazards) == 2
     assert len(level.decorations) == 11
     assert len(level.enemy_spawn_points) == 4
 
     assert level.platforms[0].id == "reef-west"
     assert level.platforms[0].one_way is False
-    coral_arch = next(platform for platform in level.platforms if platform.id == "coral-arch")
-    assert coral_arch.one_way is True
+    assert all(not platform.one_way for platform in level.platforms)
     assert level.hazards[0].id == "urchins-1"
 
 
@@ -26,9 +25,9 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
     by_id = {item.id: item for item in level.collectibles}
 
     assert len(by_id) == 7
-    assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 350)
-    assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 415)
-    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2740, 378)
+    assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 442)
+    assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 485)
+    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2480, 462)
     assert by_id["golden-krill-1-2"].power_up == "golden-krill"
     assert (by_id["pearl-clam-1"].kind, by_id["pearl-clam-1"].x, by_id["pearl-clam-1"].y) == ("pearl", 1080, 382)
 
@@ -80,21 +79,20 @@ def test_coral_coast_level_two_static_layout_matches_source_catalogue():
     assert level.name == "Coral Coast — Dive 2"
     assert level.width == 4_800
     # Includes the authored solid baffle that shields the flee-light source.
-    assert len(level.platforms) == 14
+    assert len(level.platforms) == 5
     assert len(level.hazards) == 3
     assert len(level.decorations) == 14
     assert len(level.enemy_spawn_points) == 4
     assert level.platforms[0].id == "lagoon-start"
     # The flee-light baffle is an authored solid inserted before the ledges.
     assert level.platforms[4].id == "garden-flee-light-baffle"
-    assert level.platforms[9].id == "sandy-ledge"
-    assert level.platforms[9].y == 422
+    assert all(not platform.one_way for platform in level.platforms)
     assert level.hazards[1].id == "jelly-current"
     assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y, level.enemy_spawn_points[2].platform_index) == (2450, 285, 2)
 
     items = {item.id: item for item in level.collectibles}
-    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1828, 465)
-    assert (items["badge-2"].x, items["badge-2"].y) == (2020, 384)
+    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1832, 465)
+    assert (items["badge-2"].x, items["badge-2"].y) == (2225, 442)
     assert (items["double-shot-2"].x, items["double-shot-2"].y) == (2400, 444)
 
 
@@ -103,7 +101,7 @@ def test_coral_coast_level_three_includes_authored_guardian_arena():
 
     assert level.id == "level-03"
     assert level.name == "Coral Coast — Dive 3"
-    assert len(level.platforms) == 13
+    assert len(level.platforms) == 4
     assert len(level.hazards) == 3
     assert len(level.decorations) == 13
     assert len(level.enemy_spawn_points) == 4
@@ -113,8 +111,8 @@ def test_coral_coast_level_three_includes_authored_guardian_arena():
     assert (level.hazards[2].id, level.hazards[2].x) == ("boss-urchins", 3900)
 
     items = {item.id: item for item in level.collectibles}
-    assert (items["checkpoint-3-5"].x, items["checkpoint-3-5"].y) == (2168, 465)
-    assert (items["badge-3"].x, items["badge-3"].y) == (2355, 391)
+    assert (items["checkpoint-3-5"].x, items["checkpoint-3-5"].y) == (2172, 465)
+    assert (items["badge-3"].x, items["badge-3"].y) == (2635, 442)
 
 
 def test_sunken_ruins_campaign_levels_four_and_five_are_available():
@@ -299,3 +297,58 @@ def test_every_campaign_number_loads_its_own_layout_without_silent_fallback():
         level = create_campaign_level(number)
         assert level.number == number
         assert level.id == f"level-{number:02d}"
+
+
+
+def test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups():
+    """All 21 source layouts retain floor gaps, supported actors, and no static ledges."""
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        floors = [
+            platform for platform in level.platforms
+            if platform.height >= 60 and platform.width >= 100
+        ]
+        assert floors, f"level {number} has no bottom terrain"
+        assert all(not platform.one_way for platform in level.platforms)
+        assert any(
+            left.x + left.width < right.x
+            for left, right in zip(floors, floors[1:])
+        ), f"level {number} should preserve authored bottom-floor gaps"
+
+        for spawn in level.enemy_spawn_points:
+            assert 0 <= spawn.platform_index < len(level.platforms)
+            support = level.platforms[spawn.platform_index]
+            assert support in floors
+            assert spawn.x >= support.x
+            assert spawn.x + 30 <= support.x + support.width
+
+        for item in level.collectibles:
+            if item.kind == "pearl":
+                continue
+            support = next(
+                floor for floor in floors
+                if item.x + 30 > floor.x and item.x < floor.x + floor.width
+            )
+            offset = (
+                15 if item.kind == "checkpoint"
+                else 36 if item.power_up == "double-shot"
+                else 38
+            )
+            assert item.y == support.y - offset
+            assert not any(
+                item.x + 30 > hazard.x
+                and item.x < hazard.x + hazard.width
+                and item.y + 30 > hazard.y
+                and item.y < hazard.y + hazard.height
+                for hazard in level.hazards
+            )
+
+
+def test_campaign_retains_the_solid_level_two_flee_light_baffle():
+    level = create_campaign_level(2)
+    baffle = next(
+        platform for platform in level.platforms
+        if platform.id == "garden-flee-light-baffle"
+    )
+    assert (baffle.x, baffle.y, baffle.width, baffle.height) == (3350, 330, 20, 26)
+    assert baffle.one_way is False

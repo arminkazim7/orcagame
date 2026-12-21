@@ -84,18 +84,141 @@ class CampaignLevel:
     predator_prey: dict | None = None
 
 
+def _campaign_floor_platforms(platforms: tuple[Platform, ...]) -> tuple[Platform, ...]:
+    """Return solid bottom-terrain sections, excluding ledges and solid puzzle baffles."""
+    return tuple(
+        platform for platform in platforms
+        if not platform.one_way and platform.height >= 60 and platform.width >= 100
+    )
+
+
+def _nearest_floor_support(
+    authored_x: float,
+    floors: tuple[Platform, ...],
+    hazards: tuple[Hazard, ...] = (),
+    *,
+    enemy_spawn: bool = False,
+    avoid_hazards: bool = False,
+) -> tuple[Platform, float]:
+    """Choose the closest supported point using the source campaign floor margins."""
+    inset = 20 if enemy_spawn else 12
+    trailing_inset = 50 if enemy_spawn else 42
+    candidates: list[tuple[Platform, float, float, float]] = []
+
+    for platform in floors:
+        minimum_x = platform.x + inset
+        maximum_x = platform.x + platform.width - trailing_inset
+        if maximum_x < minimum_x:
+            continue
+        preferred_x = max(minimum_x, min(maximum_x, authored_x))
+        positions = [preferred_x]
+        position = minimum_x
+        while position <= maximum_x:
+            positions.append(position)
+            position += 20
+
+        for x in positions:
+            hazard_clearance = min(
+                (
+                    hazard.x - (x + 30) if x + 30 <= hazard.x
+                    else x - (hazard.x + hazard.width) if x >= hazard.x + hazard.width
+                    else -1
+                )
+                for hazard in hazards
+            ) if hazards else float("inf")
+            candidates.append((
+                platform, x, abs(x - authored_x), hazard_clearance,
+            ))
+
+    if not candidates:
+        raise ValueError("Campaign level has no solid bottom-floor support")
+
+    safe = [
+        candidate for candidate in candidates
+        if not avoid_hazards or candidate[3] >= 0
+    ]
+    pool = safe or candidates
+    support, x, _distance, _hazard_clearance = min(
+        pool, key=lambda item: (item[2], -item[3]),
+    )
+    return support, x
+
+
 def _checkpoint_position(
     authored_x: float,
     authored_y: float,
     platforms: tuple[Platform, ...],
 ) -> tuple[float, float]:
-    candidates = []
-    for platform in platforms:
-        supported_x = max(platform.x + 8, min(platform.x + platform.width - 38, authored_x))
-        distance = abs(supported_x - authored_x) + abs(platform.y - authored_y) * 0.05
-        candidates.append((distance, platform, supported_x))
-    _, support, supported_x = min(candidates, key=lambda candidate: candidate[0])
+    """Place checkpoints on the nearest retained bottom-floor section."""
+    del authored_y  # The source maps checkpoint pickups by horizontal proximity.
+    support, supported_x = _nearest_floor_support(
+        authored_x, _campaign_floor_platforms(platforms),
+    )
     return supported_x, support.y - 15
+
+
+def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel:
+    """Remove obsolete static ledges and settle normal pickups/spawns onto floor terrain."""
+    platforms = tuple(platform for platform in level.platforms if not platform.one_way)
+    floors = _campaign_floor_platforms(platforms)
+    if not floors:
+        raise ValueError(f"Campaign level {level.number} has no retained bottom terrain")
+
+    remapped_spawns = []
+    for spawn in level.enemy_spawn_points:
+        original_platform = (
+            level.platforms[spawn.platform_index]
+            if 0 <= spawn.platform_index < len(level.platforms) else None
+        )
+        if original_platform in floors:
+            support = original_platform
+            spawn_x = spawn.x
+            if (
+                spawn_x < support.x + 20
+                or spawn_x > support.x + support.width - 50
+            ):
+                support, spawn_x = _nearest_floor_support(
+                    spawn.x, floors, enemy_spawn=True,
+                )
+        else:
+            support, spawn_x = _nearest_floor_support(
+                spawn.x, floors, enemy_spawn=True,
+            )
+        remapped_spawns.append(replace(
+            spawn, x=spawn_x, platform_index=platforms.index(support),
+        ))
+
+    badge_floor = floors[len(floors) // 2]
+    remapped_collectibles = []
+    for item in level.collectibles:
+        if item.kind == "pearl":
+            # Pearl clam locations are authored separately in the source runtime.
+            remapped_collectibles.append(item)
+        elif item.kind == "badge":
+            remapped_collectibles.append(replace(
+                item,
+                x=badge_floor.x + badge_floor.width // 2 - 15,
+                y=badge_floor.y - 38,
+            ))
+        else:
+            checkpoint = item.kind == "checkpoint"
+            double_shot = item.kind == "powerup" and item.power_up == "double-shot"
+            target_x = 2400.0 if double_shot else item.x
+            support, supported_x = _nearest_floor_support(
+                target_x, floors, level.hazards,
+                avoid_hazards=not double_shot,
+            )
+            vertical_offset = 15 if checkpoint else 36 if double_shot else 38
+            remapped_collectibles.append(replace(
+                item, x=supported_x, y=support.y - vertical_offset,
+            ))
+
+    return replace(
+        level,
+        platforms=platforms,
+        enemy_spawn_points=tuple(remapped_spawns),
+        collectibles=tuple(remapped_collectibles),
+    )
 
 
 def _create_coral_level_two() -> CampaignLevel:
@@ -1427,7 +1550,9 @@ _WORLD_FLORA = {
 
 def create_campaign_level(number: int = 1) -> CampaignLevel:
     """Return a campaign level with two distinct flora species from its realm."""
-    level = _create_campaign_level_without_flora(number)
+    level = _apply_swim_through_campaign_geometry(
+        _create_campaign_level_without_flora(number)
+    )
     primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
     # Each world spans three consecutive campaign levels. Both species vary
     # by stage; place them in separate distant scenery clusters above the
