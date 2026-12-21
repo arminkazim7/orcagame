@@ -2152,6 +2152,8 @@ class Game:
                 self.pressure_depth_partner.reset()
         if self.is_custom and hasattr(self.puzzle, "reset_runtime"):
             self.puzzle.reset_runtime()
+            if self.custom_moving_platforms is not None:
+                self.custom_moving_platforms.reset()
         if self.movable_objects is not None:
             self.movable_objects.reset()
         self.movable_object_stops.clear()
