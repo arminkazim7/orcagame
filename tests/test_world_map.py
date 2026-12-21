@@ -55,6 +55,23 @@ def test_atlas_renders_orcalord_unlock_indicator():
     assert len(set(surface.get_at((x, y))[:3] for x in range(400, 560, 8) for y in range(75, 100, 4))) > 1
 
 
+def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(
+        surface, {1, 2, 3}, selected=4,
+        explorer_completed={1}, easy_completed={2}, hard_completed={3},
+    )
+    rect = pygame.Rect(round(960 * MAP_RECT[0]), round(540 * MAP_RECT[1]),
+                       round(960 * MAP_RECT[2]), round(540 * MAP_RECT[3]))
+    explorer = surface.get_at(level_position(1, rect))[:3]
+    easy = surface.get_at(level_position(2, rect))[:3]
+    hard = surface.get_at(level_position(3, rect))[:3]
+    assert explorer == (54, 166, 104)
+    assert easy == (218, 164, 60)
+    assert hard == (255, 196, 48)
+
+
 def test_atlas_renders_accessible_modes_without_relying_on_motion():
     pygame.font.init()
     for size in ((640, 480), (960, 540), (1280, 720)):
