@@ -118,8 +118,8 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("tide_records must contain valid daily tier records.")
     if data.get("character") not in CHARACTERS:
         errors.append("character is not supported.")
-    if data.get("difficulty") not in {"easy", "hard"}:
-        errors.append("difficulty must be easy or hard.")
+    if data.get("difficulty") not in {"easy", "hard", "explorer"}:
+        errors.append("difficulty must be easy, hard or explorer.")
     options = data.get("options")
     if not isinstance(options, dict) or set(options) != set(DEFAULT_OPTIONS) or any(type(options[k]) is not bool for k in DEFAULT_OPTIONS):
         errors.append("options must contain the known boolean settings.")
@@ -232,7 +232,7 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     character = player.get("characterType", "orca")
     result["character"] = character if isinstance(character, str) and character in CHARACTERS else "orca"
     difficulty = data.get("difficulty", "easy")
-    result["difficulty"] = difficulty if difficulty in ("easy", "hard") else "easy"
+    result["difficulty"] = difficulty if difficulty in ("easy", "hard", "explorer") else "easy"
 
     completed = progression.get("completedLevels", {})
     completed_ids: set[int] = set()
