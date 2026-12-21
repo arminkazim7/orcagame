@@ -20,7 +20,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/world.py` | 1444 | partial | 2026-12-21: data model and factory reviewed; per-level data pending |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
-| `orca_game/movable_objects.py` | 451 | partial | 2026-12-21: push, bounds, stops reviewed; collisions, magnetic fields and step pending |
+| `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |
 | `orca_game/visuals.py` | 27 | reviewed | 2026-12-21 |
 | `orca_game/narration.py` | 162 | reviewed | 2026-12-21 |
 | `orca_game/journal.py` | 128 | reviewed | 2026-12-21 |
@@ -29,7 +29,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/game.py` | 2030 | pending | |
+| `orca_game/game.py` | 2030 | partial | 2026-12-21: frame loop, damage, score, respawn, exit reviewed; init, custom helpers, sonar/calls/interact, shooting pending |
 | `orca_game/app.py` | 543 | pending | |
 | `orca_game/hud.py` | 93 | pending | |
 | `orca_game/world_map.py` | 287 | pending | |
