@@ -238,3 +238,49 @@ def test_partner_void_fall_uses_shared_checkpoint_recovery_when_lives_run_out():
     assert game.deaths == 1
     assert game.player.x == game.checkpoint[0]
     assert partner.x == pytest.approx(game.checkpoint[0] + 82)
+
+
+
+def test_partner_checkpoint_recovery_uses_one_way_platform_support():
+    from dataclasses import replace
+
+    from orca_game.models import Platform
+
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    one_way = Platform(170, 300, 200, 18, True, "partner-checkpoint-shelf")
+    floor = Platform(0, 480, 620, 80, False, "checkpoint-floor")
+    game.world = replace(game.world, platforms=(one_way, floor))
+    game.checkpoint = (100.0, 220.0)
+
+    game._recover_at_checkpoint()
+
+    # Player 1 is left of the shelf; Player 2's +82 px spawn is above it.
+    assert game.player.x == pytest.approx(100.0)
+    assert game.partner.x == pytest.approx(182.0)
+    assert game.partner.y == pytest.approx(one_way.y - partner.height)
+    assert partner.grounded
+
+
+def test_partner_void_fall_uses_shared_supported_spawn_placement():
+    from dataclasses import replace
+
+    from orca_game.models import Platform
+
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    one_way = Platform(50, 300, 200, 18, True, "partner-start-shelf")
+    floor = Platform(0, 480, 620, 80, False, "start-floor")
+    game.world = replace(
+        game.world, start=(80.0, 220.0), platforms=(one_way, floor),
+    )
+    partner.y = 700.0
+
+    game._check_void_fall(partner)
+
+    assert partner.x == pytest.approx(80.0)
+    assert partner.y == pytest.approx(one_way.y - partner.height)
+    assert partner.grounded
+    assert game.player.y < 700.0
