@@ -14,9 +14,9 @@ Requirements recorded from reading `orca_game/` against its tests. Each section 
 - The module docstring now points to the retained `javascript-final` reference (commit `1306e2fe8e`) instead of deleted JavaScript source paths. `WORLD_WIDTH` is 4,800 while `Camera` defaults to 24,000; the actual level width must always be passed to the camera.
 
 ### `camera.py`
-- Follows the lead player with the horizontal lead 0.36 of the viewport and vertical target 55 % of the viewport height, clamped to `[0, world − viewport]`. With a partner the focus is the midpoint of both centres. `look_ahead_y` shifts the vertical target and `allow_above_world` lets the camera go up to `min(0, look_ahead_y)`; this is used by the Arctic surface.
+- Follows the lead player using the horizontal lead 0.36 of the viewport and a vertical target 55 % of the viewport height, clamped to `[0, world − viewport]`. Solo focus is `player.center_x`; co-op focus is the midpoint of both player centres. `look_ahead_y` shifts the vertical target and `allow_above_world` lets the camera go up to `min(0, look_ahead_y)`; this is used by the Arctic surface.
 - Requirement: `world_to_screen` is a pure offset. Rendering code must not apply its own camera maths.
-- Open gap: with no partner the horizontal focus is `player.x` (left edge) but with a partner it is the centre. Decide whether solo play should use `center_x`; the difference is half the player width (33 px at base size) and would shift every solo screenshot, so any change needs a test and a parity note.
+- **Resolved in `fix/solo-camera-center-framing-20261221`.** Solo framing now uses the player's centre, matching the retained JavaScript camera target calculation (`target.x + target.width / 2` at reference commit `1306e2fe8e`). The 0.36-viewport lead and world-bound clamping are unchanged; regression coverage verifies the centre is selected before applying the lead.
 
 ### `controls.py`
 - `InputState` maps held key names to the ten actions `left right up down shoot interact sonar call_whistle call_pulse call_contact`. Key names are lower-cased and normalised through `KEY_NAME_ALIASES` (`return`, `keypad enter`, `/` and `slash` all become `enter`; keypad operators become `keypad decimal/multiply/add/subtract`).
