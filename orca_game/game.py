@@ -636,11 +636,18 @@ class Game:
         for volume in self.custom_water_volumes:
             x, y = float(volume["x"]), float(volume["y"])
             width, height = float(volume["w"]), float(volume["h"])
+            held = (
+                volume.get("hold_device_id") is not None
+                and self.puzzle.states.get(str(volume["hold_device_id"])) is True
+            )
             target = (
-                float(volume["target_y"])
-                if volume.get("device_id") is None
-                or self.puzzle.states.get(str(volume["device_id"])) is True
-                else float(volume.get("closed_target_y", y + height))
+                float(volume.get("surface_y", y + height))
+                if held else (
+                    float(volume["target_y"])
+                    if volume.get("device_id") is None
+                    or self.puzzle.states.get(str(volume["device_id"])) is True
+                    else float(volume.get("closed_target_y", y + height))
+                )
             )
             surface = float(volume.get("surface_y", y + height))
             speed = max(0.0, float(volume.get("transition_speed", 0.0)))
