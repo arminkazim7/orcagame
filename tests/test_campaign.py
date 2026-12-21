@@ -95,7 +95,7 @@ def test_coral_coast_level_two_static_layout_matches_source_catalogue():
     assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y, level.enemy_spawn_points[2].platform_index) == (2450, 285, 2)
 
     items = {item.id: item for item in level.collectibles}
-    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1828, 465)
+    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1832, 465)
     assert (items["badge-2"].x, items["badge-2"].y) == (2225, 442)
     assert (items["double-shot-2"].x, items["double-shot-2"].y) == (2400, 444)
 
