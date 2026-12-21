@@ -1904,7 +1904,8 @@ class Renderer:
             pygame.draw.circle(screen, (244, 255, 218), (fish.right - 4, fish.centery - 1), 1)
         if puzzle.school_follow_seconds > 0:
             pygame.draw.circle(screen, (147, 245, 232), centre, 31, width=2)
-        plate_x, plate_y = camera.world_to_screen(3650, 420)
+        plate_world_x, plate_world_y = puzzle.garden_ecosystem_plate_position
+        plate_x, plate_y = camera.world_to_screen(plate_world_x, plate_world_y)
         plate = pygame.Rect(round(plate_x - 62), round(plate_y - 20), 124, 40)
         pygame.draw.ellipse(screen, (20, 54, 72), plate)
         pygame.draw.ellipse(

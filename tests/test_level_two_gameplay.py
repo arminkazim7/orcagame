@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from orca_game.game import Game
@@ -544,3 +546,35 @@ def test_level_two_whistle_lure_respects_school_response_tags():
 
     assert (puzzle.school_x, puzzle.school_y) == start
     assert puzzle.school_follow_seconds == pytest.approx(7.9)
+
+def test_level_two_school_geometry_follows_the_authored_device_table():
+    puzzle = LevelTwoPuzzle(ecosystem_fields=[])
+    puzzle._static_devices = tuple(
+        replace(device, x=400.0, y=100.0)
+        if device.id == "garden-lantern" else device
+        for device in puzzle._static_devices
+    )
+    puzzle._optional_devices = tuple(
+        replace(device, x=520.0, y=100.0)
+        if device.id == "garden-ecosystem-plate" else device
+        for device in puzzle._optional_devices
+    )
+    for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate",
+                      "hollow-anemone"):
+        puzzle.states[device_id] = True
+    puzzle.school_x, puzzle.school_y = 520.0, 100.0
+
+    # The next route step is the lantern, but the unclaimed creature plate
+    # takes priority. The school is already at its authored position.
+    for _ in range(5):
+        puzzle.update(0.1)
+
+    assert puzzle.states["garden-ecosystem-plate"] is True
+    assert puzzle.garden_ecosystem_plate_position == (520.0, 100.0)
+    assert puzzle.school_runtime.bounds == puzzle.school_bounds
+
+    # Once the plate is claimed, the route falls through to the authored
+    # lantern position. Moving the table entry left must turn the school left.
+    puzzle.states["garden-lantern"] = True
+    puzzle.update(0.1)
+    assert puzzle.school_x < 520.0

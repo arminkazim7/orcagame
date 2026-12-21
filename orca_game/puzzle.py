@@ -230,10 +230,34 @@ LEVEL_TWO_DEVICES = (
     PuzzleDevice("garden-flee-lamp", 3120, 300, "Switch the garden flee-light lamp"),
     PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
 )
+LEVEL_TWO_OPTIONAL_DEVICES = (
+    PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal"),
+    PuzzleDevice("garden-ecosystem-plate", 3650, 420, "Glowfish garden plate"),
+    PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache"),
+    PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release"),
+    PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache"),
+)
+LEVEL_TWO_SCHOOL_BOUNDS = (0.0, 0.0, 4500.0, 720.0)
+LEVEL_TWO_SCHOOL_MEMBER_MARGIN = 20.0
+
+
+def _level_two_device_position(device_id: str) -> tuple[float, float]:
+    device = next(
+        (item for item in LEVEL_TWO_DEVICES + LEVEL_TWO_OPTIONAL_DEVICES
+         if item.id == device_id),
+        None,
+    )
+    if device is None:
+        raise KeyError(f"Unknown Level 2 authored device: {device_id}")
+    return float(device.x), float(device.y)
+
+
+_shell_plate_x, _shell_plate_y = _level_two_device_position("shell-plate")
+_garden_plate_x, _garden_plate_y = _level_two_device_position("garden-ecosystem-plate")
 LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
 LEVEL_TWO_ECOSYSTEM_FIELDS = ({
     "id": "garden-cache-school-attractor", "type": "attract", "shape": "circle",
-    "center": [3650, 420], "radius": 520, "strength": 24,
+    "center": [_garden_plate_x, _garden_plate_y], "radius": 520, "strength": 24,
     "falloff": "smoothstep", "targets": ["attractible"],
     "source_id": "shell-plate", "max_acceleration": 24,
 }, {
@@ -245,10 +269,11 @@ LEVEL_TWO_ECOSYSTEM_FIELDS = ({
 },)
 PEARL_SHELL_SPEC = ObjectSpec(
     "garden-shell-weight", 64, 46, (2860, 3080, 405, 455),
-    ((2870, 430), (2970, 430), (3070, 430)), snap_radius=34,
+    ((2870, 430), (2970, 430), (_shell_plate_x, _shell_plate_y)), snap_radius=34,
     requires=(("crosscurrent-anemone", True),),
 )
-PEARL_SHELL_PLATE = (3070.0, 430.0, 76.0, 62.0)
+PEARL_SHELL_PLATE = (_shell_plate_x, _shell_plate_y, 76.0, 62.0)
+GARDEN_ECOSYSTEM_PLATE_RADIUS = 58.0
 
 
 class LevelTwoPuzzle:
@@ -263,6 +288,8 @@ class LevelTwoPuzzle:
     school_follow_height = 0.0
     school_call_radius = 900.0
     school_call_duration_seconds = 8.0
+    school_bounds = LEVEL_TWO_SCHOOL_BOUNDS
+    school_member_margin = LEVEL_TWO_SCHOOL_MEMBER_MARGIN
     school_route = (
         (700.0, 390.0, "blue-anemone"),
         (2100.0, 255.0, "crosscurrent-anemone"),
@@ -283,6 +310,7 @@ class LevelTwoPuzzle:
             "garden-harmony-cache": False,
         }
         self._static_devices = LEVEL_TWO_DEVICES
+        self._optional_devices = LEVEL_TWO_OPTIONAL_DEVICES
         self.sequence_index = 0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
@@ -300,7 +328,7 @@ class LevelTwoPuzzle:
                 {"id": "garden-west", "x": 3420.0, "y": 420.0},
                 {"id": "garden-deep", "x": 3650.0, "y": 600.0},
             ],
-            bounds=(0.0, 0.0, 4500.0, 720.0),
+            bounds=self.school_bounds,
             anchor={"x": self.school_anchor[0], "y": self.school_anchor[1]},
         )
         self.school_follow_seconds = 0.0
@@ -345,14 +373,39 @@ class LevelTwoPuzzle:
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
-        optional = (
-            PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal"),
-            PuzzleDevice("garden-ecosystem-plate", 3650, 420, "Glowfish garden plate"),
-            PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache", hidden=not self.states["garden-ecosystem-plate"]),
-            PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release"),
-            PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache", hidden=not self.harmony_cache_revealed),
+        optional = tuple(
+            PuzzleDevice(
+                device.id, device.x, device.y, device.label, device.requires,
+                device.shootable,
+                hidden=(
+                    (device.id == "garden-ecosystem-cache" and
+                     not self.states["garden-ecosystem-plate"])
+                    or (device.id == "garden-harmony-cache" and
+                        not self.harmony_cache_revealed)
+                ),
+            )
+            for device in self._optional_devices
         )
         return self._static_devices + (self._shell_device(),) + optional
+
+    def _device(self, device_id: str) -> PuzzleDevice:
+        device = next(
+            (item for item in self._static_devices + self._optional_devices
+             if item.id == device_id),
+            None,
+        )
+        if device is None:
+            raise KeyError(f"Unknown Level 2 authored device: {device_id}")
+        return device
+
+    def _device_position(self, device_id: str) -> tuple[float, float]:
+        device = self._device(device_id)
+        return float(device.x), float(device.y)
+
+    @property
+    def garden_ecosystem_plate_position(self) -> tuple[float, float]:
+        """Authored world position used by both the school objective and renderer."""
+        return self._device_position("garden-ecosystem-plate")
 
     @property
     def shell_position(self) -> int:
@@ -727,13 +780,13 @@ class LevelTwoPuzzle:
             next_route = next(((x, y, device_id) for x, y, device_id in self.school_route
                                if not self.states.get(device_id, False)), None)
             if next_route is None:
-                target = (4100.0, 270.0)
+                target = self._device_position("garden-lantern")
             else:
                 target_x, target_y, device_id = next_route
                 # The authored school crosses the creature-only plate on its
                 # final garden leg before continuing to the lantern.
                 if device_id == "garden-lantern" and not self.states["garden-ecosystem-plate"]:
-                    target_x, target_y = 3650.0, 420.0
+                    target_x, target_y = self._device_position("garden-ecosystem-plate")
                 target = (target_x, target_y)
             target_x, target_y = target
             speed = self.school_speed
@@ -819,17 +872,24 @@ class LevelTwoPuzzle:
                 self.school_y = sum(member["y"] for member in self.school_runtime.members) / len(self.school_runtime.members)
         else:
             offsets = (-18.0, -9.0, 0.0, 9.0, 18.0)
+            min_x, min_y, max_x, max_y = self.school_bounds
+            margin = self.school_member_margin
             for member, offset in zip(self.school_runtime.members, offsets):
-                member["x"] = min(4480.0, max(20.0, self.school_x + offset))
-                member["y"] = min(700.0, max(20.0, self.school_y + math.sin(self.elapsed_ms / 280 + offset) * 5))
+                member["x"] = min(max_x - margin, max(min_x + margin, self.school_x + offset))
+                member["y"] = min(
+                    max_y - margin,
+                    max(min_y + margin, self.school_y + math.sin(self.elapsed_ms / 280 + offset) * 5),
+                )
                 member["vx"] = member["vy"] = 0.0
                 member["arrived"] = True
 
         self._step_predator_prey(dt, collision_rects)
 
         # Creature-only occupancy: each school member counts independently.
+        plate_x, plate_y = self._device_position("garden-ecosystem-plate")
         on_plate = any(
-            math.hypot(member["x"] - 3650, member["y"] - 420) <= 58
+            math.hypot(member["x"] - plate_x, member["y"] - plate_y)
+            <= GARDEN_ECOSYSTEM_PLATE_RADIUS
             for member in self.school_runtime.members
         )
         if on_plate:
@@ -913,11 +973,15 @@ class LevelTwoPuzzle:
                 self.school_follow_seconds = self.school_call_duration_seconds
                 self.school_owner_index = actor_index
                 self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
+            resonator_x, resonator_y = self._device_position("garden-resonator")
+            near_resonator = math.hypot(
+                resonator_x - player.center_x, resonator_y - player.center_y,
+            ) <= 420
             if (not self.states["garden-resonator"] and self.states["blue-anemone"]
-                    and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420):
+                    and near_resonator):
                 self.states["garden-resonator"] = True
                 self.last_hint = "The garden crystal answers your whistle with a clear resonance."
-            elif not self.states["blue-anemone"] and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420:
+            elif not self.states["blue-anemone"] and near_resonator:
                 self.last_hint = "Wake the blue basin anemone before calling to the garden crystal."
         return True
 
@@ -939,13 +1003,13 @@ class LevelTwoPuzzle:
         if self.shell_position < 2:
             candidates.append(self._shell_device())
         candidates.extend((
-            PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal")
+            self._device("garden-resonator")
             if not self.states["garden-resonator"] else None,
-            PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache")
+            self._device("garden-ecosystem-cache")
             if self.states["garden-ecosystem-plate"] and not self.states["garden-ecosystem-cache"] else None,
-            PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release")
+            self._device("garden-harmony-fallback")
             if not self.states["garden-harmony-fallback"] else None,
-            PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache")
+            self._device("garden-harmony-cache")
             if self.harmony_cache_revealed and not self.states["garden-harmony-cache"] else None,
         ))
         candidates = [device for device in candidates if device is not None]
