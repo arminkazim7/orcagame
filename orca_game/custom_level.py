@@ -3047,7 +3047,7 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                     issues.append(ValidationIssue(
                         "error", f"{item_id} references missing tide-bell device {hold_id!r}", item_id
                     ))
- 
+
     for key in ("breath_profile", "pressure_profile"):
         raw = data.get(key)
         if raw is None:
