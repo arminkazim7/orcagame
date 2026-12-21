@@ -17,7 +17,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1570 | partial | 2026-12-21: all 21 layouts compared for swim-through geometry, retained floors, spawn support and pickup placement; per-level puzzle/mechanic data remains pending |
+| `orca_game/world.py` | 1570 | partial | 2026-12-21: all 21 layouts compared for swim-through geometry, retained floors, spawn support and pickup placement; Levels 7–9 now carry their trench-light landmarks in level data; remaining per-level puzzle/mechanic data is pending |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
 | `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |

@@ -653,32 +653,19 @@ class TrenchLightingSystem:
     MAX_PLAYER_LIGHTS = 2
     MAX_AUTHORED_LIGHTS = 8
     MAX_RADIUS = 280.0
-    AUTHORED = {
-        7: (
-            ("trench-glowfish-west", 520, 300, 138, "glowfish"),
-            ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
-            ("trench-glow-sponge", 4210, 250, 116, "sponge"),
-        ),
-        8: (
-            ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
-            ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
-            ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
-        ),
-        9: (
-            ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
-            ("rift-glow-crystal", 2460, 280, 132, "crystal"),
-            ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
-        ),
-    }
-
-    def __init__(self, level_number: int) -> None:
-        self.level_number = level_number if level_number in self.AUTHORED else 0
+    def __init__(
+        self,
+        level_number: int,
+        authored_sources: Sequence[tuple[str, float, float, float, str]] = (),
+    ) -> None:
+        self.level_number = level_number if level_number in (7, 8, 9) else 0
         self.ambient_alpha = (
             max(0.0, min(1.0, float(self.AMBIENT_ALPHA)))
             if self.level_number else 0.0
         )
-        self.authored_sources = tuple(
-            TrenchLight(*item) for item in self.AUTHORED.get(self.level_number, ())
+        self.authored_sources = (
+            tuple(TrenchLight(*item) for item in authored_sources[:self.MAX_AUTHORED_LIGHTS])
+            if self.level_number else ()
         )
 
     def sources_for(
