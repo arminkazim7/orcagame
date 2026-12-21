@@ -519,8 +519,10 @@ class EditorEditingMixin:
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
                     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
-                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates"}:
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates", "water_volumes"}:
                         owned_fields.append("device_id")
+                    if key == "water_volumes":
+                        owned_fields.append("hold_device_id")
                     if key == "school_plate":
                         owned_fields.append("cache_device_id")
                     if key == "duet_cache":
@@ -548,7 +550,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "hold_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
         list_reference_keys = {"object_ids", "steps"}
         dependency_keys = {"requires", "gate"}
 
