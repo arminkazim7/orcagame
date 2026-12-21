@@ -653,25 +653,40 @@ class TrenchLightingSystem:
     MAX_PLAYER_LIGHTS = 2
     MAX_AUTHORED_LIGHTS = 8
     MAX_RADIUS = 280.0
-    def __init__(
-        self,
-        level_number: int,
-        authored_sources: Sequence[tuple[str, float, float, float, str]] = (),
-    ) -> None:
-        self.level_number = level_number if level_number in (7, 8, 9) else 0
+    def __init__(self, authored_sources: Sequence[Any] = ()) -> None:
+        sources: list[TrenchLight] = []
+        seen_ids: set[str] = set()
+        for item in authored_sources:
+            try:
+                source = TrenchLight(item.id, item.x, item.y, item.radius, item.kind)
+            except AttributeError as error:
+                raise ValueError("Invalid authored trench light source") from error
+            if (
+                not isinstance(source.id, str) or not source.id
+                or not isinstance(source.kind, str) or not source.kind
+                or source.id in seen_ids
+                or any(
+                    type(value) not in (int, float) or not math.isfinite(value)
+                    for value in (source.x, source.y, source.radius)
+                )
+                or not 0 < source.radius <= self.MAX_RADIUS
+            ):
+                raise ValueError("Invalid authored trench light source")
+            seen_ids.add(source.id)
+            sources.append(source)
+        if len(sources) > self.MAX_AUTHORED_LIGHTS:
+            raise ValueError("Trench lighting profile exceeds the authored source limit")
+        self.enabled = bool(sources)
         self.ambient_alpha = (
             max(0.0, min(1.0, float(self.AMBIENT_ALPHA)))
-            if self.level_number else 0.0
+            if self.enabled else 0.0
         )
-        self.authored_sources = (
-            tuple(TrenchLight(*item) for item in authored_sources[:self.MAX_AUTHORED_LIGHTS])
-            if self.level_number else ()
-        )
+        self.authored_sources = tuple(sources)
 
     def sources_for(
         self, players: Sequence[Player | None], projectiles: Sequence[Any] = ()
     ) -> tuple[TrenchLight, ...]:
-        if not self.level_number:
+        if not self.enabled:
             return ()
         lights: list[TrenchLight] = []
         for index, player in enumerate(players):
