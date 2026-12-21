@@ -600,3 +600,83 @@ def test_game_bounds_breath_system_calls_to_simulation_steps_after_long_frames(m
     assert received_steps
     assert len(received_steps) == 4
     assert all(0.0 < step <= SIMULATION_STEP for step in received_steps)
+
+
+def test_environment_transition_rejects_breath_pockets_outside_candidate_zone_atomically():
+    game = Game(level_number=13)
+    original_zone = game.breath_system.zone
+    original_pockets = game.breath_system.pockets
+    original_waterline = game.surface_system.surface_y
+
+    with pytest.raises(ValueError, match="Invalid breathing-pocket definition"):
+        game.transition_environment(
+            waterline_y=95.0,
+            breath_zone=(0.0, game.world.height - 10.0, float(game.world.width), 10.0),
+        )
+
+    assert game.surface_system.surface_y == original_waterline
+    assert game.breath_system.zone == original_zone
+    assert game.breath_system.pockets == original_pockets
+
+
+def test_environment_transition_rejects_uncontained_replacement_breath_pockets():
+    game = Game(level_number=13)
+    original_zone = game.breath_system.zone
+    original_pockets = game.breath_system.pockets
+
+    with pytest.raises(ValueError, match="Invalid breathing-pocket definition"):
+        game.transition_environment(
+            breath_pockets=(BreathPocket("outside", -20.0, 20.0, 30.0, 30.0),),
+        )
+
+    assert game.breath_system.zone == original_zone
+    assert game.breath_system.pockets == original_pockets
+
+
+def test_environment_transition_rejects_pressure_domes_outside_candidate_zone_atomically():
+    game = Game(level_number=13)
+    existing = (PressureDome("safe", 10.0, 10.0, 40.0, 40.0),)
+    game.pressure_depth = PressureDepthSystem(
+        (0.0, 0.0, 500.0, 500.0), existing,
+    )
+    game.pressure_depth_partner = PressureDepthSystem(
+        (0.0, 0.0, 500.0, 500.0), existing,
+    )
+    before = tuple(
+        (system.zone, system.domes)
+        for system in (game.pressure_depth, game.pressure_depth_partner)
+    )
+
+    with pytest.raises(ValueError, match="Invalid pressure dome definition"):
+        game.transition_environment(
+            pressure_zone=(0.0, 200.0, 500.0, 300.0),
+        )
+
+    assert tuple(
+        (system.zone, system.domes)
+        for system in (game.pressure_depth, game.pressure_depth_partner)
+    ) == before
+
+
+def test_environment_transition_enforces_survival_profile_collection_caps_atomically():
+    game = Game(level_number=13)
+    game.pressure_depth = PressureDepthSystem(
+        (0.0, 0.0, 500.0, 500.0),
+        (PressureDome("safe", 10.0, 10.0, 40.0, 40.0),),
+    )
+    original_pockets = game.breath_system.pockets
+    original_domes = game.pressure_depth.domes
+
+    with pytest.raises(ValueError, match="between 1 and 32 pockets"):
+        game.transition_environment(breath_pockets=())
+    with pytest.raises(ValueError, match="between 1 and 12 domes"):
+        game.transition_environment(
+            pressure_domes=tuple(
+                PressureDome(f"dome-{index}", 10.0, 10.0, 10.0, 10.0)
+                for index in range(13)
+            )
+        )
+
+    assert game.breath_system.pockets == original_pockets
+    assert game.pressure_depth.domes == original_domes
+
