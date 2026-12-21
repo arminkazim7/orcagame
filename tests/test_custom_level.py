@@ -7952,3 +7952,40 @@ def test_custom_water_volume_rejects_invalid_hold_device_value() -> None:
     }]}
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     assert any("hold_device_value must be boolean or integer" in message for message in errors)
+
+
+
+def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "schema_version": 1,
+            "kind": "smoker_fields",
+            "phased_currents": [],
+            "pressure_pulses": [],
+            "thermal_fields": [],
+        },
+    })
+    puzzle.smoker_phase_elapsed = 3.25
+    puzzle.smoker_phase_active = False
+    puzzle.smoker_pressure_warning = 0.2
+    puzzle.smoker_pressure_cooldown = 1.4
+    puzzle.smoker_pressure_pulse = 0.1
+    puzzle.smoker_thermal_exposure["field-a"] = 6.0
+    puzzle.smoker_thermal_warned.add("field-a")
+    puzzle.smoker_thermal_warning = "THERMAL EXPOSURE LIMIT"
+    puzzle.thermal_warning = "THERMAL EXPOSURE LIMIT"
+
+    puzzle.reset_runtime()
+
+    assert puzzle.smoker_phase_elapsed == 0.0
+    assert puzzle.smoker_phase_active is True
+    assert puzzle.smoker_pressure_warning == 0.0
+    assert puzzle.smoker_pressure_cooldown == 0.0
+    assert puzzle.smoker_pressure_pulse == 0.0
+    assert puzzle.smoker_thermal_exposure == {}
+    assert puzzle.smoker_thermal_warned == set()
+    assert puzzle.smoker_thermal_warning == ""
+    assert puzzle.thermal_warning == ""
