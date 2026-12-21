@@ -85,6 +85,16 @@ def _save_custom_resume(resume_store, game: Game | None) -> bool:
     )
 
 
+def _apply_presentation_profile(game: Game, presentation: Presentation) -> None:
+    """Apply the current profile and accessibility options to a live game."""
+    game.profile_name = presentation.profile_name
+    game.profile_title = presentation.profile_title
+    game.profile_palette = presentation.profile_palette
+    game.trail_style = presentation.trail_style
+    game.victory_effect = presentation.victory_effect
+    game.accessibility = {**presentation.options, "palette": presentation.palette}
+
+
 def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game:
     """Rebuild a campaign game from its resume snapshot and apply the active profile."""
     game = Game(
@@ -94,12 +104,7 @@ def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game
         coop=snapshot["coop"],
     )
     restore_game(game, snapshot)
-    game.profile_name = presentation.profile_name
-    game.profile_title = presentation.profile_title
-    game.profile_palette = presentation.profile_palette
-    game.trail_style = presentation.trail_style
-    game.victory_effect = presentation.victory_effect
-    game.accessibility = {**presentation.options, "palette": presentation.palette}
+    _apply_presentation_profile(game, presentation)
     presentation.mode = "playing"
     presentation._last_deaths = game.deaths
     return game
@@ -178,12 +183,7 @@ async def main(level_path: str | None = None) -> None:
         presentation.mode = "playing"
         presentation.custom_run_active = True
         presentation.save_notice = "Custom level · campaign progress is disabled"
-        game.profile_name = presentation.profile_name
-        game.profile_title = presentation.profile_title
-        game.profile_palette = presentation.profile_palette
-        game.trail_style = presentation.trail_style
-        game.victory_effect = presentation.victory_effect
-        game.accessibility = {**presentation.options, "palette": presentation.palette}
+        _apply_presentation_profile(game, presentation)
     audio = AudioManager(
         music_enabled=presentation.options["music_enabled"],
         sound_enabled=presentation.options["sound_enabled"],
@@ -260,12 +260,7 @@ async def main(level_path: str | None = None) -> None:
                 if game is not None:
                     game.stop()
                 game = imported_game
-                game.profile_name = presentation.profile_name
-                game.profile_title = presentation.profile_title
-                game.profile_palette = presentation.profile_palette
-                game.trail_style = presentation.trail_style
-                game.victory_effect = presentation.victory_effect
-                game.accessibility = {**presentation.options, "palette": presentation.palette}
+                _apply_presentation_profile(game, presentation)
                 presentation.mode = "playing"
                 presentation._last_deaths = game.deaths
                 resume_snapshot = None
@@ -423,12 +418,7 @@ async def main(level_path: str | None = None) -> None:
                         presentation.save_notice = (
                             "Custom resume unavailable: " + candidate_resume_store.last_error
                         )
-                    candidate_game.profile_name = presentation.profile_name
-                    candidate_game.profile_title = presentation.profile_title
-                    candidate_game.profile_palette = presentation.profile_palette
-                    candidate_game.trail_style = presentation.trail_style
-                    candidate_game.victory_effect = presentation.victory_effect
-                    candidate_game.accessibility = {**presentation.options, "palette": presentation.palette}
+                    _apply_presentation_profile(candidate_game, presentation)
                     if game is not None:
                         game.stop()
                     game = candidate_game
