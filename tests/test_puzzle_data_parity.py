@@ -246,10 +246,10 @@ def test_authored_sonar_ranges_match_python_level_constants() -> None:
 
 
 
-# The extended fixture is rebuilt by the Pygame workflow from the current JS
-# source. Keeping the original compact fixture still lets contributors run
-# pytest without Node; the extended checks activate whenever that exporter has
-# been run locally or by CI.
+# Main intentionally omits the JavaScript source tree. CI rebuilds this
+# extended fixture from the retained, immutable reference commit pinned in
+# .github/workflows/pygame-port.yml. The compact checked-in v1 fixture remains
+# sufficient for ordinary local pytest runs; CI requires the extended sections.
 def _extended_fixture() -> dict:
     fixture = _load_fixture()
     required_sections = {
@@ -258,9 +258,9 @@ def _extended_fixture() -> dict:
     }
     if not required_sections.issubset(fixture):
         message = (
-            "extended source contract is missing; run "
-            "node --experimental-default-type=module "
-            "tools/export-puzzle-data-parity.mjs to refresh it locally"
+            "extended source contract is missing; CI generates it from retained "
+            "JavaScript reference commit 1306e2fe8e000fe29eb590bc9ad8152f595253a5 "
+            "before pytest; local runs may use the compact v1 fixture"
         )
         if os.environ.get("ORCA_REQUIRE_EXTENDED_PUZZLE_PARITY") == "1":
             raise AssertionError(
