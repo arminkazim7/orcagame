@@ -275,6 +275,27 @@ def test_expanded_profile_cosmetics_round_trip_and_apply_to_game():
     pygame.quit()
 
 
+def test_campaign_completion_is_tracked_separately_for_each_difficulty():
+    pygame.init()
+    ui = Presentation()
+    for level, difficulty in ((1, "explorer"), (2, "easy"), (3, "hard")):
+        ui.mode = "playing"
+        game = ui.begin(level=level)
+        game.difficulty = difficulty
+        game.level_complete = True
+        ui.observe(game)
+    assert ui.completed_levels == {1, 2, 3}
+    assert ui.explorer_completed_levels == {1}
+    assert ui.easy_completed_levels == {2}
+    assert ui.hard_completed_levels == {3}
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.explorer_completed_levels == {1}
+    assert restored.easy_completed_levels == {2}
+    assert restored.hard_completed_levels == {3}
+    pygame.quit()
+
+
 def test_victory_effects_render_and_reduced_motion_skips_them():
     pygame.init()
     ui = Presentation()

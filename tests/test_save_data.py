@@ -332,6 +332,19 @@ def test_browser_progress_v4_key_migrates_to_v5_storage_key():
 
 
 
+def test_v13_progress_migrates_with_easy_defaults_and_new_explorer_tracking():
+    legacy = default_save()
+    legacy["version"] = 13
+    legacy["completed_levels"] = [1, 2, 3]
+    legacy["hard_completed_levels"] = [3]
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["easy_completed_levels"] == [1, 2]
+    assert migrated["hard_completed_levels"] == [3]
+    assert migrated["explorer_completed_levels"] == []
+    assert validate_save(migrated) == (True, [])
+
+
 def test_new_accessibility_settings_and_layout_are_valid_and_persisted():
     data = default_save()
     data["options"]["screen_reader"] = True
@@ -377,6 +390,21 @@ def test_both_player_touch_layouts_are_validated_and_persisted():
     assert not valid
     assert any("touch_layout_player2" in error for error in errors)
 
+
+
+def test_difficulty_completion_lists_are_validated_and_round_trip():
+    save = default_save()
+    save["completed_levels"] = [1, 2, 3]
+    save["explorer_completed_levels"] = [1]
+    save["easy_completed_levels"] = [2]
+    save["hard_completed_levels"] = [3]
+    assert validate_save(save) == (True, [])
+    restored = migrate_save(save)
+    assert restored["explorer_completed_levels"] == [1]
+    assert restored["easy_completed_levels"] == [2]
+    assert restored["hard_completed_levels"] == [3]
+    invalid = dict(save, explorer_completed_levels=[22])
+    assert validate_save(invalid)[0] is False
 
 
 def test_campaign_badges_are_validated_and_round_trip_in_progress_saves():
