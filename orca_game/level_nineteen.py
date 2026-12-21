@@ -261,6 +261,10 @@ class NornsShadeSystem:
                         or (key in ("w", "h") and not 0 < number <= maximum)):
                     return False
             device_id = frame.get("interactDeviceId")
+            # Playback begins at t=0 and only dispatches later timestamps.
+            # Reject a callback at the initial frame rather than silently dropping it.
+            if timestamp == 0 and device_id is not None:
+                return False
             if device_id is not None:
                 if not isinstance(device_id, str) or device_id not in allowed:
                     return False

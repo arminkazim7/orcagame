@@ -203,6 +203,23 @@ def test_fjord_ray_is_occluded_by_live_solid_platform_geometry():
     assert puzzle.beam_segments[1]["hit_id"] == "beam-blocker"
 
 
+def test_norns_shade_resume_rejects_unreachable_zero_time_interaction():
+    invalid = {
+        "version": 1,
+        "frames": [{
+            "t": 0.0, "x": 10.0, "y": 20.0, "w": 66.0, "h": 43.0,
+            "interactDeviceId": "shade-memory-sigil",
+        }, {
+            "t": 50.0, "x": 12.0, "y": 20.0, "w": 66.0, "h": 43.0,
+            "interactDeviceId": None,
+        }],
+    }
+
+    assert NornsShadeSystem.validate_resume_state(invalid) is False
+    with pytest.raises(ValueError, match="Invalid Norn's Shade trace"):
+        NornsShadeSystem().restore_resume_state(invalid)
+
+
 def test_norns_shade_traces_are_independent_for_both_coop_slots():
     game = Game(level_number=19, coop=True)
     try:
