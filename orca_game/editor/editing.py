@@ -440,7 +440,7 @@ class EditorEditingMixin:
             "platforms", "hazards", "enemies", "collectibles", "decorations",
             "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
             "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
-            "moving_platforms",
+            "moving_platforms", "water_volumes",
         )
         for key in collection_keys:
             for index in range(len(self.doc.get(key, []))):
@@ -571,7 +571,7 @@ class EditorEditingMixin:
         for key, value in self.doc.items():
             if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
                            "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
-                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields"}:
+                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields", "pressure_profile"}:
                 continue
             visit(value, key)
         network = self.doc.get("light_network", {})
