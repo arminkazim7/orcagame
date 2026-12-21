@@ -204,3 +204,37 @@ def test_swimmer_pushes_relic_and_object_positions_survive_resume():
     pusher.vx = -180.0
     other.puzzle.update(1 / 60, pusher)
     assert other.puzzle.relic_x < 2050
+
+def test_level_four_uses_shared_bounded_light_network(monkeypatch):
+    import orca_game.puzzle as puzzle_module
+
+    original = puzzle_module.trace_light_network
+    calls = []
+
+    def recording_tracer(network, states, obstacles=()):
+        result = original(network, states, obstacles)
+        calls.append((network, obstacles, result))
+        return result
+
+    monkeypatch.setattr(puzzle_module, "trace_light_network", recording_tracer)
+    puzzle = LevelFourPuzzle()
+
+    assert len(calls) == 1
+    network, obstacles, result = calls[0]
+    assert network["maxBounces"] == puzzle.max_bounces == 2
+    assert network["maxSegments"] <= 128
+    assert {source["id"] for source in network["sources"]} == {
+        "forecourt-lantern", "gallery-lantern", "court-lantern",
+        "statue-eye-beam", "sentinel-lamp",
+    }
+    assert {mirror["deviceId"] for mirror in network["mirrors"]} == set(puzzle._MIRRORS)
+    assert {receiver["id"] for receiver in network["receivers"]} == set(puzzle._RECEIVERS)
+    assert obstacles == ({
+        "id": "sentinel-shield",
+        "x": puzzle.shield_x,
+        "y": puzzle.shield_y,
+        "w": 64.0,
+        "h": 48.0,
+    },)
+    assert puzzle.beam_segments == result["segments"]
+    assert all("sourceId" in segment and "intensity" in segment for segment in puzzle.beam_segments)

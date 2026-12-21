@@ -14,6 +14,7 @@ from .predator_prey import (
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
     step_prey_lifecycle_recovery, step_prey_recovery_grace,
 )
+from .light_beams import trace_light_network
 
 
 def _segment_intersects_rect(start, end, rect):
@@ -1219,50 +1220,6 @@ _SENTINEL_NORMALS = (
 )
 
 
-def _ray_circle_distance(
-    ox: float, oy: float, dx: float, dy: float,
-    cx: float, cy: float, radius: float, maximum: float,
-) -> float | None:
-    """Return the first positive ray/circle contact distance."""
-    vx, vy = cx - ox, cy - oy
-    projection = vx * dx + vy * dy
-    if projection < 0:
-        return None
-    perpendicular_sq = vx * vx + vy * vy - projection * projection
-    radius_sq = radius * radius
-    if perpendicular_sq > radius_sq:
-        return None
-    half_chord = math.sqrt(max(0.0, radius_sq - perpendicular_sq))
-    distance = projection - half_chord
-    if distance <= 1e-4:
-        distance = projection + half_chord
-    return distance if 1e-4 < distance <= maximum else None
-
-
-def _ray_rect_distance(
-    ox: float, oy: float, dx: float, dy: float,
-    rect: tuple[float, float, float, float], maximum: float,
-) -> float | None:
-    """Slab intersection for a ray against an axis-aligned rectangle."""
-    x, y, width, height = rect
-    low, high = 0.0, maximum
-    for origin, direction, minimum, maximum_edge in (
-        (ox, dx, x, x + width),
-        (oy, dy, y, y + height),
-    ):
-        if abs(direction) < 1e-9:
-            if origin < minimum or origin > maximum_edge:
-                return None
-            continue
-        first = (minimum - origin) / direction
-        second = (maximum_edge - origin) / direction
-        low = max(low, min(first, second))
-        high = min(high, max(first, second))
-        if high < low:
-            return None
-    return low if 1e-4 < low <= maximum else None
-
-
 FORECOURT_RELIC = ObjectSpec(
     "forecourt-iron-relic", 52, 38, (1500, 2100, 380, 445), ((2050, 420), (1650, 420)),
 )
@@ -1438,85 +1395,43 @@ class LevelFourPuzzle:
         self.update(0.0)
         return self.last_hint
 
-    def _trace_source(
-        self,
-        *,
-        source_id: str,
-        origin_x: float,
-        origin_y: float,
-        direction_x: float,
-        direction_y: float,
-        maximum: float,
-        colour: str,
-        harmful: bool,
-        width: float,
-    ) -> None:
-        length = math.hypot(direction_x, direction_y)
-        if length <= 1e-9 or maximum <= 0:
-            return
-        dx, dy = direction_x / length, direction_y / length
-        ox, oy = origin_x, origin_y
-        remaining = maximum
-        last_mirror: str | None = None
-
-        for _ in range(self.max_bounces + 1):
-            nearest: tuple[float, str, str] | None = None
-            for mirror_id, (mx, my, _normals) in self._MIRRORS.items():
-                if mirror_id == last_mirror:
-                    continue
-                distance = _ray_circle_distance(ox, oy, dx, dy, mx, my, 26.0, remaining)
-                if distance is not None and (nearest is None or distance < nearest[0]):
-                    nearest = (distance, "mirror", mirror_id)
-
-            for receiver_id, (rx, ry, radius) in self._RECEIVERS.items():
-                if self.states[receiver_id]:
-                    continue
-                distance = _ray_circle_distance(ox, oy, dx, dy, rx, ry, radius, remaining)
-                if distance is not None and (nearest is None or distance < nearest[0]):
-                    nearest = (distance, "receiver", receiver_id)
-
-            obstacle_distance = _ray_rect_distance(
-                ox, oy, dx, dy,
-                (self.shield_x, self.shield_y, 64.0, 48.0),
-                remaining,
-            )
-            if obstacle_distance is not None and (
-                nearest is None or obstacle_distance < nearest[0]
-            ):
-                nearest = (obstacle_distance, "obstacle", "sentinel-shield")
-
-            travel = nearest[0] if nearest else remaining
-            end_x, end_y = ox + dx * travel, oy + dy * travel
-            self.beam_segments.append({
-                "source": source_id,
-                "from": (ox, oy),
-                "to": (end_x, end_y),
-                "colour": colour,
+    def _light_network(self) -> dict[str, object]:
+        """Build Level 4's authored optics graph for the shared bounded tracer."""
+        sources = [
+            {
+                "id": source_id,
+                "x": x,
+                "y": y,
+                "direction": {"x": dx, "y": dy},
+                "maxDistance": distance,
+                "color": colour,
                 "harmful": harmful,
-                "width": width,
-                "hit_type": nearest[1] if nearest else "range",
-                "hit_id": nearest[2] if nearest else None,
-            })
-            remaining -= travel
-
-            if nearest is None or nearest[1] in ("obstacle", "receiver"):
-                if nearest and nearest[1] == "receiver":
-                    self.states[nearest[2]] = True
-                break
-
-            mirror_id = nearest[2]
-            _mx, _my, normals = self._MIRRORS[mirror_id]
-            normal = normals[int(self.states[mirror_id]) % len(normals)]
-            nx, ny = normal
-            normal_length = math.hypot(nx, ny) or 1.0
-            nx, ny = nx / normal_length, ny / normal_length
-            dot = dx * nx + dy * ny
-            dx, dy = dx - 2 * dot * nx, dy - 2 * dot * ny
-            direction_length = math.hypot(dx, dy) or 1.0
-            dx, dy = dx / direction_length, dy / direction_length
-            ox, oy = end_x + dx * 0.05, end_y + dy * 0.05
-            remaining = max(0.0, remaining - 0.05)
-            last_mirror = mirror_id
+                "hazardWidth": width,
+            }
+            for source_id, x, y, dx, dy, distance, colour, harmful, width in self._SOURCES
+        ]
+        mirrors = [
+            {
+                "id": mirror_id,
+                "deviceId": mirror_id,
+                "x": x,
+                "y": y,
+                "radius": 26.0,
+                "normals": normals,
+            }
+            for mirror_id, (x, y, normals) in self._MIRRORS.items()
+        ]
+        receivers = [
+            {"id": receiver_id, "x": x, "y": y, "radius": radius}
+            for receiver_id, (x, y, radius) in self._RECEIVERS.items()
+        ]
+        return {
+            "sources": sources,
+            "mirrors": mirrors,
+            "receivers": receivers,
+            "maxBounces": self.max_bounces,
+            "maxSegments": 64,
+        }
 
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
         self.objects.positions = self.object_positions
@@ -1531,17 +1446,18 @@ class LevelFourPuzzle:
         # Receiver state is derived from the beam graph; it is never latched.
         for receiver_id in self._RECEIVERS:
             self.states[receiver_id] = False
-        self.beam_segments = []
-        for source in self._SOURCES:
-            source_id, x, y, dx, dy, distance, colour, harmful, width = source
-            self._trace_source(
-                source_id=source_id,
-                origin_x=x,
-                origin_y=y,
-                direction_x=dx,
-                direction_y=dy,
-                maximum=distance,
-                colour=colour,
-                harmful=harmful,
-                width=width,
-            )
+        result = trace_light_network(
+            self._light_network(),
+            self.states,
+            obstacles=({
+                # Match the Level 4 authored shield-ray rectangle exactly.
+                "id": "sentinel-shield",
+                "x": self.shield_x,
+                "y": self.shield_y,
+                "w": 64.0,
+                "h": 48.0,
+            },),
+        )
+        self.beam_segments = result["segments"]
+        for receiver in result["receivers"]:
+            self.states[receiver["id"]] = bool(receiver["active"])
