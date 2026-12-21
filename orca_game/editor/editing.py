@@ -2821,6 +2821,16 @@ class EditorEditingMixin:
                     "initial_state": False, "interaction_radius": 104.0,
                 }
                 self.doc["puzzle_devices"].append(device)
+            hold_device_id = "tide-memory-bell"
+            hold_device = next((item for item in self.doc["puzzle_devices"]
+                                if isinstance(item, dict) and item.get("id") == hold_device_id), None)
+            if hold_device is None:
+                hold_device = {
+                    "id": hold_device_id, "label": "Tide-memory bell",
+                    "x": left + width / 2.0 + 76.0, "y": top - 28.0,
+                    "initial_state": False, "interaction_radius": 104.0,
+                }
+                self.doc["puzzle_devices"].append(hold_device)
             filling = len(volumes) % 2 == 0
             empty_surface = top + height
             full_surface = top + min(18.0, height * 0.12)
@@ -2830,7 +2840,8 @@ class EditorEditingMixin:
                 "surface_y": empty_surface if filling else full_surface,
                 "target_y": full_surface if filling else empty_surface,
                 "closed_target_y": empty_surface if filling else full_surface,
-                "device_id": device_id, "transition_speed": 72.0,
+                "device_id": device_id, "hold_device_id": hold_device_id,
+                "transition_speed": 72.0,
                 "buoyancy": 0.42, "drag": 0.18,
             })
             self.selected = ("water_volumes", len(volumes) - 1)
