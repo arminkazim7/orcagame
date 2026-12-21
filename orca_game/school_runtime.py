@@ -11,6 +11,7 @@ from copy import deepcopy
 from collections.abc import Mapping
 
 from .predator_prey import (
+    MAX_PROCESSED_EVENT_IDS,
     plan_school_scatter_destinations,
     step_school_member_movement,
     step_school_scatter_reform,
@@ -268,6 +269,17 @@ class SchoolMemberRuntime:
         self.elapsed = 0.0
         return deepcopy(self.destinations)
 
+    def record_processed_event(self, event_id: str) -> bool:
+        """Remember a scatter event, retaining only the newest bounded event IDs."""
+        if not isinstance(event_id, str) or not event_id or len(event_id) > 128:
+            raise ValueError("invalid processed school event ID")
+        if event_id in self.processed_event_ids:
+            return False
+        self.processed_event_ids.append(event_id)
+        if len(self.processed_event_ids) > MAX_PROCESSED_EVENT_IDS:
+            del self.processed_event_ids[:-MAX_PROCESSED_EVENT_IDS]
+        return True
+
     def update(self, dt, *, obstacles=(), threat_present=False):
         """Advance one bounded step; returns the current school lifecycle state."""
         if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25:
@@ -340,7 +352,7 @@ class SchoolMemberRuntime:
         reform = self._number(snapshot.get("reform_remaining"), 0, 10)
         elapsed = self._number(snapshot.get("elapsed"), 0, 1e9)
         processed_event_ids = snapshot.get("processed_event_ids", [])
-        if (not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > 512 or
+        if (not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > MAX_PROCESSED_EVENT_IDS or
                 any(not isinstance(item, str) or not item or len(item) > 128 for item in processed_event_ids) or
                 len(set(processed_event_ids)) != len(processed_event_ids)):
             raise ValueError("invalid saved hunt event ledger")

@@ -1185,3 +1185,44 @@ def test_predator_prey_runtime_routes_prey_to_reachable_refuge_and_respects_occl
     blocked.update(0.1, {})
     blocked_prey = next(item for item in blocked.roster if item["id"] == "minnow-1")
     assert blocked_prey["x"] < 200.0
+
+
+def test_frame_commit_keeps_processed_event_ledger_within_snapshot_limit():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 110, 100)
+    frame = {
+        "assignments": assign_hunt_ownership(({
+            "predator_id": predator["id"],
+            "relationship_id": relationship.id,
+            "target_id": prey["id"],
+            "distance_squared": 100,
+        },)),
+        "encounters": [{
+            "ownership": {
+                "predator_id": predator["id"],
+                "relationship_id": relationship.id,
+                "target_id": prey["id"],
+            },
+            "hunt": {"state": "capture", "capture_ready": True},
+            "predator_movement": None,
+            "prey_movement": None,
+        }],
+    }
+    prior_events = tuple(f"historic-hunt-{index}" for index in range(512))
+
+    committed = commit_predator_prey_frame(
+        frame=frame,
+        roster=[predator, prey],
+        relationships=(relationship,),
+        species_registry=registry,
+        processed_event_ids=prior_events,
+        event_prefix="puzzle-test",
+        tick_id=7,
+    )
+
+    ledger = committed["processed_event_ids"]
+    assert len(ledger) == 512
+    assert ledger[0] == "historic-hunt-1"
+    assert ledger[-1] == "puzzle-test:7:hunter-1:minnow-1"
