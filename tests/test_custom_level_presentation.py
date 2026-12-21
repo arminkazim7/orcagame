@@ -103,3 +103,28 @@ def test_custom_run_returns_to_catalog_from_pointer_pause_and_recovery():
     ui.handle_event(click_menu)
     assert ui.mode == "custom_levels"
     pygame.quit()
+
+
+
+def test_custom_run_recovery_keyboard_returns_to_catalog():
+    pygame.init()
+    ui = Presentation()
+    ui.custom_run_active = True
+    ui.mode = "recovery"
+
+    ui.handle_event(key(pygame.K_m))
+
+    assert ui.mode == "custom_levels"
+    pygame.quit()
+
+
+def test_campaign_recovery_keyboard_still_returns_to_title():
+    pygame.init()
+    ui = Presentation()
+    ui.custom_run_active = False
+    ui.mode = "recovery"
+
+    ui.handle_event(key(pygame.K_m))
+
+    assert ui.mode == "title"
+    pygame.quit()
