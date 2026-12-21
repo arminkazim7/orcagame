@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Any, Iterable
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,9 +34,14 @@ class SurfaceProfile:
             raise ValueError("Invalid surface timing or drag")
         if len(self.holes) > 16:
             raise ValueError("Surface profile exceeds the bounded air-hole limit")
+        hole_ids: set[str] = set()
         for hole_id, x, y, width, height in self.holes:
-            if not hole_id or not all(math.isfinite(v) for v in (x, y, width, height)) or width <= 0 or height <= 0:
+            if (not isinstance(hole_id, str) or not hole_id or hole_id in hole_ids
+                    or not all(type(v) in (int, float) and math.isfinite(v)
+                               for v in (x, y, width, height))
+                    or width <= 0 or height <= 0):
                 raise ValueError("Invalid authored surface opening")
+            hole_ids.add(hole_id)
 
 
 def arctic_surface_profile() -> SurfaceProfile:
@@ -48,28 +53,6 @@ def arctic_surface_profile() -> SurfaceProfile:
         for index, centre in enumerate(centres)
     )
     return SurfaceProfile(waterline_y=70.0, holes=holes)
-
-
-@dataclass(frozen=True, slots=True)
-class SurfaceOpening:
-    """Compatibility view of an authored opening in the ice cover."""
-
-    id: str
-    x: float
-    width: float
-
-    def __post_init__(self) -> None:
-        if not self.id or not all(math.isfinite(value) for value in (self.x, self.width)) or self.width <= 0:
-            raise ValueError("Invalid surface opening.")
-
-
-@dataclass(frozen=True, slots=True)
-class SurfaceCrossing:
-    """Result of attempting to cross an authored surface."""
-
-    crossed: bool
-    opening_id: str | None
-    reason: str
 
 
 @dataclass(slots=True)
@@ -84,38 +67,12 @@ class SurfaceState:
 class SurfaceSystem:
     """Per-diver surface state with momentum-gated breaches and low-speed spyhops."""
 
-    def __init__(
-        self,
-        profile: SurfaceProfile | None = None,
-        *,
-        surface_y: float | None = None,
-        openings: Iterable[SurfaceOpening] | None = None,
-        minimum_breach_speed: float = 175.0,
-        breach_damping: float = 0.72,
-    ) -> None:
-        # Keep the original isolated primitive API usable while the integrated
-        # campaign path uses the richer authored SurfaceProfile.
-        if profile is None:
-            if surface_y is None or openings is None:
-                raise ValueError("Supply a surface profile or an authored surface and openings.")
-            openings = tuple(openings)
-            if len({opening.id for opening in openings}) != len(openings):
-                raise ValueError("Surface opening IDs must be unique.")
-            profile = SurfaceProfile(
-                waterline_y=float(surface_y),
-                holes=tuple((opening.id, opening.x, float(surface_y), opening.width, 180.0)
-                            for opening in openings),
-                breach_min_speed=float(minimum_breach_speed),
-            )
-        if not math.isfinite(breach_damping) or not 0 < breach_damping <= 1:
-            raise ValueError("Invalid breach damping.")
+    def __init__(self, profile: SurfaceProfile) -> None:
+        if not isinstance(profile, SurfaceProfile):
+            raise TypeError("SurfaceSystem requires a SurfaceProfile.")
         self.profile = profile
+        # Kept as a mutable integration alias for Game.transition_environment.
         self.surface_y = profile.waterline_y
-        self.openings = tuple(
-            SurfaceOpening(hole_id, x, width)
-            for hole_id, x, _y, width, _height in profile.holes
-        )
-        self.breach_damping = float(breach_damping)
         self.states: dict[int, SurfaceState] = {}
 
     def state_for(self, player_index: int) -> SurfaceState:
@@ -244,36 +201,6 @@ class SurfaceSystem:
             state.spyhop_seconds = 0.0
             state.spyhop_active = False
         return self._result(state, self._in_opening(player))
-
-    def try_cross(self, player: Any, *, previous_top: float | None = None) -> Any:
-        """Compatibility crossing API used by the original isolated surface slice."""
-        before = player.y if previous_top is None else float(previous_top)
-        if before < self.surface_y or player.y >= self.surface_y:
-            return SurfaceCrossing(False, None, "no-crossing")
-        opening = next((item for item in self.openings
-                        if item.x <= player.center_x <= item.x + item.width), None)
-        if opening is None:
-            player.y = self.surface_y
-            player.vy = 0.0
-            return SurfaceCrossing(False, None, "blocked-by-ice")
-        if player.vy > -self.profile.breach_min_speed:
-            player.y = self.surface_y
-            player.vy = 0.0
-            return SurfaceCrossing(False, opening.id, "insufficient-momentum")
-        player.vy *= self.breach_damping
-        return SurfaceCrossing(True, opening.id, "breached")
-
-    def resolve_return(self, player: Any, *, previous_top: float) -> Any:
-        """Resolve a return from above; solid ice blocks every non-opening."""
-        if previous_top >= self.surface_y or player.y < self.surface_y:
-            return SurfaceCrossing(False, None, "no-return")
-        opening = next((item for item in self.openings
-                        if item.x <= player.center_x <= item.x + item.width), None)
-        if opening is None:
-            player.y = self.surface_y - player.height
-            player.vy = 0.0
-            return SurfaceCrossing(False, None, "blocked-by-ice")
-        return SurfaceCrossing(True, opening.id, "returned")
 
     def is_above_surface(self, player: Any) -> bool:
         return player.y + player.height <= self.surface_y and self._in_opening(player)
