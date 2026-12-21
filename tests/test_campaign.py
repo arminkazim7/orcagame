@@ -86,11 +86,7 @@ def test_coral_coast_level_two_static_layout_matches_source_catalogue():
     assert level.platforms[0].id == "lagoon-start"
     # The flee-light baffle is an authored solid inserted before the ledges.
     assert level.platforms[4].id == "garden-flee-light-baffle"
-    assert all(
-        not platform.one_way
-        for platform in level.platforms
-    )
-    assert level.platforms[4].id == "garden-flee-light-baffle"
+    assert all(not platform.one_way for platform in level.platforms)
     assert level.hazards[1].id == "jelly-current"
     assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y, level.enemy_spawn_points[2].platform_index) == (2450, 285, 2)
 
