@@ -403,6 +403,11 @@ class LevelTwoPuzzle:
         return float(device.x), float(device.y)
 
     @property
+    def garden_ecosystem_plate_position(self) -> tuple[float, float]:
+        """Authored world position used by both the school objective and renderer."""
+        return self._device_position("garden-ecosystem-plate")
+
+    @property
     def shell_position(self) -> int:
         return int(self.states["garden-shell-weight"])
 
