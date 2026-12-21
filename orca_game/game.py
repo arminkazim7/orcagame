@@ -51,6 +51,12 @@ from .sonar_radar import sonar_caption
 SCORE_LIFE_THRESHOLD = 10_000
 
 
+def _same_typed_state(actual, expected) -> bool:
+    """Match authored puzzle states like JavaScript strict equality (===)."""
+    return type(actual) is type(expected) and actual == expected
+
+
+
 def _create_level_two_puzzle(world):
     return LevelTwoPuzzle(predator_prey=world.predator_prey)
 
@@ -897,8 +903,9 @@ class Game:
                 for exclusion in zone.get("exclusions", ())
             ):
                 continue
-            if any(self.puzzle.states.get(str(req["id"])) != req.get("state", True)
-                   for req in zone.get("requires", ())):
+            if any(not _same_typed_state(
+                self.puzzle.states.get(str(req["id"])), req.get("state", True),
+            ) for req in zone.get("requires", ())):
                 continue
             player.current_flow_x = float(zone["flow_x"])
             player.current_flow_y = float(zone["flow_y"])
@@ -948,16 +955,18 @@ class Game:
         states = self.puzzle.states
         for field in self.gravity_fields:
             gate_id = field.get("gate_device")
-            if gate_id is not None and states.get(str(gate_id)) != field.get("gate_state", True):
+            if gate_id is not None and not _same_typed_state(
+                states.get(str(gate_id)), field.get("gate_state", True),
+            ):
                 continue
             polarity_id = field.get("polarity_device")
             if polarity_id is None:
                 direction = 1.0
             else:
                 polarity = states.get(str(polarity_id))
-                if polarity == field.get("attract_state", 1):
+                if _same_typed_state(polarity, field.get("attract_state", 1)):
                     direction = 1.0
-                elif polarity == field.get("repel_state", 2):
+                elif _same_typed_state(polarity, field.get("repel_state", 2)):
                     direction = -1.0
                 else:
                     continue

@@ -4203,6 +4203,66 @@ def test_campaign_gravity_fields_import_and_obey_gate_and_polarity(
 
 
 
+def test_custom_current_zone_requires_exact_puzzle_state_type():
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "current-switch", "label": "Current switch", "x": 400, "y": 250,
+        "initial_state": True,
+    }]
+    document["current_zones"] = [{
+        "id": "typed-current", "x": 200, "y": 180, "w": 180, "h": 120,
+        "flow_x": 125.0, "flow_y": -8.0,
+        "requires": [{"id": "current-switch", "state": 1}],
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 220.0, 205.0
+
+    # Python considers True == 1, but the authored gate is an integer state.
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
+
+    game.puzzle.states["current-switch"] = 1
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (125.0, -8.0)
+
+
+def test_custom_gravity_gate_and_polarity_require_exact_puzzle_state_types():
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "gravity-gate", "label": "Gravity gate", "x": 300, "y": 250,
+         "initial_state": True},
+        {"id": "gravity-polarity", "label": "Gravity polarity", "x": 400, "y": 250,
+         "initial_state": 1},
+    ]
+    document["gravity_fields"] = [{
+        "id": "typed-gravity", "x": 600.0, "y": 260.0,
+        "radius": 400.0, "strength": 500.0,
+        "gate_device": "gravity-gate", "gate_state": 1,
+        "polarity_device": "gravity-polarity",
+        "attract_state": 1, "repel_state": 2,
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    field = game.gravity_fields[0]
+    game.player.x = float(field["x"]) - float(field["radius"]) * 0.55
+    game.player.y = float(field["y"]) - game.player.height / 2
+
+    # A boolean True must not open an integer-valued gate of 1.
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx == 0.0
+    assert game.player.vy == 0.0
+
+    game.puzzle.states["gravity-gate"] = 1
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx > 0.0
+
+    # A boolean True must not be interpreted as the integer attract polarity 1.
+    game.player.vx = game.player.vy = 0.0
+    game.puzzle.states["gravity-polarity"] = True
+    game._apply_custom_gravity_fields(0.1)
+    assert game.player.vx == 0.0
+    assert game.player.vy == 0.0
+
+
 def test_campaign_level_fourteen_floe_bounds_include_start_and_target_in_order() -> None:
     document = from_campaign_level(create_campaign_level(14))
     moving_platforms = document["moving_platforms"]
