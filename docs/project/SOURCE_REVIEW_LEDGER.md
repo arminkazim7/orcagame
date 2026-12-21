@@ -17,10 +17,10 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1444 | pending | |
-| `orca_game/surface.py` | 368 | partial | profile validation only; SurfaceState and crossing rules pending |
-| `orca_game/moving_platforms.py` | 253 | pending | |
-| `orca_game/movable_objects.py` | 451 | pending | |
+| `orca_game/world.py` | 1444 | partial | 2026-12-21: data model and factory reviewed; per-level data pending |
+| `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
+| `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
+| `orca_game/movable_objects.py` | 451 | partial | 2026-12-21: push, bounds, stops reviewed; collisions, magnetic fields and step pending |
 | `orca_game/visuals.py` | 27 | reviewed |  |
 | `orca_game/narration.py` | 162 | reviewed |  |
 | `orca_game/journal.py` | 128 | reviewed |  |
