@@ -366,6 +366,8 @@ def test_contact_call_is_edge_triggered_and_partner_hears_response():
 
     assert game.puzzle.call_waves_seconds[0][2] == "contact"
     assert game.puzzle.call_waves_seconds[1][2] == "contact-response"
+    assert game.puzzle.call_waves_seconds[0][-1] == pytest.approx(0.72)
+    assert game.puzzle.call_waves_seconds[1][-1] == pytest.approx(0.62)
     call_events = [details for name, details in game.audio_events if name == "call"]
     assert call_events[0]["call"] == "contact"
     assert call_events[1]["call"] == "contact"
