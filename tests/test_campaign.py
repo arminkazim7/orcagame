@@ -174,6 +174,15 @@ def test_campaign_layout_import_supports_all_twenty_one_levels():
         create_campaign_level(22)
 
 
+@pytest.mark.parametrize(
+    "number",
+    [True, False, 1.0, 1.5, 21.0, "1", None, 0, 22],
+)
+def test_campaign_layout_rejects_non_integer_and_out_of_range_numbers(number):
+    with pytest.raises(NotImplementedError, match="has not been migrated"):
+        create_campaign_level(number)
+
+
 def test_kelp_forest_level_ten_static_layout_matches_authored_source():
     level = create_campaign_level(10)
 

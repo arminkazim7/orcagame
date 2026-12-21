@@ -1426,7 +1426,7 @@ def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
 
 def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
     """Return fresh authored layout data for campaign levels 1–21."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
+    if type(number) is not int or not 1 <= number <= 21:
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
