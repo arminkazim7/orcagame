@@ -6,6 +6,7 @@ rather than silently presenting another stage's geometry as campaign content.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
@@ -49,6 +50,29 @@ class Collectible:
 
 
 @dataclass(frozen=True, slots=True)
+class TrenchLightSource:
+    """Immutable PP-12 scenery light authored by a Deep Sea Trench level."""
+
+    id: str
+    x: float
+    y: float
+    radius: float
+    kind: str
+
+    def __post_init__(self) -> None:
+        if (
+            not isinstance(self.id, str) or not self.id
+            or not isinstance(self.kind, str) or not self.kind
+            or any(
+                type(value) not in (int, float) or not math.isfinite(value)
+                for value in (self.x, self.y, self.radius)
+            )
+            or self.radius <= 0
+        ):
+            raise ValueError("Invalid authored trench light source")
+
+
+@dataclass(frozen=True, slots=True)
 class CampaignLevel:
     number: int
     id: str
@@ -82,7 +106,7 @@ class CampaignLevel:
     moving_platforms: tuple[dict, ...] = ()
     kelp_fields: tuple[dict, ...] = ()
     predator_prey: dict | None = None
-    trench_lights: tuple[tuple[str, float, float, float, str], ...] = ()
+    trench_lights: tuple[TrenchLightSource, ...] = ()
 
 
 def _campaign_floor_platforms(platforms: tuple[Platform, ...]) -> tuple[Platform, ...]:
@@ -618,9 +642,9 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
         trench_lights=(
-            ("trench-glowfish-west", 520, 300, 138, "glowfish"),
-            ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
-            ("trench-glow-sponge", 4210, 250, 116, "sponge"),
+            TrenchLightSource("trench-glowfish-west", 520, 300, 138, "glowfish"),
+            TrenchLightSource("trench-glowfish-east", 2360, 270, 152, "glowfish"),
+            TrenchLightSource("trench-glow-sponge", 4210, 250, 116, "sponge"),
         ),
     )
 
@@ -680,9 +704,9 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
         trench_lights=(
-            ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
-            ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
-            ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
+            TrenchLightSource("abyss-glowfish-west", 960, 315, 142, "glowfish"),
+            TrenchLightSource("abyss-glow-crystal", 2300, 300, 126, "crystal"),
+            TrenchLightSource("abyss-glow-sponge", 4200, 250, 118, "sponge"),
         ),
     )
 
@@ -741,9 +765,9 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
         trench_lights=(
-            ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
-            ("rift-glow-crystal", 2460, 280, 132, "crystal"),
-            ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
+            TrenchLightSource("rift-glowfish-west", 1250, 315, 144, "glowfish"),
+            TrenchLightSource("rift-glow-crystal", 2460, 280, 132, "crystal"),
+            TrenchLightSource("rift-glowfish-east", 3830, 300, 148, "glowfish"),
         ),
         boss_id="abyss-emperor",
     )

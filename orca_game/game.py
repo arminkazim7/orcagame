@@ -413,10 +413,12 @@ class Game:
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
-        self.trench_lighting = TrenchLightingSystem(
-            level_number if not (self.is_bonus or self.is_custom or self.is_tide_trial) else 0,
-            self.world.trench_lights,
+        trench_lighting_profile = (
+            self.world.trench_lights
+            if not (self.is_bonus or self.is_custom or self.is_tide_trial)
+            else ()
         )
+        self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
         custom_shade = self.custom_objective.get("shade") if self.is_custom else None
         if level_number == 19:
             self.shades = [NornsShadeSystem(), NornsShadeSystem()]

@@ -17,7 +17,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1570 | partial | 2026-12-21: all 21 layouts compared for swim-through geometry, retained floors, spawn support and pickup placement; Levels 7–9 now carry their trench-light landmarks in level data; remaining per-level puzzle/mechanic data is pending |
+| `orca_game/world.py` | 1610 | partial | 2026-12-21: Levels 7–9 carry immutable, validated PP-12 trench-light source records; per-level puzzle/mechanic authoring review remains pending |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
 | `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |
@@ -37,7 +37,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/sonar_radar.py` | 69 | reviewed | 2026-12-21 |
 | `orca_game/puzzle.py` | 1555 | partial | 2026-12-21: Levels 1-4 contracts reviewed; Level 4 delegates optics to the shared bounded tracer; Level 2 geometry and bounded predator/prey event-ledger handoff reviewed; remaining puzzle/runtime wiring pending |
 | `orca_game/light_beams.py` | 395 | reviewed | 2026-12-21: ray stepping, mirror/prism interaction, receiver activation, obstacle handling and work bounds reviewed with regression coverage |
-| `orca_game/environment.py` | 725 | reviewed | 2026-12-21 |
+| `orca_game/environment.py` | 773 | reviewed | 2026-12-21: Trench lighting validates typed per-level profiles; empty profiles disable trench darkness |
 | `orca_game/ecosystem_fields.py` | 273 | reviewed | 2026-12-21 |
 | `orca_game/campaign_state_machines.py` | 133 | reviewed | 2026-12-21: ordered/cycle transitions, requirements, effects and invalid-state recovery reviewed |
 

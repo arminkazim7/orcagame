@@ -18,6 +18,7 @@ from orca_game.environment import (
 )
 from orca_game.models import Player
 from orca_game.game import Game
+from orca_game.world import TrenchLightSource, create_campaign_level
 from orca_game.config import SIMULATION_STEP
 
 
@@ -459,30 +460,47 @@ def test_pressure_depth_default_recovery_matches_javascript_contract():
 
 
 
-@pytest.mark.parametrize("level_number, expected_ids", [
-    (7, ("trench-glowfish-west", "trench-glowfish-east", "trench-glow-sponge")),
-    (8, ("abyss-glowfish-west", "abyss-glow-crystal", "abyss-glow-sponge")),
-    (9, ("rift-glowfish-west", "rift-glow-crystal", "rift-glowfish-east")),
+@pytest.mark.parametrize("level_number, expected_sources", [
+    (7, (
+        ("trench-glowfish-west", 520, 300, 138, "glowfish"),
+        ("trench-glowfish-east", 2360, 270, 152, "glowfish"),
+        ("trench-glow-sponge", 4210, 250, 116, "sponge"),
+    )),
+    (8, (
+        ("abyss-glowfish-west", 960, 315, 142, "glowfish"),
+        ("abyss-glow-crystal", 2300, 300, 126, "crystal"),
+        ("abyss-glow-sponge", 4200, 250, 118, "sponge"),
+    )),
+    (9, (
+        ("rift-glowfish-west", 1250, 315, 144, "glowfish"),
+        ("rift-glow-crystal", 2460, 280, 132, "crystal"),
+        ("rift-glowfish-east", 3830, 300, 148, "glowfish"),
+    )),
 ])
-def test_trench_lighting_uses_per_level_authored_sources(level_number, expected_ids):
-    from orca_game.world import create_campaign_level
-
+def test_trench_lighting_uses_source_authored_lights(level_number, expected_sources):
     level = create_campaign_level(level_number)
-    system = TrenchLightingSystem(level_number, level.trench_lights)
+    system = TrenchLightingSystem(level.trench_lights)
     lights = system.sources_for((Player(x=10, y=20), None))
-    assert system.ambient_alpha == pytest.approx(0.72)
-    assert [light.id for light in lights] == ["player-lantern-0", *expected_ids]
-    assert lights[0].radius == pytest.approx(184)
+
     assert tuple(
-        (light.id, light.x, light.y, light.radius, light.kind)
-        for light in system.authored_sources
-    ) == level.trench_lights
+        (source.id, source.x, source.y, source.radius, source.kind)
+        for source in level.trench_lights
+    ) == expected_sources
+    assert system.ambient_alpha == pytest.approx(0.72)
+    assert [light.id for light in lights] == [
+        "player-lantern-0", *(item[0] for item in expected_sources)
+    ]
+    assert lights[0].radius == pytest.approx(184)
+    assert [light.radius for light in lights[1:]] == [
+        item[3] for item in expected_sources
+    ]
+    assert [light.kind for light in lights[1:]] == [
+        item[4] for item in expected_sources
+    ]
 
 
 def test_trench_lighting_reserves_two_player_lanterns_and_caps_total_lights():
-    from orca_game.world import create_campaign_level
-
-    system = TrenchLightingSystem(7, create_campaign_level(7).trench_lights)
+    system = TrenchLightingSystem(create_campaign_level(7).trench_lights)
     players = (Player(x=10, y=20), Player(x=100, y=120))
     projectiles = [SimpleNamespace(x=index * 10, y=200, alive=True) for index in range(20)]
     lights = system.sources_for(players, projectiles)
@@ -494,13 +512,13 @@ def test_trench_lighting_reserves_two_player_lanterns_and_caps_total_lights():
 
 
 def test_trench_lighting_ignores_non_trench_levels_and_dead_projectiles():
-    system = TrenchLightingSystem(10)
+    system = TrenchLightingSystem(create_campaign_level(10).trench_lights)
     assert system.ambient_alpha == 0
     assert system.sources_for((Player(),), (SimpleNamespace(x=1, y=2, alive=False),)) == ()
 
 
 def test_trench_light_visibility_stops_at_platform_edges():
-    system = TrenchLightingSystem(7)
+    system = TrenchLightingSystem(create_campaign_level(7).trench_lights)
     light = system.sources_for((Player(x=0, y=0),))[0]
     wall = SimpleNamespace(x=100, y=-50, width=20, height=100)
     polygon = system.visibility_polygon(light, (wall,))
@@ -511,7 +529,7 @@ def test_trench_light_visibility_stops_at_platform_edges():
 
 
 def test_trench_visibility_skips_obstacles_marked_as_non_blocking():
-    system = TrenchLightingSystem(7)
+    system = TrenchLightingSystem(create_campaign_level(7).trench_lights)
     light = system.sources_for((Player(x=0, y=0),))[0]
     wall = {"x": 100, "y": -50, "w": 20, "h": 100, "blocksLight": True}
     window = {**wall, "blocksLight": False}
@@ -530,7 +548,7 @@ def test_trench_lighting_clamps_ambient_alpha_and_light_radii(monkeypatch, ambie
     monkeypatch.setattr(TrenchLightingSystem, "AMBIENT_ALPHA", ambient)
     monkeypatch.setattr(TrenchLightingSystem, "PLAYER_RADIUS", 400.0)
     monkeypatch.setattr(TrenchLightingSystem, "SPORE_RADIUS", 400.0)
-    system = TrenchLightingSystem(7)
+    system = TrenchLightingSystem(create_campaign_level(7).trench_lights)
 
     lights = system.sources_for(
         (Player(x=0, y=0),),
@@ -542,18 +560,28 @@ def test_trench_lighting_clamps_ambient_alpha_and_light_radii(monkeypatch, ambie
     assert lights[-1].radius == system.MAX_RADIUS
 
 
+def test_game_passes_authored_trench_lights_from_campaign_level_data():
+    for level_number in (7, 8, 9):
+        game = Game(level_number=level_number)
+        assert game.trench_lighting.authored_sources == tuple(
+            TrenchLightingSystem(game.world.trench_lights).authored_sources
+        )
+    for level_number in (6, 10, 13):
+        game = Game(level_number=level_number)
+        assert game.world.trench_lights == ()
+        assert game.trench_lighting.ambient_alpha == 0.0
+        assert game.trench_lighting.sources_for((game.player,)) == ()
 
-def test_trench_light_landmarks_are_authored_only_on_campaign_levels_seven_to_nine():
-    from orca_game.world import create_campaign_level
 
-    for level_number in range(1, 22):
-        level = create_campaign_level(level_number)
-        if level_number in (7, 8, 9):
-            assert len(level.trench_lights) == 3
-            assert len({item[0] for item in level.trench_lights}) == 3
-            assert all(item[3] > 0 for item in level.trench_lights)
-        else:
-            assert level.trench_lights == ()
+def test_trench_lighting_rejects_duplicate_and_invalid_profile_records():
+    with pytest.raises(ValueError, match="Invalid authored trench light"):
+        TrenchLightSource("", 0, 0, 10, "glowfish")
+    with pytest.raises(ValueError, match="Invalid authored trench light"):
+        TrenchLightSource("bad-radius", 0, 0, float("nan"), "glowfish")
+
+    valid = TrenchLightSource("same", 100, 100, 100, "glowfish")
+    with pytest.raises(ValueError, match="Invalid authored trench light source"):
+        TrenchLightingSystem((valid, valid))
 
 
 
