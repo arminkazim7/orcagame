@@ -4200,6 +4200,24 @@ def test_campaign_gravity_fields_import_and_obey_gate_and_polarity(
     assert game.player.vx == 0.0
 
 
+
+
+
+def test_campaign_level_fourteen_floe_bounds_include_start_and_target_in_order() -> None:
+    document = from_campaign_level(create_campaign_level(14))
+    moving_platforms = document["moving_platforms"]
+
+    assert len(moving_platforms) == 3
+    for floe in moving_platforms:
+        assert floe["min_x"] <= floe["x"] <= floe["target_x"] <= floe["max_x"], floe["id"]
+        assert floe["min_y"] <= floe["y"] <= floe["max_y"], floe["id"]
+
+    errors = [
+        issue.message for issue in validate_level(document)
+        if issue.severity == "error"
+    ]
+    assert not errors, errors
+
 def test_campaign_level_fourteen_floes_import_as_live_custom_platforms() -> None:
     document = from_campaign_level(create_campaign_level(14))
     assert [item["id"] for item in document["moving_platforms"]] == [
