@@ -180,7 +180,7 @@ class BossSystem:
         difficulty: str,
         arena: tuple[float, float, float, float],
     ) -> Boss:
-        if difficulty not in ("easy", "hard"):
+        if difficulty not in ("easy", "hard", "explorer"):
             raise ValueError(f"Unknown difficulty: {difficulty}")
         definition = BOSS_DEFINITIONS.get(boss_id)
         if definition is None:
@@ -279,8 +279,12 @@ class BossSystem:
             self._update_projectiles(dt, players, world_width, world_height, events)
             return events
 
-        self._move_boss(boss, dt)
-        self._run_pattern(boss, dt, self._nearest_player(players, boss), spawn_minion)
+        if boss.difficulty == "explorer":
+            # Keep the guardian present and puzzle-gated, but completely peaceful.
+            self.projectiles.clear()
+        else:
+            self._move_boss(boss, dt)
+            self._run_pattern(boss, dt, self._nearest_player(players, boss), spawn_minion)
 
         for projectile in player_projectiles:
             if not projectile.alive:
@@ -298,7 +302,8 @@ class BossSystem:
                     if defeating:
                         events.append(BossEvent("defeating", boss))
 
-        self._update_projectiles(dt, players, world_width, world_height, events)
+        if boss.difficulty != "explorer":
+            self._update_projectiles(dt, players, world_width, world_height, events)
         return events
 
     def _move_boss(self, boss: Boss, dt: float) -> None:
@@ -571,7 +576,7 @@ class BossSystem:
             if (not isinstance(boss, dict) or set(boss) != expected
                     or not isinstance(boss["id"], str) or boss["id"] not in known_ids):
                 return False
-            if not isinstance(boss["difficulty"], str) or boss["difficulty"] not in ("easy", "hard"):
+            if not isinstance(boss["difficulty"], str) or boss["difficulty"] not in ("easy", "hard", "explorer"):
                 return False
             arena = boss["arena"]
             if not isinstance(arena, (list, tuple)) or len(arena) != 4 or any(
