@@ -39,7 +39,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/light_beams.py` | 395 | partial | 2026-12-21: network setup and effects reviewed; ray stepping pending |
 | `orca_game/environment.py` | 725 | reviewed | 2026-12-21 |
 | `orca_game/ecosystem_fields.py` | 273 | reviewed | 2026-12-21 |
-| `orca_game/campaign_state_machines.py` | 128 | reviewed | 2026-12-21 |
+| `orca_game/campaign_state_machines.py` | 133 | reviewed | 2026-12-21: ordered/cycle transitions, requirements, effects and invalid-state recovery reviewed |
 
 ## 3 Level runtimes
 
