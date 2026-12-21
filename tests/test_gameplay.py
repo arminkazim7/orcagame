@@ -290,3 +290,18 @@ def test_custom_movable_object_gates_use_strict_typed_state_matching():
 
     assert captured["locked"] == frozenset({"crate"})
     assert captured["field_active"] is False
+
+
+def test_partner_anchor_interaction_updates_held_edge_state(monkeypatch):
+    game = Game(coop=True)
+    assert game.partner is not None
+    held = {"value": True}
+    monkeypatch.setattr(game.puzzle, "update_anchor", lambda player, is_held: True)
+    controls = type("Controls", (), {"is_down": lambda self, action: held["value"]})()
+
+    game._try_interact(game.partner, controls)
+    assert game.partner_interact_was_held is True
+
+    held["value"] = False
+    game._try_interact(game.partner, controls)
+    assert game.partner_interact_was_held is False
