@@ -1484,7 +1484,7 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.world.number != 2 and not self.is_custom:
+        if self.is_tide_trial or (self.world.number != 2 and not self.is_custom):
             return
         player = player or self.player
         controls = controls or self.input
