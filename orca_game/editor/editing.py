@@ -440,10 +440,13 @@ class EditorEditingMixin:
             "platforms", "hazards", "enemies", "collectibles", "decorations",
             "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
             "gravity_fields", "current_zones", "echo_surfaces", "kelp_fields",
-            "moving_platforms",
+            "moving_platforms", "water_volumes",
         )
         for key in collection_keys:
             for index in range(len(self.doc.get(key, []))):
+                include(key, index)
+        for key in geometry.PROFILE_ARRAY_PATHS:
+            for index in range(len(geometry.profile_collection(self.doc, key))):
                 include(key, index)
 
         # Start and exit anchors are fixed in the level flow, but remain
@@ -516,8 +519,10 @@ class EditorEditingMixin:
                 if isinstance(selected_item, dict):
                     owned_fields = ["id"]
                     if key in {"campaign_fans", "campaign_deflectors", "campaign_pressure_pulses",
-                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates"}:
+                               "school_route", "school_lure", "school_plate", "school_entity_current", "diver_plates", "companion_plates", "water_volumes"}:
                         owned_fields.append("device_id")
+                    if key == "water_volumes":
+                        owned_fields.append("hold_device_id")
                     if key == "school_plate":
                         owned_fields.append("cache_device_id")
                     if key == "duet_cache":
@@ -545,7 +550,7 @@ class EditorEditingMixin:
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
-        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "hold_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
         list_reference_keys = {"object_ids", "steps"}
         dependency_keys = {"requires", "gate"}
 
@@ -571,7 +576,7 @@ class EditorEditingMixin:
         for key, value in self.doc.items():
             if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
                            "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
-                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields"}:
+                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields", "pressure_profile"}:
                 continue
             visit(value, key)
         network = self.doc.get("light_network", {})
@@ -1135,7 +1140,7 @@ class EditorEditingMixin:
                 "acoustic_chamber", "acoustic_console", "shade_plates",
                 "companion_start", "companion_task", "breath_zone",
                 "breath_pockets", "pressure_zone", "pressure_domes",
-                "pressure_fields", "pressure_emitters", "pressure_relays",
+                "pressure_fields", "pressure_emitters", "pressure_relays", "water_volumes",
                 "campaign_sequences", "campaign_fans", "campaign_deflectors",
                 "campaign_frost_zones", "campaign_phased_currents",
                 "campaign_pressure_pulses", "campaign_thermal_fields",
@@ -1546,6 +1551,7 @@ class EditorEditingMixin:
         profile.setdefault("fields", [])
         profile.setdefault("emitters", [])
         profile.setdefault("relays", [])
+        profile.setdefault("water_volumes", [])
         profile.setdefault("max_exposure", 100.0)
         profile.setdefault("exposure_per_second", 16.0)
         profile.setdefault("recovery_per_second", 32.0)
@@ -2456,7 +2462,7 @@ class EditorEditingMixin:
                 "platforms", "hazards", "current_zones", "echo_surfaces", "kelp_fields", "light_obstacles",
                 "predator_prey_refuges", "surface_openings", "movable_objects",
                 "moving_platforms", "acoustic_chamber", "shade_plates", "companion_plates", "predator_prey_occluders", "breath_zone",
-                "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields",
+                "breath_pockets", "pressure_zone", "pressure_domes", "pressure_fields", "water_volumes",
             }
         ):
             return None
@@ -2806,6 +2812,44 @@ class EditorEditingMixin:
                 "device_id": None, "device_value": True,
             })
             self.selected = ("pressure_fields", len(fields) - 1)
+        elif self.tool == "tide_pool":
+            # Tide pools share a sluice and exchange water in opposite directions.
+            profile = self.doc.setdefault("pressure_profile", {})
+            volumes = profile.setdefault("water_volumes", [])
+            device_id = "tide-memory-sluice"
+            device = next((item for item in self.doc.setdefault("puzzle_devices", [])
+                           if isinstance(item, dict) and item.get("id") == device_id), None)
+            if device is None:
+                device = {
+                    "id": device_id, "label": "Tide-memory sluice",
+                    "x": left + width / 2.0, "y": top - 28.0,
+                    "initial_state": False, "interaction_radius": 104.0,
+                }
+                self.doc["puzzle_devices"].append(device)
+            hold_device_id = "tide-memory-bell"
+            hold_device = next((item for item in self.doc["puzzle_devices"]
+                                if isinstance(item, dict) and item.get("id") == hold_device_id), None)
+            if hold_device is None:
+                hold_device = {
+                    "id": hold_device_id, "label": "Tide-memory bell",
+                    "x": left + width / 2.0 + 76.0, "y": top - 28.0,
+                    "initial_state": False, "interaction_radius": 104.0,
+                }
+                self.doc["puzzle_devices"].append(hold_device)
+            filling = len(volumes) % 2 == 0
+            empty_surface = top + height
+            full_surface = top + min(18.0, height * 0.12)
+            volumes.append({
+                "id": self._unique_id("tide-pool"),
+                "x": left, "y": top, "w": width, "h": height,
+                "surface_y": empty_surface if filling else full_surface,
+                "target_y": full_surface if filling else empty_surface,
+                "closed_target_y": empty_surface if filling else full_surface,
+                "device_id": device_id, "hold_device_id": hold_device_id,
+                "transition_speed": 72.0,
+                "buoyancy": 0.42, "drag": 0.18,
+            })
+            self.selected = ("water_volumes", len(volumes) - 1)
         self.selected_items = {self.selected} if self.selected else set()
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:

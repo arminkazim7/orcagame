@@ -2,6 +2,24 @@
 
 > Consolidated on 2026-12-20 from 9 documents. Every section keeps its original text (headings are one level deeper); the first line of each section names the file it came from. Earlier commits still contain the separate files.
 
+## Tide-memory pools — first playable slice
+
+Tide-memory pools make water height an authored puzzle object in custom levels. They reuse the existing bounded custom water-volume simulation and renderer rather than introducing a second buoyancy model.
+
+### Authoring and runtime
+
+- Choose **Tide-memory pool** in the native level editor and drag a rectangle to define each basin.
+- The first placement creates a shared **Tide-memory sluice** and **Tide-memory bell** puzzle device. Further pools reuse those controls.
+- Pools alternate their authored response: with the sluice closed, even-numbered placements are low and odd-numbered placements are high; activating the sluice reverses those levels. This creates a coupled fill/drain exchange.
+- Activating the tide bell holds every linked pool at its current waterline. Deactivating it resumes movement toward the sluice-selected level.
+- Water surfaces move at a bounded rate and apply modest buoyancy and drag to divers inside the basin.
+- The pool records live under `pressure_profile.water_volumes`; a profile containing only water volumes is valid and does not enable crush-depth exposure.
+- Pool rectangles, waterline bounds, transition speed, buoyancy, drag and device references are validated. Pool records can be selected, moved, resized and saved in the editor.
+
+### Current acceptance boundary
+
+The first slice is implemented in PR #546. The existing resume format preserves the sluice and bell puzzle-device states, but does not yet serialize a waterline partway through its transition. Mid-transition resume, explicit reset controls, timed holds, visual pool-link overlays and campaign-level authored puzzle placement remain follow-up work. Do not mark the mechanic fully accepted until these cases and desktop/browser playtests are covered.
+
 ## Contents
 
 - [W-3: Bioluminescence](#w-3-bioluminescence) — `docs/level-design/BIOLUMINESCENCE.md`
