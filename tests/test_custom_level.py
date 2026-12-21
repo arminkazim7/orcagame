@@ -416,11 +416,12 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
     document = sample_level()
     document["puzzle_devices"] = [{
         "id": "pressure-coil", "label": "Pressure coil", "x": 240, "y": 200,
-        "initial_state": True,
+        "initial_state": 2,
     }]
     document["pressure_profile"] = {
         "emitters": [{
-            "id": "test-emitter", "device_id": "pressure-coil", "x": 80.0, "y": 200.0,
+            "id": "test-emitter", "device_id": "pressure-coil", "device_value": 2,
+            "x": 80.0, "y": 200.0,
             "direction": [1.0, 0.0], "range": 500.0, "half_angle": 1.0,
             "strength": 100.0, "cooldown": 1.0,
         }],
@@ -442,8 +443,14 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
         game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0.0
     assert game.player.vy > 0.0
-    assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
+    assert game.custom_pressure_networks[0][3] == pytest.approx(1.0)
     assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    document["pressure_profile"]["emitters"][0]["device_value"] = "active"
+    assert any(
+        issue.severity == "error" and "device_value must be boolean or integer" in issue.message
+        for issue in validate_level(document)
+    )
 
 
 def test_level_three_campaign_import_requires_all_four_hearts() -> None:
