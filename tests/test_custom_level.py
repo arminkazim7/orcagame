@@ -7519,3 +7519,62 @@ def test_ep5_legacy_campaign_runtime_keeps_level_twelve_optics_and_sequences() -
     puzzle._interact_campaign_mechanic("tide-deflector", "Tide deflector")
     assert puzzle.states["tide-receiver"] is True
     assert len(puzzle.beam_segments) == 2
+
+
+
+def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "tide-memory-sluice", "label": "Tide-memory sluice",
+        "x": 400, "y": 250, "initial_state": False,
+    }]
+    document["pressure_profile"] = {"water_volumes": [
+        {
+            "id": "west-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+            "surface_y": 380, "target_y": 218, "closed_target_y": 380,
+            "device_id": "tide-memory-sluice", "transition_speed": 72,
+            "buoyancy": 0.42, "drag": 0.18,
+        },
+        {
+            "id": "east-pool", "x": 900, "y": 200, "w": 300, "h": 180,
+            "surface_y": 218, "target_y": 380, "closed_target_y": 218,
+            "device_id": "tide-memory-sluice", "transition_speed": 72,
+            "buoyancy": 0.42, "drag": 0.18,
+        },
+    ]}
+    restored = loads_level(dumps_level(document))
+    game = Game(custom_level=to_campaign_level(restored))
+    west, east = game.custom_water_volumes
+
+    assert west["surface_y"] == 380
+    assert east["surface_y"] == 218
+    game.puzzle.states["tide-memory-sluice"] = True
+    game._apply_custom_water_volumes(1.0)
+
+    assert west["surface_y"] == pytest.approx(308.0)
+    assert east["surface_y"] == pytest.approx(290.0)
+    assert game.custom_water_volumes[0]["device_id"] == game.custom_water_volumes[1]["device_id"]
+
+
+def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None:
+    from orca_game.editor.app import PALETTE, new_document
+    from orca_game.editor import geometry
+
+    editor = make_editor()
+    editor.doc = new_document()
+    try:
+        assert ("Tide-memory pool", "tide_pool") in PALETTE
+        editor.tool = "tide_pool"
+        editor.place_rectangle((200, 200), (500, 380))
+        editor.place_rectangle((900, 200), (1200, 380))
+
+        pools = editor.doc["pressure_profile"]["water_volumes"]
+        assert len(pools) == 2
+        assert pools[0]["device_id"] == pools[1]["device_id"] == "tide-memory-sluice"
+        assert pools[0]["target_y"] < pools[0]["closed_target_y"]
+        assert pools[1]["target_y"] > pools[1]["closed_target_y"]
+        assert geometry.hit_test(editor.doc, (300, 260)) == ("water_volumes", 0)
+        assert geometry.hit_test(editor.doc, (1000, 260)) == ("water_volumes", 1)
+        assert to_campaign_level(editor.doc).pressure_profile["water_volumes"] == pools
+    finally:
+        editor.running = False
