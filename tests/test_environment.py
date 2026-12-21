@@ -18,6 +18,7 @@ from orca_game.environment import (
 )
 from orca_game.models import Player
 from orca_game.game import Game
+from orca_game.config import SIMULATION_STEP
 
 
 class Camera:
@@ -55,7 +56,7 @@ def test_breath_and_pressure_share_finite_zone_and_timer_validation():
             PressureDepthSystem(zone, (dome,), **invalid_timer)
 
 
-def test_breath_system_caps_large_frame_delta_to_fifty_milliseconds():
+def test_breath_system_keeps_component_delta_unclamped():
     system = BreathSystem(
         zone=(0, 0, 1000, 500),
         pockets=(BreathPocket("safe", 400, 400, 50, 50),),
@@ -67,14 +68,14 @@ def test_breath_system_caps_large_frame_delta_to_fifty_milliseconds():
     diver = Player(x=40, y=100)
 
     drained = system.update(diver, 1.0)
-    assert drained["air"] == pytest.approx(99.5)
+    assert drained["air"] == pytest.approx(90.0)
 
     state = system.state_for(0)
     state.air = 50
     state.grace_remaining = 0.5
     state.damage_remaining = 0.5
     refilled = system.update(Player(x=410, y=410), 1.0)
-    assert refilled["air"] == pytest.approx(51.0)
+    assert refilled["air"] == pytest.approx(70.0)
     assert refilled["grace_remaining"] == pytest.approx(1.0)
     assert refilled["damage_remaining"] == pytest.approx(1.0)
 
@@ -82,7 +83,7 @@ def test_breath_system_caps_large_frame_delta_to_fifty_milliseconds():
     state.grace_remaining = 0.5
     state.damage_remaining = 0.5
     depleted = system.update(diver, 1.0)
-    assert depleted["grace_remaining"] == pytest.approx(0.45)
+    assert depleted["grace_remaining"] == pytest.approx(0.0)
     assert depleted["damage"] is False
 
 
@@ -553,3 +554,21 @@ def test_trench_light_landmarks_are_authored_only_on_campaign_levels_seven_to_ni
             assert all(item[3] > 0 for item in level.trench_lights)
         else:
             assert level.trench_lights == ()
+
+
+
+def test_game_bounds_breath_system_calls_to_simulation_steps_after_long_frames(monkeypatch):
+    game = Game(level_number=13)
+    original_update = game.breath_system.update
+    received_steps = []
+
+    def recording_update(player, delta_time, player_index=0):
+        received_steps.append(delta_time)
+        return original_update(player, delta_time, player_index)
+
+    monkeypatch.setattr(game.breath_system, "update", recording_update)
+    game.update(1.0)  # Game.update clamps the frame to 1/15 s before sub-stepping.
+
+    assert received_steps
+    assert len(received_steps) == 4
+    assert all(0.0 < step <= SIMULATION_STEP for step in received_steps)
