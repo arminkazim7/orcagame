@@ -647,7 +647,10 @@ class TrenchLightingSystem:
 
     def __init__(self, level_number: int) -> None:
         self.level_number = level_number if level_number in self.AUTHORED else 0
-        self.ambient_alpha = self.AMBIENT_ALPHA if self.level_number else 0.0
+        self.ambient_alpha = (
+            max(0.0, min(1.0, float(self.AMBIENT_ALPHA)))
+            if self.level_number else 0.0
+        )
         self.authored_sources = tuple(
             TrenchLight(*item) for item in self.AUTHORED.get(self.level_number, ())
         )
@@ -662,9 +665,12 @@ class TrenchLightingSystem:
             if len(lights) >= self.MAX_PLAYER_LIGHTS:
                 break
             if player is not None:
+                player_radius = max(1.0, min(
+                    float(self.MAX_RADIUS), float(self.PLAYER_RADIUS),
+                ))
                 lights.append(TrenchLight(
                     f"player-lantern-{index}", player.center_x, player.center_y,
-                    self.PLAYER_RADIUS, "lantern",
+                    player_radius, "lantern",
                 ))
         for source in self.authored_sources[:self.MAX_AUTHORED_LIGHTS]:
             if len(lights) >= self.MAX_LIGHTS:
@@ -675,9 +681,12 @@ class TrenchLightingSystem:
                 break
             if projectile is None or not getattr(projectile, "alive", False):
                 continue
+            spore_radius = max(1.0, min(
+                float(self.MAX_RADIUS), float(self.SPORE_RADIUS),
+            ))
             lights.append(TrenchLight(
                 f"glow-spore-{index}", float(projectile.x), float(projectile.y),
-                self.SPORE_RADIUS, "spore",
+                spore_radius, "spore",
             ))
         return tuple(lights)
 
@@ -691,10 +700,20 @@ class TrenchLightingSystem:
         rectangles: list[tuple[float, float, float, float]] = []
         angles = [index * math.tau / ray_count for index in range(ray_count)]
         for obstacle in obstacles:
-            x = float(getattr(obstacle, "x", 0))
-            y = float(getattr(obstacle, "y", 0))
-            width = float(getattr(obstacle, "width", 0))
-            height = float(getattr(obstacle, "height", 0))
+            if isinstance(obstacle, Mapping):
+                if obstacle.get("blocksLight", True) is False:
+                    continue
+                x = float(obstacle.get("x", 0))
+                y = float(obstacle.get("y", 0))
+                width = float(obstacle.get("width", obstacle.get("w", 0)))
+                height = float(obstacle.get("height", obstacle.get("h", 0)))
+            else:
+                if getattr(obstacle, "blocksLight", True) is False:
+                    continue
+                x = float(getattr(obstacle, "x", 0))
+                y = float(getattr(obstacle, "y", 0))
+                width = float(getattr(obstacle, "width", getattr(obstacle, "w", 0)))
+                height = float(getattr(obstacle, "height", getattr(obstacle, "h", 0)))
             if width <= 0 or height <= 0:
                 continue
             rectangles.append((x, y, width, height))
