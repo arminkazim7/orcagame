@@ -42,8 +42,10 @@ def map_event(event: pygame.event.Event, window: Size, logical: Size) -> pygame.
     if event.type in (pygame.FINGERDOWN, pygame.FINGERUP, pygame.FINGERMOTION):
         scale, left, top, width, height = fit(window, logical)
         data = dict(event.dict)
-        data["x"] = min(1.0, max(0.0, (event.x * window[0] - left) / width))
-        data["y"] = min(1.0, max(0.0, (event.y * window[1] - top) / height))
+        # Do not clamp touches in the letterbox bars onto the canvas edge:
+        # menu and virtual-control hit testing must see them as out of bounds.
+        data["x"] = (event.x * window[0] - left) / width
+        data["y"] = (event.y * window[1] - top) / height
         return pygame.event.Event(event.type, data)
     return event
 
