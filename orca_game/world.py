@@ -162,7 +162,9 @@ def _nearest_floor_support(
         candidate for candidate in candidates
         if not avoid_hazards or candidate[3] >= 0
     ]
-    pool = safe or candidates
+    if avoid_hazards and not safe:
+        raise ValueError("No hazard-free bottom-floor support for campaign pickup")
+    pool = safe
     support, x, _distance, _hazard_clearance = min(
         pool, key=lambda item: (item[2], -item[3]),
     )

@@ -183,6 +183,22 @@ def test_campaign_layout_rejects_non_integer_and_out_of_range_numbers(number):
         create_campaign_level(number)
 
 
+def test_pickup_support_rejects_fallback_when_every_floor_position_overlaps_a_hazard():
+    from orca_game.models import Platform
+    from orca_game.world import Hazard, _nearest_floor_support
+
+    floors = (Platform(0, 480, 100, 80, False, "covered-floor"),)
+    hazards = (Hazard("covering-hazard", "spikes", 0, 458, 100, 22),)
+
+    with pytest.raises(ValueError, match="No hazard-free bottom-floor support"):
+        _nearest_floor_support(50, floors, hazards, avoid_hazards=True)
+
+    # Callers that do not request hazard avoidance retain best-effort placement.
+    support, x = _nearest_floor_support(50, floors, hazards, avoid_hazards=False)
+    assert support.id == "covered-floor"
+    assert 12 <= x <= 58
+
+
 def test_kelp_forest_level_ten_static_layout_matches_authored_source():
     level = create_campaign_level(10)
 
