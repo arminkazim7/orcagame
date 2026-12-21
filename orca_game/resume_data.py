@@ -158,7 +158,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid bonus stage."
     elif type(level) is not int or level not in range(1, 22):
         return False, "Invalid campaign level."
-    if data.get("difficulty") not in ("easy", "hard") or type(data.get("coop")) is not bool:
+    if data.get("difficulty") not in ("easy", "hard", "explorer") or type(data.get("coop")) is not bool:
         return False, "Invalid run settings."
     for key in ("player", "partner"):
         player = data.get(key)
