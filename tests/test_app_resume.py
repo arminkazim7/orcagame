@@ -51,3 +51,28 @@ def test_campaign_resume_restores_run_and_applies_current_profile():
     assert target.mode == "playing"
     assert target._last_deaths == restored.deaths
     pygame.quit()
+
+
+def test_profile_application_copies_current_identity_and_accessibility():
+    from types import SimpleNamespace
+
+    from orca_game.app import _apply_presentation_profile
+
+    presentation = Presentation()
+    presentation.profile_name = "Current Explorer"
+    presentation.profile_title = "Tide Keeper"
+    presentation.profile_palette = "sunset"
+    presentation.trail_style = "sparkles"
+    presentation.victory_effect = "confetti"
+    presentation.options["large_text"] = True
+    game = SimpleNamespace()
+
+    _apply_presentation_profile(game, presentation)
+
+    assert game.profile_name == "Current Explorer"
+    assert game.profile_title == "Tide Keeper"
+    assert game.profile_palette == "sunset"
+    assert game.trail_style == "sparkles"
+    assert game.victory_effect == "confetti"
+    assert game.accessibility["large_text"] is True
+    assert game.accessibility["palette"] == presentation.palette
