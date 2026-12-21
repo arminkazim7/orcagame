@@ -441,3 +441,35 @@ def test_trench_light_visibility_stops_at_platform_edges():
     # The ray pointing east meets the wall's near face, rather than passing through.
     east = min(polygon, key=lambda point: abs(point[1] - light.y))
     assert east[0] <= 100.01
+
+
+def test_trench_visibility_skips_obstacles_marked_as_non_blocking():
+    system = TrenchLightingSystem(7)
+    light = system.sources_for((Player(x=0, y=0),))[0]
+    wall = {"x": 100, "y": -50, "w": 20, "h": 100, "blocksLight": True}
+    window = {**wall, "blocksLight": False}
+
+    blocked = system.visibility_polygon(light, (wall,))
+    unblocked = system.visibility_polygon(light, (window,))
+
+    blocked_east = min(blocked, key=lambda point: abs(point[1] - light.y))
+    unblocked_east = min(unblocked, key=lambda point: abs(point[1] - light.y))
+    assert blocked_east[0] <= 100.01
+    assert unblocked_east[0] == pytest.approx(light.x + light.radius)
+
+
+@pytest.mark.parametrize(("ambient", "expected"), [(-0.5, 0.0), (1.5, 1.0)])
+def test_trench_lighting_clamps_ambient_alpha_and_light_radii(monkeypatch, ambient, expected):
+    monkeypatch.setattr(TrenchLightingSystem, "AMBIENT_ALPHA", ambient)
+    monkeypatch.setattr(TrenchLightingSystem, "PLAYER_RADIUS", 400.0)
+    monkeypatch.setattr(TrenchLightingSystem, "SPORE_RADIUS", 400.0)
+    system = TrenchLightingSystem(7)
+
+    lights = system.sources_for(
+        (Player(x=0, y=0),),
+        (SimpleNamespace(x=100, y=100, alive=True),),
+    )
+
+    assert system.ambient_alpha == expected
+    assert lights[0].radius == system.MAX_RADIUS
+    assert lights[-1].radius == system.MAX_RADIUS
