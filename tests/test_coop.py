@@ -86,8 +86,13 @@ def test_both_divers_use_the_same_seedshot_pattern(player_index, double_shot, fa
     else:
         expected = [(muzzle_x, muzzle_y, velocity_x, 0)]
 
-    actual = [(shot.x, shot.y, shot.vx, shot.vy) for shot in game.projectiles]
-    assert actual == pytest.approx(expected)
+    actual = [
+        value
+        for shot in game.projectiles
+        for value in (shot.x, shot.y, shot.vx, shot.vy)
+    ]
+    expected_values = [value for shot in expected for value in shot]
+    assert actual == pytest.approx(expected_values)
     assert cooldown == pytest.approx(0.22)
     assert [event for event, _details in game.audio_events].count("shoot") == 1
 
