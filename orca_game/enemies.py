@@ -199,6 +199,7 @@ AERIAL_TYPES = {
 DIFFICULTY = {
     "easy": {"enemy_speed": 55.0, "flyer_speed": 45.0, "projectile_speed": 230.0, "fire_rate": 1.0, "count": 1.0, "contact_damage": 1},
     "hard": {"enemy_speed": 80.0, "flyer_speed": 65.0, "projectile_speed": 300.0, "fire_rate": 0.7, "count": 1.5, "contact_damage": 2},
+    "explorer": {"enemy_speed": 0.0, "flyer_speed": 0.0, "projectile_speed": 0.0, "fire_rate": 999999.0, "count": 0.0, "contact_damage": 0},
 }
 
 
@@ -377,6 +378,9 @@ class WalkerSystem:
         )
 
     def _spawn_level_walkers(self) -> None:
+        # Explorer mode is a peaceful sightseeing and puzzle-solving run.
+        if self.difficulty == "explorer":
+            return
         # Custom levels use explicit placements: one authored enemy per spawn
         # point, with no campaign density roll or difficulty count multiplier.
         if self.level.number == 0:

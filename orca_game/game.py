@@ -1791,6 +1791,8 @@ class Game:
         self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
 
     def _take_damage(self, source: str, player: Player | None = None, *, amount: int = 1) -> bool:
+        if self.difficulty == "explorer":
+            return False
         player = player or self.player
         if player.invulnerability_seconds > 0:
             return False
@@ -1925,6 +1927,8 @@ class Game:
 
     def _check_void_fall(self, player: Player | None = None) -> None:
         """Apply the shared fall penalty and respawn the diver who fell."""
+        if self.difficulty == "explorer":
+            return
         player = player or self.player
         is_partner = player is self.partner
         cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds
