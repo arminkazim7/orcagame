@@ -1424,7 +1424,7 @@ class LevelFourPuzzle:
         if key in self._RECEIVERS or key == "forecourt-magnetic-cradle":
             return False
         if key == "forecourt-magnet":
-            return self.states[key] != 1
+            return self.states[key] in (0, 1, 2)
         if key == "forecourt-iron-relic":
             return self.states[key] != 1
         if key == "sentinel-shield":
@@ -1456,8 +1456,12 @@ class LevelFourPuzzle:
 
         key = device.id
         if key == "forecourt-magnet":
-            self.states[key] = 1
-            self.last_hint = "The forecourt magnetic coil is attracting the iron relic."
+            self.states[key] = (int(self.states[key]) + 1) % 3
+            self.last_hint = {
+                0: "The forecourt magnetic coil is off.",
+                1: "The forecourt magnetic coil is attracting the iron relic.",
+                2: "The forecourt magnetic coil is repelling the iron relic.",
+            }[self.states[key]]
         elif key == "forecourt-iron-relic":
             if self.states["forecourt-magnet"] != 1:
                 self.last_hint = "Switch on the forecourt magnetic coil before moving the iron relic."
