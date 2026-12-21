@@ -148,3 +148,32 @@ def test_ray_segments_stay_within_the_authored_work_budget():
     result = trace_light_network(network, {})
 
     assert len(result["segments"]) <= 2
+
+def test_mirror_reflects_rays_and_honours_the_bounce_limit():
+    network = {
+        "sources": [{
+            "id": "test-lantern",
+            "x": 0.0,
+            "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0},
+            "maxDistance": 100.0,
+        }],
+        "mirrors": [{
+            "id": "test-mirror",
+            "deviceId": "mirror-state",
+            "x": 20.0,
+            "y": 0.0,
+            "radius": 5.0,
+            "normals": [[1.0, 0.0]],
+        }],
+        "maxBounces": 1,
+        "maxSegments": 8,
+    }
+
+    reflected = trace_light_network(network, {"mirror-state": 0})
+    assert [segment["hit_type"] for segment in reflected["segments"]] == ["mirror", "range"]
+    assert reflected["segments"][1]["to"][0] < reflected["segments"][1]["from"][0]
+
+    capped = trace_light_network({**network, "maxBounces": 0}, {"mirror-state": 0})
+    assert len(capped["segments"]) == 1
+    assert capped["segments"][0]["hit_type"] == "mirror"
