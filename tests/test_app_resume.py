@@ -98,5 +98,5 @@ def test_campaign_snapshot_builder_restores_game_without_presentation_state():
     assert restored.player.x == 1432.5
     assert restored.score == 1800
     assert restored.deaths == 1
-    assert restored.profile_name == ""
+    assert not hasattr(restored, "profile_name")
     pygame.quit()
