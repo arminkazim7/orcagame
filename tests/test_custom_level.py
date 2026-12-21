@@ -84,6 +84,109 @@ def test_validation_reports_missing_enemy_platform() -> None:
                for issue in validate_level(data))
 
 
+def test_validation_rejects_missing_device_state_machine_effect_targets() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "source-valve", "label": "Source valve", "x": 200, "y": 250,
+         "initial_state": False},
+    ]
+    data["objective"] = {
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "kind": "custom_campaign",
+            "device_state_machines": [{
+                "id": "valve-route",
+                "mode": "ordered",
+                "steps": [{
+                    "device_id": "source-valve",
+                    "state": True,
+                    "effects": [{"device_id": "misspelled-receiver", "state": True}],
+                }],
+            }],
+        },
+    }
+
+    issues = validate_level(data)
+
+    assert any(
+        issue.severity == "error"
+        and "device state machine effect references missing device 'misspelled-receiver'"
+        in issue.message
+        for issue in issues
+    )
+
+
+def test_validation_accepts_device_state_machine_effects_to_real_devices() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "source-valve", "label": "Source valve", "x": 200, "y": 250,
+         "initial_state": False},
+        {"id": "receiver-device", "label": "Receiver", "x": 300, "y": 250,
+         "initial_state": False},
+    ]
+    data["objective"] = {
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "kind": "custom_campaign",
+            "device_state_machines": [{
+                "id": "valve-route",
+                "mode": "ordered",
+                "requires": [{"id": "source-valve", "state": False}],
+                "steps": [{
+                    "device_id": "source-valve",
+                    "state": True,
+                    "effects": [{"device_id": "receiver-device", "state": True}],
+                }],
+            }],
+        },
+    }
+
+    issues = validate_level(data)
+
+    assert not any(
+        issue.severity == "error" and "device state machine" in issue.message
+        for issue in issues
+    )
+
+
+def test_validation_accepts_state_machine_effects_to_light_receivers() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "source-valve", "label": "Source valve", "x": 200, "y": 250,
+         "initial_state": False},
+    ]
+    data["light_network"] = {
+        "maxBounces": 2,
+        "maxSegments": 8,
+        "sources": [],
+        "mirrors": [],
+        "receivers": [{"id": "light-receiver", "x": 320, "y": 250, "radius": 16}],
+        "obstacles": [],
+    }
+    data["objective"] = {
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "kind": "custom_campaign",
+            "device_state_machines": [{
+                "id": "valve-route",
+                "mode": "ordered",
+                "steps": [{
+                    "device_id": "source-valve",
+                    "state": True,
+                    "effects": [{"device_id": "light-receiver", "state": True}],
+                }],
+            }],
+        },
+    }
+
+    issues = validate_level(data)
+
+    assert not any(
+        issue.severity == "error" and "device state machine" in issue.message
+        for issue in issues
+    )
+
+
 
 def test_validation_warns_when_checkpoint_has_no_supporting_platform() -> None:
     data = sample_level()
