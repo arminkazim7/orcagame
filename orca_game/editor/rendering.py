@@ -346,6 +346,24 @@ class EditorRenderingMixin:
                 if self.show_overlays:
                     self.screen.blit(self.small.render("Pressure zone", True, (205, 175, 255)),
                                      (rect.left + 3, max(42, rect.top - 17)))
+            for index, pool in enumerate(pressure.get("water_volumes", [])):
+                if not isinstance(pool, dict):
+                    continue
+                draw_rect(
+                    "water_volumes", index, pool, (73, 196, 211),
+                    f"Tide pool · sluice {pool.get('device_id') or 'open'} · bell {pool.get('hold_device_id') or 'none'}",
+                )
+                x, y = number(pool.get("x", 0)), number(pool.get("y", 0))
+                width = number(pool.get("w", 1))
+                surface_y = number(pool.get("surface_y", y + number(pool.get("h", 1))))
+                waterline = screen_rect(x, surface_y, width, 2)
+                pygame.draw.line(self.screen, (112, 240, 230),
+                                 waterline.topleft, waterline.topright, 3)
+                if self.show_overlays:
+                    self.screen.blit(
+                        self.small.render("TIDE", True, (135, 245, 232)),
+                        (waterline.left + 4, max(42, waterline.top - 17)),
+                    )
             for index, dome in enumerate(pressure.get("domes", [])):
                 if isinstance(dome, dict):
                     draw_rect("pressure_domes", index, dome, (124, 190, 255),
