@@ -453,7 +453,12 @@ async def main(level_path: str | None = None) -> None:
             if game is not None:
                 game.input.configure_bindings(presentation.control_bindings["player1"])
                 game.partner_input.configure_bindings(presentation.control_bindings["player2"])
-            if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
+            if (
+                event.type == pygame.KEYDOWN
+                and previous_mode == "playing"
+                and presentation.mode == "playing"
+                and game is not None
+            ):
                 key_name = pygame.key.name(event.key)
                 if game.handle_shade_key(key_name):
                     pass
