@@ -334,6 +334,7 @@ class Game:
                 ) for item in relays if item.get("emitter_id") == emitter_id)
                 self.custom_pressure_networks.append((
                     str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
+                    emitter_data.get("device_value", True),
                     PressureNetwork(emitter, linked_relays), 0.0,
                 ))
         else:
@@ -858,14 +859,16 @@ class Game:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
         updated_networks = []
-        for device_id, network, cooldown in self.custom_pressure_networks:
+        for device_id, device_value, network, cooldown in self.custom_pressure_networks:
             cooldown = max(0.0, cooldown - step)
             if device_id is None:
                 if cooldown <= 0.0:
                     network.fire(actors)
                     cooldown = network.emitter.cooldown
             else:
-                active = self.puzzle.states.get(device_id) is True
+                active = _same_typed_state(
+                    self.puzzle.states.get(device_id), device_value,
+                )
                 was_active = self.custom_pressure_network_active.get(device_id, False)
                 if active and not was_active and cooldown <= 0.0:
                     self.custom_pressure_network_warnings[device_id] = 0.35
@@ -881,7 +884,7 @@ class Game:
                     else:
                         self.custom_pressure_network_warnings[device_id] = warning
                 self.custom_pressure_network_active[device_id] = active
-            updated_networks.append((device_id, network, cooldown))
+            updated_networks.append((device_id, device_value, network, cooldown))
         self.custom_pressure_networks = updated_networks
 
     def _update_custom_currents(self, player: Player) -> None:
