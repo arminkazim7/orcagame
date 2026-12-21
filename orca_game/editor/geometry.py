@@ -41,6 +41,7 @@ PROFILE_ARRAY_PATHS = {
     "pressure_fields": ("pressure_profile", "fields"),
     "pressure_emitters": ("pressure_profile", "emitters"),
     "pressure_relays": ("pressure_profile", "relays"),
+    "water_volumes": ("pressure_profile", "water_volumes"),
     "campaign_sequences": ("objective", "campaign_runtime", "ordered_sequences"),
     "campaign_fans": ("objective", "campaign_runtime", "rotating_fans"),
     "campaign_deflectors": ("objective", "campaign_runtime", "deflectors"),
@@ -295,7 +296,7 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
     for key in ("acoustic_console", "companion_start", "companion_task", "school_start", "school_lure", "school_plate", "school_route",
                 "pressure_emitters", "pressure_relays", "campaign_fans", "campaign_deflectors",
                 "campaign_pressure_pulses", "campaign_sequences", "campaign_frost_zones", "campaign_phased_currents", "campaign_thermal_fields", "campaign_root_weights", "campaign_anchors", "duet_cache", "diver_plates", "companion_plates", "school_entity_current", "shade_plates",
-                "breath_pockets", "pressure_domes", "pressure_fields", "light_obstacles",
+                "breath_pockets", "pressure_domes", "pressure_fields", "water_volumes", "light_obstacles",
                 "acoustic_chamber"):
         items = profile_collection(document, key)
         for index in range(len(items) - 1, -1, -1):
