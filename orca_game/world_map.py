@@ -85,13 +85,19 @@ def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
     selected: int = 1, *, high_contrast: bool = False, reduced_motion: bool = False,
     orcalord_unlocked: bool = False, all_unlocked: bool = False,
+    easy_completed: set[int] | list[int] | tuple[int, ...] = (),
+    hard_completed: set[int] | list[int] | tuple[int, ...] = (),
+    explorer_completed: set[int] | list[int] | tuple[int, ...] = (),
 ) -> None:
-    """Draw the campaign atlas with realm cartography, route, progress and guardian seals."""
+    """Draw the campaign atlas with difficulty-specific completion colours."""
     width, height = screen.get_size()
     if width < 1 or height < 1:
         return
     selected = max(1, min(21, int(selected)))
     valid = {n for n in completed if type(n) is int and 1 <= n <= 21}
+    easy_valid = {n for n in easy_completed if type(n) is int and 1 <= n <= 21}
+    hard_valid = {n for n in hard_completed if type(n) is int and 1 <= n <= 21}
+    explorer_valid = {n for n in explorer_completed if type(n) is int and 1 <= n <= 21}
     available = set(unlocked_campaign_levels(valid, all_unlocked=all_unlocked))
     rect = _map_rect((width, height))
     scale = min(width, height)
@@ -182,7 +188,13 @@ def draw_world_map(
             point = points[level - 1]
             is_clear = level in valid
             is_ready = level in available and not is_clear
-            if is_clear:
+            if level in hard_valid:
+                fill, edge, status = (255, 196, 48), (255, 246, 190), "HARD"
+            elif level in easy_valid:
+                fill, edge, status = (218, 164, 60), (255, 239, 165), "EASY"
+            elif level in explorer_valid:
+                fill, edge, status = (54, 166, 104), (167, 255, 195), "EXPLORE"
+            elif is_clear:
                 fill, edge, status = (218, 164, 60), (255, 239, 165), "CLEAR"
             elif is_ready:
                 fill, edge, status = (106, 199, 215), (224, 252, 255), "DIVE"
@@ -200,7 +212,7 @@ def draw_world_map(
                 pygame.draw.circle(screen, gold, point, node_radius + 5, 2)
                 pygame.draw.circle(screen, gold, (point[0], point[1] - node_radius - 9), 3)
             # Tiny status tab below each marker keeps state readable without clutter.
-            status_colour = gold if is_clear else (155, 231, 239) if is_ready else muted
+            status_colour = (255, 239, 157) if level in hard_valid else (255, 221, 110) if level in easy_valid else (139, 235, 171) if level in explorer_valid else (155, 231, 239) if is_ready else muted
             _text(screen, micro_font, status, status_colour,
                   (point[0], point[1] + node_radius + 9))
 
@@ -244,8 +256,9 @@ def draw_world_map(
           (bar.right + 76, bar.centery))
 
     legend_y = rect.bottom + max(20, round(height * 0.047))
-    legend_items = (("● CLEAR", (235, 190, 88)), ("● READY", (132, 219, 231)),
-                    ("● LOCKED", muted), ("♛ GUARDIAN", gold))
+    legend_items = (("● EXPLORER", (105, 218, 145)), ("● EASY", (255, 221, 110)),
+                    ("● HARD", (255, 239, 157)), ("● READY", (132, 219, 231)),
+                    ("● LOCKED", muted))
     total_legend_width = sum(tiny_font.size(label)[0] + 18 for label, _ in legend_items)
     x = max(8, (width - total_legend_width) // 2)
     for label, colour in legend_items:
