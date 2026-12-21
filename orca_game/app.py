@@ -95,8 +95,8 @@ def _apply_presentation_profile(game: Game, presentation: Presentation) -> None:
     game.accessibility = {**presentation.options, "palette": presentation.palette}
 
 
-def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game:
-    """Rebuild a campaign game from its resume snapshot and apply the active profile."""
+def _build_campaign_game(snapshot: dict) -> Game:
+    """Construct and restore campaign gameplay state without presentation side effects."""
     game = Game(
         level_number=snapshot["level"],
         difficulty=snapshot["difficulty"],
@@ -104,6 +104,12 @@ def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game
         coop=snapshot["coop"],
     )
     restore_game(game, snapshot)
+    return game
+
+
+def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game:
+    """Rebuild a campaign game from its resume snapshot and apply the active profile."""
+    game = _build_campaign_game(snapshot)
     _apply_presentation_profile(game, presentation)
     presentation.mode = "playing"
     presentation._last_deaths = game.deaths
@@ -235,15 +241,11 @@ async def main(level_path: str | None = None) -> None:
                 imported_resume, conversion_note = convert_javascript_live_save(source, progress)
 
             # Validate the converted run completely before committing either store.
-            imported_game = None
-            if imported_resume is not None:
-                imported_game = Game(
-                    level_number=imported_resume["level"],
-                    difficulty=imported_resume["difficulty"],
-                    bonus_stage=imported_resume["bonus_stage"],
-                    coop=imported_resume["coop"],
-                )
-                restore_game(imported_game, imported_resume)
+            # Build first, but defer presentation side effects until both stores commit.
+            imported_game = (
+                _build_campaign_game(imported_resume)
+                if imported_resume is not None else None
+            )
 
             clear_resume = source_kind == "Pygame transfer" and imported_resume is None
             if not _commit_campaign_import_stores(
