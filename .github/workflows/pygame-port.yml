@@ -23,6 +23,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Set up Node.js for frozen source parity export
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Refresh extended parity fixture from retained JavaScript reference
+        run: |
+          git worktree add --detach /tmp/orcagame-js-reference 1306e2fe8e000fe29eb590bc9ad8152f595253a5
+          node --experimental-default-type=module \
+            /tmp/orcagame-js-reference/tools/export-puzzle-data-parity.mjs \
+            > tests/fixtures/puzzle-data-parity.json
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
