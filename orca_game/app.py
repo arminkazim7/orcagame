@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 import pygame
@@ -102,6 +103,28 @@ ECHO_KEYS = {
     pygame.K_g: 4, pygame.K_h: 5, pygame.K_j: 6, pygame.K_k: 7,
 }
 
+DEV_SHORTCUTS_ENV = "ORCAGAME_ENABLE_DEV_SHORTCUTS"
+
+
+def _development_shortcuts_enabled(environ=None, *, platform: str | None = None) -> bool:
+    """Enable direct stage shortcuts only by explicit desktop development opt-in."""
+    values = os.environ if environ is None else environ
+    runtime_platform = sys.platform if platform is None else platform
+    requested = str(values.get(DEV_SHORTCUTS_ENV, "")).strip().casefold()
+    return runtime_platform != "emscripten" and requested in {"1", "true", "yes", "on"}
+
+
+def _development_shortcut_target(event, *, custom_mode: bool, enabled: bool):
+    """Return a debug stage target only for enabled desktop campaign runs."""
+    if not enabled or custom_mode or getattr(event, "type", None) != pygame.KEYDOWN:
+        return None
+    if event.key in LEVEL_KEYS:
+        return ("campaign", LEVEL_KEYS[event.key])
+    if event.key in ECHO_KEYS and getattr(event, "mod", 0) & pygame.KMOD_CTRL:
+        return ("echo", ECHO_KEYS[event.key])
+    return None
+
+
 # Menus draw on a plain backdrop so the live level and its HUD never bleed through the text.
 MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
@@ -119,6 +142,7 @@ async def main(level_path: str | None = None) -> None:
     screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
     clock = pygame.time.Clock()
     custom_mode = level_path is not None
+    development_shortcuts = _development_shortcuts_enabled()
     game: Game | None = None
     if custom_mode:
         try:
@@ -338,13 +362,15 @@ async def main(level_path: str | None = None) -> None:
                 continue
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
-                if not custom_mode and event.key in LEVEL_KEYS:
-                    presentation.request_campaign_level(LEVEL_KEYS[event.key])
-                    resume_snapshot = None
-                    presentation.resume_available = False
-                    continue
-                if not custom_mode and event.key in ECHO_KEYS and event.mod & pygame.KMOD_CTRL:
-                    game = presentation.begin(bonus=ECHO_KEYS[event.key])
+                debug_target = _development_shortcut_target(
+                    event, custom_mode=custom_mode, enabled=development_shortcuts,
+                )
+                if debug_target is not None:
+                    shortcut_kind, stage = debug_target
+                    if shortcut_kind == "campaign":
+                        presentation.request_campaign_level(stage)
+                    else:
+                        game = presentation.begin(bonus=stage)
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
