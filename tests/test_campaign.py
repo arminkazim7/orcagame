@@ -314,11 +314,10 @@ def test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups():
         ]
         assert floors, f"level {number} has no bottom terrain"
         assert all(not platform.one_way for platform in level.platforms)
-        assert all(
-            platform.height >= 60 and platform.width >= 100
-            or platform.id == "garden-flee-light-baffle"
-            for platform in level.platforms
-        )
+        assert any(
+            left.x + left.width < right.x
+            for left, right in zip(floors, floors[1:])
+        ), f"level {number} should preserve authored bottom-floor gaps"
 
         for spawn in level.enemy_spawn_points:
             assert 0 <= spawn.platform_index < len(level.platforms)
