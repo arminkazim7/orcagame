@@ -85,6 +85,26 @@ def _save_custom_resume(resume_store, game: Game | None) -> bool:
     )
 
 
+def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game:
+    """Rebuild a campaign game from its resume snapshot and apply the active profile."""
+    game = Game(
+        level_number=snapshot["level"],
+        difficulty=snapshot["difficulty"],
+        bonus_stage=snapshot["bonus_stage"],
+        coop=snapshot["coop"],
+    )
+    restore_game(game, snapshot)
+    game.profile_name = presentation.profile_name
+    game.profile_title = presentation.profile_title
+    game.profile_palette = presentation.profile_palette
+    game.trail_style = presentation.trail_style
+    game.victory_effect = presentation.victory_effect
+    game.accessibility = {**presentation.options, "palette": presentation.palette}
+    presentation.mode = "playing"
+    presentation._last_deaths = game.deaths
+    return game
+
+
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
     pygame.K_F4: 4, pygame.K_F5: 5, pygame.K_F6: 6,
@@ -340,21 +360,7 @@ async def main(level_path: str | None = None) -> None:
 
             if event.type == pygame.KEYDOWN and event.key == pygame.K_r and presentation.mode == "title" and resume_snapshot is not None:
                 try:
-                    game = Game(
-                        level_number=resume_snapshot["level"],
-                        difficulty=resume_snapshot["difficulty"],
-                        bonus_stage=resume_snapshot["bonus_stage"],
-                        coop=resume_snapshot["coop"],
-                    )
-                    restore_game(game, resume_snapshot)
-                    game.profile_name = presentation.profile_name
-                    game.profile_title = presentation.profile_title
-                    game.profile_palette = presentation.profile_palette
-                    game.trail_style = presentation.trail_style
-                    game.victory_effect = presentation.victory_effect
-                    game.accessibility = {**presentation.options, "palette": presentation.palette}
-                    presentation.mode = "playing"
-                    presentation._last_deaths = game.deaths
+                    game = _restore_campaign_resume(resume_snapshot, presentation)
                     resume_snapshot = None
                     presentation.resume_available = False
                 except (ValueError, TypeError, KeyError) as error:
