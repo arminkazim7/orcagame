@@ -428,11 +428,11 @@ Use **pass**, **fail** or **not run**. Leave unobserved checks pending. Do not i
 
 ## Proposed gameplay mechanics — design backlog
 
-*Design proposals only. None of the seven mechanics below is implemented or accepted by this entry. They are candidates for future level-sized prototypes, not commitments to add seven systems at once. Each should reuse existing puzzle, current, light, sonar, pressure, gravity and editor infrastructure wherever possible.*
+*Design backlog. Tide-memory pools now have an initial reusable implementation in PR #546; the other six remain proposals. Implementation does not equal acceptance: focused tests, playtesting and save/resume verification remain required.*
 
 The campaign's strongest identity comes from readable underwater cause-and-effect: observe a natural or mechanical signal, change the environment, then use the resulting route or opening. New mechanics should extend that language rather than introduce unrelated combat verbs, opaque timing or inventory-heavy crafting. Each proposal has a distinct player-facing verb and a natural home in an existing realm.
 
-### 1. Tide-memory pools — read and replay a water level
+### 1. Tide-memory pools — initial implementation in PR #546
 
 **Home:** Coral Coast and Sunken Ruins; later combinations in Echo Trials.
 
@@ -441,8 +441,9 @@ Shallow basins slowly fill and drain between two clearly marked waterlines. The 
 - **Puzzle rhythm:** observe the tide marks, route water into the correct basin, then cross while the level is held. Later stages combine two basins with a current gate.
 - **Why it fits:** makes water itself a puzzle object and gives the coast/ruins a distinct identity without turning swimming into a platforming penalty.
 - **Fairness rules:** water changes must be slow and previewed; never drown or damage the Orca, trap the player behind an irreversible waterline, or silently move a required object out of reach. A reset valve restores authored starting levels.
-- **Editor needs:** tide-pool volume with min/max height, initial level, fill/drain rate, linked pool ID and optional hold switch; render both waterlines and the connected-pool link in the editor.
-- **State and tests:** serialize current level and hold timer in resume data; test bounds, linked transfer, reset, blocked paths and save/load at both extremes.
+- **Initial implementation:** the native editor now places tide-pool volumes using the existing bounded water-volume runtime. A shared sluice moves alternating pools in opposite directions; a shared tide-memory bell pauses the current waterlines. The water surface is rendered and applies bounded buoyancy/drag. Pool and device data round-trip through the custom-level format.
+- **Remaining design work:** add an authored reset control, explicit min/max/initial level inspector controls, visual connection lines and a timed hold option. The current bell is a toggle hold; the sluice-off state returns pools to their authored closed waterlines.
+- **State and tests:** puzzle-device states are part of the existing validated puzzle snapshot; pool surface positions currently ease back to their authored state after resume rather than serializing mid-transition. Tests cover coupled exchange, hold behavior, bounds validation, editor placement and custom-level round-trip. Add explicit mid-transition resume and reset acceptance before treating the mechanic as complete.
 
 ### 2. Sonar call-and-response — tune an echo, not just reveal it
 
