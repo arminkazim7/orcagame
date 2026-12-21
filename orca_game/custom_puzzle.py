@@ -624,6 +624,17 @@ class CustomLevelPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        # Level 17's phase, pressure pulse and thermal exposure are runtime
+        # state too; a co-op restart must not resume a hazard mid-cycle.
+        self.smoker_phase_elapsed = 0.0
+        self.smoker_phase_active = True
+        self.smoker_pressure_warning = 0.0
+        self.smoker_pressure_cooldown = 0.0
+        self.smoker_pressure_pulse = 0.0
+        self.smoker_thermal_exposure.clear()
+        self.smoker_thermal_warned.clear()
+        self.smoker_thermal_warning = ""
+        self.thermal_warning = ""
         self.diver_plate_dwell_elapsed = {key: 0.0 for key in self.diver_plate_dwell_elapsed}
         if self.campaign_runtime.get("kind") == "world_tree_roots":
             self.campaign_positions = {
