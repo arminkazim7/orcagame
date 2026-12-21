@@ -1,4 +1,4 @@
-"""Ported baseline configuration from src/game-config.js and OrcaPhysics.js."""
+"""Ported baseline configuration from the retained javascript-final reference (commit 1306e2fe8e)."""
 
 WINDOW_WIDTH = 960
 WINDOW_HEIGHT = 540
