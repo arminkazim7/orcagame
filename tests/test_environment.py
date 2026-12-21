@@ -26,6 +26,35 @@ class Camera:
         return x - 100, y
 
 
+
+
+
+def test_breath_and_pressure_share_finite_zone_and_timer_validation():
+    zone = (0.0, 0.0, 100.0, 100.0)
+    pocket = BreathPocket("safe", 10.0, 10.0, 20.0, 20.0)
+    dome = PressureDome("safe", 10.0, 10.0, 20.0, 20.0)
+
+    invalid_zones = (
+        (0.0, 0.0, float("nan"), 100.0),
+        (0.0, 0.0, 100.0, float("inf")),
+    )
+    for invalid_zone in invalid_zones:
+        with pytest.raises(ValueError, match="system values must be finite numbers"):
+            BreathSystem(zone=invalid_zone, pockets=(pocket,))
+        with pytest.raises(ValueError, match="system values must be finite numbers"):
+            PressureDepthSystem(invalid_zone, (dome,))
+
+    for invalid_timer in (
+        {"warning_at": float("nan")},
+        {"grace_seconds": float("inf")},
+        {"damage_interval_seconds": float("nan")},
+    ):
+        with pytest.raises(ValueError, match="system values must be finite numbers"):
+            BreathSystem(zone=zone, pockets=(pocket,), **invalid_timer)
+        with pytest.raises(ValueError, match="system values must be finite numbers"):
+            PressureDepthSystem(zone, (dome,), **invalid_timer)
+
+
 def test_breath_system_tracks_air_independently_for_two_divers():
     system = BreathSystem(
         zone=(0, 0, 1000, 500),
