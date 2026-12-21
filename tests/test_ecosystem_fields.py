@@ -60,6 +60,16 @@ def test_flee_light_requires_active_source_and_honors_occlusion():
     assert evaluate_fields([light], [shy], source_states={"lamp": True})["fish"] == pytest.approx((50.0, 0.0))
 
 
+@pytest.mark.parametrize(("field_type", "target_tag"), [
+    ("attract", "attractible"),
+    ("repel", "repellible"),
+    ("lure", "lureable"),
+])
+def test_solid_geometry_occlusion_is_rejected_for_non_light_fields(field_type, target_tag):
+    with pytest.raises(ValueError, match="only supported for flee_light"):
+        field(type=field_type, targets=[target_tag], occlusion="solid_geometry")
+
+
 def test_field_immunity_empty_targets_and_disabled_sources_are_inert():
     immune = target(tags=frozenset({"attractible", "field_immune"}))
     assert evaluate_fields([field()], [immune])["fish"] == (0.0, 0.0)
