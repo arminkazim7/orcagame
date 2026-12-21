@@ -1652,32 +1652,38 @@ class Game:
             self._record_journal_scan(self.partner)
         self.partner_sonar_was_held = held
 
-    def _update_partner_shooting(self, dt: float) -> None:
-        player = self.partner
-        if player is None or not self.partner_input.is_down("shoot") or self.partner_shoot_cooldown > 0:
-            return
-        self.partner_shoot_cooldown = 0.22
+    def _fire(self, player: Player) -> None:
+        """Create the shared single- or double-seedshot pattern for one diver."""
         self._emit_audio_event("shoot")
         x = player.x + player.width + 2 if player.facing > 0 else player.x - 10
         y = player.y + player.height * 0.48
+        velocity_x = 560 * player.facing
         if player.double_shot:
-            self.projectiles.append(Projectile(x, y - 3, 560 * player.facing, -65))
-            self.projectiles.append(Projectile(x, y + 3, 560 * player.facing, 65))
+            self.projectiles.append(Projectile(x, y - 3, velocity_x, -65))
+            self.projectiles.append(Projectile(x, y + 3, velocity_x, 65))
         else:
-            self.projectiles.append(Projectile(x, y, 560 * player.facing))
+            self.projectiles.append(Projectile(x, y, velocity_x))
+
+    def _update_player_shooting(
+        self, player: Player, controls: InputState, cooldown_attribute: str,
+    ) -> None:
+        """Apply the same input edge, cooldown and firing path to either diver."""
+        if not controls.is_down("shoot") or getattr(self, cooldown_attribute) > 0:
+            return
+        setattr(self, cooldown_attribute, 0.22)
+        self._fire(player)
+
+    def _update_partner_shooting(self, dt: float) -> None:
+        if self.partner is None:
+            return
+        self._update_player_shooting(
+            self.partner, self.partner_input, "partner_shoot_cooldown",
+        )
 
     def _update_shooting(self, dt: float) -> None:
-        if not self.input.is_down("shoot") or self.shoot_cooldown > 0:
-            return
-        self.shoot_cooldown = 0.22
-        self._emit_audio_event("shoot")
-        x = self.player.x + self.player.width + 2 if self.player.facing > 0 else self.player.x - 10
-        y = self.player.y + self.player.height * 0.48
-        if self.player.double_shot:
-            self.projectiles.append(Projectile(x, y - 3, 560 * self.player.facing, -65))
-            self.projectiles.append(Projectile(x, y + 3, 560 * self.player.facing, 65))
-        else:
-            self.projectiles.append(Projectile(x, y, 560 * self.player.facing))
+        self._update_player_shooting(
+            self.player, self.input, "shoot_cooldown",
+        )
 
     def _update_projectiles(self, dt: float) -> None:
         for projectile in self.projectiles:
