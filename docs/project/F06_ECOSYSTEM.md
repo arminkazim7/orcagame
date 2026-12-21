@@ -46,7 +46,7 @@
 
 *Source: `docs/project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md`*
 
-Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. Level 2 now includes an optional switch-controlled flee-light field for the glowfish school, integrated with its creature-only plate route. Generic movable-object field integration is implemented for explicitly tagged pushable puzzle objects in both runtimes. Predator/prey species and directed relationship validation plus pure deterministic target selection are now implemented in both runtimes; pursuit/evasion gameplay remains outstanding.
+Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. Level 2 includes an optional switch-controlled flee-light field for the glowfish school, integrated with its creature-only plate route. Generic movable-object field integration is implemented for explicitly tagged pushable puzzle objects in both runtimes. Predator/prey species and directed relationship validation, deterministic target selection, pursuit/evasion, refuge steering, capture/lifecycle recovery and live optional-profile integration are implemented in both runtimes. The Pygame Level 2 campaign intentionally has no default predator/prey roster; the runtime remains opt-in until a contained campaign habitat is authored with explicit recovery and save/resume acceptance.
 
 ### Goal and boundary
 
