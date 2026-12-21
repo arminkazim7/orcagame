@@ -203,6 +203,23 @@ def test_fjord_ray_is_occluded_by_live_solid_platform_geometry():
     assert puzzle.beam_segments[1]["hit_id"] == "beam-blocker"
 
 
+def test_level_nineteen_completion_and_rune_gates_preserve_state_types():
+    puzzle = LevelNineteenPuzzle()
+    for device_id, expected in LEVEL_NINETEEN_REQUIRED:
+        puzzle.states[device_id] = True if device_id == "fjord-gate" else expected
+
+    # Boolean True must not count as the numeric fjord-gate orientation 1.
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_NINETEEN_REQUIRED) - 1, len(LEVEL_NINETEEN_REQUIRED))
+
+    gate = next(device for device in puzzle.devices if device.id == "fjord-gate")
+    assert puzzle._device_available(gate) is True
+
+    # The tide rune requires boolean True; integer 1 must not satisfy it.
+    puzzle.states["shore-rune"] = 1
+    assert puzzle._requirements_met("tide-rune") is False
+
+
 def test_norns_shade_resume_rejects_unreachable_zero_time_interaction():
     invalid = {
         "version": 1,
