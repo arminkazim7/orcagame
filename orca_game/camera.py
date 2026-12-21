@@ -27,7 +27,7 @@ class Camera:
         allow_above_world: bool = False,
     ) -> None:
         if partner is None:
-            focus_x = player.x
+            focus_x = player.center_x
             focus_y = player.center_y
         else:
             focus_x = (player.center_x + partner.center_x) / 2
