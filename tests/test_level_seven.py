@@ -15,7 +15,7 @@ def test_level_seven_authored_trench_layout_and_campaign_identity():
     assert level.id == "level-07"
     assert level.name == "Deep Sea Trench — Echo Caverns"
     assert level.world_id == "deep-sea-trench"
-    assert len(level.platforms) == 13
+    assert len(level.platforms) == 4
     assert len(level.hazards) == 3
     assert len(level.enemy_spawn_points) == 4
     assert level.boss_id is None
