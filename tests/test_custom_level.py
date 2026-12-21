@@ -7981,6 +7981,33 @@ def test_custom_checkpoint_recovery_restores_defeated_enemies_and_clears_shots()
     assert game.puzzle.enemy_remaining == game.puzzle.initial_enemy_count
 
 
+
+def test_custom_checkpoint_recovery_restores_moving_platform_and_water_state() -> None:
+    document = sample_level()
+    document["moving_platforms"] = [{
+        "id": "drift-floe", "x": 1200, "y": 360, "w": 180, "h": 24,
+        "target_x": 1500, "water": {
+            "x": 1100, "y": 250, "w": 500, "h": 220,
+            "surface_y": 390, "active_surface_y": 300,
+        },
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    moving = game.custom_moving_platforms
+    assert moving is not None
+    moving.motion["drift-floe"].update(x=1450.0, y=340.0, vx=45.0,
+                                       vy=-12.0, angle=0.1, angular_velocity=0.4)
+    moving.water_surfaces["drift-floe"] = 315.0
+
+    game._recover_at_checkpoint()
+
+    assert moving.transform("drift-floe") == (1200.0, 360.0)
+    assert moving.motion["drift-floe"] == {
+        "x": 1200.0, "y": 360.0, "vx": 0.0, "vy": 0.0,
+        "angle": 0.0, "angular_velocity": 0.0,
+    }
+    assert moving.water_surfaces["drift-floe"] == 390.0
+
+
 def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
     from orca_game.custom_puzzle import CustomLevelPuzzle
 
