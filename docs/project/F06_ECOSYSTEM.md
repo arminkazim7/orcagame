@@ -71,7 +71,7 @@ Use a plain-data record with stable identifiers and explicit units:
 - `when?: { deviceId: string, value: boolean | number }` — optional second authored state condition, evaluated against the same puzzle-state snapshot.
 - `enabled?: boolean` — defaults to true when omitted.
 - `max_acceleration?: number` — optional per-field clamp; otherwise use the shared runtime cap.
-- `occlusion?: "none" | "solid_geometry"` — defaults to none; solid geometry blocks light-based influence only when explicitly requested.
+- `occlusion?: "none" | "solid_geometry"` — defaults to none; `solid_geometry` is valid only for `flee_light` and blocks the emitter-to-creature influence segment.
 
 Unknown types, non-finite coordinates, non-positive radii, negative strengths, duplicate IDs, invalid target tags and unsupported falloff/shape values must fail level-data validation with an actionable error. Do not silently coerce malformed records.
 
@@ -381,7 +381,7 @@ Shared authored record:
 | `when` | Optional second `{deviceId, value}` condition for staged puzzles and latches |
 | `enabled` | Optional boolean, default true |
 | `max_acceleration` | Optional finite non-negative per-field cap |
-| `occlusion` | `none` or `solid_geometry`; default none |
+| `occlusion` | `none` or `solid_geometry`; default none; `solid_geometry` only with `flee_light` |
 
 Python runtime value objects now implemented in `orca_game/ecosystem_fields.py`:
 
