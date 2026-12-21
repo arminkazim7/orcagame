@@ -1546,6 +1546,7 @@ class EditorEditingMixin:
         profile.setdefault("fields", [])
         profile.setdefault("emitters", [])
         profile.setdefault("relays", [])
+        profile.setdefault("water_volumes", [])
         profile.setdefault("max_exposure", 100.0)
         profile.setdefault("exposure_per_second", 16.0)
         profile.setdefault("recovery_per_second", 32.0)
@@ -2806,6 +2807,33 @@ class EditorEditingMixin:
                 "device_id": None, "device_value": True,
             })
             self.selected = ("pressure_fields", len(fields) - 1)
+        elif self.tool == "tide_pool":
+            # Tide pools share a sluice and exchange water in opposite directions.
+            profile = self.doc.setdefault("pressure_profile", {})
+            volumes = profile.setdefault("water_volumes", [])
+            device_id = "tide-memory-sluice"
+            device = next((item for item in self.doc.setdefault("puzzle_devices", [])
+                           if isinstance(item, dict) and item.get("id") == device_id), None)
+            if device is None:
+                device = {
+                    "id": device_id, "label": "Tide-memory sluice",
+                    "x": left + width / 2.0, "y": top - 28.0,
+                    "initial_state": False, "interaction_radius": 104.0,
+                }
+                self.doc["puzzle_devices"].append(device)
+            filling = len(volumes) % 2 == 0
+            empty_surface = top + height
+            full_surface = top + min(18.0, height * 0.12)
+            volumes.append({
+                "id": self._unique_id("tide-pool"),
+                "x": left, "y": top, "w": width, "h": height,
+                "surface_y": empty_surface if filling else full_surface,
+                "target_y": full_surface if filling else empty_surface,
+                "closed_target_y": empty_surface if filling else full_surface,
+                "device_id": device_id, "transition_speed": 72.0,
+                "buoyancy": 0.42, "drag": 0.18,
+            })
+            self.selected = ("water_volumes", len(volumes) - 1)
         self.selected_items = {self.selected} if self.selected else set()
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
