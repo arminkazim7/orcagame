@@ -301,12 +301,26 @@ def test_all_21_source_layouts_are_present_in_the_python_campaign() -> None:
             item.id: (item.x, item.y, item.width, item.height, item.one_way)
             for item in runtime.platforms
         }
-        for item in source["platforms"]:
-            expected = (item["x"], item["y"], item["w"], item["h"], item["one_way"])
-            assert platforms.get(item["id"]) == expected, (
-                f"campaign level {number} platform {item['id']!r} drifted: "
-                f"Python={platforms.get(item['id'])!r}, JavaScript={expected!r}"
-            )
+        # The Pygame campaign intentionally removes source one-way traversal
+        # ledges while preserving every solid platform, including small puzzle
+        # baffles. Compare the retained solid geometry exactly and assert the
+        # documented one-way omission rather than treating it as source drift.
+        source_solid_platforms = {
+            item["id"]: (item["x"], item["y"], item["w"], item["h"], False)
+            for item in source["platforms"]
+            if not item["one_way"]
+        }
+        assert platforms == source_solid_platforms, (
+            f"campaign level {number} solid platform geometry drifted: "
+            f"Python={platforms!r}, JavaScript={source_solid_platforms!r}"
+        )
+        source_one_way_ids = {
+            item["id"] for item in source["platforms"] if item["one_way"]
+        }
+        assert not source_one_way_ids.intersection(platforms), (
+            f"campaign level {number} retained legacy one-way traversal ledges: "
+            f"{sorted(source_one_way_ids.intersection(platforms))}"
+        )
 
         hazards = {
             item.id: (item.kind, item.x, item.y, item.width, item.height)
