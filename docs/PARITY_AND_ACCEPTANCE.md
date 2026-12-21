@@ -19,6 +19,7 @@ Automated tests, desktop play and Pygbag/browser runtime acceptance are separate
 - [PP-15 — Pygame runtime acceptance runbook](#pp-15--pygame-runtime-acceptance-runbook) — `PP15_RUNTIME_ACCEPTANCE.md`
 - [Native level editor — implementation findings and acceptance](#native-level-editor--implementation-findings-and-acceptance)
 - [Enemy runtime and development reference](#enemy-runtime-and-development-reference)
+- [Proposed gameplay mechanics — design backlog](#proposed-gameplay-mechanics--design-backlog)
 
 ---
 
@@ -424,6 +425,109 @@ Use **pass**, **fail** or **not run**. Leave unobserved checks pending. Do not i
 
 
 ---
+
+## Proposed gameplay mechanics — design backlog
+
+*Design proposals only. None of the seven mechanics below is implemented or accepted by this entry. They are candidates for future level-sized prototypes, not commitments to add seven systems at once. Each should reuse existing puzzle, current, light, sonar, pressure, gravity and editor infrastructure wherever possible.*
+
+The campaign's strongest identity comes from readable underwater cause-and-effect: observe a natural or mechanical signal, change the environment, then use the resulting route or opening. New mechanics should extend that language rather than introduce unrelated combat verbs, opaque timing or inventory-heavy crafting. Each proposal has a distinct player-facing verb and a natural home in an existing realm.
+
+### 1. Tide-memory pools — read and replay a water level
+
+**Home:** Coral Coast and Sunken Ruins; later combinations in Echo Trials.
+
+Shallow basins slowly fill and drain between two clearly marked waterlines. The player redirects a nearby sluice or activates a tide bell to pause the basin at its current level for a short interval. Water height changes which low tunnels are swim-through, which floating relics reach a ledge, and whether a shell switch is submerged or exposed. A pair of basins can be coupled so changing one causes the other to move in the opposite direction.
+
+- **Puzzle rhythm:** observe the tide marks, route water into the correct basin, then cross while the level is held. Later stages combine two basins with a current gate.
+- **Why it fits:** makes water itself a puzzle object and gives the coast/ruins a distinct identity without turning swimming into a platforming penalty.
+- **Fairness rules:** water changes must be slow and previewed; never drown or damage the Orca, trap the player behind an irreversible waterline, or silently move a required object out of reach. A reset valve restores authored starting levels.
+- **Editor needs:** tide-pool volume with min/max height, initial level, fill/drain rate, linked pool ID and optional hold switch; render both waterlines and the connected-pool link in the editor.
+- **State and tests:** serialize current level and hold timer in resume data; test bounds, linked transfer, reset, blocked paths and save/load at both extremes.
+
+### 2. Sonar call-and-response — tune an echo, not just reveal it
+
+**Home:** Deep Sea Trench and Echo Caverns.
+
+Certain hollow structures return a distinct rhythm when pinged. The player listens to a short, fixed sequence of echo pulses and answers by pinging marked resonators in the same rhythm, with a different resonator representing each pitch band. A correct phrase opens a passage or briefly quiets a hostile environmental pulse; an incorrect phrase gives soft, non-damaging feedback and resets the phrase.
+
+- **Puzzle rhythm:** scan the chamber, identify the resonator order from the returning echo, then reproduce it while navigating the arena. Later puzzles layer a moving echo source or a second phrase.
+- **Why it fits:** extends the existing sonar/echo vocabulary into an active skill and rewards listening and observation rather than adding another key-heavy interaction.
+- **Fairness rules:** show the phrase visually as expanding rings and provide optional narration/Braille or replay; no pitch-only or audio-only solution. Use a fixed tempo with a generous input window and no failure damage.
+- **Editor needs:** echo source plus ordered resonator IDs, phrase pattern, tempo and reset behavior; provide a test-play button that previews the sequence.
+- **State and tests:** persist solved state and current phrase index only when the level supports mid-puzzle resume; test correct/incorrect order, replay, timeout, muted-audio visual equivalence and deterministic timing.
+
+### 3. Cleaner-fish partnerships — recruit a living helper
+
+**Home:** Kelp Forest and Coral Coast.
+
+A small cleaner-fish school gathers near marked reef stations. The player guides the school through a safe route by opening plant curtains or redirecting a gentle current. When the school reaches a large creature or algae-covered device, it clears the obstruction, revealing a switch, opening a passage or exposing a clue. The school is an environmental helper, not a collectible or combat pet.
+
+- **Puzzle rhythm:** discover the school, make a safe corridor, then lead it to one of two possible stations. The chosen station determines which branch of the level opens.
+- **Why it fits:** brings the campaign's ecosystem theme to life and creates a calm alternative to object pushing and beam alignment.
+- **Fairness rules:** helpers never take damage, become enemy targets or block the player; they wait safely if separated and return to a visible home point. The mechanic must not depend on precise escort positioning.
+- **Editor needs:** cleaner-school spawn/roster, home point, route nodes, target station IDs, corridor/current requirements and completion effect; show route direction and target links.
+- **State and tests:** save school position/state and selected target with bounded validation; test interruption, respawn, route blockage, recovery-to-home and resume round-trip.
+
+### 4. Living reef growth — cultivate a temporary route
+
+**Home:** Coral Coast and Kelp Forest.
+
+Seedshot can already grow temporary shelves. This proposal develops that readable action into a small set of authored growth forms: a fan coral that catches a current, a bridge coral that spans two marked anchors, or a filter bloom that clears silt from a beam. Each seed has a visible compatible anchor and grows only when the local current/light condition is right. Growth is temporary but lasts long enough to complete the intended route.
+
+- **Puzzle rhythm:** find the seed and its matching anchor, prepare the current or light condition, then plant and use the resulting structure. Later stages ask the player to choose which of two anchors to grow.
+- **Why it fits:** turns the game's botanical identity into environmental problem-solving and connects directly to the existing seedshot and flora art.
+- **Fairness rules:** only authored anchors accept growth; the preview silhouette shows the final shape; growth never seals the only exit or damages actors. A seed can be replanted after a short cooldown.
+- **Editor needs:** growth anchor with accepted growth type, prerequisite tags, lifetime, collision profile and optional current/beam binding; show the projected growth footprint and overlap warnings.
+- **State and tests:** serialize active growth type, anchor ID and remaining lifetime; test invalid anchors, obstruction, expiry, replant, checkpoint reset and save/load.
+
+### 5. Thermal lift columns — ride a predictable updraft
+
+**Home:** Hadal Depths, with a late-game Arctic contrast.
+
+Black-smoker vents emit a repeating warm updraft that gently lifts the Orca and lightweight puzzle objects. A nearby baffle rotates the plume between two marked lanes, while a regulator switches between a broad weak lift and a narrow strong lift. The vent cycle is telegraphed by chimney glow and bubbles; it should feel like reading a current, not dodging a hazard.
+
+- **Puzzle rhythm:** observe the vent's pulse, route the updraft to raise a buoyant weight or reach a high shelf, then lock the baffle before the plume shifts. Later levels combine two vents with offset cycles.
+- **Why it fits:** gives the hadal realm a signature traversal texture and makes its machinery and thermal scenery mechanically meaningful.
+- **Fairness rules:** lift is gradual, capped and never launches the player into unavoidable hazards. A safe resting pocket is always available; cycle timing is indicated visually and sonically.
+- **Editor needs:** thermal vent with lane vectors, force cap, cycle durations/phase, affected actor tags and baffle link; display force direction and affected area.
+- **State and tests:** persist phase and baffle orientation if they affect a checkpointed puzzle; test force bounds, actor filtering, pause/resume determinism and safe exits.
+
+### 6. Pressure harmonics — balance a chamber by listening and observing
+
+**Home:** Hadal Depths and Sunken Ruins.
+
+A sealed chamber has two or three pressure diaphragms that pulse at different rates. Activating valves changes each diaphragm's phase or strength. When their pulses align within a visible tolerance window, the chamber equalizes and releases a lock or moves a heavy door. The player solves the rhythm by watching pressure rings and matching the beat, not by surviving damaging pressure spikes.
+
+- **Puzzle rhythm:** inspect the pulse indicators, adjust one valve at a time, and find a stable overlap. Later variants introduce a movable baffle that delays one pulse.
+- **Why it fits:** builds on existing pressure stations and vent rhythms, but changes the task from finding a valve sequence to understanding interacting cycles.
+- **Fairness rules:** no crushing damage or invisible timing; show phase markers, allow pausing the mechanism, and make the stable solution reproducible rather than frame-perfect.
+- **Editor needs:** pressure-harmonic group with member IDs, target phase tolerance, valve effects, optional baffle delay and solved output; draw a compact phase preview in the inspector.
+- **State and tests:** persist valve settings and phase only if phase is gameplay-relevant after resume; test phase wraparound, tolerance boundaries, pause, reset and deterministic solve conditions.
+
+### 7. World-root resonance — connect living anchors across a space
+
+**Home:** Nordic Realms, especially Roots of Yggdrasil and Ragnarok Sanctum.
+
+Root anchors carry a faint pulse through visible root strands. The player activates a source anchor, then routes its pulse through branch nodes by rotating root forks or changing rune polarity. A pulse reaching the correct cradle awakens a dormant platform, mirror or gravity anchor. Unlike a conventional wire puzzle, the root network can have a limited number of simultaneous pulses, so the player chooses which branch to energize first.
+
+- **Puzzle rhythm:** reveal the network with sonar, trace the visible pulse path, rotate one or more forks, then send the pulse to the target. Later stages combine a root network with attract/repel routing.
+- **Why it fits:** gives the Nordic realm's World Tree a coherent capstone mechanic and ties existing runes, root weights, mirrors and sonar into one readable system.
+- **Fairness rules:** every valid route is visible when scanned; pulses travel slowly enough to follow; wrong branches simply fade and reset without damage. Do not require memorizing hidden node order.
+- **Editor needs:** root-network graph with stable node/edge IDs, source, target, fork orientation, pulse budget, sonar reveal flag and completion effect; visualize the graph and reject dangling or duplicate links.
+- **State and tests:** save fork orientations and activated nodes with strict graph validation; test disconnected graphs, cycles, pulse-budget limits, reset, co-op simultaneous input and save/load.
+
+### Prototype and acceptance order
+
+These concepts should be prototyped one at a time, each in a small optional or low-risk test chamber before being used in a required campaign route. A useful first slice is **Thermal lift columns** or **Tide-memory pools** because each can reuse an existing environmental system and be evaluated with a compact deterministic test.
+
+For every prototype:
+
+1. Confirm the mechanic does not duplicate an existing device under a new name; compare against the level-design mechanic specifications and archived source where parity is relevant.
+2. Define stable IDs, editor authoring, validation, reset/checkpoint behavior, save/resume impact and co-op ownership before campaign integration.
+3. Add headless tests for the successful route, blocked route, invalid authoring, reset and resume cases.
+4. Verify that every required clue has visual and non-audio equivalents, with narration/Braille support where applicable.
+5. Playtest on desktop and Pygbag/browser; record accessibility, visual clarity, tuning and performance evidence separately.
+6. Only move a proposal out of this backlog after implementation and acceptance evidence exist. Do not count a design note as a shipped feature.
 
 ## Enemy runtime and development reference
 
