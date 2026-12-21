@@ -173,7 +173,10 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
         if original_platform in floors:
             support = original_platform
             spawn_x = spawn.x
-            if spawn_x < support.x or spawn_x + 30 > support.x + support.width:
+            if (
+                spawn_x < support.x + 20
+                or spawn_x > support.x + support.width - 50
+            ):
                 support, spawn_x = _nearest_floor_support(
                     spawn.x, floors, enemy_spawn=True,
                 )
