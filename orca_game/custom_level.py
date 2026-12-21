@@ -3057,7 +3057,7 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
             if key == "breath_profile" or "zone" in profile:
                 validate_zone(profile, key)
             elif not any(profile.get(name) for name in ("fields", "emitters", "water_volumes")):
-                raise LevelFileError(f"{key} needs a zone, pressure field or emitter")
+                raise LevelFileError(f"{key} needs a zone, pressure field, emitter or water volume")
             if key == "breath_profile":
                 pockets = _sequence(profile.get("pockets", []), "breath_profile.pockets")
                 if not 1 <= len(pockets) <= 32:
