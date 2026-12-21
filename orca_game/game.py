@@ -1971,7 +1971,20 @@ class Game:
             self._recover_at_checkpoint()
             return
 
-        if not is_partner:
+        other_player = self.player if is_partner else self.partner
+        other_cooldown = (
+            self.fall_recovery_seconds if is_partner
+            else self.partner_fall_recovery_seconds
+        )
+        if other_player is not None and other_player.grounded and other_cooldown <= 0:
+            # Match the source co-op rule: a diver rejoins the other diver
+            # when they are standing safely; otherwise use the level start.
+            player.x, player.y = other_player.x, other_player.y
+            player.vx = player.vy = 0.0
+            player.grounded = True
+            player.invulnerability_seconds = 1.1
+            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+        elif not is_partner:
             self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
         else:
             self._place_at_supported_spawn(player, self.world.start)
