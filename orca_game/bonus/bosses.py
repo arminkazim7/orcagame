@@ -701,8 +701,8 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
     rule_id = defn.get("bonusRule") or BONUS_RULE_FOR.get(boss_id)
     if rule_id:
         defn = {**defn, "bonusRule": rule_id}
-    if difficulty not in ("easy", "hard"):
-        raise ValueError(f'Unknown difficulty "{difficulty}". Use "easy" or "hard".')
+    if difficulty not in ("easy", "hard", "explorer"):
+        raise ValueError(f'Unknown difficulty "{difficulty}". Use "easy", "hard" or "explorer".')
     max_health = defn["easyHealth"] * (2 if difficulty == "hard" else 1)
     return Boss(
         id=defn["id"], defn=defn, arena=arena, world=defn["world"],
