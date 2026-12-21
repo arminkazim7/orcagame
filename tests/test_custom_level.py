@@ -7524,10 +7524,12 @@ def test_ep5_legacy_campaign_runtime_keeps_level_twelve_optics_and_sequences() -
 
 def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
     document = sample_level()
-    document["puzzle_devices"] = [{
-        "id": "tide-memory-sluice", "label": "Tide-memory sluice",
-        "x": 400, "y": 250, "initial_state": False,
-    }]
+    document["puzzle_devices"] = [
+        {"id": "tide-memory-sluice", "label": "Tide-memory sluice",
+         "x": 400, "y": 250, "initial_state": False},
+        {"id": "tide-memory-bell", "label": "Tide-memory bell",
+         "x": 500, "y": 250, "initial_state": False},
+    ]
     document["pressure_profile"] = {"water_volumes": [
         {
             "id": "west-pool", "x": 200, "y": 200, "w": 300, "h": 180,
@@ -7538,7 +7540,7 @@ def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
         {
             "id": "east-pool", "x": 900, "y": 200, "w": 300, "h": 180,
             "surface_y": 218, "target_y": 380, "closed_target_y": 218,
-            "device_id": "tide-memory-sluice", "transition_speed": 72,
+            "device_id": "tide-memory-sluice", "hold_device_id": "tide-memory-bell", "transition_speed": 72,
             "buoyancy": 0.42, "drag": 0.18,
         },
     ]}
