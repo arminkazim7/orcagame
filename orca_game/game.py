@@ -807,14 +807,23 @@ class Game:
             width, height = float(volume["w"]), float(volume["h"])
             held = (
                 volume.get("hold_device_id") is not None
-                and self.puzzle.states.get(str(volume["hold_device_id"])) is True
+                and _same_typed_state(
+                    self.puzzle.states.get(str(volume["hold_device_id"])),
+                    volume.get("hold_device_value", True),
+                )
+            )
+            device_active = (
+                volume.get("device_id") is None
+                or _same_typed_state(
+                    self.puzzle.states.get(str(volume["device_id"])),
+                    volume.get("device_value", True),
+                )
             )
             target = (
                 float(volume.get("surface_y", y + height))
                 if held else (
                     float(volume["target_y"])
-                    if volume.get("device_id") is None
-                    or self.puzzle.states.get(str(volume["device_id"])) is True
+                    if device_active
                     else float(volume.get("closed_target_y", y + height))
                 )
             )
