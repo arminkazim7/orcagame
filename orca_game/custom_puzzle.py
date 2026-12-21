@@ -1232,7 +1232,7 @@ class CustomLevelPuzzle:
         """Show the source-style contact response wave at the listening diver."""
         self.call_waves.append((
             float(player.center_x), float(player.center_y),
-            "contact-response", actor_index, 720.0,
+            "contact-response", actor_index, 620.0,
         ))
 
     def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
