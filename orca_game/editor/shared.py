@@ -76,6 +76,7 @@ PALETTE = [
     ("Pressure zone", "pressure_zone"), ("Pressure safety dome", "pressure_dome"),
     ("Directional pressure field", "pressure_field"),
     ("Pressure emitter", "pressure_emitter"), ("Pressure relay", "pressure_relay"),
+    ("Tide-memory pool", "tide_pool"),
     ("Campaign sequence", "campaign_sequence"),
     ("Rotating campaign fan", "campaign_fan"), ("Campaign deflector", "campaign_deflector"),
     ("Frost zone", "campaign_frost_zone"), ("Phased current", "campaign_phased_current"),
