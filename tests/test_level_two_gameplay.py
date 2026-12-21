@@ -570,6 +570,7 @@ def test_level_two_school_geometry_follows_the_authored_device_table():
         puzzle.update(0.1)
 
     assert puzzle.states["garden-ecosystem-plate"] is True
+    assert puzzle.garden_ecosystem_plate_position == (520.0, 100.0)
     assert puzzle.school_runtime.bounds == puzzle.school_bounds
 
     # Once the plate is claimed, the route falls through to the authored
