@@ -3595,6 +3595,9 @@ def test_custom_ecosystem_restore_restarts_movable_objects_at_rest() -> None:
 
         snapshot = source.snapshot_custom_ecosystem_state()
         assert "ecosystem_velocities" not in snapshot
+        assert snapshot["movable_objects"] == {
+            "magnetic-stone": {"x": 510.0, "y": 380.0},
+        }
         restored = Game(custom_level=level, custom_objective=data["objective"])
         assert restored.movable_objects is not None
         restored.movable_objects.ecosystem_velocities["magnetic-stone"] = [-30.0, 15.0]
@@ -3609,6 +3612,36 @@ def test_custom_ecosystem_restore_restarts_movable_objects_at_rest() -> None:
         source.stop()
         if restored is not None:
             restored.stop()
+
+
+def test_custom_ecosystem_restore_rejects_invalid_movable_object_position_atomically() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "magnetic-stone", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "field_response_tags": ["magnetic"],
+    }]
+    data["objective"] = {"type": "reach_exit"}
+    level = to_campaign_level(data)
+    source = Game(custom_level=level, custom_objective=data["objective"])
+    restored = Game(custom_level=level, custom_objective=data["objective"])
+    try:
+        snapshot = source.snapshot_custom_ecosystem_state()
+        invalid = dict(snapshot)
+        invalid["movable_objects"] = {
+            "magnetic-stone": {"x": 9999.0, "y": 380.0},
+        }
+        before_position = dict(restored.movable_objects.positions["magnetic-stone"])
+        before_states = dict(restored.puzzle.states)
+
+        with pytest.raises(ValueError, match="movable object"):
+            restored.restore_custom_ecosystem_state(invalid)
+
+        assert restored.movable_objects.positions["magnetic-stone"] == before_position
+        assert restored.puzzle.states == before_states
+    finally:
+        source.stop()
+        restored.stop()
 
 
 def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
