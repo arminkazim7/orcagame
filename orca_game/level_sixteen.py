@@ -53,6 +53,7 @@ class LevelSixteenPuzzle:
             "x": x, "y": y, "radius": radius, "direction": (1.0, 0.0),
             "half_angle": half_angle, "strength": strength,
         }
+
     water_volume = (920.0, 280.0, 520.0, 180.0)
     water_buoyancy = 48.0
     water_drag = 2.2
