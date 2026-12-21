@@ -76,3 +76,27 @@ def test_profile_application_copies_current_identity_and_accessibility():
     assert game.victory_effect == "confetti"
     assert game.accessibility["large_text"] is True
     assert game.accessibility["palette"] == presentation.palette
+
+
+
+def test_campaign_snapshot_builder_restores_game_without_presentation_state():
+    import pygame
+
+    from orca_game.app import _build_campaign_game
+
+    pygame.init()
+    source = Presentation()
+    original = source.begin(level=6)
+    original.player.x = 1432.5
+    original.score = 1800
+    original.deaths = 1
+    snapshot = snapshot_game(original)
+
+    restored = _build_campaign_game(snapshot)
+
+    assert restored.world.number == 6
+    assert restored.player.x == 1432.5
+    assert restored.score == 1800
+    assert restored.deaths == 1
+    assert not hasattr(restored, "profile_name")
+    pygame.quit()
