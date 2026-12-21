@@ -364,24 +364,24 @@ def test_contact_call_is_edge_triggered_and_partner_hears_response():
     game.input.press_key("b")
     game._try_calls()
 
-    assert game.puzzle.call_waves[0][2] == "contact"
-    assert game.puzzle.call_waves[1][2] == "contact-response"
+    assert game.puzzle.call_waves_seconds[0][2] == "contact"
+    assert game.puzzle.call_waves_seconds[1][2] == "contact-response"
     call_events = [details for name, details in game.audio_events if name == "call"]
     assert call_events[0]["call"] == "contact"
     assert call_events[1]["call"] == "contact"
     assert call_events[1]["pitch"] == pytest.approx(0.92)
 
     # Holding the key does not repeat the edge-triggered call.
-    wave_count = len(game.puzzle.call_waves)
+    wave_count = len(game.puzzle.call_waves_seconds)
     event_count = len(game.audio_events)
     game._try_calls()
-    assert len(game.puzzle.call_waves) == wave_count
+    assert len(game.puzzle.call_waves_seconds) == wave_count
     assert len(game.audio_events) == event_count
 
     # Player 2 uses keypad subtract for contact and has an independent cooldown.
     game.partner_input.press_key("keypad subtract")
     game._try_calls(partner, game.partner_input, actor_index=1)
-    assert game.puzzle.call_waves[-2][2] == "contact"
-    assert game.puzzle.call_waves[-1][2] == "contact-response"
-    assert game.puzzle.call_waves[-2][3] == 1
-    assert game.puzzle.call_waves[-1][3] == 0
+    assert game.puzzle.call_waves_seconds[-2][2] == "contact"
+    assert game.puzzle.call_waves_seconds[-1][2] == "contact-response"
+    assert game.puzzle.call_waves_seconds[-2][3] == 1
+    assert game.puzzle.call_waves_seconds[-1][3] == 0
