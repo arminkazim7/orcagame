@@ -38,6 +38,10 @@ class LevelSeventeenPuzzle:
     sonar_range = 850.0
     phase_period_seconds = 4.2
     phase_active_seconds = 1.8
+    enemy_pressure_burst = {
+        "x": 2180.0, "y": 345.0, "radius": 720.0,
+        "direction": (1.0, 0.0), "half_angle": 0.42, "strength": 320.0,
+    }
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
@@ -173,22 +177,38 @@ class LevelSeventeenPuzzle:
         return tuple(self.revealed)
 
     @staticmethod
-    def _inside_cone(origin_x: float, origin_y: float, target_x: float, target_y: float,
-                     radius: float = 720.0, half_angle: float = 0.42) -> bool:
+    def _inside_cone(
+        origin_x: float, origin_y: float, target_x: float, target_y: float,
+        *, radius: float, half_angle: float, direction: tuple[float, float],
+    ) -> bool:
         dx, dy = target_x - origin_x, target_y - origin_y
         distance = math.hypot(dx, dy)
         if distance > radius:
             return False
-        return distance < 1 or dx / distance >= math.cos(half_angle)
+        direction_length = math.hypot(*direction)
+        if direction_length <= 1e-9:
+            return False
+        return distance < 1 or (
+            dx * direction[0] + dy * direction[1]
+        ) / (distance * direction_length) >= math.cos(half_angle)
 
     def _fire_pressure_burst(self, player: Player | tuple[Player, ...] | None) -> None:
+        burst = self.enemy_pressure_burst
         self.pressure_pulse_seconds = 0.26
         actors = player if isinstance(player, (tuple, list)) else ((player,) if player is not None else ())
         for actor in actors:
-            if self._inside_cone(2180, 345, actor.center_x, actor.center_y):
-                actor.vx = max(-360.0, min(360.0, actor.vx + 320.0))
-        if self._inside_cone(2180, 345, self.core.x, self.core.y):
-            self.core_vx = max(-360.0, min(360.0, self.core_vx + 320.0))
+            if self._inside_cone(
+                burst["x"], burst["y"], actor.center_x, actor.center_y,
+                radius=burst["radius"], half_angle=burst["half_angle"],
+                direction=burst["direction"],
+            ):
+                actor.vx = max(-360.0, min(360.0, actor.vx + burst["strength"]))
+        if self._inside_cone(
+            burst["x"], burst["y"], self.core.x, self.core.y,
+            radius=burst["radius"], half_angle=burst["half_angle"],
+            direction=burst["direction"],
+        ):
+            self.core_vx = max(-360.0, min(360.0, self.core_vx + burst["strength"]))
         self.pressure_cooldown_seconds = 1.8
         self.last_hint = "PRESSURE BURST — the basalt core is moving through the pulse lane."
 
