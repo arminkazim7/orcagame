@@ -388,7 +388,7 @@ class LevelTwoPuzzle:
         )
         return self._static_devices + (self._shell_device(),) + optional
 
-    def _device_position(self, device_id: str) -> tuple[float, float]:
+    def _device(self, device_id: str) -> PuzzleDevice:
         device = next(
             (item for item in self._static_devices + self._optional_devices
              if item.id == device_id),
@@ -396,6 +396,10 @@ class LevelTwoPuzzle:
         )
         if device is None:
             raise KeyError(f"Unknown Level 2 authored device: {device_id}")
+        return device
+
+    def _device_position(self, device_id: str) -> tuple[float, float]:
+        device = self._device(device_id)
         return float(device.x), float(device.y)
 
     @property
@@ -964,11 +968,15 @@ class LevelTwoPuzzle:
                 self.school_follow_seconds = self.school_call_duration_seconds
                 self.school_owner_index = actor_index
                 self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
+            resonator_x, resonator_y = self._device_position("garden-resonator")
+            near_resonator = math.hypot(
+                resonator_x - player.center_x, resonator_y - player.center_y,
+            ) <= 420
             if (not self.states["garden-resonator"] and self.states["blue-anemone"]
-                    and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420):
+                    and near_resonator):
                 self.states["garden-resonator"] = True
                 self.last_hint = "The garden crystal answers your whistle with a clear resonance."
-            elif not self.states["blue-anemone"] and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420:
+            elif not self.states["blue-anemone"] and near_resonator:
                 self.last_hint = "Wake the blue basin anemone before calling to the garden crystal."
         return True
 
@@ -990,13 +998,13 @@ class LevelTwoPuzzle:
         if self.shell_position < 2:
             candidates.append(self._shell_device())
         candidates.extend((
-            PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal")
+            self._device("garden-resonator")
             if not self.states["garden-resonator"] else None,
-            PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache")
+            self._device("garden-ecosystem-cache")
             if self.states["garden-ecosystem-plate"] and not self.states["garden-ecosystem-cache"] else None,
-            PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release")
+            self._device("garden-harmony-fallback")
             if not self.states["garden-harmony-fallback"] else None,
-            PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache")
+            self._device("garden-harmony-cache")
             if self.harmony_cache_revealed and not self.states["garden-harmony-cache"] else None,
         ))
         candidates = [device for device in candidates if device is not None]
