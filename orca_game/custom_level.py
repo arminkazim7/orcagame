@@ -3047,6 +3047,11 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                     issues.append(ValidationIssue(
                         "error", f"{item_id} references missing tide-bell device {hold_id!r}", item_id
                     ))
+                hold_expected = item.get("hold_device_value", True)
+                if type(hold_expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id}.hold_device_value must be boolean or integer", item_id
+                    ))
 
     for key in ("breath_profile", "pressure_profile"):
         raw = data.get(key)
