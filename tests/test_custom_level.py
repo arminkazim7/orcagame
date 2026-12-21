@@ -7955,6 +7955,32 @@ def test_custom_water_volume_rejects_invalid_hold_device_value() -> None:
 
 
 
+
+def test_custom_checkpoint_recovery_restores_defeated_enemies_and_clears_shots() -> None:
+    document = sample_level()
+    document["enemies"] = [{"id": "reef-guard", "type": "walker", "x": 620, "y": 420,
+                            "platform": "start-floor"}]
+    game = Game(custom_level=to_campaign_level(document))
+    enemy = game.walkers.enemies[0]
+    enemy.dead = True
+    enemy.hp = 0
+    game.walkers.projectiles.append(
+        __import__("orca_game.enemies", fromlist=["EnemyProjectile"]).EnemyProjectile(
+            x=300, y=300, vx=20, vy=0,
+        )
+    )
+    game.puzzle.enemy_remaining = 0
+    game.puzzle.completed = True
+
+    game._recover_at_checkpoint()
+
+    assert len(game.walkers.enemies) == 1
+    assert game.walkers.enemies[0].dead is False
+    assert game.walkers.enemies[0].hp > 0
+    assert game.walkers.projectiles == []
+    assert game.puzzle.enemy_remaining == game.puzzle.initial_enemy_count
+
+
 def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
     from orca_game.custom_puzzle import CustomLevelPuzzle
 
