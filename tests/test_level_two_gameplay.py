@@ -623,3 +623,61 @@ def test_level_two_duet_uses_a_point_seven_second_harmony_window():
     assert puzzle.call_history_seconds[0][2] == pytest.approx(0.0)
     assert puzzle.call_history_seconds[1][:2] == (1, "pulse")
     assert puzzle.call_history_seconds[1][2] == pytest.approx(0.5)
+
+
+def test_level_two_scatter_capture_rolls_both_event_ledgers_before_snapshot():
+    predator_prey = {
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow",
+            "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow",
+            "outcome": "scatter",
+            "prey_recovery": "remain_absent",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter",
+             "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow",
+             "group_id": "level-two-glowfish",
+             "x": 110, "y": 100, "active": True},
+        ],
+        "bounds": (0, 0, 500, 300),
+    }
+    puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
+    puzzle.predator_prey_runtime["processed_event_ids"] = tuple(
+        f"historic-hunt-{index}" for index in range(512)
+    )
+    puzzle.school_runtime.processed_event_ids = [
+        f"historic-school-{index}" for index in range(512)
+    ]
+
+    for _ in range(10):
+        puzzle.update(0.1)
+
+    hunt_ledger = puzzle.predator_prey_runtime["processed_event_ids"]
+    school_ledger = puzzle.school_runtime.processed_event_ids
+    assert len(hunt_ledger) == len(school_ledger) == 512
+    assert hunt_ledger[0] == "historic-hunt-1"
+    assert school_ledger[0] == "historic-school-1"
+    assert hunt_ledger[-1] == school_ledger[-1]
+    assert hunt_ledger[-1].startswith("level-two:")
+
+    hunt_snapshot = puzzle.snapshot_predator_prey()
+    school_snapshot = puzzle.school_runtime.snapshot()
+    restored = LevelTwoPuzzle(predator_prey=predator_prey)
+    assert restored.restore_predator_prey(hunt_snapshot)
+    assert restored.school_runtime.restore(school_snapshot)
