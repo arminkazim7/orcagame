@@ -269,3 +269,19 @@ def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_i
     assert puzzle.apply_hunt_outcome_to_school(
         **{**args, "event_id": "capture-3", "prey": protected}
     ) is None
+
+def test_level_one_guardian_weakness_window_uses_seconds():
+    puzzle = LevelOnePuzzle()
+    for device_id in ("outer-bud", "bubble-vent", "shell-organism",
+                      "nursery-bud", "reef-anemone", "gate-bud"):
+        puzzle.states[device_id] = True
+
+    puzzle.sonar(Player())
+    assert puzzle.boss_window_seconds == pytest.approx(2.2)
+    assert puzzle.is_boss_vulnerable()
+
+    puzzle.update(1.0)
+    assert puzzle.boss_window_seconds == pytest.approx(1.2)
+    puzzle.update(1.2)
+    assert puzzle.boss_window_seconds == 0.0
+    assert not puzzle.is_boss_vulnerable()

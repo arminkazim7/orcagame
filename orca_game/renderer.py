@@ -1914,9 +1914,15 @@ class Renderer:
             plate,
             width=3,
         )
-        for x, y, call, owner, remaining in puzzle.call_waves:
+        for x, y, call, owner, remaining_seconds in puzzle.call_waves_seconds:
             wx, wy = camera.world_to_screen(x, y)
-            radius = round(12 + (720 - remaining) / 22)
+            duration_seconds = (
+                puzzle.contact_response_wave_duration_seconds
+                if call == "contact-response" else puzzle.call_wave_duration_seconds
+            )
+            radius = round(
+                12 + (duration_seconds - remaining_seconds) * puzzle.call_wave_growth_per_second
+            )
             colour = (
                 (150, 236, 255) if call == "whistle"
                 else (191, 181, 255) if call in ("contact", "contact-response")

@@ -578,3 +578,48 @@ def test_level_two_school_geometry_follows_the_authored_device_table():
     puzzle.states["garden-lantern"] = True
     puzzle.update(0.1)
     assert puzzle.school_x < 520.0
+
+def test_level_two_call_timers_are_seconds_and_expire_at_authored_durations():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+
+    assert puzzle.emit_call(game.player, "whistle", actor_index=0)
+    assert puzzle.elapsed_seconds == 0.0
+    assert puzzle.call_cooldowns_seconds[0] == pytest.approx(0.56)
+    assert puzzle.call_waves_seconds[0][-1] == pytest.approx(0.72)
+    assert puzzle.call_history_seconds == [(0, "whistle", 0.0)]
+
+    for _ in range(5):
+        puzzle.update(0.1, game.player)
+    assert puzzle.elapsed_seconds == pytest.approx(0.5)
+    assert puzzle.call_cooldowns_seconds[0] == pytest.approx(0.06)
+    assert puzzle.call_waves_seconds[0][-1] == pytest.approx(0.22)
+
+    puzzle.update(0.1, game.player)
+    assert puzzle.call_cooldowns_seconds == {}
+    assert puzzle.call_waves_seconds[0][-1] == pytest.approx(0.12)
+    puzzle.update(0.1, game.player)
+    puzzle.update(0.1, game.player)
+    assert puzzle.call_waves_seconds == []
+    assert puzzle.elapsed_seconds == pytest.approx(0.8)
+
+
+def test_level_two_duet_uses_a_point_seven_second_harmony_window():
+    game = Game(level_number=2, coop=True)
+    puzzle = game.puzzle
+    assert game.partner is not None
+
+    assert puzzle.emit_call(game.player, "whistle", actor_index=0)
+    for _ in range(5):
+        puzzle.update(0.1, game.player, game.partner)
+    assert puzzle.elapsed_seconds == pytest.approx(0.5)
+
+    assert puzzle.emit_call(game.partner, "pulse", actor_index=1)
+    puzzle.update(0.1, game.player, game.partner)
+
+    assert puzzle.states["garden-harmony-cache"] is True
+    assert len(puzzle.call_history_seconds) == 2
+    assert puzzle.call_history_seconds[0][:2] == (0, "whistle")
+    assert puzzle.call_history_seconds[0][2] == pytest.approx(0.0)
+    assert puzzle.call_history_seconds[1][:2] == (1, "pulse")
+    assert puzzle.call_history_seconds[1][2] == pytest.approx(0.5)
