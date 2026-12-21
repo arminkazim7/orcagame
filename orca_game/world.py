@@ -124,6 +124,7 @@ def _nearest_floor_support(
     *,
     enemy_spawn: bool = False,
     avoid_hazards: bool = False,
+    pickup_vertical_offset: float = 38,
 ) -> tuple[Platform, float]:
     """Choose the closest supported point using the source campaign floor margins."""
     inset = 20 if enemy_spawn else 12
@@ -150,7 +151,15 @@ def _nearest_floor_support(
                     else -1
                 )
                 for hazard in hazards
-            ) if hazards else float("inf")
+                if (
+                    support.y - pickup_vertical_offset + 30 > hazard.y
+                    and support.y - pickup_vertical_offset < hazard.y + hazard.height
+                )
+            ) if any(
+                support.y - pickup_vertical_offset + 30 > hazard.y
+                and support.y - pickup_vertical_offset < hazard.y + hazard.height
+                for hazard in hazards
+            ) else float("inf")
             candidates.append((
                 platform, x, abs(x - authored_x), hazard_clearance,
             ))
@@ -231,11 +240,12 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
             checkpoint = item.kind == "checkpoint"
             double_shot = item.kind == "powerup" and item.power_up == "double-shot"
             target_x = 2400.0 if double_shot else item.x
+            vertical_offset = 15 if checkpoint else 36 if double_shot else 38
             support, supported_x = _nearest_floor_support(
                 target_x, floors, level.hazards,
                 avoid_hazards=not double_shot,
+                pickup_vertical_offset=vertical_offset,
             )
-            vertical_offset = 15 if checkpoint else 36 if double_shot else 38
             remapped_collectibles.append(replace(
                 item, x=supported_x, y=support.y - vertical_offset,
             ))
