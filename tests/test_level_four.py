@@ -249,7 +249,7 @@ def test_forecourt_magnet_cycles_off_attract_repel_and_back_off():
         _interact_at(puzzle, "forecourt-magnet"),
     ]
 
-    assert [puzzle.states["forecourt-magnet"]] == [1]
+    assert puzzle.states["forecourt-magnet"] == 1
     assert messages == [
         "The forecourt magnetic coil is attracting the iron relic.",
         "The forecourt magnetic coil is repelling the iron relic.",
