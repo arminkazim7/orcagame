@@ -1865,14 +1865,17 @@ class Game:
             self.partner.active_power_up = None
             self.partner.double_shot = False
 
-    def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
+    def _place_at_supported_spawn(
+        self, actor: Player, position: tuple[float, float],
+    ) -> None:
+        """Place one diver on the nearest supporting platform at a saved spawn."""
         x, saved_y = position
         # Match WorldSystem.#respawnAtStart: choose the first supporting platform
-        # under the saved checkpoint/start position, then settle the player on it.
-        feet = saved_y + self.player.height - 2
+        # under the saved checkpoint/start position, then settle the diver on it.
+        feet = saved_y + actor.height - 2
         supports = [
             platform for platform in self.world.platforms
-            if x + self.player.width > platform.x
+            if x + actor.width > platform.x
             and x < platform.x + platform.width
             and platform.y >= feet
         ]
@@ -1882,16 +1885,18 @@ class Game:
                 (
                     platform for platform in self.world.platforms
                     if not platform.one_way
-                    and x + self.player.width > platform.x
+                    and x + actor.width > platform.x
                     and x < platform.x + platform.width
                 ),
                 None,
             )
-        self.player.x = x
-        self.player.y = support.y - self.player.height if support else saved_y
-        self.player.vx = 0.0
-        self.player.vy = 0.0
-        self.player.grounded = support is not None
+        actor.x = x
+        actor.y = support.y - actor.height if support else saved_y
+        actor.vx = actor.vy = 0.0
+        actor.grounded = support is not None
+
+    def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
+        self._place_at_supported_spawn(self.player, position)
         self.player.invulnerability_seconds = invulnerability
         if self.breath_system is not None:
             self.breath_system.reset(0)
@@ -1908,9 +1913,10 @@ class Game:
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
         if self.partner is not None:
-            self.partner.x = min(self.world.width - self.partner.width, destination[0] + 82)
-            self.partner.y = destination[1]
-            self.partner.vx = self.partner.vy = 0.0
+            partner_x = min(self.world.width - self.partner.width, destination[0] + 82)
+            self._place_at_supported_spawn(
+                self.partner, (partner_x, destination[1]),
+            )
             self.partner.invulnerability_seconds = 1.5
             self.partner.protection_hits = 0
             self.partner.active_power_up = None
@@ -1962,27 +1968,7 @@ class Game:
         if not is_partner:
             self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
         else:
-            # Mirror the Player 1 start-respawn placement without moving Player 1.
-            x, saved_y = self.world.start
-            feet = saved_y + player.height - 2
-            supports = [
-                platform for platform in self.world.platforms
-                if x + player.width > platform.x
-                and x < platform.x + platform.width
-                and platform.y >= feet
-            ]
-            support = min(supports, key=lambda platform: platform.y, default=None)
-            if support is None:
-                support = next((
-                    platform for platform in self.world.platforms
-                    if not platform.one_way
-                    and x + player.width > platform.x
-                    and x < platform.x + platform.width
-                ), None)
-            player.x = x
-            player.y = support.y - player.height if support else saved_y
-            player.vx = player.vy = 0.0
-            player.grounded = support is not None
+            self._place_at_supported_spawn(player, self.world.start)
             player.invulnerability_seconds = 1.1
             self.freeze_seconds = max(self.freeze_seconds, 0.6)
         self._set_message(
