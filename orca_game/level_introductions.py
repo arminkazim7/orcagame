@@ -1,7 +1,8 @@
 """Source-authored narrative briefings for the 21 campaign levels.
 
-Content is transcribed from src/worlds/level-introductions.js. Keep the
-one-based level order stable; bonus encounters do not have campaign briefings.
+Content is transcribed from the retained javascript-final reference (commit
+1306e2fe8e). Keep the one-based level order stable; bonus encounters do not
+have campaign briefings.
 """
 
 LEVEL_INTRODUCTIONS = (
