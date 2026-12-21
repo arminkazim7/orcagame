@@ -3288,6 +3288,145 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
 
 
 
+def _validate_device_state_machines(
+    runtime: Mapping[str, Any], data: Mapping[str, Any],
+) -> list[ValidationIssue]:
+    """Reject dangling references in legacy custom device-state machines."""
+    if "device_state_machines" not in runtime:
+        return []
+
+    issues: list[ValidationIssue] = []
+    device_ids = {
+        str(item.get("id"))
+        for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+        if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+    }
+    # CustomPuzzle adds optical receiver IDs to its runtime state map even
+    # when a receiver is not also an interactive puzzle device.
+    network = data.get("light_network")
+    if isinstance(network, Mapping):
+        for receiver in _sequence(network.get("receivers", []), "light_network.receivers"):
+            if isinstance(receiver, Mapping) and isinstance(receiver.get("id"), str):
+                device_ids.add(receiver["id"])
+
+    def validate_references(values: Any, label: str, kind: str) -> None:
+        records = _sequence(values, label)
+        for index, value in enumerate(records):
+            record = _mapping(value, f"{label}[{index}]")
+            target = record.get("id", record.get("device_id"))
+            if not isinstance(target, str) or not target:
+                issues.append(ValidationIssue(
+                    "error", f"{label}[{index}] needs a non-empty device_id", label,
+                ))
+            elif target not in device_ids:
+                issues.append(ValidationIssue(
+                    "error",
+                    f"device state machine {kind} references missing device {target!r}",
+                    target,
+                ))
+            if kind == "effect" and "state" not in record:
+                issues.append(ValidationIssue(
+                    "error", f"{label}[{index}] effect needs a state value", label,
+                ))
+
+    try:
+        machines = _sequence(
+            runtime.get("device_state_machines", []),
+            "campaign_runtime.device_state_machines",
+        )
+        seen_machine_ids: set[str] = set()
+        for index, value in enumerate(machines):
+            label = f"campaign_runtime.device_state_machines[{index}]"
+            machine = _mapping(value, label)
+            machine_id = _required_text(machine, "id", f"{label}.id")
+            if machine_id in seen_machine_ids:
+                issues.append(ValidationIssue(
+                    "error", f"duplicate device state machine id {machine_id!r}", machine_id,
+                ))
+            seen_machine_ids.add(machine_id)
+
+            mode = machine.get("mode")
+            if mode not in {"ordered", "cycle"}:
+                issues.append(ValidationIssue(
+                    "error", f"{machine_id}.mode must be ordered or cycle", machine_id,
+                ))
+                continue
+
+            validate_references(
+                machine.get("requires", []), f"{label}.requires", "prerequisite",
+            )
+            validate_references(
+                machine.get("effects", []), f"{label}.effects", "effect",
+            )
+            validate_references(
+                machine.get("recovery_effects", []),
+                f"{label}.recovery_effects", "effect",
+            )
+
+            if mode == "ordered":
+                steps = _sequence(machine.get("steps", []), f"{label}.steps")
+                if not steps:
+                    issues.append(ValidationIssue(
+                        "error", f"{machine_id} needs at least one ordered step", machine_id,
+                    ))
+                seen_steps: set[str] = set()
+                for step_index, raw_step in enumerate(steps):
+                    step_label = f"{label}.steps[{step_index}]"
+                    step = _mapping(raw_step, step_label)
+                    step_device = step.get("device_id", step.get("id"))
+                    if not isinstance(step_device, str) or not step_device:
+                        issues.append(ValidationIssue(
+                            "error", f"{step_label} needs a non-empty device_id", machine_id,
+                        ))
+                    elif step_device not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error",
+                            f"{machine_id} step references missing device {step_device!r}",
+                            step_device,
+                        ))
+                    elif step_device in seen_steps:
+                        issues.append(ValidationIssue(
+                            "error",
+                            f"{machine_id} contains duplicate step device {step_device!r}",
+                            step_device,
+                        ))
+                    if isinstance(step_device, str):
+                        seen_steps.add(step_device)
+                    validate_references(
+                        step.get("requires", []), f"{step_label}.requires", "prerequisite",
+                    )
+                    validate_references(
+                        step.get("effects", []), f"{step_label}.effects", "effect",
+                    )
+            else:
+                device_id = machine.get("device_id")
+                if not isinstance(device_id, str) or not device_id:
+                    issues.append(ValidationIssue(
+                        "error", f"{machine_id}.device_id must be non-empty text", machine_id,
+                    ))
+                elif device_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error",
+                        f"{machine_id} cycle references missing device {device_id!r}",
+                        device_id,
+                    ))
+                values = _sequence(machine.get("states", []), f"{label}.states")
+                if not values:
+                    issues.append(ValidationIssue(
+                        "error", f"{machine_id} needs at least one cycle state", machine_id,
+                    ))
+                elif "target_state" in machine and machine["target_state"] not in values:
+                    issues.append(ValidationIssue(
+                        "error", f"{machine_id}.target_state must be one of its cycle states",
+                        machine_id,
+                    ))
+    except (LevelFileError, TypeError, KeyError, ValueError, OverflowError) as exc:
+        issues.append(ValidationIssue(
+            "error", f"Invalid device state machine: {str(exc)}", "device_state_machines",
+        ))
+    return issues
+
+
 def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate the typed campaign mechanic graph without interpreting legacy payloads."""
     objective = data.get("objective", {})
@@ -3298,10 +3437,12 @@ def _validate_campaign_runtime(data: Mapping[str, Any]) -> list[ValidationIssue]
         return []
     if not isinstance(raw, Mapping):
         return [ValidationIssue("error", "objective.campaign_runtime must be an object", "campaign_runtime")]
+    # Legacy runtime payloads are still executable, so validate their
+    # state-machine references before the versioned schema adapter returns.
+    issues = _validate_device_state_machines(raw, data)
     if "schema_version" not in raw:
         # Legacy v1 campaign snapshots are accepted and adapted at runtime.
-        return []
-    issues: list[ValidationIssue] = []
+        return issues
     try:
         version = raw.get("schema_version")
         if type(version) is not int or version != 1:
