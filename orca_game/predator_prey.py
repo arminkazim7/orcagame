@@ -21,6 +21,7 @@ HUNT_OUTCOMES = frozenset({"consume", "scatter", "drive_off"})
 PREY_RECOVERY_POLICIES = frozenset({
     "respawn_at_origin", "return_to_school", "remain_absent",
 })
+MAX_PROCESSED_EVENT_IDS = 512
 MAX_CAPTURE_RADIUS = 128.0
 
 _SPECIES_KEYS = frozenset({
@@ -832,7 +833,7 @@ def commit_predator_prey_frame(
             not isinstance(relationships, (list, tuple)) or
             len({item.id for item in relationships}) != len(relationships) or
             not isinstance(species_registry, Mapping) or
-            not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > 512 or
+            not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > MAX_PROCESSED_EVENT_IDS or
             any(not _non_empty(event_id) for event_id in processed_event_ids) or
             len(set(processed_event_ids)) != len(processed_event_ids) or not _non_empty(event_prefix) or
             not (isinstance(tick_id, str) or (type(tick_id) is int and tick_id >= 0))):
@@ -887,7 +888,9 @@ def commit_predator_prey_frame(
             raise ValueError("capture roster transaction was not applied")
         next_roster = [dict(actor) for actor in transition["roster"]]
         actor_by_id = {actor["id"]: actor for actor in next_roster}
-        ledger = tuple(transition["processed_event_ids"])
+        # Captures have monotonically increasing tick IDs, so persist only the
+        # newest bounded event window while keeping this frame idempotent.
+        ledger = tuple(transition["processed_event_ids"][-MAX_PROCESSED_EVENT_IDS:])
         next_hunt_states[predator_id] = {"state": "cooldown", "cooldown_remaining": cooldown}
         completed_predators.add(predator_id)
         outcomes.append(outcome)
