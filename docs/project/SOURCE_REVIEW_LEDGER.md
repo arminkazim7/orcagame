@@ -35,7 +35,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/world_map.py` | 287 | partial | 2026-12-21: unlock and hit-test logic reviewed; drawing pending |
 | `orca_game/level_introductions.py` | 29 | reviewed | 2026-12-21 |
 | `orca_game/sonar_radar.py` | 69 | reviewed | 2026-12-21 |
-| `orca_game/puzzle.py` | 1551 | partial | 2026-12-21: Levels 1-4 contracts reviewed; Level 4 delegates optics to the shared bounded tracer; Level 2 school geometry is table-driven; predator/prey wiring remains pending |
+| `orca_game/puzzle.py` | 1555 | partial | 2026-12-21: Levels 1-4 contracts reviewed; Level 4 delegates optics to the shared bounded tracer; Level 2 geometry and bounded predator/prey event-ledger handoff reviewed; remaining puzzle/runtime wiring pending |
 | `orca_game/light_beams.py` | 395 | reviewed | 2026-12-21: ray stepping, mirror/prism interaction, receiver activation, obstacle handling and work bounds reviewed with regression coverage |
 | `orca_game/environment.py` | 725 | reviewed | 2026-12-21 |
 | `orca_game/ecosystem_fields.py` | 273 | reviewed | 2026-12-21 |
@@ -69,9 +69,9 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 |---|---|---|---|
 | `orca_game/enemies.py` | 1117 | pending | |
 | `orca_game/bosses.py` | 665 | pending | |
-| `orca_game/predator_prey.py` | 1129 | pending | |
+| `orca_game/predator_prey.py` | 1133 | partial | 2026-12-21: capture commit and bounded processed-event window reviewed; target selection, steering and full lifecycle parity remain pending |
 | `orca_game/predator_prey_runtime.py` | 399 | pending | |
-| `orca_game/school_runtime.py` | 373 | pending | |
+| `orca_game/school_runtime.py` | 386 | partial | 2026-12-21: processed scatter-event retention and snapshot restore boundary reviewed; movement and destination planning remain pending |
 | `orca_game/bonus_runtime.py` | 586 | pending | |
 | `orca_game/bonus/data.py` | 1373 | pending | |
 | `orca_game/bonus/bosses.py` | 780 | pending | |
