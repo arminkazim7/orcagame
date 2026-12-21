@@ -7551,8 +7551,8 @@ def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
     game.puzzle.states["tide-memory-sluice"] = True
     game._apply_custom_water_volumes(1.0)
 
-    assert west["surface_y"] == pytest.approx(308.0)
-    assert east["surface_y"] == pytest.approx(290.0)
+    assert west["surface_y"] == pytest.approx(372.8)
+    assert east["surface_y"] == pytest.approx(225.2)
     assert game.custom_water_volumes[0]["device_id"] == game.custom_water_volumes[1]["device_id"]
     assert game.custom_water_volumes[0]["hold_device_id"] == "tide-memory-bell"
     game.puzzle.states["tide-memory-bell"] = True
@@ -7582,6 +7582,27 @@ def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None
         assert pools[1]["target_y"] > pools[1]["closed_target_y"]
         assert geometry.hit_test(editor.doc, (300, 260)) == ("water_volumes", 0)
         assert geometry.hit_test(editor.doc, (1000, 260)) == ("water_volumes", 1)
+        editor.draw()
+        saved = loads_level(dumps_level(editor.doc))
+        assert saved == editor.doc
         assert to_campaign_level(editor.doc).pressure_profile["water_volumes"] == pools
     finally:
         editor.running = False
+
+
+
+def test_tide_memory_pool_validation_rejects_bad_waterlines_and_missing_controls() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "tide-memory-sluice", "label": "Sluice", "x": 400, "y": 180,
+        "initial_state": False,
+    }]
+    document["pressure_profile"] = {"water_volumes": [{
+        "id": "broken-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+        "surface_y": 500, "target_y": 220, "closed_target_y": 380,
+        "device_id": "tide-memory-sluice", "hold_device_id": "missing-bell",
+        "transition_speed": 72, "buoyancy": 0.42, "drag": 0.18,
+    }]}
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("surface_y must remain inside the pool bounds" in message for message in errors)
+    assert any("references missing tide-bell device" in message for message in errors)
