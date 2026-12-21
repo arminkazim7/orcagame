@@ -6,6 +6,7 @@ only the checked-in JSON, so Node is not a test/runtime dependency.
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import hashlib
 import json
 import os
@@ -326,31 +327,53 @@ def test_all_21_source_layouts_are_present_in_the_python_campaign() -> None:
             item.id: (item.kind, item.x, item.y, item.width, item.height)
             for item in runtime.hazards
         }
-        for item in source["hazards"]:
-            expected = (item["type"], item["x"], item["y"], item["w"], item["h"])
-            assert hazards.get(item["id"]) == expected, (
-                f"campaign level {number} hazard {item['id']!r} drifted"
-            )
+        expected_hazards = {
+            item["id"]: (item["type"], item["x"], item["y"], item["w"], item["h"])
+            for item in source["hazards"]
+        }
+        assert hazards == expected_hazards, (
+            f"campaign level {number} hazard records drifted: "
+            f"Python={hazards!r}, JavaScript={expected_hazards!r}"
+        )
 
-        decorations = {
+        # Campaign decoration counts are exact apart from the two documented
+        # Pygame-only flora records added after the source-authored layout.
+        runtime_decorations = Counter(
             (item.kind, item.x, item.y, item.scale)
             for item in runtime.decorations
-        }
-        for item in source["decorations"]:
-            expected = (item["type"], item["x"], item["y"], item["scale"])
-            assert expected in decorations, (
-                f"campaign level {number} decoration {expected!r} is missing"
-            )
+        )
+        source_decorations = Counter(
+            (item["type"], item["x"], item["y"], item["scale"])
+            for item in source["decorations"]
+        )
+        from orca_game.world import _WORLD_FLORA
 
-        spawns = {
+        primary, secondary = _WORLD_FLORA[runtime.world_id]
+        species_index = (number - 1) % len(primary)
+        expected_flora = Counter({
+            (primary[species_index], runtime.width * 0.28,
+             190 + species_index * 18, 1.10): 1,
+            (secondary[species_index], runtime.width * 0.73,
+             235 - species_index * 14, 1.25): 1,
+        })
+        assert runtime_decorations == source_decorations + expected_flora, (
+            f"campaign level {number} decoration records drifted: "
+            f"unexpected={runtime_decorations - source_decorations!r}, "
+            f"missing={source_decorations - runtime_decorations!r}"
+        )
+
+        spawns = Counter(
             (item.x, item.y, item.platform_index)
             for item in runtime.enemy_spawn_points
-        }
-        for item in source["enemy_spawn_points"]:
-            expected = (item["x"], item["y"], item["platform"])
-            assert expected in spawns, (
-                f"campaign level {number} enemy spawn {expected!r} is missing"
-            )
+        )
+        expected_spawns = Counter(
+            (item["x"], item["y"], item["platform"])
+            for item in source["enemy_spawn_points"]
+        )
+        assert spawns == expected_spawns, (
+            f"campaign level {number} enemy spawn records drifted: "
+            f"Python={spawns!r}, JavaScript={expected_spawns!r}"
+        )
 
 
 def test_authored_campaign_school_anchors_and_routes_match_python() -> None:

@@ -17,7 +17,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1610 | partial | 2026-12-21: campaign factory rejects non-integer/out-of-range level IDs; hazard-avoiding pickup placement rejects unsafe fallback; Levels 7–9 carry immutable, validated PP-12 trench-light source records; per-level puzzle/mechanic authoring review remains pending |
+| `orca_game/world.py` | 1610 | partial | 2026-12-21: campaign factory rejects invalid level IDs; pickup placement rejects unsafe hazard fallback; Levels 7–9 carry immutable PP-12 trench-light records; static campaign layout parity compares exact platform, hazard and spawn records plus source decorations and the two intentional Pygame flora additions; per-level puzzle/mechanic authoring review remains pending |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
 | `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |
