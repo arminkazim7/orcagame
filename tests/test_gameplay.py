@@ -227,3 +227,42 @@ def test_score_rejects_negative_non_finite_and_boolean_awards(points):
         game.add_score(points)
     assert game.score == 0
     assert game.lives == 3
+
+
+
+@pytest.mark.parametrize("level_number", range(1, 22))
+def test_every_campaign_level_uses_a_registered_puzzle_update_adapter(level_number):
+    game = Game(level_number=level_number)
+
+    game.update(1 / 60)
+
+    assert game.world.number == level_number
+    assert game.elapsed_seconds == pytest.approx(1 / 60)
+
+
+@pytest.mark.parametrize(
+    ("level_number", "valve_id"),
+    [
+        (16, "north-station-valve"),
+        (17, "smoker-burst-valve"),
+    ],
+)
+def test_enemy_pressure_burst_uses_each_level_runtime_emitter(level_number, valve_id):
+    game = Game(level_number=level_number)
+    puzzle = game.puzzle
+    puzzle.states[valve_id] = True
+    puzzle.pressure_warning_seconds = 0.01
+    calls = []
+
+    def capture_burst(x, y, radius, direction, *, half_angle, strength):
+        calls.append((x, y, radius, direction, half_angle, strength))
+        return 0
+
+    game.walkers.apply_pressure_burst = capture_burst
+    game._step(0.05)
+
+    burst = puzzle.enemy_pressure_burst
+    assert calls == [(
+        burst["x"], burst["y"], burst["radius"], burst["direction"],
+        burst["half_angle"], burst["strength"],
+    )]
