@@ -9,6 +9,8 @@ from orca_game.environment import (
     TrenchLightingSystem,
     BreathPocket,
     BreathSystem,
+    DirectionalPressureField,
+    apply_pressure_fields,
     LightPropagationSystem,
     PressureDepthSystem,
     PressureDome,
@@ -153,6 +155,39 @@ def test_pressure_system_uses_authored_safe_dome_and_recovers_exposure():
     # Source default recovery is 32 exposure units per second.
     assert protected["exposure"] == 16
     assert protected["recovering"] is True
+
+
+def test_directional_pressure_fields_require_exact_device_state_type():
+    field = DirectionalPressureField(
+        "typed-pressure", 0.0, 0.0, 300.0, 300.0,
+        100.0, -40.0, device_id="valve", device_value=1,
+    )
+    diver = Player(x=40.0, y=40.0)
+
+    apply_pressure_fields((field,), {"valve": True}, (diver,), 0.05)
+    assert diver.vx == 0.0
+    assert diver.vy == 0.0
+
+    apply_pressure_fields((field,), {"valve": 1}, (diver,), 0.05)
+    assert diver.vx == pytest.approx(5.0)
+    assert diver.vy == pytest.approx(-2.0)
+
+
+def test_pressure_depth_domes_require_exact_device_state_type():
+    system = PressureDepthSystem(
+        (0.0, 0.0, 500.0, 400.0),
+        (PressureDome("typed-dome", 100.0, 80.0, 180.0, 180.0, "valve", 1),),
+    )
+    diver = Player(x=140.0, y=120.0)
+
+    mismatched = system.update(diver, 1.0, {"valve": True})
+    assert mismatched["protected"] is False
+    assert mismatched["exposure"] == 16.0
+
+    matched = system.update(diver, 1.0, {"valve": 1})
+    assert matched["protected"] is True
+    assert matched["dome_id"] == "typed-dome"
+    assert matched["exposure"] == 0.0
 
 
 def test_bioluminescence_builds_bounded_emitters_from_authored_decorations():
