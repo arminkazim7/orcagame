@@ -9,6 +9,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 
+def _same_typed_state(actual: Any, expected: Any) -> bool:
+    """Match puzzle states with JavaScript strict-equality semantics."""
+    return type(actual) is type(expected) and actual == expected
+
+
 def _requirements_met(requirements: Any, states: Mapping[str, Any]) -> bool:
     if not isinstance(requirements, (list, tuple)):
         return True
@@ -18,7 +23,7 @@ def _requirements_met(requirements: Any, states: Mapping[str, Any]) -> bool:
         device_id = requirement.get("id", requirement.get("device_id"))
         if not isinstance(device_id, str) or not device_id:
             return False
-        if states.get(device_id) != requirement.get("state", True):
+        if not _same_typed_state(states.get(device_id), requirement.get("state", True)):
             return False
     return True
 
@@ -73,7 +78,7 @@ class DeviceStateMachines:
                 while progress < len(normalized):
                     step = normalized[progress]
                     step_id = step.get("device_id", step.get("id"))
-                    if not isinstance(step_id, str) or states.get(step_id) != step.get("state", True):
+                    if not isinstance(step_id, str) or not _same_typed_state(states.get(step_id), step.get("state", True)):
                         break
                     progress += 1
                 expected = step_ids[progress] if progress < len(step_ids) else None
@@ -103,9 +108,14 @@ class DeviceStateMachines:
                 if not isinstance(values, (list, tuple)) or not values:
                     return True, "This device has no valid state cycle."
                 current = states.get(device_id, values[0])
-                try:
-                    index = values.index(current)
-                except ValueError:
+                index = next(
+                    (
+                        candidate_index for candidate_index, value in enumerate(values)
+                        if _same_typed_state(current, value)
+                    ),
+                    None,
+                )
+                if index is None:
                     # An invalid saved value is recovery data, not a cycle position.
                     # Restore the first authored state so the next interaction can
                     # proceed through the configured sequence without skipping one.
@@ -115,7 +125,7 @@ class DeviceStateMachines:
                 states[device_id] = next_state
                 _apply_effects(machine.get("effects", ()), states)
                 target = machine.get("target_state")
-                if next_state == target:
+                if _same_typed_state(next_state, target):
                     return True, str(machine.get("aligned_hint", f"{device_id} aligned."))
                 return True, str(machine.get("step_hint", f"{device_id} state {next_state}; target {target}."))
         return False, ""
