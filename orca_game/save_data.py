@@ -371,6 +371,11 @@ def migrate_save(data: Any) -> dict[str, Any]:
                 migrated["control_bindings"]["player2"] = json.loads(json.dumps(DEFAULT_CONTROL_BINDINGS["player2"]))
         if isinstance(data.get("options"), dict):
             migrated["options"].update(data["options"])
+        migrated["easy_completed_levels"] = data.get(
+            "easy_completed_levels",
+            sorted(set(migrated.get("completed_levels", [])) - set(migrated.get("hard_completed_levels", []))),
+        )
+        migrated["explorer_completed_levels"] = data.get("explorer_completed_levels", [])
         migrated["orcalord_unlocked"] = (
             migrated.get("orcalord_unlocked") is True
             or set(migrated.get("hard_completed_levels", [])) == set(range(1, 22))
