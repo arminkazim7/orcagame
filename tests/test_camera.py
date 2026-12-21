@@ -38,3 +38,14 @@ def test_surface_spyhop_camera_can_look_above_world_without_unbounded_drift():
 
     camera.follow(player)
     assert camera.y == 0
+
+def test_solo_camera_uses_player_center_before_applying_horizontal_lead():
+    camera = Camera(
+        viewport_width=960, viewport_height=540,
+        world_width=24_000, world_height=840,
+    )
+    player = Player(x=1800, y=300)
+
+    camera.follow(player)
+
+    assert camera.x == player.center_x - camera.viewport_width * camera.lead
