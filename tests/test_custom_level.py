@@ -7769,3 +7769,32 @@ def test_tide_memory_pool_validation_rejects_bad_waterlines_and_missing_controls
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     assert any("surface_y must remain inside the pool bounds" in message for message in errors)
     assert any("references missing tide-bell device" in message for message in errors)
+
+
+
+def test_custom_contact_call_rallies_companion_and_expires_visual_wave() -> None:
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "companion": {
+            "enabled": True,
+            "start": {"x": 420.0, "y": 260.0},
+        },
+    })
+    player = Player(x=380.0, y=240.0)
+    partner = Player(x=460.0, y=240.0)
+
+    assert puzzle.emit_call(player, "contact", actor_index=0)
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.companion_owner is player
+    assert puzzle.call_waves[0][2] == "contact"
+
+    puzzle.record_contact_response(partner, actor_index=1)
+    assert puzzle.call_waves[-1][2] == "contact-response"
+    assert puzzle.emit_call(partner, "pulse", actor_index=1)
+
+    # Cooldowns are shared across call kinds for each diver.
+    assert puzzle.emit_call(player, "whistle", actor_index=0) is False
+    puzzle.update(0.72)
+    assert puzzle.call_cooldowns == {}
+    assert puzzle.call_waves == []
+    assert puzzle.emit_call(player, "contact", actor_index=0)

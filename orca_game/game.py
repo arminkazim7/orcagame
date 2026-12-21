@@ -114,8 +114,10 @@ class Game:
         self.partner_sonar_was_held = False
         self.call_whistle_was_held = False
         self.call_pulse_was_held = False
+        self.call_contact_was_held = False
         self.partner_call_whistle_was_held = False
         self.partner_call_pulse_was_held = False
+        self.partner_call_contact_was_held = False
         if self.coop_enabled:
             self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
             self.partner.invulnerability_seconds = 1.1
@@ -1436,8 +1438,10 @@ class Game:
         is_partner = actor_index == 1
         whistle_held = controls.is_down("call_whistle")
         pulse_held = controls.is_down("call_pulse")
+        contact_held = controls.is_down("call_contact")
         whistle_previous = self.partner_call_whistle_was_held if is_partner else self.call_whistle_was_held
         pulse_previous = self.partner_call_pulse_was_held if is_partner else self.call_pulse_was_held
+        contact_previous = self.partner_call_contact_was_held if is_partner else self.call_contact_was_held
         if whistle_held and not whistle_previous:
             previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "whistle", actor_index):
@@ -1453,12 +1457,37 @@ class Game:
                 self._set_message(
                     self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
                 )
+        if contact_held and not contact_previous:
+            previous_hint = self.puzzle.last_hint
+            if self.puzzle.emit_call(player, "contact", actor_index):
+                self._emit_audio_event(
+                    "call", call="contact",
+                    source_x=player.center_x, listener_x=player.center_x, pan_range=900.0,
+                )
+                other_player = self.player if is_partner else self.partner
+                if other_player is not None and math.hypot(
+                    other_player.center_x - player.center_x,
+                    other_player.center_y - player.center_y,
+                ) <= 900.0:
+                    record_response = getattr(self.puzzle, "record_contact_response", None)
+                    if callable(record_response):
+                        record_response(other_player, 1 - actor_index)
+                    self._emit_audio_event(
+                        "call", call="contact", pitch=0.92,
+                        source_x=player.center_x, listener_x=other_player.center_x,
+                        pan_range=900.0,
+                    )
+                self._set_message(
+                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Contact call sent."
+                )
         if is_partner:
             self.partner_call_whistle_was_held = whistle_held
             self.partner_call_pulse_was_held = pulse_held
+            self.partner_call_contact_was_held = contact_held
         else:
             self.call_whistle_was_held = whistle_held
             self.call_pulse_was_held = pulse_held
+            self.call_contact_was_held = contact_held
 
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")

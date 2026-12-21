@@ -468,6 +468,8 @@ class CustomLevelPuzzle:
         )
         self.last_hint = ""
         self.last_interaction_id = None
+        self.call_cooldowns: dict[int, float] = {}
+        self.call_waves: list[tuple[float, float, str, int, float]] = []
         companion = self.objective.get("companion")
         self.companion_config = dict(companion) if isinstance(companion, Mapping) else {}
         self.companion_enabled = bool(self.companion_config.get("enabled", bool(self.companion_config)))
@@ -649,6 +651,8 @@ class CustomLevelPuzzle:
         self.companion_mode = "follow"
         self.companion_wait_position = (self.companion_x, self.companion_y)
         self.companion_owner = None
+        self.call_cooldowns.clear()
+        self.call_waves.clear()
         school_start = self.school_config.get("start", (430.0, 320.0))
         if isinstance(school_start, Mapping):
             self.school_x = float(school_start.get("x", 430.0))
@@ -740,6 +744,17 @@ class CustomLevelPuzzle:
     def update(self, delta_time: float = 0.0, *args: Any, **kwargs: Any) -> None:
         """Advance sequence deadlines and authored per-device state timers."""
         dt = max(0.0, float(delta_time))
+        elapsed_ms = dt * 1000.0
+        self.call_cooldowns = {
+            actor: remaining - elapsed_ms
+            for actor, remaining in self.call_cooldowns.items()
+            if remaining > elapsed_ms
+        }
+        self.call_waves = [
+            (x, y, call, owner, remaining - elapsed_ms)
+            for x, y, call, owner, remaining in self.call_waves
+            if remaining > elapsed_ms
+        ]
         if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed and self.sequence_timeout > 0:
             if self.sequence_remaining > 0:
                 self.sequence_remaining = max(0.0, self.sequence_remaining - dt)
@@ -1190,16 +1205,35 @@ class CustomLevelPuzzle:
     def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
         return not self.boss_station or self.boss_vulnerability_remaining > 0.0
     def emit_call(self, player: Any, call: str, actor_index: int = 0) -> bool:
-        """Apply the authored whistle attraction to a custom glowfish school."""
-        if not self.school_config or call != "whistle":
+        """Emit a source-compatible call and apply authored school/companion responses."""
+        if call not in ("whistle", "pulse", "contact") or type(actor_index) is not int or actor_index not in (0, 1):
             return False
-        radius = float(self.school_config.get("call_radius", 900.0))
-        if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= radius:
-            self.school_follow_remaining = float(self.school_config.get("follow_seconds", 8.0))
-            self.school_owner = player
-            self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
-            return True
-        return False
+        if self.call_cooldowns.get(actor_index, 0.0) > 0.0:
+            return False
+        self.call_cooldowns[actor_index] = 560.0
+        self.call_waves.append((
+            float(player.center_x), float(player.center_y), call, actor_index, 720.0,
+        ))
+        if call == "whistle" and self.school_config:
+            radius = float(self.school_config.get("call_radius", 900.0))
+            if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= radius:
+                self.school_follow_remaining = float(self.school_config.get("follow_seconds", 8.0))
+                self.school_owner = player
+                self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
+        elif call == "contact" and self.companion_enabled:
+            radius = max(0.0, float(self.companion_config.get("contact_radius", 900.0)))
+            if math.hypot(self.companion_x - player.center_x, self.companion_y - player.center_y) <= radius:
+                self.companion_owner = player
+                self.companion_mode = "follow"
+                self.last_hint = "Your companion answers the contact call and follows you."
+        return True
+
+    def record_contact_response(self, player: Any, actor_index: int) -> None:
+        """Show the source-style contact response wave at the listening diver."""
+        self.call_waves.append((
+            float(player.center_x), float(player.center_y),
+            "contact-response", actor_index, 620.0,
+        ))
 
     def _update_campaign_frost_environment(self, actors: tuple[Any, ...], dt: float) -> bool | tuple[Any, ...] | None:
         """Advance independently timed frost zones and each diver's exposure state."""

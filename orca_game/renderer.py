@@ -88,6 +88,7 @@ class Renderer:
         self._draw_acoustic_memory(screen, game)
         self._draw_norns_shade(screen, game)
         self._draw_custom_companion(screen, game)
+        self._draw_custom_call_waves(screen, game)
         self._draw_custom_school(screen, game)
         self._draw_authored_school(screen, game)
         self._draw_custom_predator_prey(screen, game)
@@ -1915,7 +1916,25 @@ class Renderer:
         for x, y, call, owner, remaining in puzzle.call_waves:
             wx, wy = camera.world_to_screen(x, y)
             radius = round(12 + (720 - remaining) / 22)
-            colour = (150, 236, 255) if call == "whistle" else (255, 220, 151)
+            colour = (
+                (150, 236, 255) if call == "whistle"
+                else (191, 181, 255) if call in ("contact", "contact-response")
+                else (255, 220, 151)
+            )
+            pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
+
+    def _draw_custom_call_waves(self, screen: pygame.Surface, game: Game) -> None:
+        """Render contact, whistle and pulse waves in data-driven custom levels."""
+        if not game.is_custom or getattr(game, "accessibility", {}).get("reduced_motion", False):
+            return
+        for x, y, call, _owner, remaining in getattr(game.puzzle, "call_waves", ()):
+            wx, wy = game.camera.world_to_screen(float(x), float(y))
+            radius = round(12 + (720.0 - float(remaining)) / 22.0)
+            colour = (
+                (150, 236, 255) if call == "whistle"
+                else (191, 181, 255) if call in ("contact", "contact-response")
+                else (255, 220, 151)
+            )
             pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
 
     def _draw_custom_gravity_fields(self, screen: pygame.Surface, game: Game) -> None:
