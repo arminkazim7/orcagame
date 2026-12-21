@@ -833,3 +833,23 @@ def test_atlas_footer_journal_button_returns_to_atlas():
     ui.handle_event(key(pygame.K_ESCAPE))
     assert ui.mode == "atlas"
     pygame.quit()
+
+
+def test_atlas_screen_reader_respects_all_levels_cheat_without_faking_clears():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "atlas"
+    ui.selected_level = 21
+
+    locked = ui.narration_text()
+    assert "Level 21, locked" in locked
+    assert "Guardian seal locked" in locked
+
+    ui.cheat_unlocked = True
+    unlocked = ui.narration_text()
+    assert "Level 21, ready to dive" in unlocked
+    assert "Guardian encounter available" in unlocked
+    assert "0 of 21 campaign levels cleared" in unlocked
+    assert ui.completed_levels == set()
+    assert ui.hard_completed_levels == set()
+    pygame.quit()
