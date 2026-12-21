@@ -246,3 +246,20 @@ def test_playable_trial_uses_source_arena_and_scaled_device_coordinates():
         source = source_devices[device.id]
         assert device.x == pytest.approx(source["x"] * 1.875)
         assert device.y == pytest.approx(source["y"] * GROUND_Y / 480.0)
+
+
+
+def test_tide_trial_does_not_dispatch_campaign_calls_when_world_number_is_two():
+    from dataclasses import replace
+
+    trial = generate_tide_trial("easy", trial_date="2026-12-09")
+    game = Game(tide_trial=trial)
+    game.world = replace(game.world, number=2)
+    dispatched = []
+    game.puzzle.emit_call = lambda *args, **kwargs: dispatched.append((args, kwargs))
+
+    game.input.press_key("b")
+    game._try_calls()
+
+    assert dispatched == []
+    assert not any(name == "call" for name, _details in game.audio_events)

@@ -51,6 +51,114 @@ from .sonar_radar import sonar_caption
 SCORE_LIFE_THRESHOLD = 10_000
 
 
+def _create_level_two_puzzle(world):
+    return LevelTwoPuzzle(predator_prey=world.predator_prey)
+
+
+_CAMPAIGN_PUZZLE_FACTORIES = {
+    1: lambda _world: LevelOnePuzzle(),
+    2: _create_level_two_puzzle,
+    3: lambda _world: LevelThreePuzzle(),
+    4: lambda _world: LevelFourPuzzle(),
+    5: lambda _world: LevelFivePuzzle(),
+    6: lambda _world: LevelSixPuzzle(),
+    7: lambda _world: LevelSevenPuzzle(),
+    8: lambda _world: LevelEightPuzzle(),
+    9: lambda _world: LevelNinePuzzle(),
+    10: lambda _world: LevelTenPuzzle(),
+    11: lambda _world: LevelElevenPuzzle(),
+    12: lambda _world: LevelTwelvePuzzle(),
+    13: lambda _world: LevelThirteenPuzzle(),
+    14: lambda _world: LevelFourteenPuzzle(),
+    15: lambda _world: LevelFifteenPuzzle(),
+    16: lambda _world: LevelSixteenPuzzle(),
+    17: lambda _world: LevelSeventeenPuzzle(),
+    18: lambda _world: LevelEighteenPuzzle(),
+    19: lambda _world: LevelNineteenPuzzle(),
+    20: lambda _world: LevelTwentyPuzzle(),
+    21: lambda _world: LevelTwentyOnePuzzle(),
+}
+
+
+def _create_campaign_puzzle(world):
+    factory = _CAMPAIGN_PUZZLE_FACTORIES.get(world.number)
+    if factory is None:
+        raise NotImplementedError(
+            f"Campaign level {world.number} has no puzzle runtime."
+        )
+    return factory(world)
+
+
+def _active_players(game):
+    return (game.player, game.partner) if game.partner is not None else (game.player,)
+
+
+def _update_default_puzzle(game, delta_time):
+    game.puzzle.update(delta_time)
+
+
+def _update_pair_puzzle(game, delta_time):
+    game.puzzle.update(delta_time, game.player, game.partner)
+
+
+def _update_players_puzzle(game, delta_time):
+    game.puzzle.update(delta_time, _active_players(game))
+
+
+def _update_bonus_puzzle(game, delta_time):
+    game.puzzle.update(delta_time, _active_players(game), game.active_platforms)
+
+
+def _update_level_two_puzzle(game, delta_time):
+    previous_hint = game.puzzle.last_hint
+    solid_rects = tuple(
+        (platform.x, platform.y, platform.width, platform.height)
+        for platform in game.world.platforms
+    )
+    game.puzzle.update(
+        delta_time, game.player, game.partner, collision_rects=solid_rects,
+    )
+    if game.puzzle.last_hint and game.puzzle.last_hint != previous_hint:
+        game._set_message(game.puzzle.last_hint)
+
+
+def _update_level_five_puzzle(game, delta_time):
+    game.puzzle.update(delta_time, game.player, game.partner)
+    if game.puzzle.completed and not getattr(game, "_archive_announced", False):
+        game._archive_announced = True
+        game._set_message("The archive lift is powered. Swim to the exit.")
+
+
+def _update_level_seventeen_puzzle(game, delta_time):
+    game.puzzle.update(delta_time, _active_players(game))
+    if getattr(game.puzzle, "thermal_warning", ""):
+        game._set_message(game.puzzle.thermal_warning, 2.4)
+
+
+def _update_level_twenty_one_puzzle(game, delta_time):
+    previous_hint = game.puzzle.last_hint
+    game.puzzle.update(delta_time, game.player, game.partner)
+    if game.puzzle.last_hint and game.puzzle.last_hint != previous_hint:
+        game._set_message(game.puzzle.last_hint)
+
+
+_PUZZLE_UPDATE_ADAPTERS = {
+    LevelOnePuzzle: _update_players_puzzle,
+    LevelTwoPuzzle: _update_level_two_puzzle,
+    LevelThreePuzzle: _update_players_puzzle,
+    LevelFourPuzzle: _update_pair_puzzle,
+    LevelFivePuzzle: _update_level_five_puzzle,
+    LevelSixPuzzle: _update_players_puzzle,
+    LevelNinePuzzle: _update_players_puzzle,
+    LevelSixteenPuzzle: _update_pair_puzzle,
+    LevelSeventeenPuzzle: _update_level_seventeen_puzzle,
+    LevelEighteenPuzzle: _update_pair_puzzle,
+    LevelTwentyOnePuzzle: _update_level_twenty_one_puzzle,
+    EchoPuzzle: _update_bonus_puzzle,
+    TideTrialPuzzle: _update_pair_puzzle,
+}
+
+
 def _overlaps(
     ax: float, ay: float, aw: float, ah: float,
     bx: float, by: float, bw: float, bh: float,
@@ -133,8 +241,8 @@ class Game:
             if self.is_custom and self.world.moving_platforms else None
         )
         self.movable_object_stops: dict[str, int] = {}
-        self.puzzle = (
-            CustomLevelPuzzle(
+        if self.is_custom:
+            self.puzzle = CustomLevelPuzzle(
                 self.custom_objective, self.world.collectibles,
                 enemy_count=len(self.world.enemy_spawn_points),
                 devices=custom_puzzle_devices or self.world.puzzle_devices,
@@ -146,30 +254,11 @@ class Game:
                 current_zones=self.current_zones,
                 kelp_fields=self.kelp_fields,
                 predator_prey=self.world.predator_prey,
-            ) if self.is_custom
-            else EchoPuzzle(bonus_stage) if self.is_bonus
-            else LevelOnePuzzle() if level_number == 1
-            else LevelTwoPuzzle(predator_prey=self.world.predator_prey) if level_number == 2
-            else LevelThreePuzzle() if level_number == 3
-            else LevelFourPuzzle() if level_number == 4
-            else LevelFivePuzzle() if level_number == 5
-            else LevelSixPuzzle() if level_number == 6
-            else LevelSevenPuzzle() if level_number == 7
-            else LevelEightPuzzle() if level_number == 8
-            else LevelNinePuzzle() if level_number == 9
-            else LevelElevenPuzzle() if level_number == 11
-            else LevelTwelvePuzzle() if level_number == 12
-            else LevelThirteenPuzzle() if level_number == 13
-            else LevelFourteenPuzzle() if level_number == 14
-            else LevelFifteenPuzzle() if level_number == 15
-            else LevelSixteenPuzzle() if level_number == 16
-            else LevelSeventeenPuzzle() if level_number == 17
-            else LevelEighteenPuzzle() if level_number == 18
-            else LevelNineteenPuzzle() if level_number == 19
-            else LevelTwentyPuzzle() if level_number == 20
-            else LevelTwentyOnePuzzle() if level_number == 21
-            else LevelTenPuzzle()
-        )
+            )
+        elif self.is_bonus:
+            self.puzzle = EchoPuzzle(bonus_stage)
+        else:
+            self.puzzle = _create_campaign_puzzle(self.world)
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
@@ -1040,58 +1129,22 @@ class Game:
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        if self.is_tide_trial:
-            self.puzzle.update(dt, self.player, self.partner)
-        elif self.world.number == 2:
-            previous_optional_hint = self.puzzle.last_hint
-            solid_rects = tuple(
-                (platform.x, platform.y, platform.width, platform.height)
-                for platform in self.world.platforms
-            )
-            self.puzzle.update(dt, self.player, self.partner, collision_rects=solid_rects)
-            if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
-                self._set_message(self.puzzle.last_hint)
-        elif self.world.number == 21:
-            previous_optional_hint = self.puzzle.last_hint
-            self.puzzle.update(dt, self.player, self.partner)
-            if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
-                self._set_message(self.puzzle.last_hint)
-        elif self.world.number == 4:
-            self.puzzle.update(dt, self.player, self.partner)
-        elif self.world.number == 5:
-            self.puzzle.update(dt, self.player, self.partner)
-            if self.puzzle.completed and not getattr(self, "_archive_announced", False):
-                self._archive_announced = True
-                self._set_message("The archive lift is powered. Swim to the exit.")
-        elif self.world.number == 6:
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update(dt, active_players)
-        elif self.world.number == 9:
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update(dt, active_players)
-        elif self.world.number in (16, 18):
-            self.puzzle.update(dt, self.player, self.partner)
-        elif self.world.number == 17:
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update(dt, active_players)
-            if getattr(self.puzzle, "thermal_warning", ""):
-                self._set_message(self.puzzle.thermal_warning, 2.4)
-        elif self.is_bonus:
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update(dt, active_players, self.active_platforms)
-        elif self.world.number in (1, 3):
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update(dt, active_players)
-        else:
-            self.puzzle.update(dt)
+        update_adapter = _PUZZLE_UPDATE_ADAPTERS.get(
+            type(self.puzzle), _update_default_puzzle,
+        )
+        update_adapter(self, dt)
         if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
-            if self.world.number == 16:
-                self.walkers.apply_pressure_burst(700.0, 340.0, 760.0, (1.0, 0.0), half_angle=0.48, strength=300.0)
-            elif self.world.number == 17:
-                self.walkers.apply_pressure_burst(2180.0, 345.0, 720.0, (1.0, 0.0), half_angle=0.42, strength=320.0)
+            burst = getattr(self.puzzle, "enemy_pressure_burst", None)
+            if burst is not None:
+                self.walkers.apply_pressure_burst(
+                    float(burst["x"]), float(burst["y"]), float(burst["radius"]),
+                    tuple(burst["direction"]),
+                    half_angle=float(burst["half_angle"]),
+                    strength=float(burst["strength"]),
+                )
         if self.shades:
             shade_actors = []
             for shade in self.shades:
@@ -1431,7 +1484,7 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.world.number != 2 and not self.is_custom:
+        if self.is_tide_trial or (self.world.number != 2 and not self.is_custom):
             return
         player = player or self.player
         controls = controls or self.input

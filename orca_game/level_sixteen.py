@@ -45,6 +45,15 @@ class LevelSixteenPuzzle:
     interaction_radius = 112.0
     sonar_range = 900.0
     emitter = (700.0, 340.0, 760.0, 0.48, 300.0)
+
+    @property
+    def enemy_pressure_burst(self) -> dict[str, object]:
+        x, y, radius, half_angle, strength = self.emitter
+        return {
+            "x": x, "y": y, "radius": radius, "direction": (1.0, 0.0),
+            "half_angle": half_angle, "strength": strength,
+        }
+
     water_volume = (920.0, 280.0, 520.0, 180.0)
     water_buoyancy = 48.0
     water_drag = 2.2
