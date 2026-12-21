@@ -923,7 +923,7 @@ class LevelTwoPuzzle:
     def record_contact_response(self, player: Player, actor_index: int) -> None:
         """Show the source-style contact response wave at the listening diver."""
         self.call_waves.append((
-            player.center_x, player.center_y, "contact-response", actor_index, 720.0,
+            player.center_x, player.center_y, "contact-response", actor_index, 620.0,
         ))
 
     def _shell_device(self) -> PuzzleDevice:
