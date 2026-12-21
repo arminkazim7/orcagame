@@ -7532,7 +7532,7 @@ def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
         {
             "id": "west-pool", "x": 200, "y": 200, "w": 300, "h": 180,
             "surface_y": 380, "target_y": 218, "closed_target_y": 380,
-            "device_id": "tide-memory-sluice", "transition_speed": 72,
+            "device_id": "tide-memory-sluice", "hold_device_id": "tide-memory-bell", "transition_speed": 72,
             "buoyancy": 0.42, "drag": 0.18,
         },
         {
@@ -7554,6 +7554,11 @@ def test_tide_memory_pools_exchange_water_through_shared_sluice() -> None:
     assert west["surface_y"] == pytest.approx(308.0)
     assert east["surface_y"] == pytest.approx(290.0)
     assert game.custom_water_volumes[0]["device_id"] == game.custom_water_volumes[1]["device_id"]
+    assert game.custom_water_volumes[0]["hold_device_id"] == "tide-memory-bell"
+    game.puzzle.states["tide-memory-bell"] = True
+    held_surface = west["surface_y"]
+    game._apply_custom_water_volumes(1.0)
+    assert west["surface_y"] == held_surface
 
 
 def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None:
@@ -7571,6 +7576,8 @@ def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None
         pools = editor.doc["pressure_profile"]["water_volumes"]
         assert len(pools) == 2
         assert pools[0]["device_id"] == pools[1]["device_id"] == "tide-memory-sluice"
+        assert pools[0]["hold_device_id"] == pools[1]["hold_device_id"] == "tide-memory-bell"
+        assert {item["id"] for item in editor.doc["puzzle_devices"]} >= {"tide-memory-sluice", "tide-memory-bell"}
         assert pools[0]["target_y"] < pools[0]["closed_target_y"]
         assert pools[1]["target_y"] > pools[1]["closed_target_y"]
         assert geometry.hit_test(editor.doc, (300, 260)) == ("water_volumes", 0)
