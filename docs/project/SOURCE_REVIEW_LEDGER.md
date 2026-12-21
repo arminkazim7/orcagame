@@ -21,9 +21,9 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21 |
 | `orca_game/movable_objects.py` | 451 | partial | 2026-12-21: push, bounds, stops reviewed; collisions, magnetic fields and step pending |
-| `orca_game/visuals.py` | 27 | reviewed |  |
-| `orca_game/narration.py` | 162 | reviewed |  |
-| `orca_game/journal.py` | 128 | reviewed |  |
+| `orca_game/visuals.py` | 27 | reviewed | 2026-12-21 |
+| `orca_game/narration.py` | 162 | reviewed | 2026-12-21 |
+| `orca_game/journal.py` | 128 | reviewed | 2026-12-21 |
 
 ## 2 Game core
 

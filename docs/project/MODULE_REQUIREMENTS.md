@@ -55,6 +55,7 @@ Requirements recorded from reading `orca_game/` against its tests. Each section 
 - Airborne motion (`update_airborne`): gravity `air_gravity`, horizontal drag `surface_drag` per step, ends on timeout (`max_airtime`), on touching the waterline inside an opening (returns to the water) or on touching the ice top outside an opening (lands on top of the ice and can swim to find a gap).
 - Camera look-ahead: `camera_look_ahead(player)` scales up to −105 px with proximity (within 180 px of the waterline) and upward speed; the state-based `camera_lookahead()` returns −108 while any diver is airborne, −82 while spyhopping, otherwise 0.
 - Persistence: `resume_state` emits `{"version": 1, "states": {"0": {airborne, airtime, spyhop_seconds, spyhop_active, breached}}}`. `validate_resume_state(data, coop=…)` accepts exactly that key set, index keys `"0"` (and `"1"` in co-op), booleans that are real `bool`s, and must be called before any field is mutated.
+- `reset(player_index=None)` clears one or all diver states; `update_*` returns `{airborne, spyhop, opening, breached}`.
 - Open gap: the two APIs have different breach-speed defaults (155 vs 175) and the compatibility API is only needed by the original tests; once no caller uses `surface_y`/`openings`, remove it so one rule set remains.
 
 ### `moving_platforms.py`
