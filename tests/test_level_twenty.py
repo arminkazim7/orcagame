@@ -37,7 +37,7 @@ def test_level_twenty_matches_authored_roots_of_yggdrasil_layout():
         "sea-berry-20-1", "golden-krill-20-2", "bubble-shell-20-3",
         "life-20-4", "checkpoint-20-5",
     }
-    assert (items["checkpoint-20-5"].x, items["checkpoint-20-5"].y) == (2070, 420)
+    assert (items["checkpoint-20-5"].x, items["checkpoint-20-5"].y) == (2070, 465)
 
 
 def test_required_root_sequence_gates_hidden_runes_east_weight_and_prism():
