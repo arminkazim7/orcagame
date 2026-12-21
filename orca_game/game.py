@@ -2133,6 +2133,8 @@ class Game:
         self._clear_power_up()
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        if self.is_custom and self.custom_moving_platforms is not None:
+            self.custom_moving_platforms.reset()
         if self.partner is not None:
             partner_x = min(self.world.width - self.partner.width, destination[0] + 82)
             self._place_at_supported_spawn(
@@ -2152,8 +2154,6 @@ class Game:
                 self.pressure_depth_partner.reset()
         if self.is_custom and hasattr(self.puzzle, "reset_runtime"):
             self.puzzle.reset_runtime()
-            if self.custom_moving_platforms is not None:
-                self.custom_moving_platforms.reset()
         if self.movable_objects is not None:
             self.movable_objects.reset()
         self.movable_object_stops.clear()
