@@ -98,7 +98,7 @@ class Presentation:
         self.tide_tier_index = 0
         self.tide_results: dict[str, dict[str, int]] = {}
         self.difficulty_index = 0
-        self.difficulties = ("easy", "hard")
+        self.difficulties = ("easy", "hard", "explorer")
         self.options = {
             "high_contrast": False,
             "large_text": False,
