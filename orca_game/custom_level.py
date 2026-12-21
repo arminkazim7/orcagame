@@ -3129,6 +3129,10 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                         issues.append(ValidationIssue("error", f"{emitter_id} direction must be a non-zero [x,y] vector", emitter_id))
                     if emitter.get("device_id") is not None and _required_text(emitter, "device_id", f"{emitter_id}.device_id") not in device_ids:
                         issues.append(ValidationIssue("error", f"{emitter_id} references a missing device", emitter_id))
+                    if emitter.get("device_id") is not None and type(emitter.get("device_value", True)) not in (bool, int):
+                        issues.append(ValidationIssue(
+                            "error", f"{emitter_id}.device_value must be boolean or integer", emitter_id
+                        ))
                 relay_ids: set[str] = set()
                 for index, raw_relay in enumerate(relays):
                     relay = _mapping(raw_relay, f"pressure_profile.relays[{index}]")
