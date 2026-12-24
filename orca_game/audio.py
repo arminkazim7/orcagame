@@ -6,6 +6,7 @@ main Pygame loop, so it remains compatible with desktop SDL and Pygbag.
 from __future__ import annotations
 
 from array import array
+from datetime import date
 import math
 
 import pygame
@@ -38,7 +39,17 @@ def _make_echo_track(source,bpm,semitones):
  return _track(bpm,melody,bass)
 FINAL_TRACK=_track(174,[NOTE[n] for n in ("C6 G5 E5 C5 D5 A5 F5 D5 E5 B5 G5 E5 F5 C6 A5 REST").split()],
  [NOTE[n] for n in ("C3 G3 C4 G3 D3 A3 D4 A3 E3 B3 E4 B3 F3 C4 F4 C4").split()])
-TRACKS={**BASE_TRACKS,"convergence":FINAL_TRACK,
+# Original, bell-forward seasonal melody (not an arrangement of an existing carol).
+CHRISTMAS_TRACK=_track(104,
+ [NOTE[n] for n in ("G5 E5 G5 C6 B5 A5 G5 D5 E5 G5 A5 F5 E5 D5 C5 REST").split()],
+ [NOTE[n] for n in ("C3 G3 C3 G3 F3 C3 G3 D3 C3 G3 F3 C3 G3 G3 C3 G3").split()])
+
+def is_christmas_music_date(current_date: date | None = None) -> bool:
+    """Return true for the inclusive December 24–31 seasonal music window."""
+    current_date = date.today() if current_date is None else current_date
+    return current_date.month == 12 and 24 <= current_date.day <= 31
+
+TRACKS={**BASE_TRACKS,"convergence":FINAL_TRACK,"christmas":CHRISTMAS_TRACK,
  "echo-1":_make_echo_track(BASE_TRACKS["boss-1"],158,2),"echo-2":_make_echo_track(BASE_TRACKS["boss-2"],168,-2),
  "echo-3":_make_echo_track(BASE_TRACKS["boss-3"],146,3),"echo-4":_make_echo_track(BASE_TRACKS["boss-4"],176,-2),
  "echo-5":_make_echo_track(BASE_TRACKS["boss-5"],138,-3),"echo-6":_make_echo_track(BASE_TRACKS["boss-6"],154,2),
@@ -208,7 +219,8 @@ class AudioManager:
     """Synthesized music, adaptive puzzle motifs and named sound effects."""
 
     def __init__(self, *, music_enabled: bool = True, sound_enabled: bool = True,
-                 master_volume: float = 0.7) -> None:
+                 master_volume: float = 0.7, seasonal_theme_enabled: bool = False) -> None:
+        self.seasonal_theme_enabled = bool(seasonal_theme_enabled)
         self.music_enabled = bool(music_enabled)
         self.sound_enabled = bool(sound_enabled)
         self.master_volume = max(0.0, min(1.0, float(master_volume)))
@@ -441,6 +453,8 @@ class AudioManager:
     def play_music(self, track_id: str) -> bool:
         if track_id not in TRACKS:
             return False
+        if self.seasonal_theme_enabled:
+            track_id = "christmas"
         self.current_track = track_id
         self.current_boss_id = None
         self._step = 0
