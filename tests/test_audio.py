@@ -84,7 +84,7 @@ def test_source_authored_track_data_and_echo_remixes_match_reference_contract():
     )
     assert TRACKS["echo-1"]["bpm"] == 158
     assert TRACKS["echo-1"]["melody"] == expected
-    assert len(TRACKS) == 16
+    assert len(TRACKS) == 17
 
 
 def test_puzzle_device_changes_schedule_authored_adaptive_motif_notes():
@@ -492,7 +492,6 @@ def test_christmas_music_window_includes_december_24_through_31_only():
     for day in range(24, 32):
         assert is_christmas_music_date(date(2026, 12, day))
     assert not is_christmas_music_date(date(2027, 1, 1))
-    assert not is_christmas_music_date(date(2026, 12, 32)) if False else True
 
 
 def test_seasonal_music_overrides_campaign_and_boss_tracks_only_when_enabled():
