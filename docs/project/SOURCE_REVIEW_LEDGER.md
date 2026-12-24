@@ -29,8 +29,8 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/game.py` | 2234 | partial | 2026-12-21: frame loop, init, damage, score, respawn, exit, shooting, sonar, calls, campaign puzzle factory and class-keyed update adapters reviewed; `transition_environment` atomic geometry validation and strict custom current/gravity state gates reviewed; custom movable-object checkpoint positions and atomic bounds validation reviewed; other custom environment helpers, boss start, interact and geometry sync pending |
-| `orca_game/app.py` | 543 | partial | 2026-12-21: entry, save rules, loop reviewed; menu event routing pending |
+| `orca_game/game.py` | 2234 | partial | 2026-12-21: frame loop, init, damage, score, respawn, exit, shooting, sonar, calls, campaign puzzle factory and class-keyed update adapters reviewed; `transition_environment` atomic geometry validation and strict custom current/gravity state gates reviewed; custom movable-object checkpoint positions and atomic bounds validation reviewed; merged follow-ups #548–#556 and #558 cover strict movable gates, typed water/pressure controls, co-op anchor input edges, smoker/walker reset and moving-platform/water reset; other custom environment helpers, boss start, interact and geometry sync pending |
+| `orca_game/app.py` | 543 | partial | 2026-12-21: entry, save rules, loop and gameplay keydown routing reviewed; PR #551 prevents menu-origin keydowns from leaking into a newly started game; other presentation/menu paths pending |
 | `orca_game/hud.py` | 93 | reviewed | 2026-12-21 |
 | `orca_game/world_map.py` | 287 | partial | 2026-12-21: unlock and hit-test logic reviewed; drawing pending |
 | `orca_game/level_introductions.py` | 29 | reviewed | 2026-12-21 |
@@ -83,7 +83,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/save_data.py` | 587 | pending | |
+| `orca_game/save_data.py` | 587 | partial | 2026-12-21: PR #559 adds real calendar-date validation for Tide Trial record keys, including leap-day acceptance and impossible-date rejection; broader migration/import and persistence paths remain pending |
 | `orca_game/resume_data.py` | 1082 | pending | |
 | `orca_game/save_transfer.py` | 76 | pending | |
 | `orca_game/import_transaction.py` | 68 | pending | |
@@ -107,7 +107,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | Module | Lines | Status | Notes |
 |---|---|---|---|
 | `orca_game/custom_level.py` | 4872 | pending | |
-| `orca_game/custom_puzzle.py` | 3160 | partial | 2026-12-21: typed state equality, completion/progress, device transitions, sequence advancement and interaction prerequisites reviewed; remaining runtime behavior pending |
+| `orca_game/custom_puzzle.py` | 3160 | partial | 2026-12-21: typed state equality, completion/progress, device transitions, sequence advancement and interaction prerequisites reviewed; PR #555 also reviews smoker runtime reset; remaining runtime behavior pending |
 | `orca_game/custom_level_catalog.py` | 51 | pending | |
 
 ## 8 Editor
@@ -136,3 +136,23 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/editor/typed_collections.py` | 1168 | pending | |
 | `orca_game/editor/validation_panel.py` | 18 | pending | |
 | `orca_game/editor/widgets.py` | 14 | pending | |
+
+
+## Merged follow-up review notes (2026-12-21)
+
+| PR | Modules / contract | Review note |
+|---:|---|---|
+| #548 | `game.py`, custom movable-object gates | Movable-object lock and field prerequisites use strict value-and-type state matching. |
+| #549 | `game.py`, `custom_level.py` | Water-volume device and hold-device expected values are validated as boolean/integer and evaluated with strict typed equality. |
+| #550 | `presentation.py` | Entering gameplay options releases both divers' input states and clears touch/mouse-held gameplay bindings. |
+| #551 | `app.py` | Gameplay keydown routing requires the event to originate and remain in playing mode; menu-start key events are not replayed into gameplay. |
+| #552 | `game.py` | Partner anchor interaction updates the partner-specific held-edge state. |
+| #553 | `game.py`, `custom_level.py` | Pressure emitters validate and honor typed `device_value` expectations. |
+| #554 | `custom_level.py` | Light-network receiver IDs are accepted as pressure-emitter state sources. |
+| #555 | `custom_puzzle.py` | Smoker phase, pressure pulse and thermal exposure/warning runtime are reset on puzzle restart. |
+| #556 | `enemies.py`, `game.py` | Custom walker encounters are restored from authored initial snapshots and projectiles cleared on checkpoint recovery. |
+| #558 | `moving_platforms.py`, `game.py` | Custom moving platforms and associated water surfaces reset to authored state on checkpoint recovery. |
+| #559 | `save_data.py` | Tide Trial record keys reject impossible calendar dates while accepting valid leap days. |
+| #560 | `world.py` | Campaign pickup placement considers only hazards overlapping the pickup's vertical collision band. |
+
+PR #557 was closed without merge after branch divergence; its moving-platform implementation was reapplied on the clean replacement branch and merged as #558.

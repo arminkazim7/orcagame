@@ -196,3 +196,32 @@ Shared contract for every level puzzle class (what `Game` relies on): `devices` 
 - Mirrors are selected by the device state index into their authored `normals`; invalid entries are skipped, not raised.
 - Source prerequisites, declarative effect `when` clauses and receiver prerequisites compare puzzle-state values **and types** (so `True` does not match integer `1`), matching the browser runtime's strict state conditions.
 - Ray tracing uses a bounded FIFO of pending rays, chooses the nearest obstacle/mirror/prism/receiver, stops at opaque geometry, reflects from a mirror's selected normal and splits at prisms into bounded colour/intensity branches. A just-hit mirror or prism is skipped on its immediate next segment to avoid self-intersection. Receiver activation requires matching device prerequisites and wavelength. `maxSegments` is bounded to 1–128 and `maxBounces` to 0–32; malformed sources, mirrors, prisms and receivers are ignored. Tests cover prism splitting, malformed prisms, wavelength matching, opaque/non-blocking geometry, segment limits, mirror reflection and bounce limits.
+
+
+## Merged runtime and validation follow-ups (2026-12-21)
+
+The following requirements capture the merged follow-up fixes in PRs #548–#556 and #558–#560. PR #557 was closed without merging; its moving-platform change was carried by replacement PR #558.
+
+### Typed custom puzzle state gates
+- Device-state requirements compare both value and type. In particular, Python's `True` must not satisfy an authored integer requirement of `1`.
+- Custom water-volume activation and hold conditions accept only authored boolean or integer expected values and use the same strict typed comparison at runtime.
+- Pressure emitters accept an optional `device_value` (default `True`), validate it as boolean or integer, and fire only when the linked puzzle state matches in both value and type.
+- Optical receiver IDs are valid state sources for pressure gates; receiver states are first-class light-network runtime states and need not be duplicated as interactive puzzle devices.
+- Custom movable-object locks and ecosystem-field activation use strict typed state matching for every prerequisite.
+
+### Input lifecycle and co-op interactions
+- Opening gameplay options releases both Player 1 and Player 2 held inputs, clears active touch bindings and clears the mouse-held gameplay key. Returning to gameplay must not inherit a held action from before the options screen.
+- A keydown event is routed to gameplay only when the event began and ended in the already-active playing mode. A menu key that starts a game must not also trigger the new game's action on the same event.
+- A successful partner rune-anchor interaction updates `partner_interact_was_held`, independently of Player 1's interaction edge state. This preserves correct press/release semantics for co-op anchor ownership.
+
+### Checkpoint and encounter recovery
+- Custom puzzle runtime reset clears Level 17 smoker phase elapsed/active state, pressure warning/cooldown/pulse state, thermal exposure and warning ledgers, and warning text.
+- Custom checkpoint recovery restores the authored custom walker encounter from its initial enemy snapshots and clears in-flight enemy projectiles. Puzzle enemy counts are reset with the puzzle runtime.
+- Custom checkpoint recovery restores moving platforms to authored centre positions, clears linear/angular motion, and restores each associated water surface to its authored `surface_y` (falling back to the platform's authored y coordinate).
+
+### Campaign geometry and persistence validation
+- Campaign pickup hazard clearance uses the pickup's actual vertical collision band. A hazard outside that band does not force horizontal relocation; hazards intersecting the pickup band remain clearance constraints. Pickup-specific vertical offsets are supplied for checkpoints, double-shot pickups and ordinary pickups.
+- Tide Trial record keys must contain a real ISO calendar date as well as the `YYYY-MM-DD:(easy|medium|hard)` shape. Impossible dates are rejected; valid leap days remain valid.
+- `validate_save` remains the gate for this record validation; invalid persisted data must not be accepted as a valid save.
+
+These entries describe implementation contracts and regression coverage. They do not claim that the tests were executed as part of the PR implementation work; test execution and desktop/browser acceptance remain separate evidence gates.
