@@ -7,7 +7,7 @@ to four reef walkers because the source spawn table keeps walker as its fallback
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 import math
 import random
 from collections.abc import Iterable
@@ -230,6 +230,12 @@ class WalkerSystem:
         self.enemies: list[Walker] = []
         self.projectiles: list[EnemyProjectile] = []
         self._spawn_level_walkers()
+        self._initial_enemies = tuple(replace(enemy) for enemy in self.enemies)
+
+    def reset(self) -> None:
+        """Restore the authored encounter and discard all in-flight shots."""
+        self.enemies = [replace(enemy) for enemy in self._initial_enemies]
+        self.projectiles.clear()
 
     def _choose_type(self, roll: float) -> str:
         level = self.level.number

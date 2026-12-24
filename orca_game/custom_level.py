@@ -3003,6 +3003,13 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
         str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
         if isinstance(item, Mapping) and isinstance(item.get("id"), str)
     }
+    light_network = data.get("light_network")
+    if isinstance(light_network, Mapping):
+        device_ids.update(
+            str(item.get("id"))
+            for item in _sequence(light_network.get("receivers", []), "light_network.receivers")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        )
 
     def validate_zone(profile: Mapping[str, Any], label: str) -> None:
         zone = _sequence(profile.get("zone"), f"{label}.zone")
@@ -3046,6 +3053,11 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                 if hold_id not in device_ids:
                     issues.append(ValidationIssue(
                         "error", f"{item_id} references missing tide-bell device {hold_id!r}", item_id
+                    ))
+                hold_expected = item.get("hold_device_value", True)
+                if type(hold_expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{item_id}.hold_device_value must be boolean or integer", item_id
                     ))
 
     for key in ("breath_profile", "pressure_profile"):
@@ -3124,6 +3136,10 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                         issues.append(ValidationIssue("error", f"{emitter_id} direction must be a non-zero [x,y] vector", emitter_id))
                     if emitter.get("device_id") is not None and _required_text(emitter, "device_id", f"{emitter_id}.device_id") not in device_ids:
                         issues.append(ValidationIssue("error", f"{emitter_id} references a missing device", emitter_id))
+                    if emitter.get("device_id") is not None and type(emitter.get("device_value", True)) not in (bool, int):
+                        issues.append(ValidationIssue(
+                            "error", f"{emitter_id}.device_value must be boolean or integer", emitter_id
+                        ))
                 relay_ids: set[str] = set()
                 for index, raw_relay in enumerate(relays):
                     relay = _mapping(raw_relay, f"pressure_profile.relays[{index}]")
@@ -3193,6 +3209,13 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
             str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
             if isinstance(item, Mapping) and isinstance(item.get("id"), str)
         }
+        # Optical receivers are first-class runtime states in CustomLevelPuzzle,
+        # even when the author did not add a separate interactive puzzle device.
+        devices.update(
+            str(item.get("id"))
+            for item in _sequence(network.get("receivers", []), "light_network.receivers")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        )
         if type(network.get("maxBounces", 0)) is not int or not 0 <= network.get("maxBounces", 0) <= 32:
             issues.append(ValidationIssue("error", "light_network.maxBounces must be an integer from 0 to 32"))
         if type(network.get("maxSegments", 64)) is not int or not 1 <= network.get("maxSegments", 64) <= 128:

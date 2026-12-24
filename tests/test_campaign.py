@@ -377,3 +377,29 @@ def test_campaign_retains_the_solid_level_two_flee_light_baffle():
     )
     assert (baffle.x, baffle.y, baffle.width, baffle.height) == (3350, 330, 20, 26)
     assert baffle.one_way is False
+
+
+def test_pickup_support_ignores_hazards_outside_pickup_vertical_band():
+    from orca_game.models import Platform
+    from orca_game.world import Hazard, _nearest_floor_support
+
+    floors = (Platform(0, 480, 300, 80, False, "floor"),)
+    overhead = (Hazard("overhead-vent", "vent", 40, 250, 80, 60),)
+
+    support, x = _nearest_floor_support(50, floors, overhead, avoid_hazards=True)
+
+    assert support.id == "floor"
+    assert x == 50
+
+
+def test_pickup_support_still_avoids_hazards_that_overlap_pickup_height():
+    from orca_game.models import Platform
+    from orca_game.world import Hazard, _nearest_floor_support
+
+    floors = (Platform(0, 480, 300, 80, False, "floor"),)
+    floor_hazard = (Hazard("floor-spikes", "spikes", 40, 458, 80, 22),)
+
+    support, x = _nearest_floor_support(50, floors, floor_hazard, avoid_hazards=True)
+
+    assert support.id == "floor"
+    assert x >= 120

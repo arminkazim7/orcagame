@@ -250,7 +250,7 @@ The Expedition Atlas includes a **Journal** for creatures discovered with pulse 
 
 ## Runtime reliability
 
-The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling and a single canonical level label. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
+The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling and a single canonical level label. Gameplay key presses are not replayed when a menu action starts a dive, and opening gameplay options releases both co-op divers' held controls. Checkpoint recovery restores custom enemies, moving platforms and associated water surfaces to authored state; custom smoker hazard timers and exposure ledgers are reset as well. Campaign pickup placement checks hazards against the pickup's vertical collision band, and Tide Trial record dates are validated as real calendar dates. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
 ## Requirements and setup
 
 - Python 3.10 or newer

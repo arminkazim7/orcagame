@@ -33,6 +33,22 @@ class MovingPlatformSet:
             if isinstance(water, Mapping):
                 self.water_surfaces[object_id] = float(water.get("surface_y", item["y"]))
 
+    def reset(self) -> None:
+        """Restore authored positions, zero motion and reset water surfaces."""
+        self.motion = {
+            str(item["id"]): {
+                "x": float(item["x"]), "y": float(item["y"]),
+                "vx": 0.0, "vy": 0.0, "angle": 0.0,
+                "angular_velocity": 0.0,
+            }
+            for item in self.definitions
+        }
+        self.water_surfaces = {
+            str(item["id"]): float(item["water"].get("surface_y", item["y"]))
+            for item in self.definitions
+            if isinstance(item.get("water"), Mapping)
+        }
+
     def transform(self, object_id: str) -> tuple[float, float]:
         motion = self.motion[object_id]
         return motion["x"], motion["y"]

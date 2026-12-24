@@ -571,3 +571,26 @@ python -m compileall -q main.py orca_game tests
 ```
 
 These tests verify Pygame enemy behavior and sprite contracts. Visual balancing and desktop/Pygbag browser playtesting remain separate acceptance checks. Record results against the exact candidate commit; a passing headless test run does not establish visual parity or browser acceptance.
+
+
+## Fourth pass — merged runtime lifecycle and validation fixes (2026-12-21)
+
+Scope: merged PRs #548–#556 and #558–#560. PR #557 was closed without merge; its intended moving-platform reset was reapplied and merged through replacement PR #558. This is a source-contract/documentation update, not a claim of test execution or desktop/browser acceptance.
+
+| Area | Merged contract |
+|---|---|
+| Typed custom puzzle gates | Movable-object locks, custom water-volume gates/hold conditions and pressure emitters compare expected state by both value and type. Boolean `True` is not interchangeable with integer `1`. Pressure emitters may consume optical receiver state directly. |
+| Co-op and input lifecycle | Entering gameplay options releases both divers' controls and clears touch/mouse-held actions. Menu-origin keydown events are not forwarded into a game started by that same event. Partner anchor interactions maintain their own held-edge state. |
+| Checkpoint recovery | Custom smoker hazard phase/pulse/thermal state resets; custom walker enemies return to authored initial snapshots and projectiles are cleared; custom moving platforms return to authored positions with zero motion and associated water surfaces return to authored levels. |
+| Campaign pickup placement | Hazard clearance is based on actual vertical overlap with the pickup, preventing unrelated overhead hazards from forcing horizontal relocation while preserving clearance for intersecting hazards. |
+| Tide Trial persistence | Tide Trial record keys are checked as real calendar dates, not only regex-shaped strings. Invalid dates are rejected and valid leap days are accepted. |
+
+### Regression coverage added with these changes
+
+- Strict typed matching for custom movable-object gates, water volumes and pressure emitters, including optical receiver state references.
+- Co-op option-screen input release, menu-to-game key routing and partner anchor interaction edge tracking.
+- Smoker reset, custom enemy encounter reset, and moving-platform/water checkpoint reset.
+- Campaign pickup placement around overhead and floor-overlapping hazards.
+- Tide record invalid-date and leap-day validation.
+
+The PRs added or updated automated regression tests, but tests were not run as part of this implementation/documentation sequence. The existing release gates remain: execute the relevant tests on the candidate commit, then separately perform desktop, browser, co-op and accessibility acceptance.

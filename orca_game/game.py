@@ -334,6 +334,7 @@ class Game:
                 ) for item in relays if item.get("emitter_id") == emitter_id)
                 self.custom_pressure_networks.append((
                     str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
+                    emitter_data.get("device_value", True),
                     PressureNetwork(emitter, linked_relays), 0.0,
                 ))
         else:
@@ -807,14 +808,23 @@ class Game:
             width, height = float(volume["w"]), float(volume["h"])
             held = (
                 volume.get("hold_device_id") is not None
-                and self.puzzle.states.get(str(volume["hold_device_id"])) is True
+                and _same_typed_state(
+                    self.puzzle.states.get(str(volume["hold_device_id"])),
+                    volume.get("hold_device_value", True),
+                )
+            )
+            device_active = (
+                volume.get("device_id") is None
+                or _same_typed_state(
+                    self.puzzle.states.get(str(volume["device_id"])),
+                    volume.get("device_value", True),
+                )
             )
             target = (
                 float(volume.get("surface_y", y + height))
                 if held else (
                     float(volume["target_y"])
-                    if volume.get("device_id") is None
-                    or self.puzzle.states.get(str(volume["device_id"])) is True
+                    if device_active
                     else float(volume.get("closed_target_y", y + height))
                 )
             )
@@ -849,14 +859,16 @@ class Game:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
         updated_networks = []
-        for device_id, network, cooldown in self.custom_pressure_networks:
+        for device_id, device_value, network, cooldown in self.custom_pressure_networks:
             cooldown = max(0.0, cooldown - step)
             if device_id is None:
                 if cooldown <= 0.0:
                     network.fire(actors)
                     cooldown = network.emitter.cooldown
             else:
-                active = self.puzzle.states.get(device_id) is True
+                active = _same_typed_state(
+                    self.puzzle.states.get(device_id), device_value,
+                )
                 was_active = self.custom_pressure_network_active.get(device_id, False)
                 if active and not was_active and cooldown <= 0.0:
                     self.custom_pressure_network_warnings[device_id] = 0.35
@@ -872,7 +884,7 @@ class Game:
                     else:
                         self.custom_pressure_network_warnings[device_id] = warning
                 self.custom_pressure_network_active[device_id] = active
-            updated_networks.append((device_id, network, cooldown))
+            updated_networks.append((device_id, device_value, network, cooldown))
         self.custom_pressure_networks = updated_networks
 
     def _update_custom_currents(self, player: Player) -> None:
@@ -1003,13 +1015,13 @@ class Game:
         )
         locked = frozenset(
             object_id for object_id, spec in self.movable_objects.specs.items()
-            if any(self.puzzle.states.get(device_id) != expected
+            if any(not _same_typed_state(self.puzzle.states.get(device_id), expected)
                    for device_id, expected in spec.requires)
         )
         self.movable_object_stops = self.movable_objects.step(
             dt, actors, self.puzzle.states, solids=solids, locked=locked,
             field_active=lambda field: all(
-                self.puzzle.states.get(device_id) == expected
+                _same_typed_state(self.puzzle.states.get(device_id), expected)
                 for device_id, expected in field.requires
             ),
             ecosystem_fields=self.ecosystem_fields,
@@ -1050,7 +1062,8 @@ class Game:
         for object_set in object_sets:
             locked = frozenset(
                 object_id for object_id, spec in object_set.specs.items()
-                if any(states.get(device_id) != expected for device_id, expected in spec.requires)
+                if any(not _same_typed_state(states.get(device_id), expected)
+                       for device_id, expected in spec.requires)
             )
             stops = object_set.resolve_player_collisions(
                 actors, previous_positions, solids=solids, locked=locked,
@@ -1779,7 +1792,9 @@ class Game:
             previous = was_held
         held = controls.is_down("interact")
         if hasattr(self.puzzle, "update_anchor") and self.puzzle.update_anchor(player, held):
-            if not is_partner:
+            if is_partner:
+                self.partner_interact_was_held = held
+            else:
                 self.interact_was_held = held
             if self.puzzle.last_hint:
                 self._set_message(self.puzzle.last_hint)
@@ -2118,6 +2133,8 @@ class Game:
         self._clear_power_up()
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        if self.is_custom and self.custom_moving_platforms is not None:
+            self.custom_moving_platforms.reset()
         if self.partner is not None:
             partner_x = min(self.world.width - self.partner.width, destination[0] + 82)
             self._place_at_supported_spawn(
@@ -2137,6 +2154,7 @@ class Game:
                 self.pressure_depth_partner.reset()
         if self.is_custom and hasattr(self.puzzle, "reset_runtime"):
             self.puzzle.reset_runtime()
+            self.walkers.reset()
         if self.movable_objects is not None:
             self.movable_objects.reset()
         self.movable_object_stops.clear()

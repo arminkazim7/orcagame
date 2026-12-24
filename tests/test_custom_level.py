@@ -416,11 +416,16 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
     document = sample_level()
     document["puzzle_devices"] = [{
         "id": "pressure-coil", "label": "Pressure coil", "x": 240, "y": 200,
-        "initial_state": True,
+        "initial_state": 2,
     }]
+    document["light_network"] = {
+        "sources": [], "mirrors": [], "obstacles": [],
+        "receivers": [{"id": "pressure-receiver", "x": 260.0, "y": 220.0, "radius": 18.0}],
+    }
     document["pressure_profile"] = {
         "emitters": [{
-            "id": "test-emitter", "device_id": "pressure-coil", "x": 80.0, "y": 200.0,
+            "id": "test-emitter", "device_id": "pressure-receiver", "device_value": 2,
+            "x": 80.0, "y": 200.0,
             "direction": [1.0, 0.0], "range": 500.0, "half_angle": 1.0,
             "strength": 100.0, "cooldown": 1.0,
         }],
@@ -437,13 +442,20 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
     game = Game(custom_level=to_campaign_level(document))
     # Keep the diver inside the relay's downward-facing cone as well as
     # the emitter's forward cone.
+    game.puzzle.states["pressure-receiver"] = 2
     game.player.x, game.player.y = 220.0, 240.0
     for _ in range(7):
         game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0.0
     assert game.player.vy > 0.0
-    assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
+    assert game.custom_pressure_networks[0][3] == pytest.approx(1.0)
     assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+    document["pressure_profile"]["emitters"][0]["device_value"] = "active"
+    assert any(
+        issue.severity == "error" and "device_value must be boolean or integer" in issue.message
+        for issue in validate_level(document)
+    )
 
 
 def test_level_three_campaign_import_requires_all_four_hearts() -> None:
@@ -7891,3 +7903,142 @@ def test_custom_contact_call_rallies_companion_and_expires_visual_wave() -> None
     assert puzzle.call_cooldowns == {}
     assert puzzle.call_waves == []
     assert puzzle.emit_call(player, "contact", actor_index=0)
+
+def test_custom_water_volume_honours_typed_device_and_hold_values() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "sluice", "label": "Sluice", "x": 400, "y": 250, "initial_state": False},
+        {"id": "tide-bell", "label": "Tide bell", "x": 500, "y": 250, "initial_state": False},
+    ]
+    document["pressure_profile"] = {"water_volumes": [{
+        "id": "typed-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+        "surface_y": 380, "target_y": 220, "closed_target_y": 380,
+        "device_id": "sluice", "device_value": 1,
+        "hold_device_id": "tide-bell", "hold_device_value": 2,
+        "transition_speed": 100, "buoyancy": 0.0, "drag": 0.0,
+    }]}
+    game = Game(custom_level=to_campaign_level(loads_level(dumps_level(document))))
+    pool = game.custom_water_volumes[0]
+
+    # bool is an int subclass in Python, but it is not the authored integer state.
+    game.puzzle.states["sluice"] = True
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(380.0)
+
+    game.puzzle.states["sluice"] = 1
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(370.0)
+
+    game.puzzle.states["tide-bell"] = True
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(360.0)
+
+    game.puzzle.states["tide-bell"] = 2
+    game._apply_custom_water_volumes(0.1)
+    assert pool["surface_y"] == pytest.approx(360.0)
+
+
+def test_custom_water_volume_rejects_invalid_hold_device_value() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "sluice", "label": "Sluice", "x": 400, "y": 250, "initial_state": False},
+        {"id": "tide-bell", "label": "Tide bell", "x": 500, "y": 250, "initial_state": False},
+    ]
+    document["pressure_profile"] = {"water_volumes": [{
+        "id": "typed-pool", "x": 200, "y": 200, "w": 300, "h": 180,
+        "surface_y": 380, "target_y": 220, "closed_target_y": 380,
+        "hold_device_id": "tide-bell", "hold_device_value": 1.5,
+        "transition_speed": 100, "buoyancy": 0.0, "drag": 0.0,
+    }]}
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("hold_device_value must be boolean or integer" in message for message in errors)
+
+
+
+
+def test_custom_checkpoint_recovery_restores_defeated_enemies_and_clears_shots() -> None:
+    document = sample_level()
+    document["enemies"] = [{"id": "reef-guard", "type": "walker", "x": 620, "y": 420,
+                            "platform": "start-floor"}]
+    game = Game(custom_level=to_campaign_level(document))
+    enemy = game.walkers.enemies[0]
+    enemy.dead = True
+    enemy.hp = 0
+    game.walkers.projectiles.append(
+        __import__("orca_game.enemies", fromlist=["EnemyProjectile"]).EnemyProjectile(
+            x=300, y=300, vx=20, vy=0,
+        )
+    )
+    game.puzzle.enemy_remaining = 0
+    game.puzzle.completed = True
+
+    game._recover_at_checkpoint()
+
+    assert len(game.walkers.enemies) == 1
+    assert game.walkers.enemies[0].dead is False
+    assert game.walkers.enemies[0].hp > 0
+    assert game.walkers.projectiles == []
+    assert game.puzzle.enemy_remaining == game.puzzle.initial_enemy_count
+
+
+
+def test_custom_checkpoint_recovery_restores_moving_platform_and_water_state() -> None:
+    document = sample_level()
+    document["moving_platforms"] = [{
+        "id": "drift-floe", "x": 1200, "y": 360, "w": 180, "h": 24,
+        "target_x": 1500, "water": {
+            "x": 1100, "y": 250, "w": 500, "h": 220,
+            "surface_y": 390, "active_surface_y": 300,
+        },
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    moving = game.custom_moving_platforms
+    assert moving is not None
+    moving.motion["drift-floe"].update(x=1450.0, y=340.0, vx=45.0,
+                                       vy=-12.0, angle=0.1, angular_velocity=0.4)
+    moving.water_surfaces["drift-floe"] = 315.0
+
+    game._recover_at_checkpoint()
+
+    assert moving.transform("drift-floe") == (1200.0, 360.0)
+    assert moving.motion["drift-floe"] == {
+        "x": 1200.0, "y": 360.0, "vx": 0.0, "vy": 0.0,
+        "angle": 0.0, "angular_velocity": 0.0,
+    }
+    assert moving.water_surfaces["drift-floe"] == 390.0
+
+
+def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle({
+        "type": "reach_exit",
+        "campaign_runtime": {
+            "schema_version": 1,
+            "kind": "smoker_fields",
+            "phased_currents": [],
+            "pressure_pulses": [],
+            "thermal_fields": [],
+        },
+    })
+    puzzle.smoker_phase_elapsed = 3.25
+    puzzle.smoker_phase_active = False
+    puzzle.smoker_pressure_warning = 0.2
+    puzzle.smoker_pressure_cooldown = 1.4
+    puzzle.smoker_pressure_pulse = 0.1
+    puzzle.smoker_thermal_exposure["field-a"] = 6.0
+    puzzle.smoker_thermal_warned.add("field-a")
+    puzzle.smoker_thermal_warning = "THERMAL EXPOSURE LIMIT"
+    puzzle.thermal_warning = "THERMAL EXPOSURE LIMIT"
+
+    puzzle.reset_runtime()
+
+    assert puzzle.smoker_phase_elapsed == 0.0
+    assert puzzle.smoker_phase_active is True
+    assert puzzle.smoker_pressure_warning == 0.0
+    assert puzzle.smoker_pressure_cooldown == 0.0
+    assert puzzle.smoker_pressure_pulse == 0.0
+    assert puzzle.smoker_thermal_exposure == {}
+    assert puzzle.smoker_thermal_warned == set()
+    assert puzzle.smoker_thermal_warning == ""
+    assert puzzle.thermal_warning == ""

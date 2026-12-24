@@ -634,3 +634,21 @@ def test_javascript_best_time_import_uses_fastest_finite_mode_time():
 
     assert migrated["records"]["1"]["best_time"] == 68.5
     assert migrated["records"]["3"]["best_time"] == 90.0
+
+
+def test_tide_records_reject_impossible_calendar_dates():
+    data = default_save()
+    data["tide_records"] = {
+        "2026-02-30:easy": {"best_time_ms": 1200, "clears": 1},
+    }
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("tide_records" in error for error in errors)
+
+
+def test_tide_records_accept_real_leap_day():
+    data = default_save()
+    data["tide_records"] = {
+        "2024-02-29:hard": {"best_time_ms": 1200, "clears": 1},
+    }
+    assert validate_save(data) == (True, [])

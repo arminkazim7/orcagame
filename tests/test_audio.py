@@ -16,6 +16,7 @@ def test_generated_tracks_cover_campaign_echo_boss_and_convergence():
         *(f"echo-{i}" for i in range(1, 8)),
         *(f"boss-{i}" for i in range(1, 8)),
         "convergence",
+        "christmas",
     }
     assert set(TRACKS) == expected
     assert all(len(track["melody"]) == len(track["bass"]) == 16 for track in TRACKS.values())
@@ -83,7 +84,7 @@ def test_source_authored_track_data_and_echo_remixes_match_reference_contract():
     )
     assert TRACKS["echo-1"]["bpm"] == 158
     assert TRACKS["echo-1"]["melody"] == expected
-    assert len(TRACKS) == 16
+    assert len(TRACKS) == 17
 
 
 def test_puzzle_device_changes_schedule_authored_adaptive_motif_notes():
@@ -481,3 +482,29 @@ def test_motif_completion_cadence_waits_for_music_enable_or_resume():
     assert paused._fanfare_notes == expected
     paused._ensure_channels = lambda: False
     paused.dispose()
+
+
+def test_christmas_music_window_includes_december_24_through_31_only():
+    from datetime import date
+    from orca_game.audio import is_christmas_music_date
+
+    assert not is_christmas_music_date(date(2026, 12, 23))
+    for day in range(24, 32):
+        assert is_christmas_music_date(date(2026, 12, day))
+    assert not is_christmas_music_date(date(2027, 1, 1))
+
+
+def test_seasonal_music_overrides_campaign_and_boss_tracks_only_when_enabled():
+    seasonal = AudioManager(seasonal_theme_enabled=True)
+    assert seasonal.play_music("gameplay")
+    assert seasonal.current_track == "christmas"
+    assert seasonal.play_boss_music("coral-warden")
+    assert seasonal.current_track == "christmas"
+    assert seasonal.current_boss_id == "coral-warden"
+    assert seasonal.play_music("unknown-track") is False
+    seasonal.dispose()
+
+    normal = AudioManager()
+    assert normal.play_music("gameplay")
+    assert normal.current_track == "gameplay"
+    normal.dispose()
