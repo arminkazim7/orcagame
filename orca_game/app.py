@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 import pygame
 
-from .audio import AudioManager
+from .audio import AudioManager, is_christmas_music_date
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .display_scale import map_event, present
 from .game import Game
@@ -202,6 +202,7 @@ async def main(level_path: str | None = None) -> None:
     audio = AudioManager(
         music_enabled=presentation.options["music_enabled"],
         sound_enabled=presentation.options["sound_enabled"],
+        seasonal_theme_enabled=is_christmas_music_date(),
     )
     audio_game: Game | None = None
     save_store = SaveDataStore()
