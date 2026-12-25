@@ -33,8 +33,11 @@ class Renderer:
     def __init__(self, width: int = WINDOW_WIDTH, height: int = WINDOW_HEIGHT) -> None:
         self.width = width
         self.height = height
-        self.font = pygame.font.Font(None, 25)
-        self.small_font = pygame.font.Font(None, 20)
+        # Font construction is comparatively expensive in Pygame. Keep the
+        # handful of runtime sizes alive instead of recreating them every frame.
+        self._font_cache: dict[int, pygame.font.Font] = {}
+        self.font = self._font(25)
+        self.small_font = self._font(20)
         self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
         self.boss_sprites = BossSpriteSheets()
@@ -46,6 +49,15 @@ class Renderer:
             (rng.randrange(0, 4_800), rng.randrange(25, height - 20), rng.randrange(2, 6), rng.random() * math.tau)
             for _ in range(72)
         ]
+
+    def _font(self, size: int) -> pygame.font.Font:
+        """Return a shared font instance for a requested pixel size."""
+        size = max(1, int(size))
+        font = self._font_cache.get(size)
+        if font is None:
+            font = pygame.font.Font(None, size)
+            self._font_cache[size] = font
+        return font
 
     def _make_background(self, palette: tuple[str, str]) -> pygame.Surface:
         top, bottom = map(_hex_colour, palette)
@@ -2598,7 +2610,7 @@ class Renderer:
         if level_six_status is not None:
             status_text, exposed, _remaining = level_six_status
             status_colour = (255, 246, 190) if exposed else (202, 224, 238)
-            status_font = pygame.font.Font(None, 30 if exposed else 25)
+            status_font = self._font(30 if exposed else 25)
             status_surface = status_font.render(status_text, True, status_colour)
             panel = pygame.Rect(0, 0, status_surface.get_width() + 34, status_surface.get_height() + 20)
             panel.center = (self.width // 2, 112)
@@ -2762,8 +2774,8 @@ class Renderer:
         text_colour = (255, 255, 255) if high else (235, 250, 246)
         icon_colour = (255, 245, 90) if high else (143, 227, 238)
         border_colour = (255, 255, 255) if high else (50, 137, 154)
-        chip_font = pygame.font.Font(None, round(19 * scale))
-        small = pygame.font.Font(None, round(17 * scale))
+        chip_font = self._font(round(19 * scale))
+        small = self._font(round(17 * scale))
         pad_x, gap, chip_height = round(7 * scale), round(5 * scale), round(29 * scale)
         x, y = round(10 * scale), round(8 * scale)
         right = self.width - round(10 * scale)
