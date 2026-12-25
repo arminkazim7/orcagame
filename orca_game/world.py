@@ -152,12 +152,12 @@ def _nearest_floor_support(
                 )
                 for hazard in hazards
                 if (
-                    support.y - pickup_vertical_offset + 30 > hazard.y
-                    and support.y - pickup_vertical_offset < hazard.y + hazard.height
+                    platform.y - pickup_vertical_offset + 30 > hazard.y
+                    and platform.y - pickup_vertical_offset < hazard.y + hazard.height
                 )
             ) if any(
-                support.y - pickup_vertical_offset + 30 > hazard.y
-                and support.y - pickup_vertical_offset < hazard.y + hazard.height
+                platform.y - pickup_vertical_offset + 30 > hazard.y
+                and platform.y - pickup_vertical_offset < hazard.y + hazard.height
                 for hazard in hazards
             ) else float("inf")
             candidates.append((
