@@ -530,7 +530,7 @@ class CustomLevelPuzzle:
         )
         self.devices = tuple(CustomPuzzleDevice(
             id=str(device["id"]), label=str(device.get("label", device["id"])),
-            x=float(device["x"]), y=float(device["y"]),
+            x=float(device.get("x", 0.0)), y=float(device.get("y", 0.0)),
             initial_state=device.get("initial_state", False),
             required=bool(device.get("required", True)),
             interaction_radius=float(device.get("interaction_radius", 112)),
