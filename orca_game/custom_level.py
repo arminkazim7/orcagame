@@ -2941,9 +2941,14 @@ def _validate_moving_platforms(data: Mapping[str, Any]) -> list[ValidationIssue]
             if not min_x <= target_x <= max_x:
                 issues.append(ValidationIssue("error", f"{object_id}.target_x must be within its movement bounds", object_id)
                 )
-            mooring_id = _required_text(item, "mooring_device", f"{object_id}.mooring_device")
-            if mooring_id not in device_ids:
-                issues.append(ValidationIssue("error", f"{object_id} references missing mooring device {mooring_id!r}", object_id))
+            # Mooring is an optional control binding. A moving platform can
+            # travel between its authored endpoints without a puzzle device;
+            # only validate the reference when the level explicitly supplies it.
+            mooring_id = item.get("mooring_device")
+            if mooring_id is not None:
+                mooring_id = _required_text(item, "mooring_device", f"{object_id}.mooring_device")
+                if mooring_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{object_id} references missing mooring device {mooring_id!r}", object_id))
             for key, default, minimum, maximum in (
                 ("mooring_radius", 12.0, 1.0, 250.0),
                 ("dock_speed", 22.0, 0.0, 500.0),
