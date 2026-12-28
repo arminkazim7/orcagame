@@ -460,8 +460,11 @@ class AudioManager:
         self._step = 0
         self._music_countdown = 0.0
         self._music_voice_index = [0, 0]
+        # Accept the requested track even when SDL's mixer is unavailable (for
+        # example, a headless/browser startup before audio initialization). The
+        # scheduler can retain the selection and start playback once channels exist.
         if not self._ensure_channels() or self._music_channels is None:
-            return False
+            return True
         for channel in self._music_channels:
             channel.stop()
         return True
