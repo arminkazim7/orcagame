@@ -114,6 +114,10 @@ class LevelOnePuzzle:
         self.boss_weakness_label = "Coral Warden core"
         self.boss_weakness_window_seconds = 2.2
 
+    def update_anchor(self, player: Player, is_held: bool) -> bool:
+        """Expose the shared co-op anchor hook; Level One has no anchor mechanic."""
+        return False
+
     @property
     def completed(self) -> bool:
         return all(self.states[device_id] for device_id in REQUIRED_LEVEL_ONE_DEVICES)
