@@ -78,7 +78,6 @@ def test_hard_mode_boss_health_is_exactly_double_easy(boss_id):
     assert hard == easy * 2
 
 
-
 def test_boss_defeat_animation_uses_the_local_defeat_timer():
     _, boss = spawn_coral_warden()
     boss.defeated = True
@@ -101,15 +100,18 @@ def test_uploaded_png_atlases_are_used_for_all_available_campaign_bosses():
     root_dir = Path(__file__).parents[1] / "assets" / "bosses"
     png_bosses = {
         "coral-warden",
+        "ruin-colossus",
         "abyss-emperor",
-        "hadal-sovereign",
-        "ice-leviathan",
         "kelp-guardian",
+        "ice-leviathan",
+        "hadal-sovereign",
+        "frost-jotunn",
     }
     sheets = BossSpriteSheets(root_dir)
 
     for boss_id in png_bosses:
-        assert list((root_dir / boss_id).glob("*.png")), f"Missing uploaded PNG for {boss_id}"
+        candidates = sorted((root_dir / boss_id).glob("*.png"))
+        assert candidates, f"Missing uploaded PNG for {boss_id}"
         assert sheets.ready(boss_id), sheets.error_for(boss_id)
         assert len(sheets._frames[boss_id]) == 6
         assert all(len(row) == 4 for row in sheets._frames[boss_id])
