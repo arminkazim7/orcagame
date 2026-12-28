@@ -225,3 +225,23 @@ The following requirements capture the merged follow-up fixes in PRs #548–#556
 - `validate_save` remains the gate for this record validation; invalid persisted data must not be accepted as a valid save.
 
 These entries describe implementation contracts and regression coverage. They do not claim that the tests were executed as part of the PR implementation work; test execution and desktop/browser acceptance remain separate evidence gates.
+
+
+## Merged seasonal audio, pickup and renderer follow-ups (2026-12-28)
+
+The following contracts capture merged PRs #562–#564. These notes describe code and regression coverage, not execution evidence.
+
+### Seasonal audio — `orca_game/audio.py`
+- Select the original seasonal Christmas soundtrack automatically when the local calendar date is December 24–31, inclusive.
+- Keep the seasonal selection in effect when campaign or boss music selection changes; outside the date window, retain the normal soundtrack behavior.
+- Cover both date boundaries and the seasonal override path with deterministic regression tests. Tests were not run as part of the implementation.
+
+### Campaign pickup floor support — `orca_game/world.py`
+- In `_nearest_floor_support()`, hazard-height checks inside the candidate-platform loop must use the current `platform` candidate. The selected `support` value is assigned only after candidate selection and must not be referenced during candidate evaluation.
+- Preserve the pickup's vertical collision-band filtering so unrelated overhead hazards do not force horizontal relocation while intersecting hazards still constrain clearance.
+- Existing campaign tests cover hazards outside and inside the pickup vertical band; tests were not run as part of the implementation.
+
+### Renderer font reuse — `orca_game/renderer.py`
+- Cache Pygame font instances by pixel size and reuse them for repeated HUD and boss-status drawing.
+- Keep font sizes and rendered text behavior unchanged. The cache reduces repeated font-object construction; it does not by itself establish a measurable frame-time improvement.
+- Tests and Windows runtime profiling were not run as part of the implementation. Broader renderer review and platform performance acceptance remain pending.
