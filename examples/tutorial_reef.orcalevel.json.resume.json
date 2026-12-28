@@ -50,6 +50,7 @@
     },
     "device_states": {},
     "diver_plate_dwell_elapsed": {},
+    "movable_objects": null,
     "predator_prey": null,
     "revealed_devices": [],
     "schema_version": 1,
@@ -114,6 +115,8 @@
       0.0,
       0.0
     ],
+    "call_cooldowns": {},
+    "call_waves": [],
     "campaign_object_positions": {},
     "campaign_positions": {},
     "campaign_root_objects": {},
