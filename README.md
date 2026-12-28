@@ -308,7 +308,7 @@ The Pygame implementation's parity findings, known gaps, verification record and
 
 ## Documentation index
 
-The player guide is included above. The remaining documents are supporting references, design notes, audits and project records.
+The player guide is included above. A complete index of maintained supporting references is available in [docs/README.md](docs/README.md).
 
 ### Project status and acceptance
 
@@ -318,8 +318,7 @@ The player guide is included above. The remaining documents are supporting refer
 ### Archived material
 
 - [Historical Pygame port test report](docs/archive/root-test-reports/REPORT.md)
-- [Historical JavaScript-era agent instructions](docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md)
-- The archived JavaScript implementation is available at the `javascript-final` tag:
+- The archived JavaScript implementation is available at the [`javascript-final` tag](https://github.com/arminkazim7/orcagame/tree/javascript-final):
 
 ```sh
 git worktree add ../orca-js javascript-final
@@ -334,6 +333,8 @@ git worktree add ../orca-js javascript-final
 
 ### Project and architecture references
 
+- [Module requirements and runtime contracts](docs/project/MODULE_REQUIREMENTS.md)
+- [Source review ledger](docs/project/SOURCE_REVIEW_LEDGER.md)
 - [Architecture: integration status, interfaces and terrain handoff](docs/project/ARCHITECTURE.md)
 - [F-06 ecosystem puzzles: handoff and specifications](docs/project/F06_ECOSYSTEM.md)
 - [Archive of agent handoffs](docs/project/HANDOFF_ARCHIVE.md)
