@@ -2839,8 +2839,14 @@ class EditorEditingMixin:
             filling = len(volumes) % 2 == 0
             empty_surface = top + height
             full_surface = top + min(18.0, height * 0.12)
+            used_pool_ids = {
+                str(item.get("id")) for item in volumes if isinstance(item, dict)
+            }
+            pool_number = 1
+            while f"tide-pool-{pool_number}" in used_pool_ids:
+                pool_number += 1
             volumes.append({
-                "id": self._unique_id("tide-pool"),
+                "id": f"tide-pool-{pool_number}",
                 "x": left, "y": top, "w": width, "h": height,
                 "surface_y": empty_surface if filling else full_surface,
                 "target_y": full_surface if filling else empty_surface,
