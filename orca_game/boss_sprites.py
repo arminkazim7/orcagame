@@ -104,15 +104,17 @@ class BossSpriteSheets:
                 # tools/tests, and convert only when a display is available.
                 if pygame.display.get_init() and pygame.display.get_surface() is not None:
                     sheet = sheet.convert_alpha()
-                expected_size = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
-                if sheet.get_size() != expected_size:
+                sheet_width, sheet_height = sheet.get_size()
+                if sheet_width % COLUMNS or sheet_height % ROWS:
                     raise ValueError(
-                        f"expected {expected_size[0]}x{expected_size[1]} PNG, got "
-                        f"{sheet.get_width()}x{sheet.get_height()}"
+                        f"PNG dimensions {sheet_width}x{sheet_height} are not divisible "
+                        f"by the {COLUMNS}x{ROWS} animation grid"
                     )
+                frame_width = sheet_width // COLUMNS
+                frame_height = sheet_height // ROWS
                 frames = [
                     sheet.subsurface(
-                        (column * FRAME_SIZE, row * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE)
+                        (column * frame_width, row * frame_height, frame_width, frame_height)
                     ).copy()
                     for row in range(ROWS)
                     for column in range(COLUMNS)

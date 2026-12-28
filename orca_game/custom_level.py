@@ -3117,7 +3117,7 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                                 "error", f"{volume_id}.{name} must remain inside the pool bounds", volume_id
                             ))
                     _number(volume.get("transition_speed", 72.0), f"{volume_id}.transition_speed", minimum=0.001)
-                    _number(volume.get("buoyancy", 0.0), f"{volume_id}.buoyancy", minimum=0.0, maximum=2.0)
+                    _number(volume.get("buoyancy", 0.0), f"{volume_id}.buoyancy", minimum=0.0, maximum=2000.0)
                     _number(volume.get("drag", 0.0), f"{volume_id}.drag", minimum=0.0, maximum=2.0)
                 if len(emitters) > 16 or len(relays) > 32:
                     issues.append(ValidationIssue("error", "pressure_profile supports at most 16 emitters and 32 relays", key))

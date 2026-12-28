@@ -203,6 +203,8 @@ class LevelOnePuzzle:
         self.boss_window_seconds = max(
             0.0, self.boss_window_seconds - max(0.0, float(delta_time))
         )
+        if self.boss_window_seconds <= 1e-9:
+            self.boss_window_seconds = 0.0
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
         if self.shootable_remaining > 0:
@@ -1165,6 +1167,8 @@ class LevelThreePuzzle:
     def update(self, delta_time: float, players=()) -> None:
         dt = max(0.0, float(delta_time))
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
+        if self.boss_window_seconds <= 1e-9:
+            self.boss_window_seconds = 0.0
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
 
