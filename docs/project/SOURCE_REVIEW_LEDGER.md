@@ -17,7 +17,7 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1610 | partial | 2026-12-21: campaign factory rejects invalid level IDs; pickup placement rejects unsafe hazard fallback; Levels 7–9 carry immutable PP-12 trench-light records; static campaign layout parity compares exact platform, hazard and spawn records plus source decorations and the two intentional Pygame flora additions; per-level puzzle/mechanic authoring review remains pending |
+| `orca_game/world.py` | 1621 | partial | 2026-12-21: campaign factory rejects invalid level IDs; pickup placement rejects unsafe hazard fallback; Levels 7–9 carry immutable PP-12 trench-light records; static campaign layout parity compares exact platform, hazard and spawn records plus source decorations and the two intentional Pygame flora additions; PR #563 fixes candidate-platform hazard-height references in pickup floor-support selection; per-level puzzle/mechanic authoring review remains pending |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21: water-valve and current-zone gates compare state values and types with strict equality; covered by boolean/integer regression tests |
 | `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |
@@ -93,9 +93,9 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/renderer.py` | 2842 | pending | |
+| `orca_game/renderer.py` | 2853 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths; broader draw-path and frame-time review remains pending | |
 | `orca_game/presentation.py` | 1587 | pending | |
-| `orca_game/audio.py` | 732 | pending | |
+| `orca_game/audio.py` | 746 | partial | 2026-12-28: PR #562 reviews seasonal music selection and campaign/boss music override behavior; local-calendar window is December 24–31 inclusive; remaining audio lifecycle and platform acceptance review pending | |
 | `orca_game/sprites.py` | 154 | pending | |
 | `orca_game/enemy_sprites.py` | 255 | pending | |
 | `orca_game/boss_sprites.py` | 180 | pending | |
@@ -156,3 +156,12 @@ Resume rule: take the first `pending` or `partial` row in table order, review it
 | #560 | `world.py` | Campaign pickup placement considers only hazards overlapping the pickup's vertical collision band. |
 
 PR #557 was closed without merge after branch divergence; its moving-platform implementation was reapplied on the clean replacement branch and merged as #558.
+
+
+## Merged follow-up review notes (2026-12-28)
+
+| PR | Modules / contract | Review note |
+|---:|---|---|
+| #562 | `audio.py`, `app.py`, audio tests | Adds an original seasonal soundtrack selected for the inclusive local-calendar window December 24–31 and preserved across campaign/boss track selection. Date-boundary and override regression tests were added; not run during implementation. |
+| #563 | `world.py` | Corrects the candidate platform reference used in pickup hazard-height checks; the prior `support` name was assigned only after candidate selection. Existing campaign tests cover hazards inside/outside the pickup band; not run during implementation. |
+| #564 | `renderer.py` | Caches Pygame fonts by pixel size for HUD and boss-status drawing. Tests and Windows performance profiling were not run; measured impact remains unknown. |

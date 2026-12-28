@@ -594,3 +594,21 @@ Scope: merged PRs #548–#556 and #558–#560. PR #557 was closed without merge;
 - Tide record invalid-date and leap-day validation.
 
 The PRs added or updated automated regression tests, but tests were not run as part of this implementation/documentation sequence. The existing release gates remain: execute the relevant tests on the candidate commit, then separately perform desktop, browser, co-op and accessibility acceptance.
+
+
+## Fifth pass — seasonal audio, pickup safety and renderer allocation (2026-12-28)
+
+Scope: merged PRs #562–#564. This records the implementation contracts and verification boundary; it does not claim that tests, Windows profiling or desktop/browser acceptance were performed.
+
+| Area | Merged contract |
+|---|---|
+| Seasonal soundtrack | An original synthesized, bell-forward Christmas track is selected automatically from December 24 through December 31 inclusive, using the local calendar date. The seasonal selection remains active across campaign and boss music changes; normal soundtrack selection resumes outside the date window. |
+| Pickup hazard clearance | The candidate-platform hazard-height checks in `_nearest_floor_support()` now use the current `platform` candidate rather than `support`, which is assigned only after candidate selection. This removes a possible unbound-name failure while evaluating hazards. |
+| Renderer allocation | Pygame font instances are cached by pixel size and reused by the renderer's HUD and Level 6 boss-status paths. Font sizes and intended visual output are unchanged. This is a targeted reduction in repeated object construction, not a measured frame-time improvement. |
+
+### Verification boundary
+
+- PR #562 added date-window and seasonal-override regression coverage; tests were not run during implementation.
+- PR #563 relies on existing campaign pickup tests for hazards outside and inside the pickup vertical band; tests were not run during implementation.
+- PR #564 changed renderer font reuse only; tests and Windows runtime profiling were not run.
+- Run focused tests and the full suite on the exact candidate commit. Separately profile representative busy scenes on Windows and complete desktop/browser visual acceptance before claiming a performance improvement.

@@ -250,7 +250,7 @@ The Expedition Atlas includes a **Journal** for creatures discovered with pulse 
 
 ## Runtime reliability
 
-The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling and a single canonical level label. Gameplay key presses are not replayed when a menu action starts a dive, and opening gameplay options releases both co-op divers' held controls. Checkpoint recovery restores custom enemies, moving platforms and associated water surfaces to authored state; custom smoker hazard timers and exposure ledgers are reset as well. Campaign pickup placement checks hazards against the pickup's vertical collision band, and Tide Trial record dates are validated as real calendar dates. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
+The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling and a single canonical level label. Gameplay key presses are not replayed when a menu action starts a dive, and opening gameplay options releases both co-op divers' held controls. Checkpoint recovery restores custom enemies, moving platforms and associated water surfaces to authored state; custom smoker hazard timers and exposure ledgers are reset as well. Campaign pickup placement checks hazards against the pickup's vertical collision band, and Tide Trial record dates are validated as real calendar dates. The December 24–31 seasonal soundtrack uses an original bell-forward track and yields to the normal soundtrack outside that local-calendar window. Renderer fonts are cached by pixel size to avoid repeated font construction during HUD drawing; this is a targeted allocation reduction, not yet a measured Windows performance result. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
 ## Requirements and setup
 
 - Python 3.10 or newer
@@ -308,7 +308,7 @@ The Pygame implementation's parity findings, known gaps, verification record and
 
 ## Documentation index
 
-The player guide is included above. The remaining documents are supporting references, design notes, audits and project records.
+The player guide is included above. A complete index of maintained supporting references is available in [docs/README.md](docs/README.md).
 
 ### Project status and acceptance
 
@@ -318,8 +318,7 @@ The player guide is included above. The remaining documents are supporting refer
 ### Archived material
 
 - [Historical Pygame port test report](docs/archive/root-test-reports/REPORT.md)
-- [Historical JavaScript-era agent instructions](docs/legacy/ROOT_AGENTS_JAVASCRIPT_ERA.md)
-- The archived JavaScript implementation is available at the `javascript-final` tag:
+- The archived JavaScript implementation is available at the [`javascript-final` tag](https://github.com/arminkazim7/orcagame/tree/javascript-final):
 
 ```sh
 git worktree add ../orca-js javascript-final
@@ -334,6 +333,8 @@ git worktree add ../orca-js javascript-final
 
 ### Project and architecture references
 
+- [Module requirements and runtime contracts](docs/project/MODULE_REQUIREMENTS.md)
+- [Source review ledger](docs/project/SOURCE_REVIEW_LEDGER.md)
 - [Architecture: integration status, interfaces and terrain handoff](docs/project/ARCHITECTURE.md)
 - [F-06 ecosystem puzzles: handoff and specifications](docs/project/F06_ECOSYSTEM.md)
 - [Archive of agent handoffs](docs/project/HANDOFF_ARCHIVE.md)
