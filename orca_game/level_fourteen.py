@@ -407,3 +407,16 @@ def sync_level_fourteen_geometry(puzzle, active_platforms, floe_platforms):
         )
         floe_platforms[floe.id] = platform
         active_platforms.append(platform)
+
+
+def create_level_fourteen_floe_platforms():
+    """Build initial collision surfaces for the authored drifting floes."""
+    from .models import Platform
+
+    return {
+        floe.id: Platform(
+            floe.start_x - floe.width / 2, floe.y + floe.height / 2,
+            floe.width, 16, True, "platform-" + floe.id,
+        )
+        for floe in FLOES
+    }
