@@ -59,6 +59,30 @@ def test_light_beam_collision_checks_segment_not_its_bounding_box():
     assert _segment_intersects_rect(0, 0, 100, 100, 45, 45, 10, 10)
 
 
+def test_level_one_seedshot_activates_only_the_hit_device():
+    from orca_game.puzzle import LevelOnePuzzle
+
+    puzzle = LevelOnePuzzle()
+    puzzle.states["outer-bud"] = True
+    assert puzzle.activate_shootable("not-the-seedshot-bud") is False
+    assert puzzle.states["seedshot-bud"] is False
+    assert puzzle.activate_shootable("seedshot-bud") is True
+    assert puzzle.states["seedshot-bud"] is True
+
+
+def test_custom_seedshot_activates_its_matching_shootable_device():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=({"id": "custom-target", "shootable": True},),
+    )
+    assert puzzle.activate_shootable("unknown-target") is False
+    assert puzzle.states["custom-target"] is False
+    assert puzzle.activate_shootable("custom-target") is True
+    assert puzzle.states["custom-target"] is True
+
+
 def test_exit_hint_does_not_replace_an_active_gameplay_message():
     from orca_game.game import Game
 
