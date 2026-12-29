@@ -172,25 +172,6 @@ class LevelFourteenPuzzle:
         player.x = carried_x - player.width / 2
         player.y = carried_y - player.height / 2
 
-    def update_floe_runtime(self, dt: float, players: tuple[Player, ...]) -> None:
-        """Advance the floes and carry any divers standing on their moving surfaces."""
-        previous_transforms = {
-            floe.id: self.floe_transform(floe.id) for floe in FLOES
-        }
-        riding: dict[int, tuple[str, tuple[float, float, float]]] = {}
-        for player in players:
-            for floe in FLOES:
-                if self.player_is_riding_floe(player, floe.id):
-                    riding[id(player)] = (floe.id, previous_transforms[floe.id])
-                    break
-
-        self.update_floes(dt, players)
-        for player in players:
-            ride = riding.get(id(player))
-            if ride is not None:
-                floe_id, previous_transform = ride
-                self.carry_player_with_floe(player, floe_id, previous_transform)
-
     def _refresh_moorings(self) -> None:
         for side in ("west", "middle", "east"):
             floe_id = f"{side}-floe"
