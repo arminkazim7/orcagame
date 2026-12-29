@@ -859,3 +859,16 @@ def test_level_nineteen_puzzle_owns_shade_runtime_setup():
     assert len(game.shades) == 2
     assert game.shade is game.shades[0]
 
+
+
+
+def test_level_eighteen_boss_station_updates_by_puzzle_capability():
+    from orca_game.game import Game
+
+    game = Game(level_number=18)
+    observed = []
+    game.puzzle.update_boss_station = lambda dt, boss: observed.append((dt, boss))
+
+    game._step(1 / 60)
+
+    assert observed == [(1 / 60, game.bosses.boss)]
