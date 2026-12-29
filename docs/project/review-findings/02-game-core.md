@@ -89,12 +89,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "_segment_intersects_rect" orca_game/game.py`
   - Related: `orca_game/light_beams.py`
 
-- [ ] **GAM-009** · Medium · Needs verification: Any shootable device triggers the Level 1 seedshot activation
-  - Evidence: `_update_projectiles` finds the first device with `item.shootable` within 32 px and calls `self.puzzle.activate_seedshot_bud()` without passing the device. Level 1's gate and shelf platforms are also hard-coded in `Game`.
-  - Impact: A custom or later-level puzzle with a shootable device either lacks that method (an `AttributeError` on the first shot) or activates the wrong device.
-  - Fix: Pass the hit device to a generic `puzzle.activate_shootable(device_id)`, with the Level 1 bud implementing it, and move the Level 1 shelf and gate into `LevelOnePuzzle` (see GAM-001).
-  - Done when: A test shoots a shootable device in a custom level and in Level 1 and each activates its own device.
-  - Verify: `grep -n "activate_seedshot_bud\|shootable" orca_game/*.py | head -20`
+- [x] **GAM-009** · Medium · Confirmed: Projectile hits previously called the Level 1-specific activation method for every shootable device
+  - Evidence: `_update_projectiles` now passes the hit device ID to the puzzle's `activate_shootable` handler; custom puzzles validate and activate only the matching shootable device.
+  - Impact: A shootable device in a custom puzzle no longer causes a missing-method exception or accidentally invokes the Level 1 seedshot behavior.
+  - Fix: Added device-ID-specific activation to `LevelOnePuzzle` and `CustomLevelPuzzle`; projectile handling safely ignores puzzle runtimes without that capability.
+  - Done when: Regression coverage verifies unknown IDs are ignored and the matching Level 1/custom shootable device activates.
+  - Verify: `grep -n "activate_shootable" orca_game/game.py orca_game/puzzle.py orca_game/custom_puzzle.py`
   - Related: `orca_game/puzzle.py`, `orca_game/custom_puzzle.py`
 
 - [x] **GAM-010** · Low · Confirmed in the code read: `_check_exit` rewrites the status message on every simulation step
