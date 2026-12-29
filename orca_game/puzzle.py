@@ -182,6 +182,12 @@ class LevelOnePuzzle:
                 player.current_surf_multiplier = current.surf_multiplier
                 return
 
+    def activate_shootable(self, device_id: str) -> bool:
+        """Activate only the authored shootable device hit by a seedshot."""
+        if device_id != "seedshot-bud":
+            return False
+        return self.activate_seedshot_bud()
+
     def activate_seedshot_bud(self) -> bool:
         if not self.states["outer-bud"]:
             self.last_hint = "Awaken the outer coral bud before firing a seedshot."
