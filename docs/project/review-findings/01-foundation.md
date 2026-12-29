@@ -48,7 +48,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -c "4_800" orca_game/world.py && grep -n "WORLD_WIDTH" orca_game/world.py orca_game/config.py`
   - Related: `orca_game/config.py`, `tests/test_campaign.py`
 
-- [ ] **WLD-004** · Medium · Needs verification: Level 6 is 8,200 px wide while every other level is 4,800 px
+- [x] **WLD-004** · Medium · Needs verification: Level 6 is 8,200 px wide while every other level is 4,800 px
   - Evidence: `_create_sunken_ruins_level_six` is documented as an "Expanded" layout: five floors, width 8,200, exit at x=8,090. All other builders use width 4,800. The repository instructions and level-design briefs describe individually authored 4,800 px levels.
   - Impact: Code or documents that assume 4,800 px (camera limits, world-map or save validation, the parity record, ports) can be wrong for Level 6. If the expansion is intentional it needs to be recorded; if it is a leftover it breaks parity with the source.
   - Fix: Confirm against the archived source and `docs/PARITY_AND_ACCEPTANCE.md`. If intentional, record it in the parity document and add a test that fixes Level 6's width. If not, restore the source layout. Either way, express the width through the shared constant or an explicit field (see WLD-003).
@@ -64,7 +64,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -rn "height >= 60" orca_game tests`
   - Related: `orca_game/models.py`, `tests/test_campaign.py`
 
-- [ ] **WLD-006** · Low · Confirmed in the code read: Badge and Double Shot placement ignore hazard clearance
+- [x] **WLD-006** · Low · Confirmed in the code read: Badge and Double Shot placement ignore hazard clearance
   - Evidence: Badges go to the centre of `floors[len(floors) // 2]` without calling `_nearest_floor_support`, and Double Shot uses `avoid_hazards=not double_shot`. In Level 1 the badge spans x 2480 to 2510 and the `urchins-2` spikes start at x 2510, so the clearance is exactly 0; the test stays green only because it compares with strict inequalities.
   - Impact: Any hazard edit that shifts a few pixels puts a pickup inside spikes. A player collecting the pickup beside zero clearance is exposed to the hazard.
   - Fix: Route badges through `_nearest_floor_support(..., avoid_hazards=True)` and add a named minimum clearance constant that the tests assert (for example at least 12 px). Decide and document why Double Shot is exempt, or remove the exemption.

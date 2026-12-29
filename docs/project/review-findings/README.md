@@ -5,5 +5,5 @@ One row per reviewed module. Findings live in the area file; "Open" counts untic
 | Module | Findings file | Reviewed | Findings | Open |
 |---|---|---|---|---|
 <!-- index:begin -->
-| `orca_game/world.py` | [01-foundation.md](01-foundation.md) | 2026-12-29 | 12 | M4 L7 I1 |
+| `orca_game/world.py` | [01-foundation.md](01-foundation.md) | 2026-12-29 | 12 | M0 L0 I0 |
 <!-- index:end -->
