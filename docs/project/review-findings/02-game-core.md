@@ -143,14 +143,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "_PUZZLE_UPDATE_ADAPTERS" orca_game/game.py`
   - Related: `orca_game/puzzle.py`, `orca_game/custom_puzzle.py`
 
-- [ ] **GAM-016** · Low · Needs verification: `audio_events` and `journal_events` are append-only inside `Game`
-  - Evidence: `_emit_audio_event` appends to `self.audio_events`, and journal scans append to `journal_events`. Nothing in `game.py` removes entries.
-  - Impact: If the application does not drain them every frame (audio unavailable, headless runs, tests, long sessions), the lists grow without bound.
-  - Fix: Confirm that `app.py` drains both lists each frame, add a bounded deque with a drop policy, and test the no-audio path.
-  - Done when: The event lists cannot grow past a fixed size.
-  - Verify: `grep -rn "audio_events\|journal_events" orca_game | grep -v "append"`
-  - Related: `orca_game/app.py`, `orca_game/audio.py`
-
+- [x] **GAM-016** · Low · Confirmed: game audio and journal event buffers could grow without a consumer
+  - Evidence: Audio events are drained by the audio system, but `app.py` has no corresponding journal-event drain and headless or disabled-audio runs may not consume audio events.
+  - Impact: Unconsumed transient events could accumulate during long sessions.
+  - Fix: Added bounded append behavior retaining the newest 256 audio events and 128 journal events.
+  - Done when: Both event buffers enforce fixed limits and regression coverage verifies oldest-event eviction.
+  - Verify: `grep -n "MAX_AUDIO_EVENTS\\|MAX_JOURNAL_EVENTS\\|_append_bounded_event" orca_game/game.py`
 - [x] **GAM-017** · Low · Confirmed in the code read: The HUD air contract is injected into the active puzzle for Player 1 only
   - Evidence: `_step` no longer writes breath state onto the puzzle; the HUD reads each diver's state from the shared breath system.
   - Impact: Puzzle objects no longer carry unrelated mutable HUD state, and co-op air values are sourced consistently for both divers.
