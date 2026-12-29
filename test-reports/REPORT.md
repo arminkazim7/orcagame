@@ -1,478 +1,12 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-28T20:01:00+00:00
-- Commit: `33857f91c0180aa87ead8a283c05ac64b153b286` (`main`)
-- Commit subject: Merge pull request #325 from arminkazim7/main
-- Total: 1929  ·  passed 1881  ·  failed 39  ·  errors 0  ·  skipped 9
+- Generated: 2026-12-29T14:58:48+00:00
+- Commit: `d9d5bf19ee91c9cd348331f9bb0dfaf26449ef0a` (`main`)
+- Commit subject: t
+- Total: 1929  ·  passed 1905  ·  failed 15  ·  errors 0  ·  skipped 9
 - Result: **FAIL**
 
-## Failures (39)
-
-### FAILED: tests.test_audio :: test_seasonal_music_overrides_campaign_and_boss_tracks_only_when_enabled
-
-- Where: `tests.test_audio`
-- Message: AssertionError: assert False
-
-```
-def test_seasonal_music_overrides_campaign_and_boss_tracks_only_when_enabled():
-        seasonal = AudioManager(seasonal_theme_enabled=True)
->       assert seasonal.play_music("gameplay")
-E       AssertionError: assert False
-E        +  where False = play_music('gameplay')
-E        +    where play_music = <orca_game.audio.AudioManager object at 0x000001BA86EFCA10>.play_music
-
-tests\test_audio.py:499: AssertionError
-```
-
-### FAILED: tests.test_boss_sprite_loading :: test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes[ruin-colossus]
-
-- Where: `tests.test_boss_sprite_loading`
-- Message: AssertionError: Could not load ruin-colossus sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\ruin-colossus\Stone Golem Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-
-```
-boss_id = 'ruin-colossus', pygame_surface = None
-
-    @pytest.mark.parametrize("boss_id", BOSS_IDS)
-    def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes(
-        boss_id, pygame_surface
-    ):
-        sheets = BossSpriteSheets()
-        system = BossSystem()
-    
-        for width, height in ((960, 540), (1280, 720)):
-            surface = pygame.Surface((width, height), pygame.SRCALPHA)
-            arena = (width * 0.2, height * 0.65, width * 0.6, 210)
-            boss = system.spawn(boss_id, "easy", arena)
-    
->           assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
-E           AssertionError: Could not load ruin-colossus sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\ruin-colossus\Stone Golem Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-E           assert False
-E            +  where False = draw(<Surface(960x540x32, global_alpha=255)>, Boss(definition=BossDefinition(id='ruin-colossus', name='Ruin Colossus', world=2, width=84, height=100, easy_health=42..., animation_time=0.0, defeated=False, defeat_timer=0.0, defeat_event_sent=False, minions_spawned=0, id='ruin-colossus'), 0, 0)
-E            +    where draw = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001BA86341F10>.draw
-
-tests\test_boss_sprite_loading.py:49: AssertionError
-```
-
-### FAILED: tests.test_boss_sprite_loading :: test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes[abyss-emperor]
-
-- Where: `tests.test_boss_sprite_loading`
-- Message: AssertionError: Could not load abyss-emperor sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\abyss-emperor\Kraken King Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-
-```
-boss_id = 'abyss-emperor', pygame_surface = None
-
-    @pytest.mark.parametrize("boss_id", BOSS_IDS)
-    def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes(
-        boss_id, pygame_surface
-    ):
-        sheets = BossSpriteSheets()
-        system = BossSystem()
-    
-        for width, height in ((960, 540), (1280, 720)):
-            surface = pygame.Surface((width, height), pygame.SRCALPHA)
-            arena = (width * 0.2, height * 0.65, width * 0.6, 210)
-            boss = system.spawn(boss_id, "easy", arena)
-    
->           assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
-E           AssertionError: Could not load abyss-emperor sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\abyss-emperor\Kraken King Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-E           assert False
-E            +  where False = draw(<Surface(960x540x32, global_alpha=255)>, Boss(definition=BossDefinition(id='abyss-emperor', name='Abyss Emperor', world=3, width=110, height=54, easy_health=52..., animation_time=0.0, defeated=False, defeat_timer=0.0, defeat_event_sent=False, minions_spawned=0, id='abyss-emperor'), 0, 0)
-E            +    where draw = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001BA83E24A50>.draw
-
-tests\test_boss_sprite_loading.py:49: AssertionError
-```
-
-### FAILED: tests.test_boss_sprite_loading :: test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes[frost-jotunn]
-
-- Where: `tests.test_boss_sprite_loading`
-- Message: AssertionError: Could not load frost-jotunn sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\frost-jotunn\Frost Giant Boss Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-
-```
-boss_id = 'frost-jotunn', pygame_surface = None
-
-    @pytest.mark.parametrize("boss_id", BOSS_IDS)
-    def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes(
-        boss_id, pygame_surface
-    ):
-        sheets = BossSpriteSheets()
-        system = BossSystem()
-    
-        for width, height in ((960, 540), (1280, 720)):
-            surface = pygame.Surface((width, height), pygame.SRCALPHA)
-            arena = (width * 0.2, height * 0.65, width * 0.6, 210)
-            boss = system.spawn(boss_id, "easy", arena)
-    
->           assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
-E           AssertionError: Could not load frost-jotunn sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\frost-jotunn\Frost Giant Boss Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-E           assert False
-E            +  where False = draw(<Surface(960x540x32, global_alpha=255)>, Boss(definition=BossDefinition(id='frost-jotunn', name='Frost Jötunn', world=7, width=108, height=116, easy_health=96,...0, animation_time=0.0, defeated=False, defeat_timer=0.0, defeat_event_sent=False, minions_spawned=0, id='frost-jotunn'), 0, 0)
-E            +    where draw = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001BA807EF350>.draw
-
-tests\test_boss_sprite_loading.py:49: AssertionError
-```
-
-### FAILED: tests.test_boss_sprites :: test_uploaded_png_atlases_are_used_for_all_available_campaign_bosses
-
-- Where: `tests.test_boss_sprites`
-- Message: AssertionError: Could not load ruin-colossus sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\ruin-colossus\Stone Golem Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-
-```
-def test_uploaded_png_atlases_are_used_for_all_available_campaign_bosses():
-        root_dir = Path(__file__).parents[1] / "assets" / "bosses"
-        png_bosses = {
-            "coral-warden",
-            "ruin-colossus",
-            "abyss-emperor",
-            "kelp-guardian",
-            "ice-leviathan",
-            "hadal-sovereign",
-            "frost-jotunn",
-        }
-        sheets = BossSpriteSheets(root_dir)
-    
-        for boss_id in png_bosses:
-            candidates = sorted((root_dir / boss_id).glob("*.png"))
-            assert candidates, f"Missing uploaded PNG for {boss_id}"
->           assert sheets.ready(boss_id), sheets.error_for(boss_id)
-E           AssertionError: Could not load ruin-colossus sprites from C:\Users\Armin\Downloads\orcagame\assets\bosses\ruin-colossus\Stone Golem Animation Sprite Sheet.png: expected 2048x3072 PNG, got 1024x1536
-E           assert False
-E            +  where False = ready('ruin-colossus')
-E            +    where ready = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001BA808E6850>.ready
-
-tests\test_boss_sprites.py:115: AssertionError
-```
-
-### FAILED: tests.test_campaign_current_echo_parity :: test_current_import_inventory_covers_all_campaign_levels[18]
-
-- Where: `tests.test_campaign_current_echo_parity`
-- Message: orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-```
-level_number = 18
-
-    @pytest.mark.parametrize("level_number", range(1, 22))
-    def test_current_import_inventory_covers_all_campaign_levels(level_number: int) -> None:
-        document = from_campaign_level(create_campaign_level(level_number))
-        assert bool(document["current_zones"]) is (level_number in CURRENT_ZONE_LEVELS)
-    
-        if level_number in CURRENT_ZONE_LEVELS:
-            return
-    
-        restored = loads_level(dumps_level(document))
-        campaign = Game(level_number=level_number)
-        custom = Game(
->           custom_level=to_campaign_level(restored),
-                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-            custom_objective=restored["objective"],
-        )
-
-tests\test_campaign_current_echo_parity.py:102: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-data = {'format': 'orca-level', 'version': 1, 'name': 'Hadal Depths — Dive 3', 'author': '', ...}
-
-    def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
-        """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
-        data = normalize_document(data)
-        errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
-        if errors:
->           raise LevelFileError("; ".join(errors))
-E           orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-orca_game\custom_level.py:4653: LevelFileError
-```
-
-### FAILED: tests.test_campaign_state_cycles :: test_custom_pressure_emitter_waits_for_warning_and_fires_once_per_activation
-
-- Where: `tests.test_campaign_state_cycles`
-- Message: ValueError: not enough values to unpack (expected 4, got 3)
-
-```
-def test_custom_pressure_emitter_waits_for_warning_and_fires_once_per_activation() -> None:
-        game = Game.__new__(Game)
-        network = _RecordingPressureNetwork()
-        game.player = _actor_at(3000.0, 340.0)
-        game.partner = None
-        game.puzzle = SimpleNamespace(states={"pressure-coil": False})
-        game.custom_pressure_fields = ()
-        game.custom_pressure_networks = [("pressure-coil", network, 0.0)]
-        game.custom_pressure_network_active = {}
-        game.custom_pressure_network_warnings = {}
-    
->       Game._apply_custom_pressure_fields(game, 0.1)
-
-tests\test_campaign_state_cycles.py:312: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <orca_game.game.Game object at 0x000001BA86FEA410>, dt = 0.1
-
-    def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply authored pressure fields and edge-triggered emitter bursts."""
-        if not self.custom_pressure_fields and not self.custom_pressure_networks:
-            return
-        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-        if self.custom_pressure_fields:
-            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
-        step = max(0.0, float(dt))
-        updated_networks = []
->       for device_id, device_value, network, cooldown in self.custom_pressure_networks:
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ValueError: not enough values to unpack (expected 4, got 3)
-
-orca_game\game.py:862: ValueError
-```
-
-### FAILED: tests.test_campaign_state_cycles :: test_custom_pressure_emitter_cancels_pending_burst_when_coil_closes
-
-- Where: `tests.test_campaign_state_cycles`
-- Message: ValueError: not enough values to unpack (expected 4, got 3)
-
-```
-def test_custom_pressure_emitter_cancels_pending_burst_when_coil_closes() -> None:
-        game = Game.__new__(Game)
-        network = _RecordingPressureNetwork()
-        game.player = _actor_at(3000.0, 340.0)
-        game.partner = None
-        game.puzzle = SimpleNamespace(states={"pressure-coil": True})
-        game.custom_pressure_fields = ()
-        game.custom_pressure_networks = [("pressure-coil", network, 0.0)]
-        game.custom_pressure_network_active = {}
-        game.custom_pressure_network_warnings = {}
-    
->       Game._apply_custom_pressure_fields(game, 0.1)
-
-tests\test_campaign_state_cycles.py:339: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <orca_game.game.Game object at 0x000001BA80E3FC50>, dt = 0.1
-
-    def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply authored pressure fields and edge-triggered emitter bursts."""
-        if not self.custom_pressure_fields and not self.custom_pressure_networks:
-            return
-        actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-        if self.custom_pressure_fields:
-            apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
-        step = max(0.0, float(dt))
-        updated_networks = []
->       for device_id, device_value, network, cooldown in self.custom_pressure_networks:
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ValueError: not enough values to unpack (expected 4, got 3)
-
-orca_game\game.py:862: ValueError
-```
-
-### FAILED: tests.test_custom_level :: test_authored_campaign_level_simple_fields_can_be_imported[18]
-
-- Where: `tests.test_custom_level`
-- Message: orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", range(1, 22))
-    def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> None:
-        authored = create_campaign_level(number)
-        document = from_campaign_level(authored)
->       imported = to_campaign_level(document)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-tests\test_custom_level.py:305: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-data = {'format': 'orca-level', 'version': 1, 'name': 'Hadal Depths — Dive 3', 'author': '', ...}
-
-    def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
-        """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
-        data = normalize_document(data)
-        errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
-        if errors:
->           raise LevelFileError("; ".join(errors))
-E           orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-orca_game\custom_level.py:4653: LevelFileError
-```
-
-### FAILED: tests.test_custom_level :: test_campaign_import_extracts_breath_and_pressure_profiles[18]
-
-- Where: `tests.test_custom_level`
-- Message: AssertionError: assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", [13, 16, 18])
-    def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> None:
-        document = from_campaign_level(create_campaign_level(number))
-        if number == 13:
-            profile = document["breath_profile"]
-            assert profile["zone"] == [0.0, 0.0, 4800.0, 540.0]
-            assert len(profile["pockets"]) == 5
-            assert profile["pockets"][0] == {
-                "id": "ice-air-pocket-1", "x": 385.0, "y": 70.0, "w": 190.0, "h": 180.0,
-            }
-            assert profile["max_air"] == 100.0
-            assert "pressure_profile" not in document
-        elif number == 16:
-            profile = document["pressure_profile"]
-            assert "zone" not in profile
-            assert profile["fields"] == [{
-                "id": "sponge-gallery-pressure", "x": 1900.0, "y": 280.0,
-                "w": 820.0, "h": 180.0, "vx": 92.0, "vy": -12.0,
-                "strength": 1.0, "device_id": "hidden-sponge-receiver",
-                "device_value": True,
-            }]
-            assert "breath_profile" not in document
-        else:
-            profile = document["pressure_profile"]
-            assert profile["zone"] == [0.0, 70.0, 4800.0, 410.0]
-            assert [dome["id"] for dome in profile["domes"]] == [
-                "hadal-18-entry-dome", "hadal-18-intake-dome",
-                "hadal-18-coil-dome", "hadal-18-engine-dome",
-            ]
-            assert [field["id"] for field in profile["fields"]] == [
-                "engine-lift-pressure", "engine-crossflow-pressure",
-            ]
-            assert profile["emitters"][0]["id"] == "engine-pressure-coil"
-            assert profile["emitters"][0]["device_id"] == "pressure-coil"
-            assert profile["relays"][0]["id"] == "engine-crossflow-relay"
-            assert profile["relays"][0]["emitter_id"] == "engine-pressure-coil"
->       assert not [issue for issue in validate_level(document) if issue.severity == "error"]
-E       AssertionError: assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-tests\test_custom_level.py:378: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_campaign_import_extracts_authored_puzzle_inventory[18]
-
-- Where: `tests.test_custom_level`
-- Message: AssertionError: assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", range(1, 22))
-    def test_campaign_import_extracts_authored_puzzle_inventory(number: int) -> None:
-        authored = create_campaign_level(number)
-        document = from_campaign_level(authored)
-        inventory = document["authored_puzzle"]
-    
-        assert inventory["campaign_level"] == number
-        assert inventory["schema_version"] == 1
-        assert inventory["editable"] is False
-        assert inventory["source_kind"] == "instantiated-authored-puzzle-inventory"
-        assert inventory["puzzle_class"].endswith("Puzzle")
-        assert inventory["devices"]
-        assert inventory["module_constants"]
-        assert isinstance(inventory["settings"], dict)
-        assert len({device["id"] for device in inventory["devices"]}) == len(inventory["devices"])
-        assert all(
-            {"id", "label", "x", "y", "initial_state", "hidden", "shootable", "requires"} <= device.keys()
-            for device in inventory["devices"]
-        )
-        restored = loads_level(dumps_level(document))
-        assert restored["authored_puzzle"] == inventory
->       assert not [
-            issue for issue in validate_level(restored)
-            if issue.severity == "error"
-        ]
-E       AssertionError: assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-tests\test_custom_level.py:1667: AssertionError
-```
-
-### FAILED: tests.test_custom_level :: test_rw4_imported_environment_profiles_match_campaign_system[18]
-
-- Where: `tests.test_custom_level`
-- Message: orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", [13, 18])
-    def test_rw4_imported_environment_profiles_match_campaign_system(number: int) -> None:
-        """Imported breath/pressure profiles preserve campaign geometry and responses."""
-        authored = Game(level_number=number)
-        document = from_campaign_level(create_campaign_level(number))
-        restored = loads_level(dumps_level(document))
-        custom = Game(
->           custom_level=to_campaign_level(restored),
-                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-            custom_objective=restored["objective"],
-            custom_puzzle_devices=tuple(restored["puzzle_devices"]),
-        )
-
-tests\test_custom_level.py:3689: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-data = {'format': 'orca-level', 'version': 1, 'name': 'Hadal Depths — Dive 3', 'author': '', ...}
-
-    def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
-        """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
-        data = normalize_document(data)
-        errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
-        if errors:
->           raise LevelFileError("; ".join(errors))
-E           orca_game.custom_level.LevelFileError: engine-intake-water.buoyancy must not exceed 2
-
-orca_game\custom_level.py:4653: LevelFileError
-```
-
-### FAILED: tests.test_custom_level :: test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability[18-hadal-sovereign]
-
-- Where: `tests.test_custom_level`
-- Message: AssertionError: assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-```
-level_number = 18, guardian_id = 'hadal-sovereign'
-
-    @pytest.mark.parametrize(
-        ("level_number", "guardian_id"),
-        [
-            (3, "coral-warden"),
-            (6, "ruin-colossus"),
-            (9, "abyss-emperor"),
-            (12, "kelp-guardian"),
-            (15, "ice-leviathan"),
-            (18, "hadal-sovereign"),
-            (21, "frost-jotunn"),
-        ],
-    )
-    def test_each_campaign_guardian_imports_and_matches_boss_station_vulnerability(
-        level_number: int, guardian_id: str,
-    ) -> None:
-        document = from_campaign_level(create_campaign_level(level_number))
-        restored = loads_level(dumps_level(document))
-        station = restored["objective"]["boss_station"]
-        assert restored["boss"]["id"] == guardian_id
-        assert station["trigger"] in {"sonar", "device"}
-        assert 0.1 <= station["window_seconds"] <= 60.0
-        assert 0.0 <= station["cooldown_seconds"] <= 600.0
-        if level_number == 15:
-            from orca_game.level_fifteen import LevelFifteenPuzzle
-    
-            source = LevelFifteenPuzzle
-            assert (station["x"], station["y"]) == pytest.approx(source.boss_station_position)
-            assert station["radius"] == pytest.approx(source.boss_station_radius)
-            assert station["window_seconds"] == pytest.approx(source.boss_weakness_window_seconds)
-            assert station["cooldown_seconds"] == pytest.approx(
-                max(0.0, source.boss_station_cooldown_seconds - source.boss_weakness_window_seconds)
-            )
-            assert station["min_safe_seconds"] == pytest.approx(source.boss_station_min_safe_seconds)
-            assert station["safe_recovery_bounds"] == [float(value) for value in source.frost_bounds]
-        elif level_number == 18:
-            from orca_game.level_eighteen import LevelEighteenPuzzle
-    
-            source = LevelEighteenPuzzle.boss_station
-            assert station["trigger"] == "device"
-            assert station["device_id"] == source["id"]
-            assert station["x"] == pytest.approx(source["x"])
-            assert station["y"] == pytest.approx(source["y"])
-            assert station["radius"] == pytest.approx(source["radius"])
-            assert station["window_seconds"] == pytest.approx(source["window_ms"] / 1000.0)
-            assert station["cooldown_seconds"] == pytest.approx(
-                max(0.0, sourc
-```
+## Failures (15)
 
 ### FAILED: tests.test_custom_level :: test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects
 
@@ -529,239 +63,6 @@ def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
         # before the loop stops, so include it in the complete
 ```
 
-### FAILED: tests.test_custom_level :: test_editor_tide_pool_tool_creates_coupled_sluice_pools
-
-- Where: `tests.test_custom_level`
-- Message: orca_game.custom_level.LevelFileError: duplicate pressure_profile.water_volumes id 'tide-pool-1'
-
-```
-make_editor = <function make_editor.<locals>.factory at 0x000001BA85FC1260>
-
-    def test_editor_tide_pool_tool_creates_coupled_sluice_pools(make_editor) -> None:
-        from orca_game.editor.app import PALETTE, new_document
-        from orca_game.editor import geometry
-    
-        editor = make_editor()
-        editor.doc = new_document()
-        try:
-            assert ("Tide-memory pool", "tide_pool") in PALETTE
-            editor.tool = "tide_pool"
-            editor.place_rectangle((200, 200), (500, 380))
-            editor.place_rectangle((900, 200), (1200, 380))
-    
-            pools = editor.doc["pressure_profile"]["water_volumes"]
-            assert len(pools) == 2
-            assert pools[0]["device_id"] == pools[1]["device_id"] == "tide-memory-sluice"
-            assert pools[0]["hold_device_id"] == pools[1]["hold_device_id"] == "tide-memory-bell"
-            assert {item["id"] for item in editor.doc["puzzle_devices"]} >= {"tide-memory-sluice", "tide-memory-bell"}
-            assert pools[0]["target_y"] < pools[0]["closed_target_y"]
-            assert pools[1]["target_y"] > pools[1]["closed_target_y"]
-            assert geometry.hit_test(editor.doc, (300, 260)) == ("water_volumes", 0)
-            assert geometry.hit_test(editor.doc, (1000, 260)) == ("water_volumes", 1)
-            editor.draw()
-            saved = loads_level(dumps_level(editor.doc))
-            assert saved == editor.doc
->           assert to_campaign_level(editor.doc).pressure_profile["water_volumes"] == pools
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-tests\test_custom_level.py:7856: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-data = {'format': 'orca-level', 'version': 1, 'name': 'Untitled Reef', 'author': '', ...}
-
-    def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
-        """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
-        data = normalize_document(data)
-        errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
-        if errors:
->           raise LevelFileError("; ".join(errors))
-E           orca_game.custom_level.LevelFileError: duplicate pressure_profile.water_volumes id 'tide-pool-1'
-
-orca_game\custom_level.py:4653: LevelFileError
-```
-
-### FAILED: tests.test_custom_level :: test_custom_checkpoint_recovery_restores_moving_platform_and_water_state
-
-- Where: `tests.test_custom_level`
-- Message: orca_game.custom_level.LevelFileError: drift-floe.mooring_device must be a non-empty string
-
-```
-def test_custom_checkpoint_recovery_restores_moving_platform_and_water_state() -> None:
-        document = sample_level()
-        document["moving_platforms"] = [{
-            "id": "drift-floe", "x": 1200, "y": 360, "w": 180, "h": 24,
-            "target_x": 1500, "water": {
-                "x": 1100, "y": 250, "w": 500, "h": 220,
-                "surface_y": 390, "active_surface_y": 300,
-            },
-        }]
->       game = Game(custom_level=to_campaign_level(document))
-                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-tests\test_custom_level.py:7994: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-data = {'format': 'orca-level', 'version': 1, 'name': 'Test Reef', 'realm': 'coral-coast', ...}
-
-    def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
-        """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
-        data = normalize_document(data)
-        errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
-        if errors:
->           raise LevelFileError("; ".join(errors))
-E           orca_game.custom_level.LevelFileError: drift-floe.mooring_device must be a non-empty string
-
-orca_game\custom_level.py:4653: LevelFileError
-```
-
-### FAILED: tests.test_custom_puzzle_state_semantics :: test_complete_devices_progress_and_completion_require_same_state_type
-
-- Where: `tests.test_custom_puzzle_state_semantics`
-- Message: KeyError: 'x'
-
-```
-def test_complete_devices_progress_and_completion_require_same_state_type():
->       puzzle = CustomLevelPuzzle(
-            {"type": "complete_devices", "required_states": [{"id": "switch", "state": 1}]},
-            devices=[{"id": "switch", "initial_state": True}],
-        )
-
-tests\test_custom_puzzle_state_semantics.py:9: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-orca_game\custom_puzzle.py:531: in __init__
-    self.devices = tuple(CustomPuzzleDevice(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-.0 = <list_iterator object at 0x000001BA870E6A10>
-
-    self.devices = tuple(CustomPuzzleDevice(
-        id=str(device["id"]), label=str(device.get("label", device["id"])),
->       x=float(device["x"]), y=float(device["y"]),
-                ^^^^^^^^^^^
-        initial_state=device.get("initial_state", False),
-        required=bool(device.get("required", True)),
-        interaction_radius=float(device.get("interaction_radius", 112)),
-        requires=tuple(dict(item) for item in device.get("requires", [])),
-        hidden=bool(device.get("hidden", False)),
-        shootable=bool(device.get("shootable", False)),
-        transitions=tuple(dict(item) for item in device.get("transitions", [])),
-        interaction_enabled=bool(device.get("interaction_enabled", True)),
-        reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
-        sonar_reveal=bool(device.get("sonar_reveal", True)),
-        state_cycle=max(0, int(device.get("state_cycle", 0))),
-    ) for device in devices)
-E   KeyError: 'x'
-
-orca_game\custom_puzzle.py:533: KeyError
-```
-
-### FAILED: tests.test_custom_puzzle_state_semantics :: test_device_transition_from_state_does_not_alias_boolean_and_integer
-
-- Where: `tests.test_custom_puzzle_state_semantics`
-- Message: KeyError: 'x'
-
-```
-def test_device_transition_from_state_does_not_alias_boolean_and_integer():
->       puzzle = CustomLevelPuzzle(
-            {"type": "complete_devices", "required_states": []},
-            devices=[{
-                "id": "switch",
-                "initial_state": True,
-                "transitions": [{"from_state": 1, "to_state": False, "after_seconds": 0.1}],
-            }],
-        )
-
-tests\test_custom_puzzle_state_semantics.py:23: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-orca_game\custom_puzzle.py:531: in __init__
-    self.devices = tuple(CustomPuzzleDevice(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-.0 = <list_iterator object at 0x000001BA80CCAEF0>
-
-    self.devices = tuple(CustomPuzzleDevice(
-        id=str(device["id"]), label=str(device.get("label", device["id"])),
->       x=float(device["x"]), y=float(device["y"]),
-                ^^^^^^^^^^^
-        initial_state=device.get("initial_state", False),
-        required=bool(device.get("required", True)),
-        interaction_radius=float(device.get("interaction_radius", 112)),
-        requires=tuple(dict(item) for item in device.get("requires", [])),
-        hidden=bool(device.get("hidden", False)),
-        shootable=bool(device.get("shootable", False)),
-        transitions=tuple(dict(item) for item in device.get("transitions", [])),
-        interaction_enabled=bool(device.get("interaction_enabled", True)),
-        reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
-        sonar_reveal=bool(device.get("sonar_reveal", True)),
-        state_cycle=max(0, int(device.get("state_cycle", 0))),
-    ) for device in devices)
-E   KeyError: 'x'
-
-orca_game\custom_puzzle.py:533: KeyError
-```
-
-### FAILED: tests.test_custom_puzzle_state_semantics :: test_sequence_progress_does_not_treat_boolean_as_integer_state
-
-- Where: `tests.test_custom_puzzle_state_semantics`
-- Message: KeyError: 'x'
-
-```
-def test_sequence_progress_does_not_treat_boolean_as_integer_state():
->       puzzle = CustomLevelPuzzle(
-            {"type": "sequence_devices", "steps": [{"id": "switch", "state": 1}]},
-            devices=[{"id": "switch", "initial_state": False}],
-        )
-
-tests\test_custom_puzzle_state_semantics.py:44: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-orca_game\custom_puzzle.py:531: in __init__
-    self.devices = tuple(CustomPuzzleDevice(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-.0 = <list_iterator object at 0x000001BA80CAF880>
-
-    self.devices = tuple(CustomPuzzleDevice(
-        id=str(device["id"]), label=str(device.get("label", device["id"])),
->       x=float(device["x"]), y=float(device["y"]),
-                ^^^^^^^^^^^
-        initial_state=device.get("initial_state", False),
-        required=bool(device.get("required", True)),
-        interaction_radius=float(device.get("interaction_radius", 112)),
-        requires=tuple(dict(item) for item in device.get("requires", [])),
-        hidden=bool(device.get("hidden", False)),
-        shootable=bool(device.get("shootable", False)),
-        transitions=tuple(dict(item) for item in device.get("transitions", [])),
-        interaction_enabled=bool(device.get("interaction_enabled", True)),
-        reveal_requires=tuple(dict(item) for item in device.get("reveal_requires", [])),
-        sonar_reveal=bool(device.get("sonar_reveal", True)),
-        state_cycle=max(0, int(device.get("state_cycle", 0))),
-    ) for device in devices)
-E   KeyError: 'x'
-
-orca_game\custom_puzzle.py:533: KeyError
-```
-
-### FAILED: tests.test_editor_acceptance :: test_campaign_import_round_trip_remains_valid_and_playable[18]
-
-- Where: `tests.test_editor_acceptance`
-- Message: AssertionError: Level 18: ['engine-intake-water.buoyancy must not exceed 2']
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", range(1, 22))
-    def test_campaign_import_round_trip_remains_valid_and_playable(number):
-        """Guard the editor's campaign-import path through serialization and runtime startup."""
-        document = custom_level.from_campaign_level(create_campaign_level(number))
-        errors = [issue.message for issue in custom_level.validate_level(document)
-                  if issue.severity == "error"]
->       assert not errors, f"Level {number}: {errors}"
-E       AssertionError: Level 18: ['engine-intake-water.buoyancy must not exceed 2']
-E       assert not ['engine-intake-water.buoyancy must not exceed 2']
-
-tests\test_editor_acceptance.py:58: AssertionError
-```
-
 ### FAILED: tests.test_editor_native_profile_authoring :: test_layer_panel_scroll_range_includes_native_objects
 
 - Where: `tests.test_editor_native_profile_authoring`
@@ -789,7 +90,7 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
 E           AssertionError: assert 32 == 14
 E            +  where 32 = len([('platforms', 0, {'id': 'platform-1', 'x': 0, 'y': 480, 'w': 760, ...}), ('platforms', 1, {'id': 'platform-2', 'x': 4...0, 'w': 70.0, ...}), ('predator_prey_occluders', 3, {'id': 'occluder-3', 'x': 430.0, 'y': 180.0, 'w': 70.0, ...}), ...])
 E            +    where [('platforms', 0, {'id': 'platform-1', 'x': 0, 'y': 480, 'w': 760, ...}), ('platforms', 1, {'id': 'platform-2', 'x': 4...0, 'w': 70.0, ...}), ('predator_prey_occluders', 3, {'id': 'occluder-3', 'x': 430.0, 'y': 180.0, 'w': 70.0, ...}), ...] = _layer_items()
-E            +      where _layer_items = <orca_game.editor.app.Editor object at 0x000001BA86196310>._layer_items
+E            +      where _layer_items = <orca_game.editor.app.Editor object at 0x00000204DB40C550>._layer_items
 
 tests\test_editor_native_profile_authoring.py:880: AssertionError
 ```
@@ -887,60 +188,14 @@ E             Use -v to get more diff
 tests\test_editor_native_profile_authoring.py:1253: AssertionError
 ```
 
-### FAILED: tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-
-- Where: `tests.test_editor_smoke`
-- Message: AssertionError: ['engine-intake-water.buoyancy must not exceed 2']
-
-```
-make_editor = <function make_editor.<locals>.factory at 0x000001BA86ABBE20>, source_kind = 'campaign'
-
-    @pytest.mark.parametrize("source_kind", ["examples", "campaign"])
-    def test_real_editor_and_custom_runtime_smoke(make_editor, source_kind: str) -> None:
-        """Exercise the real window/draw path and custom runtime without a physical display."""
-        from orca_game.custom_level import load_level
-    
-        root = Path(__file__).resolve().parents[1]
-        if source_kind == "examples":
-            documents = [
-                load_level(str(path))
-                for path in sorted((root / "examples").glob("*.orcalevel.json"))
-            ]
-        else:
-            documents = [
-                from_campaign_level(create_campaign_level(number))
-                for number in range(1, 22)
-            ]
-    
-        assert documents, f"no {source_kind} fixtures found"
-        editor = make_editor()
-        try:
-            for document in documents:
-                editor.doc = document
-                editor.draw()
-                editor.draw()
-                for position in ((0, 0), (80, 432), (480, 480), (2400, 420), (4700, 480)):
-                    editor.hit_test(position)
-    
-                errors = [
-                    issue for issue in validate_level(document)
-                    if issue.severity == "error"
-                ]
->               assert not errors, [issue.message for issue in errors]
-E               AssertionError: ['engine-intake-water.buoyancy must not exceed 2']
-E               assert not [ValidationIssue(severity='error', message='engine-intake-water.buoyancy must not exceed 2', object_id='pressure_profile')]
-
-tests\test_editor_smoke.py:49: AssertionError
-```
-
 ### FAILED: tests.test_editor_smoke :: test_every_palette_tool_can_be_placed_and_saved
 
 - Where: `tests.test_editor_smoke`
 - Message: AssertionError: tide_pool did not add or update an authored item
 
 ```
-make_editor = <function make_editor.<locals>.factory at 0x000001BA861322A0>
-tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-33/test_every_palette_tool_can_be0')
+make_editor = <function make_editor.<locals>.factory at 0x00000204DB3CA5C0>
+tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-34/test_every_palette_tool_can_be0')
 
     def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> None:
         """Exercise every palette entry, then verify the resulting document survives save/load."""
@@ -1002,7 +257,7 @@ def test_powerup_pickup_applies_original_sea_berry_effect():
 >       assert game.player.size_scale == 1.4
 E       assert 1.0 == 1.4
 E        +  where 1.0 = Player(x=520, y=350, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, jump...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False).size_scale
-E        +    where Player(x=520, y=350, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, jump...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False) = <orca_game.game.Game object at 0x000001BA830E5AD0>.player
+E        +    where Player(x=520, y=350, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, jump...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False) = <orca_game.game.Game object at 0x00000204DB4DF210>.player
 
 tests\test_gameplay.py:21: AssertionError
 ```
@@ -1035,43 +290,6 @@ E         Use -v to get more diff
 tests\test_gameplay.py:71: AssertionError
 ```
 
-### FAILED: tests.test_gameplay :: test_partner_anchor_interaction_updates_held_edge_state
-
-- Where: `tests.test_gameplay`
-- Message: AttributeError: <orca_game.puzzle.LevelOnePuzzle object at 0x000001BA830A2890> has no attribute 'update_anchor'
-
-```
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001BA830A3950>
-
-    def test_partner_anchor_interaction_updates_held_edge_state(monkeypatch):
-        game = Game(coop=True)
-        assert game.partner is not None
-        held = {"value": True}
->       monkeypatch.setattr(game.puzzle, "update_anchor", lambda player, is_held: True)
-E       AttributeError: <orca_game.puzzle.LevelOnePuzzle object at 0x000001BA830A2890> has no attribute 'update_anchor'
-
-tests\test_gameplay.py:299: AttributeError
-```
-
-### FAILED: tests.test_import_all_levels_playable :: test_campaign_level_imports_validates_and_runs_in_custom_runtime[18]
-
-- Where: `tests.test_import_all_levels_playable`
-- Message: AssertionError: (18, ['engine-intake-water.buoyancy must not exceed 2'])
-
-```
-number = 18
-
-    @pytest.mark.parametrize("number", range(1, 22))
-    def test_campaign_level_imports_validates_and_runs_in_custom_runtime(number: int) -> None:
-        document = from_campaign_level(create_campaign_level(number))
-        errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
->       assert not errors, (number, errors)
-E       AssertionError: (18, ['engine-intake-water.buoyancy must not exceed 2'])
-E       assert not ['engine-intake-water.buoyancy must not exceed 2']
-
-tests\test_import_all_levels_playable.py:15: AssertionError
-```
-
 ### FAILED: tests.test_level_six :: test_level_six_checkpoint_and_campaign_badge_are_on_the_floor
 
 - Where: `tests.test_level_six`
@@ -1091,35 +309,6 @@ E         At index 0 diff: #x1B[0m#x1B[94m4510#x1B[39;49;00m#x1B[90m#x1B[39;49;0
 E         Use -v to get more diff
 
 tests\test_level_six.py:59: AssertionError
-```
-
-### FAILED: tests.test_level_three_puzzle :: test_sonar_exposes_coral_warden_core_for_authored_2_2_seconds
-
-- Where: `tests.test_level_three_puzzle`
-- Message: assert 2.220446049250313e-16 == 0.0
-
-```
-def test_sonar_exposes_coral_warden_core_for_authored_2_2_seconds():
-        puzzle = LevelThreePuzzle()
-        for device_id in ("tide-heart", "glow-heart", "deep-echo-shell", "root-heart"):
-            puzzle.states[device_id] = True
-    
-        assert not puzzle.is_boss_vulnerable()
-        puzzle.sonar(player_at(4500, 340))
-        assert puzzle.is_boss_vulnerable()
-        assert puzzle.boss_window_seconds == pytest.approx(2.2)
-        assert "CORE EXPOSED" in puzzle.last_hint
-    
-        puzzle.update(1.0)
-        assert puzzle.boss_window_seconds == pytest.approx(1.2)
-        assert puzzle.is_boss_vulnerable()
-    
-        puzzle.update(1.2)
->       assert puzzle.boss_window_seconds == 0.0
-E       assert 2.220446049250313e-16 == 0.0
-E        +  where 2.220446049250313e-16 = <orca_game.puzzle.LevelThreePuzzle object at 0x000001BA8530D290>.boss_window_seconds
-
-tests\test_level_three_puzzle.py:98: AssertionError
 ```
 
 ### FAILED: tests.test_level_two_gameplay :: test_level_two_school_geometry_follows_the_authored_device_table
@@ -1160,7 +349,7 @@ def test_level_two_school_geometry_follows_the_authored_device_table():
         puzzle.update(0.1)
 >       assert puzzle.school_x < 520.0
 E       assert 606.2805125421798 < 520.0
-E        +  where 606.2805125421798 = <orca_game.puzzle.LevelTwoPuzzle object at 0x000001BA85304190>.school_x
+E        +  where 606.2805125421798 = <orca_game.puzzle.LevelTwoPuzzle object at 0x00000204DB8CCA10>.school_x
 
 tests\test_level_two_gameplay.py:580: AssertionError
 ```
@@ -1190,35 +379,9 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
 >       assert "Entry 2 of 11" in ui.narration_text()
 E       AssertionError: assert 'Entry 2 of 11' in 'Expedition Journal. 0 of 85 discoveries recorded. Coral Coast. 0 of 14 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
 E        +  where 'Expedition Journal. 0 of 85 discoveries recorded. Coral Coast. 0 of 14 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.' = narration_text()
-E        +    where narration_text = <orca_game.presentation.Presentation object at 0x000001BA8309E090>.narration_text
+E        +    where narration_text = <orca_game.presentation.Presentation object at 0x00000204DB8367D0>.narration_text
 
 tests\test_presentation.py:29: AssertionError
-```
-
-### FAILED: tests.test_puzzle :: test_level_one_guardian_weakness_window_uses_seconds
-
-- Where: `tests.test_puzzle`
-- Message: assert 2.220446049250313e-16 == 0.0
-
-```
-def test_level_one_guardian_weakness_window_uses_seconds():
-        puzzle = LevelOnePuzzle()
-        for device_id in ("outer-bud", "bubble-vent", "shell-organism",
-                          "nursery-bud", "reef-anemone", "gate-bud"):
-            puzzle.states[device_id] = True
-    
-        puzzle.sonar(Player())
-        assert puzzle.boss_window_seconds == pytest.approx(2.2)
-        assert puzzle.is_boss_vulnerable()
-    
-        puzzle.update(1.0)
-        assert puzzle.boss_window_seconds == pytest.approx(1.2)
-        puzzle.update(1.2)
->       assert puzzle.boss_window_seconds == 0.0
-E       assert 2.220446049250313e-16 == 0.0
-E        +  where 2.220446049250313e-16 = <orca_game.puzzle.LevelOnePuzzle object at 0x000001BA86A4D550>.boss_window_seconds
-
-tests\test_puzzle.py:286: AssertionError
 ```
 
 ### FAILED: tests.test_resume_data :: test_level_two_predator_prey_checkpoint_is_fully_validated_before_restore
@@ -1357,17 +520,17 @@ E       AssertionError: assert {'level_numbe...r==2': 1, ...} == {'level_numbe..
 E         
 E         Omitting 13 identical items, use -vv to show
 E         Differing items:
-E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==4#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m1#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m != #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==4#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m2#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m
-E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==14#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m1#x1B[39;49
+E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==17#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m1#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m != #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==17#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m2#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m
+E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==19#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m3#x1B[39;
 ```
 
 ## Slowest tests
 
-- 7.65s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
-- 2.47s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 2.09s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 1.89s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
-- 1.70s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 5.58s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
+- 3.11s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 3.05s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.85s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 1.44s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
 
 ## Skipped (9)
 
