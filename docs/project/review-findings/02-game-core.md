@@ -135,12 +135,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Done when: No method is longer than about 80 lines, and the extracted helpers have unit tests.
   - Verify: `awk '/def __init__/,/def transition_environment/' orca_game/game.py | wc -l`
 
-- [ ] **GAM-015** · Low · Confirmed in the code read: Puzzle update dispatch is an exact-type lookup with a silent default
-  - Evidence: `_PUZZLE_UPDATE_ADAPTERS.get(type(self.puzzle), _update_default_puzzle)` ignores subclasses, and many puzzle types (Levels 7, 8, 10 to 15, 19, 20 and the custom puzzle) are not registered and fall to `puzzle.update(dt)` without divers.
-  - Impact: A subclass or a new puzzle type silently gets the default signature, which may be the wrong one, and the failure shows up as a `TypeError` or missing behaviour at runtime.
-  - Fix: Give puzzles a common update protocol, or use an ordered `isinstance` registry plus a test that every class returned by the factories is either registered or explicitly marked as default.
-  - Done when: A test enumerates the puzzle classes from `_CAMPAIGN_PUZZLE_FACTORIES` and checks each has a deliberate adapter.
-  - Verify: `grep -n "_PUZZLE_UPDATE_ADAPTERS" orca_game/game.py`
+- [x] **GAM-015** · Low · Confirmed in the code read: Puzzle update dispatch is an exact-type lookup with a silent default
+  - Evidence: Exact-type adapter dispatch now distinguishes registered multi-argument adapters from an explicit set of runtimes whose update contract is `update(dt)`; unknown types and subclasses are rejected instead of silently receiving the default signature.
+  - Impact: Newly added or subclassed puzzle runtimes cannot accidentally receive an incompatible update call.
+  - Fix: Added `_PUZZLE_DEFAULT_UPDATE_TYPES` and `_puzzle_update_adapter()`; every campaign factory runtime is checked against the deliberate adapter/default registry.
+  - Done when: Regression coverage enumerates all campaign puzzle factories, confirms every runtime has an explicit update contract, and confirms an unregistered subclass raises a clear error.
+  - Verify: `grep -n "_PUZZLE_DEFAULT_UPDATE_TYPES\|def _puzzle_update_adapter" orca_game/game.py`
   - Related: `orca_game/puzzle.py`, `orca_game/custom_puzzle.py`
 
 - [x] **GAM-016** · Low · Confirmed: game audio and journal event buffers could grow without a consumer
