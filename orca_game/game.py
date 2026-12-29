@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .camera import Camera
@@ -51,6 +51,19 @@ from .sonar_radar import sonar_caption
 
 SCORE_LIFE_THRESHOLD = 10_000
 MAX_SCORE_INCREMENT = 1_000_000
+
+
+@dataclass
+class CustomPressureNetworkRuntime:
+    """Runtime state for one authored pressure emitter network."""
+
+    device_id: str | None
+    device_value: Any
+    network: PressureNetwork
+    cooldown: float = 0.0
+    active: bool = False
+    warning: float = 0.0
+    pending_burst: bool = False
 
 
 def _same_typed_state(actual, expected) -> bool:
@@ -300,7 +313,7 @@ class Game:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         pressure_profile = self.world.pressure_profile if self.is_custom else None
-        self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
+        self.custom_pressure_networks: list[CustomPressureNetworkRuntime] = []
         self.custom_water_volumes: list[dict[str, Any]] = []
         if pressure_profile is not None:
             self.custom_water_volumes = [
@@ -363,10 +376,13 @@ class Game:
                     range=float(item["range"]), half_angle=float(item["half_angle"]),
                     strength_multiplier=float(item.get("strength_multiplier", 1.0)),
                 ) for item in relays if item.get("emitter_id") == emitter_id)
-                self.custom_pressure_networks.append((
-                    str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
-                    emitter_data.get("device_value", True),
-                    PressureNetwork(emitter, linked_relays), 0.0,
+                self.custom_pressure_networks.append(CustomPressureNetworkRuntime(
+                    device_id=(
+                        str(emitter_data["device_id"])
+                        if emitter_data.get("device_id") is not None else None
+                    ),
+                    device_value=emitter_data.get("device_value", True),
+                    network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
             self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
@@ -893,50 +909,41 @@ class Game:
                 actor.vy *= damping
 
     def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply authored pressure fields and edge-triggered emitter bursts."""
+        """Apply authored pressure fields and queue emitter bursts through cooldowns."""
         if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
-        updated_networks = []
-        for entry in self.custom_pressure_networks:
-            # Older in-memory fixtures and saved adapters used
-            # (device_id, network, cooldown); the current form also carries
-            # the typed activation value. Preserve the legacy True contract.
-            if len(entry) == 3:
-                device_id, network, cooldown = entry
-                device_value = True
-            else:
-                device_id, device_value, network, cooldown = entry
-            cooldown = max(0.0, cooldown - step)
-            if device_id is None:
-                if cooldown <= 0.0:
-                    network.fire(actors)
-                    cooldown = network.emitter.cooldown
-            else:
-                active = _same_typed_state(
-                    self.puzzle.states.get(device_id), device_value,
-                )
-                emitter_id = network.emitter.id
-                was_active = self.custom_pressure_network_active.get(emitter_id, False)
-                if active and not was_active and cooldown <= 0.0:
-                    self.custom_pressure_network_warnings[emitter_id] = 0.35
-                if not active:
-                    self.custom_pressure_network_warnings.pop(emitter_id, None)
-                warning = self.custom_pressure_network_warnings.get(emitter_id, 0.0)
-                if active and warning > 0.0:
-                    warning = max(0.0, warning - step)
-                    if warning <= 1e-9:
-                        self.custom_pressure_network_warnings.pop(emitter_id, None)
-                        network.fire(actors)
-                        cooldown = network.emitter.cooldown
-                    else:
-                        self.custom_pressure_network_warnings[emitter_id] = warning
-                self.custom_pressure_network_active[emitter_id] = active
-            updated_networks.append((device_id, device_value, network, cooldown))
-        self.custom_pressure_networks = updated_networks
+        for runtime in self.custom_pressure_networks:
+            runtime.cooldown = max(0.0, runtime.cooldown - step)
+            if runtime.device_id is None:
+                if runtime.cooldown <= 0.0:
+                    runtime.network.fire(actors)
+                    runtime.cooldown = runtime.network.emitter.cooldown
+                continue
+
+            active = _same_typed_state(
+                self.puzzle.states.get(runtime.device_id), runtime.device_value,
+            )
+            if active and not runtime.active:
+                runtime.warning = 0.35
+                runtime.pending_burst = False
+            elif not active:
+                runtime.warning = 0.0
+                runtime.pending_burst = False
+
+            if active and runtime.warning > 0.0:
+                runtime.warning = max(0.0, runtime.warning - step)
+                if runtime.warning <= 1e-9:
+                    runtime.pending_burst = True
+
+            if active and runtime.pending_burst and runtime.cooldown <= 0.0:
+                runtime.network.fire(actors)
+                runtime.cooldown = runtime.network.emitter.cooldown
+                runtime.pending_burst = False
+            runtime.active = active
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using the campaign's centre/overlap semantics."""
