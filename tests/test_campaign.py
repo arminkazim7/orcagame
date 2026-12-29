@@ -834,3 +834,15 @@ def test_level_fourteen_puzzle_owns_floe_runtime_and_coop_riders():
     game._step(1 / 60)
 
     assert observed == [(1 / 60, (game.player, game.partner))]
+
+
+def test_level_eleven_puzzle_owns_entity_current_runtime_dispatch():
+    from orca_game.game import Game
+
+    game = Game(level_number=11)
+    observed = []
+    game.puzzle.update_entities_current = lambda dt: observed.append(dt)
+
+    game._step(1 / 60)
+
+    assert observed == [1 / 60]
