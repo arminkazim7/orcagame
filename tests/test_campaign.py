@@ -822,3 +822,15 @@ def test_campaign_level_modules_build_their_own_dynamic_platforms():
     assert set(kelp_gates) == {"fan-root-gate"}
     assert set(floe_platforms) == {"west-floe", "middle-floe", "east-floe"}
     assert shade_gate.id == "norns-shade-cache-gate"
+
+
+def test_level_fourteen_puzzle_owns_floe_runtime_and_coop_riders():
+    from orca_game.game import Game
+
+    game = Game(level_number=14, coop=True)
+    observed = []
+    game.puzzle.update_floes = lambda dt, players: observed.append((dt, players))
+
+    game._step(1 / 60)
+
+    assert observed == [(1 / 60, (game.player, game.partner))]
