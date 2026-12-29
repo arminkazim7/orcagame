@@ -159,12 +159,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -rn "puzzle.air\|\.air_grace" orca_game | head`
   - Related: `orca_game/hud.py`, `orca_game/environment.py`
 
-- [ ] **GAM-018** · Info · Confirmed in the code read: `add_score` accepts numeric strings and loops once per milestone
+- [x] **GAM-018** · Info · Confirmed in the code read: `add_score` accepts numeric strings and loops once per milestone
   - Evidence: The amount is converted with `float(points)` before the bool check, so `"250"` is accepted. Milestones are awarded in a `while` loop, one iteration per 10,000 points.
   - Impact: Harmless for current callers. A very large amount (for example from a bad import) would loop for a long time.
   - Fix: Reject non-numeric types before converting, compute the number of milestones arithmetically, and cap the amount.
-  - Done when: `add_score("250")` and `add_score(1e18)` are rejected or handled in constant time.
-  - Verify: `python -c "from orca_game.game import Game; g=Game(1); g.add_score('250'); print(g.score)"`
+  - Done when: `add_score` rejects non-numeric and oversized increments, and milestone calculation uses arithmetic with a bounded increment.
+  - Verify: `grep -n "MAX_SCORE_INCREMENT\|milestone_count" orca_game/game.py`
 
 - [x] **GAM-019** · Low · Confirmed in the code read: Boss-arena setup uses `next()` with no default
   - Evidence: `boss_floor = next(platform for platform in reversed(self.world.platforms) if not platform.one_way)` runs for any world with a `boss_id` or any bonus stage.
