@@ -267,3 +267,14 @@ class LevelTenPuzzle:
     def gate_blocked(self,field_id:str="fan-root-gate")->bool:
         field=next(item for item in LEVEL_TEN_FIELDS if item.id==field_id)
         return field.gate is not None and self.fields[field.id]>=field.gate_threshold
+
+
+def sync_level_ten_geometry(puzzle, active_platforms, gate_platforms):
+    """Synchronize Level Ten's authored kelp-gate collision platforms."""
+    for field_id, platform in gate_platforms.items():
+        blocked = puzzle.gate_blocked(field_id)
+        present = platform in active_platforms
+        if blocked and not present:
+            active_platforms.append(platform)
+        elif not blocked and present:
+            active_platforms.remove(platform)
