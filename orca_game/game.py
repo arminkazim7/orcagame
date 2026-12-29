@@ -163,6 +163,17 @@ def _update_level_twenty_one_puzzle(game, delta_time):
         game._set_message(game.puzzle.last_hint)
 
 
+MAX_AUDIO_EVENTS = 256
+MAX_JOURNAL_EVENTS = 128
+
+
+def _append_bounded_event(events: list, event: object, limit: int) -> None:
+    """Append a transient event while retaining only the newest entries."""
+    events.append(event)
+    if len(events) > limit:
+        del events[:-limit]
+
+
 _PUZZLE_UPDATE_ADAPTERS = {
     LevelOnePuzzle: _update_players_puzzle,
     LevelTwoPuzzle: _update_level_two_puzzle,
@@ -1580,7 +1591,7 @@ class Game:
         self._check_exit()
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
-        self.audio_events.append((name, details))
+        _append_bounded_event(self.audio_events, (name, details), MAX_AUDIO_EVENTS)
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
         self.status_message = message
@@ -1838,7 +1849,11 @@ class Game:
         species, _distance = result
         if species[0] not in self.journal_discovered:
             self.journal_discovered.add(species[0])
-            self.journal_events.append({"id": species[0], "name": species[1], "kind": species[3]})
+            _append_bounded_event(
+                self.journal_events,
+                {"id": species[0], "name": species[1], "kind": species[3]},
+                MAX_JOURNAL_EVENTS,
+            )
             self._set_message(f"Journal entry recorded: {species[1]}.")
 
 

@@ -655,3 +655,29 @@ def test_coop_partner_can_start_boss_encounter_without_player_one_crossing() -> 
     assert game.boss_started is True
     assert game.bosses.boss is not None
     assert game.partner.character_type == "octopus"
+
+
+
+def test_game_event_buffers_retain_only_the_newest_entries():
+    from orca_game.game import (
+        MAX_AUDIO_EVENTS,
+        MAX_JOURNAL_EVENTS,
+        Game,
+        _append_bounded_event,
+    )
+
+    game = Game(1)
+    for index in range(MAX_AUDIO_EVENTS + 25):
+        game._emit_audio_event("test", sequence=index)
+
+    assert len(game.audio_events) == MAX_AUDIO_EVENTS
+    assert game.audio_events[0][1]["sequence"] == 25
+    assert game.audio_events[-1][1]["sequence"] == MAX_AUDIO_EVENTS + 24
+
+    journal_events = []
+    for index in range(MAX_JOURNAL_EVENTS + 10):
+        _append_bounded_event(journal_events, {"sequence": index}, MAX_JOURNAL_EVENTS)
+
+    assert len(journal_events) == MAX_JOURNAL_EVENTS
+    assert journal_events[0]["sequence"] == 10
+    assert journal_events[-1]["sequence"] == MAX_JOURNAL_EVENTS + 9
