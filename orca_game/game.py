@@ -35,7 +35,7 @@ from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS, sync_level_ten_geometry
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
-from .level_fourteen import LevelFourteenPuzzle, FLOES, sync_level_fourteen_geometry, create_level_fourteen_floe_platforms
+from .level_fourteen import LevelFourteenPuzzle, sync_level_fourteen_geometry, create_level_fourteen_floe_platforms
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
@@ -1478,23 +1478,10 @@ class Game:
             self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
         elif not self.is_tide_trial and self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
-        if self.world.number == 14 and not self.is_tide_trial:
-            old_floe_transforms = {
-                floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
-            }
-            riders = [self.player] + ([self.partner] if self.partner is not None else [])
-            riding: dict[int, tuple[str, tuple[float, float, float]]] = {}
-            for actor in riders:
-                for floe in FLOES:
-                    if self.puzzle.player_is_riding_floe(actor, floe.id):
-                        riding[id(actor)] = (floe.id, old_floe_transforms[floe.id])
-                        break
-            self.puzzle.update_floes(dt, tuple(riders))
-            for actor in riders:
-                ride = riding.get(id(actor))
-                if ride is not None:
-                    floe_id, old_transform = ride
-                    self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
+        update_floe_runtime = getattr(self.puzzle, "update_floe_runtime", None)
+        if callable(update_floe_runtime):
+            riders = (self.player, self.partner) if self.partner is not None else (self.player,)
+            update_floe_runtime(dt, riders)
         if self.custom_moving_platforms is not None:
             self._step_custom_moving_platforms(dt)
         self._sync_puzzle_geometry()
