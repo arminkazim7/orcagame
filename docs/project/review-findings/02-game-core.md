@@ -34,11 +34,11 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "world.number ==\|level_number ==" orca_game/game.py | wc -l`
   - Related: `orca_game/puzzle.py`, `orca_game/level_ten.py`, `orca_game/level_fourteen.py`, `orca_game/level_nineteen.py`
 
-- [ ] **GAM-002** · Medium · Needs verification: Tide Trials keep the realm's level number, so level-specific branches may act on `TideTrialPuzzle`
+- [x] **GAM-002** · Medium · Verified and fixed: Tide Trials retain realm numbers, so campaign-only runtime dispatch must be isolated
   - Evidence: For a trial, `level_number` and `world.number` stay equal to the realm's level (the world is only resized with `replace`). `_sync_puzzle_geometry` then runs the number-keyed code, for example `self.puzzle.states["bubble-vent"]` for 1, `gate_blocked` for 10, `floe_transform` for 14 and `interact_from_shade` for 19, while the active puzzle is `TideTrialPuzzle`. Level 18 also creates `PressureDepthSystem`.
   - Impact: If `TideTrialPuzzle` does not provide those attributes, a trial for the affected realm raises `KeyError` or `AttributeError` at construction or on the first step. If it does, the trial silently inherits behaviour from the campaign level.
-  - Fix: Check each realm level the trial catalogue can produce. Skip every number-keyed branch for trials (see GAM-001) and add a test that constructs and steps a `Game` for every realm level.
-  - Done when: A test builds `Game(tide_trial=...)` for every catalogue realm and steps it for at least 120 frames without error.
+  - Fix: Kept the Level 11 campaign entity-current update out of Tide Trial steps and gave Tide Trial puzzle completion its own title-based message instead of falling through to campaign-level completion text. Added coverage that constructs and advances a Tide Trial for every realm.
+  - Done when: Regression coverage constructs `Game(tide_trial=...)` for every catalogue realm and advances each for 120 frames; campaign-only runtime dispatch and messages remain isolated.
   - Verify: `grep -rn "tide_trial=" tests orca_game | head -20   # then construct and step a Game per realm level`
   - Related: `orca_game/tide_trials.py`, `tests/test_tide_trials.py`
 
