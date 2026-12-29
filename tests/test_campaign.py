@@ -1,6 +1,6 @@
 import pytest
 
-from orca_game.world import create_campaign_level
+from orca_game.world import create_campaign_level, validate_campaign_level
 
 
 def test_level_one_matches_authored_coral_coast_geometry():
@@ -327,12 +327,11 @@ def test_every_campaign_number_loads_its_own_layout_without_silent_fallback():
 
 def test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups():
     """All 21 source layouts retain floor gaps, supported actors, and no static ledges."""
+    from orca_game.world import campaign_floors
+
     for number in range(1, 22):
         level = create_campaign_level(number)
-        floors = [
-            platform for platform in level.platforms
-            if platform.height >= 60 and platform.width >= 100
-        ]
+        floors = campaign_floors(level)
         assert floors, f"level {number} has no bottom terrain"
         assert all(not platform.one_way for platform in level.platforms)
         assert any(
@@ -453,3 +452,27 @@ def test_every_non_pearl_pickup_has_minimum_hazard_clearance():
                 assert horizontal_gap >= MIN_PICKUP_HAZARD_CLEARANCE, (
                     number, item.id, hazard.id, horizontal_gap,
                 )
+
+
+def test_campaign_validator_accepts_all_authored_levels_and_rejects_broken_records():
+    from dataclasses import replace
+    from orca_game.world import validate_campaign_level
+
+    for number in range(1, 22):
+        validate_campaign_level(create_campaign_level(number))
+
+    valid = create_campaign_level(1)
+    with pytest.raises(ValueError, match="duplicate authored IDs"):
+        validate_campaign_level(replace(valid, hazards=valid.hazards + (valid.hazards[0],)))
+    with pytest.raises(ValueError, match="invalid spawn platform index"):
+        validate_campaign_level(replace(
+            valid,
+            enemy_spawn_points=(replace(valid.enemy_spawn_points[0], platform_index=999),),
+        ))
+    with pytest.raises(ValueError, match="invalid collectible power-up"):
+        validate_campaign_level(replace(
+            valid,
+            collectibles=(replace(valid.collectibles[0], power_up=None),),
+        ))
+    with pytest.raises(ValueError, match="exit is outside"):
+        validate_campaign_level(replace(valid, exit_bounds=(valid.width - 10, 0, 70, 90)))
