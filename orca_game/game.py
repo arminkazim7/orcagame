@@ -1766,12 +1766,14 @@ class Game:
                         source_x=player.center_x, listener_x=other_player.center_x,
                         pan_range=900.0,
                     )
-            self._emit_audio_event(
-                "call", call=call,
-                source_x=player.center_x if call == "contact" else None,
-                listener_x=player.center_x if call == "contact" else None,
-                pan_range=900.0 if call == "contact" else None,
-            )
+            if call == "contact":
+                self._emit_audio_event(
+                    "call", call=call,
+                    source_x=player.center_x, listener_x=player.center_x,
+                    pan_range=900.0,
+                )
+            else:
+                self._emit_audio_event("call", call=call)
             hint = self.puzzle.last_hint
             self._set_message(hint if callable(emit_call) and hint != previous_hint else fallback_message)
             return True
