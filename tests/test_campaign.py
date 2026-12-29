@@ -50,6 +50,15 @@ def test_game_uses_level_one_start_and_world_width():
     assert game.camera.world_width == 4_800
 
 
+def test_light_beam_collision_checks_segment_not_its_bounding_box():
+    from orca_game.game import _segment_intersects_rect
+
+    # The rectangle lies in the empty corner of the diagonal's bounding box.
+    assert not _segment_intersects_rect(0, 0, 100, 100, 0, 90, 10, 10)
+    # A rectangle crossed by the beam must still register a hit.
+    assert _segment_intersects_rect(0, 0, 100, 100, 45, 45, 10, 10)
+
+
 def test_exit_hint_does_not_replace_an_active_gameplay_message():
     from orca_game.game import Game
 
