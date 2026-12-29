@@ -167,22 +167,21 @@ def _nearest_floor_support(
             position += FLOOR_SEARCH_STEP
 
         for x in positions:
+            overlapping_hazards = tuple(
+                hazard for hazard in hazards
+                if (
+                    platform.y - pickup_vertical_offset + PICKUP_WIDTH > hazard.y
+                    and platform.y - pickup_vertical_offset < hazard.y + hazard.height
+                )
+            )
             hazard_clearance = min(
                 (
                     hazard.x - (x + PICKUP_WIDTH) if x + PICKUP_WIDTH <= hazard.x
                     else x - (hazard.x + hazard.width) if x >= hazard.x + hazard.width
                     else -1
                 )
-                for hazard in hazards
-                if (
-                    platform.y - pickup_vertical_offset + PICKUP_WIDTH > hazard.y
-                    and platform.y - pickup_vertical_offset < hazard.y + hazard.height
-                )
-            ) if any(
-                platform.y - pickup_vertical_offset + PICKUP_WIDTH > hazard.y
-                and platform.y - pickup_vertical_offset < hazard.y + hazard.height
-                for hazard in hazards
-            ) else float("inf")
+                for hazard in overlapping_hazards
+            ) if overlapping_hazards else float("inf")
             candidates.append((
                 platform, x, abs(x - authored_x), hazard_clearance,
             ))
