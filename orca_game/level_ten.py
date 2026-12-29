@@ -69,6 +69,7 @@ LEVEL_TEN_CURRENTS = (
 
 class LevelTenPuzzle:
     """Open the three root gates using the kelp sprite and living kelp currents."""
+    companion_completion_message = "All three root gates are open. Swim to the exit."
     interaction_radius = 112.0
     companion_command_radius = 118.0
     companion_recover_distance = 1450.0
