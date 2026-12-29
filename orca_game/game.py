@@ -444,8 +444,8 @@ class Game:
                     network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
-            self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
-            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+            self.pressure_depth = PressureDepthSystem() if level_number == 18 and not self.is_tide_trial else None
+            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None and not self.is_tide_trial else None
             self.custom_pressure_fields = ()
         surface_profile = self.world.surface_profile
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
@@ -533,7 +533,7 @@ class Game:
         )
         self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
         custom_shade = self.custom_objective.get("shade") if self.is_custom else None
-        if level_number == 19:
+        if level_number == 19 and not self.is_tide_trial:
             self.shades = [NornsShadeSystem(), NornsShadeSystem()]
         elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
             allowed_shade_devices = tuple(
@@ -667,13 +667,13 @@ class Game:
                 object_id = str(definition["id"])
                 self.active_platforms.append(platform)
                 self._custom_moving_platform_platforms[object_id] = platform
-        if self.is_bonus or level_number == 19:
+        if self.is_bonus or (level_number == 19 and not self.is_tide_trial):
             self.puzzle.light_obstacles = self.active_platforms
         self._kelp_gate_platforms = {
             field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
             for field in LEVEL_TEN_FIELDS if field.gate is not None
-        } if level_number == 10 else {}
-        self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
+        } if level_number == 10 and not self.is_tide_trial else {}
+        self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 and not self.is_tide_trial else {}
         self._sync_puzzle_geometry()
 
     def transition_environment(
@@ -1379,7 +1379,7 @@ class Game:
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         update_adapter = _puzzle_update_adapter(self.puzzle)
         update_adapter(self, dt)
-        if self.world.number == 18 or self.is_custom:
+        if (self.world.number == 18 and not self.is_tide_trial) or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
@@ -1415,13 +1415,13 @@ class Game:
             # The diver who last commanded the companion owns its follow target.
             # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
-            if (self.is_custom or self.world.number == 12) and self.puzzle.last_hint != previous_hint:
+            if (self.is_custom or (self.world.number == 12 and not self.is_tide_trial)) and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = (
                     "The custom objective is complete. Swim to the exit." if self.is_custom
-                    else "All three root gates are open. Swim to the exit." if self.world.number == 10
-                    else "The Mooncap Bloom is awake. Swim to the exit." if self.world.number == 11
+                    else "All three root gates are open. Swim to the exit." if self.world.number == 10 and not self.is_tide_trial
+                    else "The Mooncap Bloom is awake. Swim to the exit." if self.world.number == 11 and not self.is_tide_trial
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
@@ -1435,7 +1435,7 @@ class Game:
             self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
         elif not self.is_tide_trial and self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
-        if self.world.number == 14:
+        if self.world.number == 14 and not self.is_tide_trial:
             old_floe_transforms = {
                 floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
             }
@@ -1678,7 +1678,7 @@ class Game:
         return awards
 
     def _sync_puzzle_geometry(self) -> None:
-        if self.is_bonus:
+        if self.is_bonus or self.is_tide_trial:
             return
         if self.is_custom:
             for field_id, platform in self._custom_kelp_gate_platforms.items():
@@ -1910,7 +1910,7 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
-        if self.world.number == 18:
+        if self.world.number == 18 and not self.is_tide_trial:
             self.puzzle.update_boss_station(0.0, self.bosses.boss)
         active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
         self._emit_audio_event("bossStarted", boss_id=active_boss_id)
