@@ -549,3 +549,10 @@ def sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform):
         active_platforms.append(gate_platform)
     elif not gate_blocked and gate_present:
         active_platforms.remove(gate_platform)
+
+
+def create_level_nineteen_shade_gate():
+    """Build the optional Norn's Shade cache gate."""
+    from .models import Platform
+
+    return Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
