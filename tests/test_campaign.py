@@ -484,3 +484,19 @@ def test_campaign_validator_accepts_all_authored_levels_and_rejects_broken_recor
         ))
     with pytest.raises(ValueError, match="exit is outside"):
         validate_campaign_level(replace(valid, exit_bounds=(valid.width - 10, 0, 70, 90)))
+
+
+def test_game_rejects_boss_world_without_solid_arena_floor():
+    from dataclasses import replace
+
+    from orca_game.game import Game
+    from orca_game.models import Platform
+
+    world = replace(
+        create_campaign_level(1),
+        boss_id="test-guardian",
+        platforms=(Platform(0, 480, 4800, 30, True, "one-way-only"),),
+    )
+
+    with pytest.raises(ValueError, match="requires a solid platform"):
+        Game(custom_level=world)

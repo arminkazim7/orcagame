@@ -166,7 +166,7 @@ No test file was read for this module, so none of the findings below depends on 
   - Done when: `add_score("250")` and `add_score(1e18)` are rejected or handled in constant time.
   - Verify: `python -c "from orca_game.game import Game; g=Game(1); g.add_score('250'); print(g.score)"`
 
-- [ ] **GAM-019** · Low · Confirmed in the code read: Boss-arena setup uses `next()` with no default
+- [x] **GAM-019** · Low · Confirmed in the code read: Boss-arena setup uses `next()` with no default
   - Evidence: `boss_floor = next(platform for platform in reversed(self.world.platforms) if not platform.one_way)` runs for any world with a `boss_id` or any bonus stage.
   - Impact: A custom or bonus world without a solid platform raises a bare `StopIteration` with no explanation.
   - Fix: Validate in the level model, or give `next()` a default and raise a `ValueError` naming the level.
