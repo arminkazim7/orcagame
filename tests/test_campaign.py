@@ -27,7 +27,7 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
     assert len(by_id) == 7
     assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 442)
     assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 485)
-    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2480, 462)
+    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2462, 442)
     assert by_id["golden-krill-1-2"].power_up == "golden-krill"
     assert (by_id["pearl-clam-1"].kind, by_id["pearl-clam-1"].x, by_id["pearl-clam-1"].y) == ("pearl", 1080, 382)
 
@@ -419,3 +419,37 @@ def test_campaign_flora_rejects_unknown_world_identity():
     level = replace(create_campaign_level(1), world_id="unknown-world")
     with pytest.raises(ValueError, match="No campaign flora is configured"):
         _flora_species_for_level(level)
+
+
+
+def test_level_six_expanded_world_width_is_an_intentional_runtime_contract():
+    level = create_campaign_level(6)
+    # The Pygame Level Six sanctuary stations and boss arena extend beyond
+    # the archived base-layout width; preserve that deliberate expanded arena.
+    assert level.width == 8_200
+    assert level.exit_bounds == (8_090, 390, 70, 90)
+    assert max(platform.x + platform.width for platform in level.platforms) == 8_200
+
+
+def test_every_non_pearl_pickup_has_minimum_hazard_clearance():
+    from orca_game.world import MIN_PICKUP_HAZARD_CLEARANCE
+
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        for item in level.collectibles:
+            if item.kind == "pearl":
+                continue
+            for hazard in level.hazards:
+                vertical_overlap = (
+                    item.y < hazard.y + hazard.height
+                    and item.y + 30 > hazard.y
+                )
+                if not vertical_overlap:
+                    continue
+                horizontal_gap = max(
+                    hazard.x - (item.x + 30),
+                    item.x - (hazard.x + hazard.width),
+                )
+                assert horizontal_gap >= MIN_PICKUP_HAZARD_CLEARANCE, (
+                    number, item.id, hazard.id, horizontal_gap,
+                )
