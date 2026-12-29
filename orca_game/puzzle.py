@@ -804,12 +804,15 @@ class LevelTwoPuzzle:
             if next_route is None:
                 target = self._device_position("garden-lantern")
             else:
-                target_x, target_y, device_id = next_route
-                # The authored school crosses the creature-only plate on its
-                # final garden leg before continuing to the lantern.
+                _route_x, _route_y, device_id = next_route
+                # Device definitions are the source of truth for route targets.
+                # Keep the optional creature-only plate as an intermediate stop
+                # before the final lantern leg, but do not use stale coordinates
+                # embedded in the route table after that plate is claimed.
                 if device_id == "garden-lantern" and not self.states["garden-ecosystem-plate"]:
-                    target_x, target_y = self._device_position("garden-ecosystem-plate")
-                target = (target_x, target_y)
+                    target = self._device_position("garden-ecosystem-plate")
+                else:
+                    target = self._device_position(device_id)
             target_x, target_y = target
             speed = self.school_speed
         dx, dy = target_x - self.school_x, target_y - self.school_y
