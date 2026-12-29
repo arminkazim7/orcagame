@@ -589,7 +589,7 @@ class Game:
         self.running = True
         self.level_complete = False
 
-        self.lives = RECOVERY_LIVES
+        self.lives = STARTING_LIVES
         self.score = 0
         self.deaths = 0
         self.badges: set[int] = set()
@@ -2333,13 +2333,13 @@ class Game:
             player.x, player.y = other_player.x, other_player.y
             player.vx = player.vy = 0.0
             player.grounded = True
-            player.invulnerability_seconds = PLAYER_DAMAGE_INVULNERABILITY_SECONDS
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
             self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         elif not is_partner:
             self._respawn(self.world.start, invulnerability=PLAYER_FALL_INVULNERABILITY_SECONDS, freeze=RECOVERY_FREEZE_SECONDS)
         else:
             self._place_at_supported_spawn(player, self.world.start)
-            player.invulnerability_seconds = PLAYER_DAMAGE_INVULNERABILITY_SECONDS
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
             self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         self._set_message(
             f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
