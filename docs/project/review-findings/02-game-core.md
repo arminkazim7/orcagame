@@ -26,12 +26,12 @@ No test file was read for this module, so none of the findings below depends on 
 
 **Findings** (tick the box in the same pull request that fixes it)
 
-- [ ] **GAM-001** · Medium · Confirmed in the code read: Level-number special cases and level geometry live inside the generic `Game`
-  - Evidence: `__init__`, `_step`, `_sync_puzzle_geometry` and `_try_interact` branch on `level_number` / `world.number` for 1, 10, 11, 12, 14, 18 and 19. Level-specific platforms are hard-coded in the constructor (`upper-reef-seal`, `seedshot-reef-shelf`, `norns-shade-cache-gate`).
-  - Impact: Every new level mechanic needs an edit in `Game`, and these branches run for any mode that reuses a campaign level number (see GAM-002). The class cannot be reasoned about without knowing every level.
-  - Fix: Give each puzzle runtime a small protocol (for example `geometry(game)`, `update_for_game(game, dt)`, `completion_message`) and move the three hard-coded platforms next to their puzzles. `Game` should call the protocol, not test level numbers.
-  - Done when: `game.py` contains no `world.number == N` or `level_number == N` comparisons except in tests, and the level modules own their geometry.
-  - Verify: `grep -n "world.number ==\|level_number ==" orca_game/game.py | wc -l`
+- [x] **GAM-001** · Medium · Resolved: campaign runtime dispatch no longer branches on numeric level identities
+  - Evidence: The campaign runtime factory is the only numeric lookup used to select the initial puzzle class. Constructor setup, simulation updates, geometry synchronization and interaction completion now dispatch through exact puzzle types or puzzle capabilities; no `world.number == N` or `level_number == N` comparisons remain in `game.py`.
+  - Impact: Tide Trials and other modes that reuse a campaign realm number no longer inherit campaign-only behavior through numeric comparisons. Campaign geometry factories are defined alongside their owning level modules.
+  - Fix: Extracted campaign startup and completion copy into `campaign_objectives.py`; moved level-specific platform construction into the owning level modules; replaced numeric simulation and interaction branches with puzzle-owned update methods and capabilities.
+  - Done when: `game.py` contains no `world.number == N` or `level_number == N` comparisons, and level modules own their geometry. Verified against the current `main` source after PR #610.
+  - Verify: `grep -n "world.number ==\\|level_number ==" orca_game/game.py | wc -l`
   - Related: `orca_game/puzzle.py`, `orca_game/level_ten.py`, `orca_game/level_fourteen.py`, `orca_game/level_nineteen.py`
 
 - [x] **GAM-002** · Medium · Verified and fixed: Tide Trials retain realm numbers, so campaign-only runtime dispatch must be isolated
