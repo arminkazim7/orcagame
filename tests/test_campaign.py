@@ -791,6 +791,25 @@ def test_campaign_geometry_sync_dispatches_to_level_owned_helpers(level_number):
 
 
 
+def test_level_one_platform_factory_owns_gate_and_seedshot_shelf():
+    from orca_game.puzzle import create_level_one_platforms
+
+    closed_gate, seedshot_shelf = create_level_one_platforms()
+
+    assert (closed_gate.id, closed_gate.x, closed_gate.y) == (
+        "upper-reef-seal", 1240, 48,
+    )
+    assert (closed_gate.width, closed_gate.height, closed_gate.one_way) == (
+        52, 432, False,
+    )
+    assert (seedshot_shelf.id, seedshot_shelf.x, seedshot_shelf.y) == (
+        "seedshot-reef-shelf", 680, 418,
+    )
+    assert (seedshot_shelf.width, seedshot_shelf.height, seedshot_shelf.one_way) == (
+        430, 18, True,
+    )
+
+
 def test_campaign_level_modules_build_their_own_dynamic_platforms():
     from orca_game.level_ten import create_level_ten_gate_platforms
     from orca_game.level_fourteen import create_level_fourteen_floe_platforms
