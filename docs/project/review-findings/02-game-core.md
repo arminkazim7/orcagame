@@ -105,7 +105,7 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "_set_exit_hint" orca_game/game.py`
   - Related: `orca_game/hud.py`
 
-- [ ] **GAM-011** · Low · Confirmed in the code read: Gameplay constants are scattered as literals in `game.py`
+- [x] **GAM-011** · Low · Confirmed in the code read: Gameplay constants are scattered as literals in `game.py`
   - Evidence: Starting and recovery lives (3), the life cap (99), `SCORE_LIFE_THRESHOLD`, the 250 and 500 point awards, shot cooldown 0.22, projectile speed 560 and spread 65, invulnerability times (0.9, 1.1, 1.5, 0.65), freeze times, the 30 px pickup box, the fall margin `GROUND_Y + 120`, the journal radius 680 and the contact-call range 900.
   - Impact: The values cannot be tuned or tested in one place, and ports and tools must copy them.
   - Fix: Move them into `config.py` (or a `balance.py`) with units and comments, and import them in `game.py` and the tests.
