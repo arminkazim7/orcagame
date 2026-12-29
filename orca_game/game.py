@@ -1543,6 +1543,11 @@ class Game:
         self.status_message = message
         self.status_remaining = duration
 
+    def _set_exit_hint(self, message: str) -> None:
+        """Show an exit hint without replacing an active gameplay message."""
+        if self.status_remaining <= 0 or self.status_message == message:
+            self._set_message(message)
+
     def add_score(self, points: int | float) -> tuple[int, ...]:
         """Add shared run score and grant one life per crossed 10,000-point mark.
 
@@ -2254,18 +2259,18 @@ class Game:
         inside = [_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players]
         if not all(inside):
             if any(inside):
-                self._set_message("Both divers must reach the exit to finish together.")
+                self._set_exit_hint("Both divers must reach the exit to finish together.")
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
-            self._set_message(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
+            self._set_exit_hint(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
             return
         if self.is_bonus:
             if self.bonus_encounter is None or not self.bonus_encounter.defeated:
-                self._set_message("The Echo guardian must be defeated before leaving the arena.")
+                self._set_exit_hint("The Echo guardian must be defeated before leaving the arena.")
                 return
         elif self.world.boss_id and not self.bosses.defeated:
-            self._set_message("The guardian must be defeated before leaving the arena.")
+            self._set_exit_hint("The guardian must be defeated before leaving the arena.")
             return
         self.level_complete = True
         if self.is_bonus:

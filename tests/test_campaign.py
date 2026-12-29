@@ -50,6 +50,21 @@ def test_game_uses_level_one_start_and_world_width():
     assert game.camera.world_width == 4_800
 
 
+def test_exit_hint_does_not_replace_an_active_gameplay_message():
+    from orca_game.game import Game
+
+    game = Game()
+    exit_x, exit_y, _, _ = game.world.exit_bounds
+    game.player.x = exit_x
+    game.player.y = exit_y
+    game._set_message("Sonar return detected.", 2.0)
+
+    game._check_exit()
+
+    assert game.status_message == "Sonar return detected."
+    assert game.status_remaining == pytest.approx(2.0)
+
+
 def test_game_update_uses_fixed_sixty_hertz_substeps():
     from orca_game.game import Game
 
