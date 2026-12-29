@@ -22,7 +22,10 @@ from .enemies import DIFFICULTY, WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle, sync_level_one_geometry
+from .puzzle import (
+    LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle,
+    sync_level_one_geometry, create_level_one_platforms,
+)
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
@@ -677,8 +680,10 @@ class Game:
         self.fall_recovery_seconds = 0.0
         self.partner_fall_recovery_seconds = 0.0
 
-        self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
-        self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
+        self._closed_gate, self._seedshot_shelf = (
+            create_level_one_platforms()
+            if isinstance(self.puzzle, LevelOnePuzzle) else (None, None)
+        )
         self._norns_gate = (
             create_level_nineteen_shade_gate()
             if isinstance(self.puzzle, LevelNineteenPuzzle) else None

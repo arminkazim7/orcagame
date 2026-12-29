@@ -1571,6 +1571,14 @@ class LevelFourPuzzle:
             self.states[receiver["id"]] = bool(receiver["active"])
 
 
+def create_level_one_platforms():
+    """Build Level One's authored bubble gate and seedshot shelf platforms."""
+    return (
+        Platform(1240, 48, 52, 432, False, "upper-reef-seal"),
+        Platform(680, 418, 430, 18, True, "seedshot-reef-shelf"),
+    )
+
+
 def sync_level_one_geometry(puzzle, active_platforms, closed_gate, seedshot_shelf):
     """Synchronize Level One's authored gate and seedshot shelf platforms."""
     has_gate = closed_gate in active_platforms
