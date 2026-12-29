@@ -22,22 +22,22 @@ from .enemies import DIFFICULTY, WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
+from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle, sync_level_one_geometry
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
 from .level_nine import LevelNinePuzzle
-from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
+from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS, sync_level_ten_geometry
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
-from .level_fourteen import LevelFourteenPuzzle, FLOES
+from .level_fourteen import LevelFourteenPuzzle, FLOES, sync_level_fourteen_geometry
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
-from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
+from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem, sync_level_nineteen_geometry
 from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
@@ -262,6 +262,35 @@ def _segment_intersects_rect(
         if lower > upper:
             return False
     return True
+
+
+
+def _sync_level_one_geometry(game):
+    sync_level_one_geometry(
+        game.puzzle, game.active_platforms, game._closed_gate, game._seedshot_shelf,
+    )
+
+
+def _sync_level_ten_geometry(game):
+    sync_level_ten_geometry(game.puzzle, game.active_platforms, game._kelp_gate_platforms)
+
+
+def _sync_level_fourteen_geometry(game):
+    sync_level_fourteen_geometry(
+        game.puzzle, game.active_platforms, game._ice_floe_platforms,
+    )
+
+
+def _sync_level_nineteen_geometry(game):
+    sync_level_nineteen_geometry(game.puzzle, game.active_platforms, game._norns_gate)
+
+
+_PUZZLE_GEOMETRY_SYNC = {
+    LevelOnePuzzle: _sync_level_one_geometry,
+    LevelTenPuzzle: _sync_level_ten_geometry,
+    LevelFourteenPuzzle: _sync_level_fourteen_geometry,
+    LevelNineteenPuzzle: _sync_level_nineteen_geometry,
+}
 
 
 class Game:
@@ -1689,56 +1718,9 @@ class Game:
                 elif not blocked and present:
                     self.active_platforms.remove(platform)
             return
-        if self.world.number == 14:
-            for floe in FLOES:
-                old_platform = self._ice_floe_platforms[floe.id]
-                if old_platform in self.active_platforms:
-                    self.active_platforms.remove(old_platform)
-                x, y, angle = self.puzzle.floe_transform(floe.id)
-                surface_x = x - math.sin(angle) * floe.height / 2
-                surface_y = y + math.cos(angle) * floe.height / 2
-                platform = Platform(
-                    surface_x - floe.width / 2,
-                    surface_y,
-                    floe.width,
-                    16,
-                    True,
-                    "platform-" + floe.id,
-                    angle=angle,
-                )
-                self._ice_floe_platforms[floe.id] = platform
-                self.active_platforms.append(platform)
-            return
-        if self.world.number == 19:
-            gate_present = self._norns_gate in self.active_platforms
-            gate_blocked = not self.puzzle.states["shade-memory-plate"]
-            if gate_blocked and not gate_present:
-                self.active_platforms.append(self._norns_gate)
-            elif not gate_blocked and gate_present:
-                self.active_platforms.remove(self._norns_gate)
-            return
-        if self.world.number == 10:
-            for field_id, platform in self._kelp_gate_platforms.items():
-                blocked = self.puzzle.gate_blocked(field_id)
-                present = platform in self.active_platforms
-                if blocked and not present:
-                    self.active_platforms.append(platform)
-                elif not blocked and present:
-                    self.active_platforms.remove(platform)
-            return
-        if self.world.number != 1:
-            return
-        has_gate = self._closed_gate in self.active_platforms
-        if self.puzzle.states["bubble-vent"] and has_gate:
-            self.active_platforms.remove(self._closed_gate)
-        elif not self.puzzle.states["bubble-vent"] and not has_gate:
-            self.active_platforms.append(self._closed_gate)
-
-        has_shelf = self._seedshot_shelf in self.active_platforms
-        if self.puzzle.states["seedshot-bud"] and not has_shelf:
-            self.active_platforms.append(self._seedshot_shelf)
-        elif not self.puzzle.states["seedshot-bud"] and has_shelf:
-            self.active_platforms.remove(self._seedshot_shelf)
+        geometry_sync = _PUZZLE_GEOMETRY_SYNC.get(type(self.puzzle))
+        if geometry_sync is not None:
+            geometry_sync(self)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
         player = player or self.player
