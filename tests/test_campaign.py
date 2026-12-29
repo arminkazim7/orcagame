@@ -846,3 +846,16 @@ def test_level_eleven_puzzle_owns_entity_current_runtime_dispatch():
     game._step(1 / 60)
 
     assert observed == [1 / 60]
+
+
+
+def test_level_nineteen_puzzle_owns_shade_runtime_setup():
+    from orca_game.game import Game
+    from orca_game.level_nineteen import LevelNineteenPuzzle
+
+    game = Game(level_number=19)
+
+    assert isinstance(game.puzzle, LevelNineteenPuzzle)
+    assert len(game.shades) == 2
+    assert game.shade is game.shades[0]
+

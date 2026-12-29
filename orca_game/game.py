@@ -568,7 +568,7 @@ class Game:
         )
         self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
         custom_shade = self.custom_objective.get("shade") if self.is_custom else None
-        if level_number == 19 and not self.is_tide_trial:
+        if isinstance(self.puzzle, LevelNineteenPuzzle):
             self.shades = [NornsShadeSystem(), NornsShadeSystem()]
         elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
             allowed_shade_devices = tuple(
