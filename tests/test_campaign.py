@@ -410,3 +410,12 @@ def test_campaign_builder_table_covers_exactly_the_supported_levels():
 
     assert set(_LEVEL_BUILDERS) == set(range(1, 22))
     assert all(_LEVEL_BUILDERS[number]().number == number for number in _LEVEL_BUILDERS)
+
+
+def test_campaign_flora_rejects_unknown_world_identity():
+    from dataclasses import replace
+    from orca_game.world import _flora_species_for_level
+
+    level = replace(create_campaign_level(1), world_id="unknown-world")
+    with pytest.raises(ValueError, match="No campaign flora is configured"):
+        _flora_species_for_level(level)
