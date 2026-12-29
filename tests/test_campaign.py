@@ -872,3 +872,15 @@ def test_level_eighteen_boss_station_updates_by_puzzle_capability():
     game._step(1 / 60)
 
     assert observed == [(1 / 60, game.bosses.boss)]
+
+
+
+def test_companion_update_messages_are_owned_by_level_puzzles():
+    from orca_game.level_ten import LevelTenPuzzle
+    from orca_game.level_eleven import LevelElevenPuzzle
+    from orca_game.level_twelve import LevelTwelvePuzzle
+
+    assert LevelTenPuzzle.companion_completion_message == "All three root gates are open. Swim to the exit."
+    assert LevelElevenPuzzle.companion_completion_message == "The Mooncap Bloom is awake. Swim to the exit."
+    assert LevelTwelvePuzzle.show_companion_update_hints is True
+    assert LevelTwelvePuzzle.companion_completion_message == "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
