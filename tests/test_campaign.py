@@ -884,3 +884,14 @@ def test_companion_update_messages_are_owned_by_level_puzzles():
     assert LevelElevenPuzzle.companion_completion_message == "The Mooncap Bloom is awake. Swim to the exit."
     assert LevelTwelvePuzzle.show_companion_update_hints is True
     assert LevelTwelvePuzzle.companion_completion_message == "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
+
+
+
+def test_campaign_initial_objectives_cover_every_puzzle_runtime():
+    from orca_game.campaign_objectives import initial_campaign_objective
+    from orca_game.game import _CAMPAIGN_PUZZLE_FACTORIES
+    from orca_game.world import create_campaign_level
+
+    for level_number in _CAMPAIGN_PUZZLE_FACTORIES:
+        puzzle = _CAMPAIGN_PUZZLE_FACTORIES[level_number](create_campaign_level(level_number))
+        assert initial_campaign_objective(puzzle)
