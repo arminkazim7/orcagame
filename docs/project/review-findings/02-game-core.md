@@ -74,12 +74,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "emitter_id = network.emitter.id" orca_game/game.py`
   - Related: `orca_game/custom_level.py`, `orca_game/environment.py`
 
-- [ ] **GAM-007** · Low · Confirmed in the code read: Emitter activation during cooldown is swallowed; the network tuple shape is inconsistent
-  - Evidence: A warning is armed only when `active and not was_active and cooldown <= 0.0`. If the device switches on during a cooldown there is no retrigger while it stays on. `custom_pressure_networks` is annotated as 3-tuples, but 4-tuples are stored and `_apply_custom_pressure_fields` also accepts the legacy 3-tuples.
-  - Impact: Authors see a device that is on but inert; the annotation misleads readers; two tuple formats double the tests needed.
-  - Fix: Decide the intended behaviour (queue the burst until the cooldown ends, or document the swallow), replace the tuples with a small dataclass, and drop the legacy format once fixtures are updated.
-  - Done when: Behaviour is documented and tested for activation during cooldown, and only one network record format exists.
-  - Verify: `grep -n "custom_pressure_networks" orca_game/game.py tests/*.py | head`
+- [x] **GAM-007** · Low · Confirmed in the code read: Emitter activation during cooldown is swallowed; the network tuple shape is inconsistent
+  - Evidence: The runtime previously accepted legacy three-tuples alongside four-tuples, and rising-edge activations during cooldown were discarded.
+  - Impact: An emitter could remain active without producing its expected burst after cooldown.
+  - Fix: Replaced tuple records with `CustomPressureNetworkRuntime` and queue each rising-edge burst until its warning and cooldown have both elapsed; deactivation cancels a queued burst.
+  - Done when: Regression coverage verifies a cooldown-time activation remains queued and fires once when ready.
+  - Verify: `grep -n "class CustomPressureNetworkRuntime\|pending_burst" orca_game/game.py`
 
 - [x] **GAM-008** · Medium · Confirmed in the code read: Harmful beam damage used the segment's bounding box, not the beam
   - Evidence: `_apply_light_hazards` previously tested the diver against the endpoints' bounding rectangle.
