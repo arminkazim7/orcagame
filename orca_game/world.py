@@ -18,6 +18,7 @@ CAMPAIGN_START_Y_OFFSET = 48
 CAMPAIGN_EXIT_Y_OFFSET = 90
 CAMPAIGN_EXIT_WIDTH = 70
 CAMPAIGN_EXIT_HEIGHT = 90
+CAMPAIGN_EXIT_TRAILING_INSET = 110
 PICKUP_WIDTH = 30
 PICKUP_INSET = 12
 SPAWN_INSET = 20
@@ -34,7 +35,7 @@ def _campaign_start_position() -> tuple[int, int]:
     return CAMPAIGN_START_X, GROUND_Y - CAMPAIGN_START_Y_OFFSET
 
 def _campaign_exit_bounds(width: int) -> tuple[int, int, int, int]:
-    return width - 110, GROUND_Y - CAMPAIGN_EXIT_Y_OFFSET, CAMPAIGN_EXIT_WIDTH, CAMPAIGN_EXIT_HEIGHT
+    return width - CAMPAIGN_EXIT_TRAILING_INSET, GROUND_Y - CAMPAIGN_EXIT_Y_OFFSET, CAMPAIGN_EXIT_WIDTH, CAMPAIGN_EXIT_HEIGHT
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,8 +233,8 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
             support = original_platform
             spawn_x = spawn.x
             if (
-                spawn_x < support.x + 20
-                or spawn_x > support.x + support.width - 50
+                spawn_x < support.x + SPAWN_INSET
+                or spawn_x > support.x + support.width - SPAWN_TRAILING_INSET
             ):
                 support, spawn_x = _nearest_floor_support(
                     spawn.x, floors, enemy_spawn=True,
