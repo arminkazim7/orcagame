@@ -1911,9 +1911,9 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    f"{this.tide_trial['title']} complete. Swim to the exit."
+                    f"{self.tide_trial['title']} complete. Swim to the exit."
                     if self.is_tide_trial
-                    else f"Echo {this.bonus_stage} route restored. Enter the empowered guardian arena."
+                    else f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
                     if self.is_bonus
                     else "The custom objective is complete. Swim to the exit."
                     if self.is_custom
