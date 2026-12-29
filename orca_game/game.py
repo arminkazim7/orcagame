@@ -174,6 +174,35 @@ def _overlaps(
     return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
 
 
+def _segment_intersects_rect(
+    x1: float, y1: float, x2: float, y2: float,
+    left: float, top: float, width: float, height: float,
+) -> bool:
+    """Return whether a line segment intersects an axis-aligned rectangle."""
+    dx = x2 - x1
+    dy = y2 - y1
+    lower = 0.0
+    upper = 1.0
+    for direction, origin, minimum, maximum in (
+        (-dx, x1, left, left + width),
+        (dx, -x1, -left - width, -left),
+        (-dy, y1, top, top + height),
+        (dy, -y1, -top - height, -top),
+    ):
+        if direction == 0:
+            if origin < minimum or origin > maximum:
+                return False
+            continue
+        ratio = (minimum - origin) / direction
+        if direction < 0:
+            lower = max(lower, ratio)
+        else:
+            upper = min(upper, ratio)
+        if lower > upper:
+            return False
+    return True
+
+
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
@@ -2092,11 +2121,11 @@ class Game:
                 x1, y1 = segment["from"]
                 x2, y2 = segment["to"]
                 padding = max(0.0, float(segment.get("width", 0.0))) / 2
-                left = min(x1, x2) - padding
-                top = min(y1, y2) - padding
-                width = abs(x2 - x1) + padding * 2
-                height = abs(y2 - y1) + padding * 2
-                if _overlaps(player.x, player.y, player.width, player.height, left, top, width, height):
+                if _segment_intersects_rect(
+                    x1, y1, x2, y2,
+                    player.x - padding, player.y - padding,
+                    player.width + padding * 2, player.height + padding * 2,
+                ):
                     self._take_damage(f"{segment.get('source', 'light beam')} hazard", player)
                     break
 
