@@ -769,3 +769,22 @@ def test_gameplay_balance_constants_define_core_game_tuning():
     assert (RECOVERY_INVULNERABILITY_SECONDS, RECOVERY_FREEZE_SECONDS) == (1.5, 0.6)
     assert (PICKUP_COLLISION_SIZE, FALL_RECOVERY_MARGIN) == (30.0, 120.0)
     assert (JOURNAL_SCAN_RADIUS, CONTACT_CALL_RANGE) == (680.0, 900.0)
+
+
+
+@pytest.mark.parametrize("level_number", (1, 10, 14, 19))
+def test_campaign_geometry_sync_dispatches_to_level_owned_helpers(level_number):
+    from orca_game.game import Game
+
+    game = Game(level_number=level_number)
+    game._sync_puzzle_geometry()
+
+    if level_number == 1:
+        assert game._closed_gate in game.active_platforms
+    elif level_number == 10:
+        assert game._kelp_gate_platforms
+        assert all(platform in game.active_platforms for platform in game._kelp_gate_platforms.values())
+    elif level_number == 14:
+        assert all(platform in game.active_platforms for platform in game._ice_floe_platforms.values())
+    else:
+        assert game._norns_gate in game.active_platforms
