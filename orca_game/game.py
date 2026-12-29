@@ -538,6 +538,8 @@ class Game:
             if level_number == 5
             else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
             if level_number == 6
+            else "Navigate the Echo Caverns using sonar to reveal hidden passages and follow the resonant path to the exit."
+            if level_number == 7
             else "Use sonar to read the absorbing, hollow and stone returns; align both baffles, activate the regulator and set the final deflector."
             if level_number == 8
             else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
@@ -557,6 +559,7 @@ class Game:
             else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
             else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
             else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart. Optional co-op cache: Player 1 holds Dawn while Player 2 holds Dusk; the solo release works when only one diver is active." if level_number == 21
+            else f"{self.custom_objective.get('title', 'Complete the custom level objective.')}. Explore the level and interact with its devices to make progress." if self.is_custom
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
         self.status_remaining = 0.0
