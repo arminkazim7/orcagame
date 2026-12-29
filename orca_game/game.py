@@ -45,6 +45,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
+from .campaign_objectives import initial_campaign_objective
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, nearest_stop
 from .moving_platforms import MovingPlatformSet
 from .ecosystem_fields import FieldSpec
@@ -636,41 +637,9 @@ class Game:
             if self.is_tide_trial
             else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
-            else "Awaken all six reef devices to open the exit."
-            if level_number == 1
-            else "Follow the anemone sequence and move the pearl shell onto its plate. Optional: whistle with C to call the glowfish/crystal; use V for a harmony pulse."
-            if level_number == 2
-            else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
-            if level_number == 3
-            else "Move the iron relic into its cradle, then align all three guardian mirrors."
-            if level_number == 4
-            else "Open the reservoir and west-current valves, repel the relic, then power the archive lift."
-            if level_number == 5
-            else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
-            if level_number == 6
-            else "Navigate the Echo Caverns using sonar to reveal hidden passages and follow the resonant path to the exit."
-            if level_number == 7
-            else "Use sonar to read the absorbing, hollow and stone returns; align both baffles, activate the regulator and set the final deflector."
-            if level_number == 8
-            else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
-            if level_number == 9
-            else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
-            if level_number == 10
-            else "Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command the spore sprite to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor."
-            if level_number == 11
-            else "Open the tide valve and align its light beam, restore the three spore pillars in order, then seat the seed stone. Command the kelp sprite to open the eastern current; hold and release E at either root anchor."
-            if level_number == 12
-            else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
-            if level_number == 13
-            else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
-            else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
-            else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
-            else "Open the engine intake valve, align its deflector to route light into the intake prism, then use sonar to reveal and activate the hidden echo coil. Open the pressure coil, focus the engine light coil to the engine prism, and restart the engine heart. At the throne, activate the Pressure Core Station during the Hadal Sovereign recovery window." if level_number == 18
-            else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
-            else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
-            else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart. Optional co-op cache: Player 1 holds Dawn while Player 2 holds Dusk; the solo release works when only one diver is active." if level_number == 21
-            else f"{self.custom_objective.get('title', 'Complete the custom level objective.')}. Explore the level and interact with its devices to make progress." if self.is_custom
-            else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
+            else f"{self.custom_objective.get('title', 'Complete the custom level objective.')}. Explore the level and interact with its devices to make progress."
+            if self.is_custom
+            else initial_campaign_objective(self.puzzle)
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
