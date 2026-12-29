@@ -278,6 +278,12 @@ def test_game_tide_trial_isolated_from_campaign_level_runtime(realm):
 
     assert game.is_tide_trial
     assert game.status_message.startswith("TIDE TRIAL")
+    assert game.pressure_depth is None
+    assert game.pressure_depth_partner is None
+    assert game.shades == []
+    assert not game._kelp_gate_platforms
+    assert not game._ice_floe_platforms
+    assert game._norns_gate not in game.active_platforms
     for _ in range(120):
         game._step(1 / 60)
     assert game.puzzle.completed is False
