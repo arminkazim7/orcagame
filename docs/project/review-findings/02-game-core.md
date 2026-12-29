@@ -174,12 +174,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "boss_floor" orca_game/game.py`
   - Related: `orca_game/custom_level.py`
 
-- [ ] **GAM-020** · Info · Confirmed in the code read: Co-op asymmetries: boss start uses Player 1 only, and the partner is always a raccoon
+- [x] **GAM-020** · Info · Confirmed in the code read: Co-op asymmetries: boss start uses Player 1 only, and the partner is always a raccoon
   - Evidence: `_start_boss_if_ready` compares only `self.player.x` with the arena edge, and the partner is always created with `character_type="raccoon"`.
   - Impact: If Player 2 enters the arena first nothing starts; Player 1 choosing the raccoon gives two identical-looking divers.
-  - Fix: Start the encounter when any active diver crosses the arena edge, and let the second diver's character come from the profile or a different default.
-  - Done when: A co-op test starts the boss when only Player 2 crosses the arena edge.
-  - Verify: `grep -n "character_type=\"raccoon\"\|def _start_boss_if_ready" orca_game/game.py`
+  - Fix: Boss entry now checks every active diver; the default partner character is octopus, distinct from Player 1's default orca.
+  - Done when: Regression coverage starts the boss when only Player 2 crosses the arena edge and confirms the distinct partner default.
+  - Verify: `grep -n "character_type=\"octopus\"\|def _start_boss_if_ready" orca_game/game.py`
   - Related: `orca_game/app.py`
 
 <!-- review:orca_game/game.py:end -->
