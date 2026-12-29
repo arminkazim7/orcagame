@@ -30,6 +30,7 @@ DOUBLE_SHOT_VERTICAL_OFFSET = 36
 PICKUP_VERTICAL_OFFSET = 38
 DOUBLE_SHOT_AUTHORED_X = 2400.0
 BADGE_HALF_WIDTH = 15
+MIN_PICKUP_HAZARD_CLEARANCE = 12
 
 def _campaign_start_position() -> tuple[int, int]:
     return CAMPAIGN_START_X, GROUND_Y - CAMPAIGN_START_Y_OFFSET
@@ -192,7 +193,7 @@ def _nearest_floor_support(
 
     safe = [
         candidate for candidate in candidates
-        if not avoid_hazards or candidate[3] >= 0
+        if not avoid_hazards or candidate[3] >= MIN_PICKUP_HAZARD_CLEARANCE
     ]
     if avoid_hazards and not safe:
         raise ValueError("No hazard-free bottom-floor support for campaign pickup")
@@ -253,25 +254,28 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
         if item.kind == "pearl":
             # Pearl clam locations are authored separately in the source runtime.
             remapped_collectibles.append(item)
-        elif item.kind == "badge":
-            remapped_collectibles.append(replace(
-                item,
-                x=badge_floor.x + badge_floor.width // 2 - BADGE_HALF_WIDTH,
-                y=badge_floor.y - PICKUP_VERTICAL_OFFSET,
-            ))
-        else:
-            checkpoint = item.kind == "checkpoint"
-            double_shot = item.kind == "powerup" and item.power_up == "double-shot"
-            target_x = DOUBLE_SHOT_AUTHORED_X if double_shot else item.x
-            vertical_offset = CHECKPOINT_VERTICAL_OFFSET if checkpoint else DOUBLE_SHOT_VERTICAL_OFFSET if double_shot else PICKUP_VERTICAL_OFFSET
-            support, supported_x = _nearest_floor_support(
-                target_x, floors, level.hazards,
-                avoid_hazards=not double_shot,
-                pickup_vertical_offset=vertical_offset,
-            )
-            remapped_collectibles.append(replace(
-                item, x=supported_x, y=support.y - vertical_offset,
-            ))
+            continue
+
+        checkpoint = item.kind == "checkpoint"
+        double_shot = item.kind == "powerup" and item.power_up == "double-shot"
+        badge = item.kind == "badge"
+        target_x = (
+            badge_floor.x + badge_floor.width // 2 - BADGE_HALF_WIDTH
+            if badge else DOUBLE_SHOT_AUTHORED_X if double_shot else item.x
+        )
+        vertical_offset = (
+            CHECKPOINT_VERTICAL_OFFSET if checkpoint
+            else DOUBLE_SHOT_VERTICAL_OFFSET if double_shot
+            else PICKUP_VERTICAL_OFFSET
+        )
+        support, supported_x = _nearest_floor_support(
+            target_x, floors, level.hazards,
+            avoid_hazards=True,
+            pickup_vertical_offset=vertical_offset,
+        )
+        remapped_collectibles.append(replace(
+            item, x=supported_x, y=support.y - vertical_offset,
+        ))
 
     return replace(
         level,
