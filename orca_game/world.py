@@ -272,7 +272,7 @@ def validate_campaign_level(level: CampaignLevel) -> None:
             raise ValueError(f"Campaign level {level.number} has an invalid decoration")
     for spawn in level.enemy_spawn_points:
         finite_values("enemy spawn", (spawn.x, spawn.y))
-        if not 0 <= spawn.platform_index < len(level.platforms):
+        if type(spawn.platform_index) is not int or not 0 <= spawn.platform_index < len(level.platforms):
             raise ValueError(f"Campaign level {level.number} has an invalid spawn platform index")
         if not level.platforms[spawn.platform_index].one_way:
             continue
@@ -370,7 +370,7 @@ def _checkpoint_position(
 def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel:
     """Remove obsolete static ledges and settle normal pickups/spawns onto floor terrain."""
     platforms = tuple(platform for platform in level.platforms if not platform.one_way)
-    floors = _campaign_floor_platforms(platforms)
+    floors = campaign_floors(platforms)
     if not floors:
         raise ValueError(f"Campaign level {level.number} has no retained bottom terrain")
 
