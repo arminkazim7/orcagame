@@ -134,11 +134,161 @@ class CampaignLevel:
     trench_lights: tuple[TrenchLightSource, ...] = ()
 
 
+_CAMPAIGN_FLOOR_IDS = frozenset({
+    "lagoon-start",
+    "lagoon-mid",
+    "reef-bed",
+    "lagoon-end",
+    "boss-approach",
+    "reef-run",
+    "arena-west",
+    "boss-arena",
+    "ruin-forecourt",
+    "broken-causeway",
+    "temple-court",
+    "vault-floor",
+    "gallery-west",
+    "gallery-centre",
+    "collapsed-hall",
+    "gallery-east",
+    "trench-rim",
+    "abyss-island",
+    "blackwater-rock",
+    "deep-shelf",
+    "abyss-mouth",
+    "shelf-one",
+    "shelf-two",
+    "shelf-three",
+    "rift-edge",
+    "rift-islands",
+    "rift-bridge",
+    "leviathan-floor",
+    "kelp-bank",
+    "kelp-clearing",
+    "forest-floor",
+    "grove-exit",
+    "fern-bank",
+    "root-crossing",
+    "green-basin",
+    "canopy-exit",
+    "grove-entry",
+    "living-bridge",
+    "heart-clearing",
+    "boss-grove",
+    "ice-shore",
+    "floe-one",
+    "floe-two",
+    "shelf-end",
+    "frozen-cove",
+    "ice-field",
+    "blue-shelf",
+    "ice-cavern",
+    "final-shore",
+    "ice-bridge",
+    "frozen-arena",
+    "orcalord-arena",
+    "hadal-entry",
+    "vent-field",
+    "abyssal-shelf",
+    "trench-floor",
+    "midnight-rift",
+    "sponge-garden",
+    "vent-chasm",
+    "abyss-gate",
+    "abyss-threshold",
+    "biolume-cavern",
+    "leviathan-rise",
+    "hadal-throne",
+    "fjord-shore",
+    "rune-bridge",
+    "frozen-rootway",
+    "valhalla-road",
+    "yggdrasil-root",
+    "bifrost-span",
+    "frost-giant-court",
+    "rune-cavern",
+    "valhalla-gate",
+    "storm-bifrost",
+    "world-tree-court",
+    "nordic-throne",
+    "reef-west",
+    "reef-east",
+    "sandbar",
+    "reef-gate",
+})
+
+def campaign_floors(level: CampaignLevel) -> tuple[Platform, ...]:
+    """Return explicitly authored bottom terrain, independent of platform dimensions."""
+    return tuple(
+        platform for platform in level.platforms
+        if not platform.one_way and platform.id in _CAMPAIGN_FLOOR_IDS
+    )
+
+
+def validate_campaign_level(level: CampaignLevel) -> None:
+    """Reject malformed authored campaign records before they reach runtime systems."""
+    def finite_values(label: str, values: tuple[float, ...]) -> None:
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in values):
+            raise ValueError(f"Campaign level {level.number} has invalid {label}")
+
+    if type(level.number) is not int or not 1 <= level.number <= 21:
+        raise ValueError("Campaign level number must be an integer from 1 to 21")
+    for label, value in (("id", level.id), ("name", level.name),
+                         ("world_id", level.world_id), ("world_name", level.world_name)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Campaign level {level.number} has invalid {label}")
+    if type(level.width) is not int or type(level.height) is not int or level.width <= 0 or level.height <= 0:
+        raise ValueError(f"Campaign level {level.number} has invalid dimensions")
+    if len(level.start) != 2 or len(level.exit_bounds) != 4:
+        raise ValueError(f"Campaign level {level.number} has invalid start or exit bounds")
+    finite_values("start position", level.start)
+    finite_values("exit bounds", level.exit_bounds)
+    sx, sy = level.start
+    ex, ey, ew, eh = level.exit_bounds
+    if not (0 <= sx < level.width and 0 <= sy < level.height):
+        raise ValueError(f"Campaign level {level.number} start is outside the level")
+    if ew <= 0 or eh <= 0 or ex < 0 or ey < 0 or ex + ew > level.width or ey + eh > level.height:
+        raise ValueError(f"Campaign level {level.number} exit is outside the level")
+
+    identifiers = [level.id]
+    for collection in (level.platforms, level.hazards, level.collectibles):
+        identifiers.extend(item.id for item in collection)
+    if any(not isinstance(identifier, str) or not identifier for identifier in identifiers):
+        raise ValueError(f"Campaign level {level.number} contains an empty authored ID")
+    if len(identifiers) != len(set(identifiers)):
+        raise ValueError(f"Campaign level {level.number} contains duplicate authored IDs")
+
+    for platform in level.platforms:
+        finite_values("platform geometry", (platform.x, platform.y, platform.width, platform.height, platform.angle))
+        if platform.width <= 0 or platform.height <= 0:
+            raise ValueError(f"Campaign level {level.number} has a non-positive platform")
+    for hazard in level.hazards:
+        finite_values("hazard geometry", (hazard.x, hazard.y, hazard.width, hazard.height))
+        if hazard.kind not in {"spikes", "vent"} or hazard.width <= 0 or hazard.height <= 0:
+            raise ValueError(f"Campaign level {level.number} has an invalid hazard")
+    for decoration in level.decorations:
+        finite_values("decoration", (decoration.x, decoration.y, decoration.scale))
+        if not decoration.kind or decoration.scale <= 0:
+            raise ValueError(f"Campaign level {level.number} has an invalid decoration")
+    for spawn in level.enemy_spawn_points:
+        finite_values("enemy spawn", (spawn.x, spawn.y))
+        if type(spawn.platform_index) is not int or not 0 <= spawn.platform_index < len(level.platforms):
+            raise ValueError(f"Campaign level {level.number} has an invalid spawn platform index")
+        if not level.platforms[spawn.platform_index].one_way:
+            continue
+        raise ValueError(f"Campaign level {level.number} spawn references a one-way platform")
+    for item in level.collectibles:
+        finite_values("collectible", (item.x, item.y))
+        if item.kind not in {"powerup", "life", "checkpoint", "badge", "pearl"}:
+            raise ValueError(f"Campaign level {level.number} has an invalid collectible kind")
+        if (item.kind == "powerup") != (isinstance(item.power_up, str) and bool(item.power_up)):
+            raise ValueError(f"Campaign level {level.number} has an invalid collectible power-up")
+
 def _campaign_floor_platforms(platforms: tuple[Platform, ...]) -> tuple[Platform, ...]:
-    """Return solid bottom-terrain sections, excluding ledges and solid puzzle baffles."""
+    """Return explicitly identified bottom terrain from an authored platform tuple."""
     return tuple(
         platform for platform in platforms
-        if not platform.one_way and platform.height >= 60 and platform.width >= 100
+        if not platform.one_way and platform.id in _CAMPAIGN_FLOOR_IDS
     )
 
 
@@ -220,7 +370,7 @@ def _checkpoint_position(
 def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel:
     """Remove obsolete static ledges and settle normal pickups/spawns onto floor terrain."""
     platforms = tuple(platform for platform in level.platforms if not platform.one_way)
-    floors = _campaign_floor_platforms(platforms)
+    floors = campaign_floors(platforms)
     if not floors:
         raise ValueError(f"Campaign level {level.number} has no retained bottom terrain")
 
@@ -1650,4 +1800,6 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         Decoration(kind, x, y, scale)
         for kind, x, y, scale in species
     )
-    return replace(level, decorations=level.decorations + flora)
+    result = replace(level, decorations=level.decorations + flora)
+    validate_campaign_level(result)
+    return result
