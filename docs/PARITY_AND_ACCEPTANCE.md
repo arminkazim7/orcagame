@@ -612,3 +612,9 @@ Scope: merged PRs #562–#564. This records the implementation contracts and ver
 - PR #563 relies on existing campaign pickup tests for hazards outside and inside the pickup vertical band; tests were not run during implementation.
 - PR #564 changed renderer font reuse only; tests and Windows runtime profiling were not run.
 - Run focused tests and the full suite on the exact candidate commit. Separately profile representative busy scenes on Windows and complete desktop/browser visual acceptance before claiming a performance improvement.
+
+
+### Foundation review follow-up — Level Six width and pickup clearance (2026-12-29)
+
+- **WLD-004:** The archived JavaScript base catalogue uses the regular 4,800 px world extent, but the current Pygame Level Six sanctuary implementation deliberately authors five separated floor sections through x=8,200 and puzzle devices in that expanded arena. The expansion is retained as a Pygame implementation choice rather than misrepresented as archived layout parity. `tests/test_campaign.py` fixes the 8,200 px extent and exit bounds as an explicit runtime contract. The archived base geometry remains the source reference; Level Six's expanded runtime geometry is a documented divergence.
+- **WLD-006:** Badge placement now uses the same hazard-aware floor-support search as other pickups. All non-pearl pickups, including Double Shot, require at least 12 px of horizontal clearance from hazards that overlap their vertical band. Pearl clam placement remains authored by the source runtime and is excluded from this floor-placement rule.
