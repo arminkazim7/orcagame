@@ -81,12 +81,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Done when: Behaviour is documented and tested for activation during cooldown, and only one network record format exists.
   - Verify: `grep -n "custom_pressure_networks" orca_game/game.py tests/*.py | head`
 
-- [ ] **GAM-008** · Medium · Confirmed in the code read: Harmful beam damage uses the segment's bounding box, not the beam
-  - Evidence: `_apply_light_hazards` builds `left/top/width/height` from the min and max of the two endpoints (plus padding) and tests the diver against that rectangle.
-  - Impact: For a diagonal beam the bounding box is large, so a diver can be damaged while far from the visible beam, inside the empty corner of the rectangle.
-  - Fix: Test the player rectangle against the segment itself (slab or Liang-Barsky segment-versus-rectangle test, expanded by the beam half-width).
-  - Done when: A test places a diver in the corner of a diagonal beam's bounding box, away from the beam, and expects no damage; a diver on the beam is damaged.
-  - Verify: `grep -n "harmful" orca_game/*.py | head`
+- [x] **GAM-008** · Medium · Confirmed in the code read: Harmful beam damage used the segment's bounding box, not the beam
+  - Evidence: `_apply_light_hazards` previously tested the diver against the endpoints' bounding rectangle.
+  - Impact: Diagonal beams could damage divers in empty corners far from the visible beam.
+  - Fix: Beam collision now uses segment-versus-rectangle clipping against the diver's rectangle expanded by half the beam width.
+  - Done when: Regression coverage confirms a rectangle in the empty corner of a diagonal beam's bounding box is safe, while a rectangle crossed by the beam intersects.
+  - Verify: `grep -n "_segment_intersects_rect" orca_game/game.py`
   - Related: `orca_game/light_beams.py`
 
 - [ ] **GAM-009** · Medium · Needs verification: Any shootable device triggers the Level 1 seedshot activation
