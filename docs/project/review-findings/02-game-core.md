@@ -97,12 +97,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "activate_seedshot_bud\|shootable" orca_game/*.py | head -20`
   - Related: `orca_game/puzzle.py`, `orca_game/custom_puzzle.py`
 
-- [ ] **GAM-010** · Low · Confirmed in the code read: `_check_exit` rewrites the status message on every simulation step
-  - Evidence: While one diver is in the exit, or while the puzzle is incomplete or the boss alive, `_check_exit` calls `_set_message(...)` each `_step`, resetting the message timer.
-  - Impact: Hints, sonar captions and interaction messages are overwritten within one frame whenever a diver stands in the exit area, so they cannot be read.
-  - Fix: Show each exit hint only when its condition changes or after a short cooldown, and do not override a message that is still active.
-  - Done when: A test shows that a sonar caption set while one diver stands in the exit is still the status message on the next frame.
-  - Verify: `sed -n '/def _check_exit/,/def stop/p' orca_game/game.py | grep -c "_set_message"`
+- [x] **GAM-010** · Low · Confirmed in the code read: `_check_exit` rewrites the status message on every simulation step
+  - Evidence: While one diver is in the exit, or while the puzzle is incomplete or the boss alive, `_check_exit` called `_set_message(...)` each `_step`, resetting the message timer.
+  - Impact: Hints, sonar captions and interaction messages were overwritten within one frame whenever a diver stood in the exit area, so they could not be read.
+  - Fix: Exit hints now use a guarded setter that preserves an active gameplay message and only refreshes the same hint.
+  - Done when: A regression test confirms a sonar caption set while a diver stands in the exit remains visible and its timer is not reset.
+  - Verify: `grep -n "_set_exit_hint" orca_game/game.py`
   - Related: `orca_game/hud.py`
 
 - [ ] **GAM-011** · Low · Confirmed in the code read: Gameplay constants are scattered as literals in `game.py`
