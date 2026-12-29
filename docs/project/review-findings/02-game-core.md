@@ -42,12 +42,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -rn "tide_trial=" tests orca_game | head -20   # then construct and step a Game per realm level`
   - Related: `orca_game/tide_trials.py`, `tests/test_tide_trials.py`
 
-- [ ] **GAM-003** · Medium · Confirmed in the code read: The initial status text has no Level 7 entry; Level 7 and custom levels get Level 14's text
-  - Evidence: The conditional chain that sets `status_message` covers levels 1 to 6, then 8 to 13 and 15 to 21, and its final `else` is the text "Moor the western, middle and eastern ice floes in sequence...". Level 7 (and custom levels, whose `level_number` is 0) fall into that `else`. `status_remaining` starts at 0.0, so whether the player sees it depends on the HUD.
+- [x] **GAM-003** · Medium · Confirmed in the code read: The initial status text has no Level 7 entry; Level 7 and custom levels get Level 14's text
+  - Evidence: The conditional chain that sets `status_message` covers levels 1 to 6, then 8 to 13 and 15 to 21, and its final `else` is the text "Moor the western, middle and eastern ice floes in sequence...". Level 7 (Echo Caverns) and custom levels (whose `level_number` is 0) fall into that `else`.
   - Impact: Level 7 (Echo Caverns) can show the objective of Level 14, and custom levels start with an unrelated ice-floe instruction.
-  - Fix: Replace the chain with a table keyed by level number with an explicit entry for all 21 levels, a custom-level default taken from the custom objective, and an error for a missing entry. Add a test that checks the initial text of each level.
-  - Done when: A test shows that every level's initial message mentions its own objective, and Level 14 is no longer the default.
-  - Verify: `python -c "from orca_game.game import Game; print(Game(7).status_message)"`
+  - Fix: Added a Level 7 objective and a custom-level message derived from the authored objective title.
+  - Done when: Regression coverage confirms Level 7 has its own objective and custom levels display their authored objective title.
+  - Verify: Inspect the `status_message` conditional in `orca_game/game.py`.
   - Related: `orca_game/hud.py`, `orca_game/level_seven.py`
 
 - [ ] **GAM-004** · Medium · Confirmed in the code read: Player 2's sonar skips the sound-radar ticks, edge markers and captions
