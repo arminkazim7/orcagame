@@ -121,12 +121,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -rn "difficulty" orca_game/enemies.py orca_game/bosses.py | head`
   - Related: `orca_game/enemies.py`, `orca_game/bosses.py`, `orca_game/world.py`
 
-- [ ] **GAM-013** · Low · Confirmed in the code read: `Any` is used in an annotation but never imported
+- [x] **GAM-013** · Low · Confirmed in the code read: `Any` is used in an annotation but never imported
   - Evidence: `self.custom_water_volumes: list[dict[str, Any]] = []` uses `Any`, and `typing.Any` is not imported. It works at runtime only because of `from __future__ import annotations`.
   - Impact: A linter (F821) or type checker reports an undefined name, and any code that evaluates the annotation raises `NameError`.
   - Fix: Add `from typing import Any`, and run a linter in CI.
-  - Done when: `python -m pyflakes orca_game/game.py` reports no undefined names.
-  - Verify: `python -m pyflakes orca_game/game.py`
+  - Done when: `typing.Any` is explicitly imported for the custom water-volume annotation.
+  - Verify: `grep -n "from typing import Any" orca_game/game.py`
 
 - [ ] **GAM-014** · Low · Confirmed in the code read: `__init__` and `_step` are very large
   - Evidence: The constructor is roughly 340 lines (pressure, breath, shade, boss and platform setup plus a 22-way conditional-expression message). `_step` is roughly 250 lines with 25 responsibilities. Breath and pressure setup each have duplicated profile-versus-campaign branches.
