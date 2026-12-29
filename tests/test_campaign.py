@@ -637,3 +637,21 @@ def test_game_rejects_invalid_constructor_level_and_difficulty_arguments() -> No
         Game(difficulty="hrad")
     with pytest.raises(ValueError, match="bonus_stage"):
         Game(bonus_stage=9)
+
+
+def test_coop_partner_can_start_boss_encounter_without_player_one_crossing() -> None:
+    from orca_game.game import Game
+
+    game = Game(level_number=3, coop=True)
+    assert game.partner is not None
+    assert game.boss_arena is not None
+    arena_x, _, _, _ = game.boss_arena
+    game.puzzle.completed = True
+    game.player.x = arena_x - game.player.width - 100
+    game.partner.x = arena_x
+
+    game._start_boss_if_ready()
+
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.partner.character_type == "octopus"
