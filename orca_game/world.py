@@ -281,7 +281,7 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
 
 
 def _create_coral_level_two() -> CampaignLevel:
-    """Static authored Coral Coast Dive 2 layout from AUTHORED_LEVELS[1]."""
+    """Static authored Coral Coast Dive 2 layout from javascript-final:src/worlds/level-data.js (level 2)."""
     platforms = (
         Platform(0, 480, 620, 80, False, "lagoon-start"),
         Platform(780, 480, 880, 80, False, "lagoon-mid"),
@@ -414,7 +414,7 @@ def _create_coral_level_three() -> CampaignLevel:
 
 
 def _create_sunken_ruins_level_four() -> CampaignLevel:
-    """Static authored Sunken Ruins Dive 1 layout from AUTHORED_LEVELS[3]."""
+    """Static authored Sunken Ruins Dive 1 layout from javascript-final:src/worlds/level-data.js (level 4)."""
     platforms = (
         Platform(0, 480, 720, 80, False, "ruin-forecourt"),
         Platform(880, 480, 850, 80, False, "broken-causeway"),
@@ -484,7 +484,7 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
 
 
 def _create_sunken_ruins_level_five() -> CampaignLevel:
-    """Static authored Sunken Ruins Dive 2 layout from AUTHORED_LEVELS[4]."""
+    """Static authored Sunken Ruins Dive 2 layout from javascript-final:src/worlds/level-data.js (level 5)."""
     platforms = (
         Platform(0, 480, 590, 80, False, "gallery-west"),
         Platform(750, 480, 970, 80, False, "gallery-centre"),
@@ -613,7 +613,7 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
 
 
 def _create_deep_trench_level_seven() -> CampaignLevel:
-    """Static authored Deep Sea Trench Dive 1 layout from AUTHORED_LEVELS[6]."""
+    """Static authored Deep Sea Trench Dive 1 layout from javascript-final:src/worlds/level-data.js (level 7)."""
     platforms = (
         Platform(0, 480, 690, 80, False, "trench-rim"),
         Platform(850, 480, 790, 80, False, "abyss-island"),
@@ -684,7 +684,7 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
 
 
 def _create_deep_trench_level_eight() -> CampaignLevel:
-    """Static authored Deep Sea Trench level 8 layout from AUTHORED_LEVELS[7]."""
+    """Static authored Deep Sea Trench level 8 layout from javascript-final:src/worlds/level-data.js (level 8)."""
     platforms = (
         Platform(0, 480, 560, 80, False, "abyss-mouth"),
         Platform(720, 480, 960, 80, False, "shelf-one"),
@@ -723,7 +723,7 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
         Collectible("life-8-4", "life", 3930, 410),
         Collectible("checkpoint-8-5", "checkpoint", checkpoint_x, checkpoint_y),
         Collectible("double-shot-8", "powerup", 2400, 444, "double-shot"),
-        # levels.js places the badge on the third solid floor segment.
+        # javascript-final:src/worlds/level-data.js places the badge on the third solid floor segment.
         Collectible("badge-8", "badge", 2255, 442),
     )
     return CampaignLevel(
@@ -747,7 +747,7 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
 
 
 def _create_deep_trench_level_nine() -> CampaignLevel:
-    """Static authored Deep Sea Trench level 9 layout from AUTHORED_LEVELS[8]."""
+    """Static authored Deep Sea Trench level 9 layout from javascript-final:src/worlds/level-data.js (level 9)."""
     platforms = (
         Platform(0, 480, 760, 80, False, "rift-edge"),
         Platform(920, 480, 860, 80, False, "rift-islands"),
@@ -809,7 +809,7 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_ten() -> CampaignLevel:
-    """Static authored Kelp Forest level 10 layout from AUTHORED_LEVELS[9]."""
+    """Static authored Kelp Forest level 10 layout from javascript-final:src/worlds/level-data.js (level 10)."""
     platforms = (
         Platform(0, 480, 740, 80, False, "kelp-bank"),
         Platform(900, 480, 900, 80, False, "kelp-clearing"),
@@ -866,7 +866,7 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_eleven() -> CampaignLevel:
-    """Static authored Kelp Forest level 11 layout from AUTHORED_LEVELS[10]."""
+    """Static authored Kelp Forest level 11 layout from javascript-final:src/worlds/level-data.js (level 11)."""
     platforms = (
         Platform(0, 480, 610, 80, False, "fern-bank"),
         Platform(770, 480, 940, 80, False, "root-crossing"),
@@ -899,7 +899,7 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
     )
     checkpoint_x, checkpoint_y = _checkpoint_position(2050, 420, platforms)
     collectibles = (
-        # levels.js snaps pickups to safe solid-floor positions and adds the
+        # javascript-final:src/worlds/level-data.js snaps pickups to safe solid-floor positions and adds the
         # world badge plus one Double Shot pickup in Level 11.
         Collectible("sea-berry-11-1", "powerup", 782, 442, "sea-berry"),
         Collectible("golden-krill-11-2", "powerup", 1940, 442, "golden-krill"),
@@ -925,7 +925,7 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_twelve() -> CampaignLevel:
-    """Static authored Kelp Forest level 12 layout from AUTHORED_LEVELS[11]."""
+    """Static authored Kelp Forest level 12 layout from javascript-final:src/worlds/level-data.js (level 12)."""
     platforms = (
         Platform(0, 480, 820, 80, False, "grove-entry"),
         Platform(980, 480, 890, 80, False, "living-bridge"),
@@ -981,7 +981,7 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
 
 
 def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
-    """Static authored Arctic Ice Shelf level 13 layout from AUTHORED_LEVELS[12]."""
+    """Static authored Arctic Ice Shelf level 13 layout from javascript-final:src/worlds/level-data.js (level 13)."""
     platforms = (
         Platform(0, 480, 700, 80, False, "ice-shore"),
         Platform(860, 480, 850, 80, False, "floe-one"),
@@ -1038,7 +1038,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
 
 
 def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
-    """Static authored Arctic Ice Shelf level 14 layout from AUTHORED_LEVELS[13]."""
+    """Static authored Arctic Ice Shelf level 14 layout from javascript-final:src/worlds/level-data.js (level 14)."""
     platforms = (
         Platform(0, 480, 590, 80, False, "frozen-cove"),
         Platform(750, 480, 980, 80, False, "ice-field"),
@@ -1139,7 +1139,7 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
 
 
 def _create_hadal_depths_level_sixteen() -> CampaignLevel:
-    """Static authored Hadal Depths Dive 1 layout from AUTHORED_LEVELS[15]."""
+    """Static authored Hadal Depths Dive 1 layout from javascript-final:src/worlds/level-data.js (level 16)."""
     platforms = (
         Platform(0, 480, 720, 80, False, "hadal-entry"),
         Platform(880, 480, 900, 80, False, "vent-field"),
@@ -1189,7 +1189,7 @@ def _create_hadal_depths_level_sixteen() -> CampaignLevel:
 
 
 def _create_hadal_depths_level_seventeen() -> CampaignLevel:
-    """Static authored Hadal Depths Dive 2 layout from AUTHORED_LEVELS[16]."""
+    """Static authored Hadal Depths Dive 2 layout from javascript-final:src/worlds/level-data.js (level 17)."""
     platforms = (
         Platform(0, 480, 610, 80, False, "midnight-rift"),
         Platform(770, 480, 930, 80, False, "sponge-garden"),
@@ -1268,7 +1268,7 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
         Decoration("friendly-vent-crab", 920, 285, 1.0),
         Decoration("friendly-glow-squid", 3150, 335, 0.9),
     )
-    # Match createLevel() nearest supported-floor projection for enemy spawns.
+    # Match the archived source level factory nearest supported-floor projection for enemy spawns.
     spawns = (
         EnemySpawnPoint(1100, 340, 1),
         EnemySpawnPoint(1810, 260, 1),
@@ -1297,7 +1297,7 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
     )
 
 def _create_nordic_realms_level_nineteen() -> CampaignLevel:
-    """Authored Rune Fjords layout from AUTHORED_LEVELS[18]."""
+    """Authored Rune Fjords layout from javascript-final:src/worlds/level-data.js (level 19)."""
     platforms = (
         Platform(0, 480, 700, 80, False, "fjord-shore"),
         Platform(860, 480, 880, 80, False, "rune-bridge"),
@@ -1323,7 +1323,7 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
         Decoration("friendly-aurora-ray", 3150, 335, 0.9),
         Decoration("friendly-fjord-whale", 4050, 285, 1.1),
     )
-    # Match createLevel() nearest-floor projection with 250px clearance from puzzle devices.
+    # Match the archived source level factory nearest-floor projection with 250px clearance from puzzle devices.
     spawns = (
         EnemySpawnPoint(450, 255, 0),
         EnemySpawnPoint(2400, 260, 2),
@@ -1353,7 +1353,7 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
 
 
 def _create_nordic_realms_level_twenty() -> CampaignLevel:
-    """Authored Roots of Yggdrasil layout from AUTHORED_LEVELS[19]."""
+    """Authored Roots of Yggdrasil layout from javascript-final:src/worlds/level-data.js (level 20)."""
     platforms = (
         Platform(0, 480, 620, 80, False, "yggdrasil-root"),
         Platform(780, 480, 940, 80, False, "bifrost-span"),
@@ -1406,7 +1406,7 @@ def _create_nordic_realms_level_twenty() -> CampaignLevel:
 
 
 def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
-    """Authored Ragnarok Sanctum layout from AUTHORED_LEVELS[20]."""
+    """Authored Ragnarok Sanctum layout from javascript-final:src/worlds/level-data.js (level 21)."""
     platforms = (
         Platform(0, 480, 820, 80, False, "valhalla-gate"),
         Platform(980, 480, 900, 80, False, "storm-bifrost"),
@@ -1511,7 +1511,7 @@ def _create_coral_level_one() -> CampaignLevel:
         Collectible("bubble-shell-1-3", "powerup", 3270, 295, "bubble-shell"),
         Collectible("life-1-4", "life", 4200, 360),
         Collectible("checkpoint-1-5", "checkpoint", checkpoint_x, checkpoint_y),
-        # levels.js selects the middle one-way platform for the campaign badge.
+        # javascript-final:src/worlds/level-data.js selects the middle one-way platform for the campaign badge.
         Collectible("pearl-clam-1", "pearl", 1080, 382),
         Collectible("badge-1", "badge", 2740, 378),
     )
