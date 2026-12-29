@@ -1733,8 +1733,6 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.is_tide_trial or (self.world.number != 2 and not self.is_custom):
-            return
         player = player or self.player
         controls = controls or self.input
         is_partner = actor_index == 1
@@ -1744,28 +1742,17 @@ class Game:
         whistle_previous = self.partner_call_whistle_was_held if is_partner else self.call_whistle_was_held
         pulse_previous = self.partner_call_pulse_was_held if is_partner else self.call_pulse_was_held
         contact_previous = self.partner_call_contact_was_held if is_partner else self.call_contact_was_held
-        if whistle_held and not whistle_previous:
+        emit_call = getattr(self.puzzle, "emit_call", None)
+
+        def send_call(call: str, fallback_message: str) -> bool:
             previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "whistle", actor_index):
-                self._emit_audio_event("call", call="whistle")
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Whistle call sent."
-                )
-        if pulse_held and not pulse_previous:
-            previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "pulse", actor_index):
+            # Call audio and the generic pulse response are player actions in
+            # every mode. Puzzle-specific listeners opt in through emit_call.
+            if callable(emit_call) and not emit_call(player, call, actor_index):
+                return False
+            if call == "pulse":
                 self.walkers.apply_call_pulse(player.center_x, player.center_y)
-                self._emit_audio_event("call", call="pulse")
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
-                )
-        if contact_held and not contact_previous:
-            previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "contact", actor_index):
-                self._emit_audio_event(
-                    "call", call="contact",
-                    source_x=player.center_x, listener_x=player.center_x, pan_range=900.0,
-                )
+            if call == "contact":
                 other_player = self.player if is_partner else self.partner
                 if other_player is not None and math.hypot(
                     other_player.center_x - player.center_x,
@@ -1779,9 +1766,24 @@ class Game:
                         source_x=player.center_x, listener_x=other_player.center_x,
                         pan_range=900.0,
                     )
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Contact call sent."
+            if call == "contact":
+                self._emit_audio_event(
+                    "call", call=call,
+                    source_x=player.center_x, listener_x=player.center_x,
+                    pan_range=900.0,
                 )
+            else:
+                self._emit_audio_event("call", call=call)
+            hint = self.puzzle.last_hint
+            self._set_message(hint if callable(emit_call) and hint != previous_hint else fallback_message)
+            return True
+
+        if whistle_held and not whistle_previous:
+            send_call("whistle", "Whistle call sent.")
+        if pulse_held and not pulse_previous:
+            send_call("pulse", "Harmony pulse sent.")
+        if contact_held and not contact_previous:
+            send_call("contact", "Contact call sent.")
         if is_partner:
             self.partner_call_whistle_was_held = whistle_held
             self.partner_call_pulse_was_held = pulse_held

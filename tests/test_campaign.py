@@ -714,3 +714,40 @@ def test_unregistered_puzzle_subclass_does_not_silently_use_default_update():
 
     with pytest.raises(TypeError, match="has no registered update adapter"):
         _puzzle_update_adapter(UnregisteredLevelOnePuzzle())
+
+
+
+def test_calls_emit_global_audio_without_a_puzzle_listener():
+    from orca_game.controls import InputState
+    from orca_game.game import Game
+
+    game = Game(level_number=1)
+    controls = InputState()
+    controls.press_key("c")
+    game._try_calls(controls=controls)
+
+    calls = [
+        payload for event, payload in game.audio_events
+        if event == "call" and payload.get("call") == "whistle"
+    ]
+    assert len(calls) == 1
+    assert game.status_message == "Whistle call sent."
+
+
+def test_puzzle_call_listener_can_reject_a_call_without_audio():
+    from orca_game.controls import InputState
+    from orca_game.game import Game
+
+    game = Game(level_number=1)
+    class RejectingPuzzle:
+        last_hint = "No response."
+
+        def emit_call(self, player, call, actor_index):
+            return False
+
+    game.puzzle = RejectingPuzzle()
+    controls = InputState()
+    controls.press_key("c")
+    game._try_calls(controls=controls)
+
+    assert not any(event == "call" for event, _ in game.audio_events)
