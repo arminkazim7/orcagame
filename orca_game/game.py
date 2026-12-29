@@ -1991,10 +1991,11 @@ class Game:
             )
             if device:
                 self._emit_audio_event("seedshotGrow")
-                if self.puzzle.activate_seedshot_bud():
-                    self._set_message(self.puzzle.last_hint)
-                elif self.puzzle.last_hint:
-                    self._set_message(self.puzzle.last_hint)
+                activate = getattr(self.puzzle, "activate_shootable", None)
+                if callable(activate):
+                    activate(device.id)
+                    if self.puzzle.last_hint:
+                        self._set_message(self.puzzle.last_hint)
                 projectile.alive = False
                 continue
 
