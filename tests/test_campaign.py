@@ -624,3 +624,16 @@ def test_partner_sonar_emits_partner_relative_radar_markers_and_captions():
     assert "Hidden relay" in game.status_message
     assert game.puzzle.sonar_actor is game.partner
 
+
+
+def test_game_rejects_invalid_constructor_level_and_difficulty_arguments() -> None:
+    from orca_game.game import Game
+
+    with pytest.raises(ValueError, match="level_number"):
+        Game(level_number=22)
+    with pytest.raises(ValueError, match="level_number"):
+        Game(level_number=True)
+    with pytest.raises(ValueError, match="difficulty.*easy.*explorer.*hard"):
+        Game(difficulty="hrad")
+    with pytest.raises(ValueError, match="bonus_stage"):
+        Game(bonus_stage=9)

@@ -9,7 +9,7 @@ from typing import Any
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
-from .enemies import WalkerSystem
+from .enemies import DIFFICULTY, WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
@@ -225,6 +225,17 @@ class Game:
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
         custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
     ) -> None:
+        if difficulty not in DIFFICULTY:
+            allowed = ", ".join(sorted(DIFFICULTY))
+            raise ValueError(f"Unknown difficulty {difficulty!r}; expected one of: {allowed}.")
+        if isinstance(level_number, bool) or not isinstance(level_number, int):
+            raise ValueError("level_number must be an integer from 1 to 21.")
+        if bonus_stage is not None and (
+            isinstance(bonus_stage, bool) or not isinstance(bonus_stage, int)
+            or bonus_stage not in range(1, 9)
+        ):
+            raise ValueError("bonus_stage must be an integer from 1 to 8.")
+
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
         self.is_custom = custom_level is not None
@@ -238,14 +249,14 @@ class Game:
         self.bonus_stage = bonus_stage
         if self.is_bonus:
             if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
-                raise NotImplementedError("Pygame supports Echo stages 1–7 and the Convergence finale")
+                raise ValueError("bonus_stage must be an integer from 1 to 8.")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
         elif self.is_custom:
             self.world = custom_level
         else:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
-                raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
+                raise ValueError("level_number must be an integer from 1 to 21.")
             self.world = create_campaign_level(level_number)
         if self.is_tide_trial:
             self.world = replace(
