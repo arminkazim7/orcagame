@@ -155,3 +155,23 @@ def test_pearl_score_uses_shared_extra_life_milestones():
     assert game.score == 10_000
     assert game.lives == 4
     assert "test-pearl" in game.collected_ids
+
+
+
+def test_air_hud_reads_breath_system_without_mutating_puzzle_attributes():
+    game = Game(13, coop=True)
+    assert game.partner is not None
+    assert game.breath_system is not None
+
+    chips = build_hud_chips(game)
+
+    assert ("air", f"{round(game.breath_system.state_for(0).air)}%", "Air") in chips
+    assert (
+        "air",
+        f"P2 {round(game.breath_system.state_for(1).air)}%",
+        "Partner air",
+    ) in chips
+    assert not hasattr(game.puzzle, "air")
+    assert not hasattr(game.puzzle, "air_grace_remaining")
+    assert not hasattr(game.puzzle, "air_damage_remaining")
+    assert not hasattr(game.puzzle, "air_warning_shown")

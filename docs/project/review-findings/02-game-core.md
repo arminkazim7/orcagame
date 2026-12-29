@@ -151,14 +151,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -rn "audio_events\|journal_events" orca_game | grep -v "append"`
   - Related: `orca_game/app.py`, `orca_game/audio.py`
 
-- [ ] **GAM-017** · Low · Confirmed in the code read: The HUD air contract is injected into the active puzzle for Player 1 only
-  - Evidence: `_step` writes `self.puzzle.air`, `air_grace_remaining`, `air_damage_remaining` and `air_warning_shown` from diver 0's breath state, with a comment about keeping the existing HUD contract.
-  - Impact: A reusable breath system is exposed through mutable attributes on unrelated puzzle objects, Player 2's air cannot be shown, and a puzzle using `__slots__` would break.
-  - Fix: Let the HUD read `game.breath_system.state_for(index)` for each diver and remove the attribute injection.
-  - Done when: The HUD shows both divers' air and no code assigns `puzzle.air`.
+- [x] **GAM-017** · Low · Confirmed in the code read: The HUD air contract is injected into the active puzzle for Player 1 only
+  - Evidence: `_step` no longer writes breath state onto the puzzle; the HUD reads each diver's state from the shared breath system.
+  - Impact: Puzzle objects no longer carry unrelated mutable HUD state, and co-op air values are sourced consistently for both divers.
+  - Fix: Removed the puzzle attribute injection and changed the Level 13 HUD to read `game.breath_system.state_for(index)`.
+  - Done when: Regression coverage confirms both divers' air chips render from the breath system and the puzzle has no injected air attributes.
   - Verify: `grep -rn "puzzle.air\|\.air_grace" orca_game | head`
-  - Related: `orca_game/hud.py`, `orca_game/environment.py`
-
 - [x] **GAM-018** · Info · Confirmed in the code read: `add_score` accepts numeric strings and loops once per milestone
   - Evidence: The amount is converted with `float(points)` before the bool check, so `"250"` is accepted. Milestones are awarded in a `while` loop, one iteration per 10,000 points.
   - Impact: Harmless for current callers. A very large amount (for example from a bad import) would loop for a long time.

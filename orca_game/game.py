@@ -1359,14 +1359,6 @@ class Game:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             for player_index, actor in enumerate(actors):
                 breath = self.breath_system.update(actor, dt, player_index)
-                if player_index == 0:
-                    # Keep the existing HUD contract while simulation is owned by
-                    # the reusable environmental system.
-                    state = self.breath_system.state_for(0)
-                    self.puzzle.air = breath["air"]
-                    self.puzzle.air_grace_remaining = state.grace_remaining
-                    self.puzzle.air_damage_remaining = state.damage_remaining
-                    self.puzzle.air_warning_shown = state.warning_shown
                 if breath["warning_started"]:
                     self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
                 if breath["damage"]:
