@@ -50,12 +50,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: Inspect the `status_message` conditional in `orca_game/game.py`.
   - Related: `orca_game/hud.py`, `orca_game/level_seven.py`
 
-- [ ] **GAM-004** · Medium · Confirmed in the code read: Player 2's sonar skips the sound-radar ticks, edge markers and captions
-  - Evidence: `_try_sonar` calls `_capture_sonar_returns` (positional audio events, `sonar_markers`, captions). `_try_partner_sonar` only emits a generic sonar event, calls `puzzle.sonar` and records a journal scan.
-  - Impact: In co-op, the second diver gets no spatial audio ticks, markers or captions from their pulse, which breaks the accessibility feature (Sound Radar, F-03) that expects each pulse to produce its own returns.
-  - Fix: Call `_capture_sonar_returns(self.partner)` and the same caption logic in `_try_partner_sonar`. Share one `_pulse_sonar(actor, index)` helper for both divers.
-  - Done when: A co-op test shows that a partner pulse produces `sonarReturn` events, markers and captions positioned from the partner.
-  - Verify: `sed -n '/def _try_partner_sonar/,/def _fire/p' orca_game/game.py | grep -c "_capture_sonar_returns"`
+- [x] **GAM-004** · Medium · Confirmed in the code read: Player 2's sonar skips the sound-radar ticks, edge markers and captions
+  - Evidence: `_try_partner_sonar` previously emitted only a generic sonar event, called `puzzle.sonar` and recorded a journal scan.
+  - Impact: In co-op, the second diver received no spatial audio ticks, markers or captions from their pulse.
+  - Fix: Both diver input paths now use `_pulse_sonar(actor, player_index)`, which shares puzzle dispatch, positional returns, marker creation, accessibility captions and journal scanning.
+  - Done when: Regression coverage confirms a partner pulse emits positional `sonarReturn` events, creates markers and captions relative to Player 2.
+  - Verify: `grep -n "def _pulse_sonar\|_capture_sonar_returns(actor)" orca_game/game.py`
   - Related: `orca_game/sonar_radar.py`, `docs/FEATURE_BACKLOG.md`
 
 - [ ] **GAM-005** · Medium · Needs verification: Calls (whistle, low pulse, contact) only work in Level 2 and custom levels
