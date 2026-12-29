@@ -50,6 +50,7 @@ from .sonar_radar import sonar_caption
 
 
 SCORE_LIFE_THRESHOLD = 10_000
+MAX_SCORE_INCREMENT = 1_000_000
 
 
 def _same_typed_state(actual, expected) -> bool:
@@ -1549,24 +1550,38 @@ class Game:
         separately. Restored pre-feature snapshots therefore never replay a
         milestone that lies at or below their saved score.
         """
-        try:
-            amount = float(points)
-        except (TypeError, ValueError, OverflowError) as error:
-            raise ValueError("Score must be a finite non-negative number.") from error
-        if isinstance(points, bool) or not math.isfinite(amount) or amount < 0:
-            raise ValueError("Score must be a finite non-negative number.")
+        if (
+            isinstance(points, bool)
+            or not isinstance(points, (int, float))
+            or not math.isfinite(points)
+            or points < 0
+            or points > MAX_SCORE_INCREMENT
+        ):
+            raise ValueError(
+                f"Score must be a finite non-negative number no greater than "
+                f"{MAX_SCORE_INCREMENT}."
+            )
 
-        added = math.floor(amount)
+        added = math.floor(points)
         previous_score = self.score
         self.score += added
-        milestone = (previous_score // SCORE_LIFE_THRESHOLD + 1) * SCORE_LIFE_THRESHOLD
-        awards: list[int] = []
-        while milestone <= self.score:
-            self.lives = min(99, self.lives + 1)
-            awards.append(milestone)
-            self._emit_audio_event("bonusLife", source="score-milestone", threshold=milestone)
-            milestone += SCORE_LIFE_THRESHOLD
-        return tuple(awards)
+        first_milestone = previous_score // SCORE_LIFE_THRESHOLD + 1
+        milestone_count = (
+            self.score // SCORE_LIFE_THRESHOLD
+            - previous_score // SCORE_LIFE_THRESHOLD
+        )
+        awards = tuple(
+            milestone_number * SCORE_LIFE_THRESHOLD
+            for milestone_number in range(
+                first_milestone, first_milestone + milestone_count,
+            )
+        )
+        self.lives = min(99, self.lives + milestone_count)
+        for milestone in awards:
+            self._emit_audio_event(
+                "bonusLife", source="score-milestone", threshold=milestone,
+            )
+        return awards
 
     def _sync_puzzle_geometry(self) -> None:
         if self.is_bonus:
