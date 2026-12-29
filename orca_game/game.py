@@ -190,6 +190,35 @@ _PUZZLE_UPDATE_ADAPTERS = {
     TideTrialPuzzle: _update_pair_puzzle,
 }
 
+# These runtimes intentionally own their update loop and accept only dt.
+# Keeping the list explicit prevents a newly added puzzle from silently using
+# the wrong call signature.
+_PUZZLE_DEFAULT_UPDATE_TYPES = frozenset({
+    LevelSevenPuzzle,
+    LevelEightPuzzle,
+    LevelTenPuzzle,
+    LevelElevenPuzzle,
+    LevelTwelvePuzzle,
+    LevelThirteenPuzzle,
+    LevelFourteenPuzzle,
+    LevelFifteenPuzzle,
+    LevelNineteenPuzzle,
+    LevelTwentyPuzzle,
+    CustomLevelPuzzle,
+})
+
+
+def _puzzle_update_adapter(puzzle):
+    puzzle_type = type(puzzle)
+    adapter = _PUZZLE_UPDATE_ADAPTERS.get(puzzle_type)
+    if adapter is not None:
+        return adapter
+    if puzzle_type in _PUZZLE_DEFAULT_UPDATE_TYPES:
+        return _update_default_puzzle
+    raise TypeError(
+        f"Puzzle runtime {puzzle_type.__name__} has no registered update adapter."
+    )
+
 
 def _overlaps(
     ax: float, ay: float, aw: float, ah: float,
@@ -1340,9 +1369,7 @@ class Game:
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        update_adapter = _PUZZLE_UPDATE_ADAPTERS.get(
-            type(self.puzzle), _update_default_puzzle,
-        )
+        update_adapter = _puzzle_update_adapter(self.puzzle)
         update_adapter(self, dt)
         if self.world.number == 18 or self.is_custom:
             self.puzzle.update_boss_station(dt, self.bosses.boss)
