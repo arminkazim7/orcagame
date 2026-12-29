@@ -7,6 +7,7 @@ from orca_game.game import Game
 
 from orca_game.tide_trials import (
     TIERS,
+    REALMS,
     SOLUTION_BOUNDS,
     generate_daily_tide_trials,
     generate_tide_trial,
@@ -266,10 +267,8 @@ def test_tide_trial_does_not_dispatch_campaign_calls_when_world_number_is_two():
 
 
 
-@pytest.mark.parametrize("realm", __import__("orca_game.tide_trials", fromlist=["REALMS"]).REALMS, ids=lambda realm: realm["id"])
+@pytest.mark.parametrize("realm", REALMS, ids=lambda realm: realm["id"])
 def test_game_tide_trial_isolated_from_campaign_level_runtime(realm):
-    from dataclasses import replace
-
     seed = next(
         candidate for candidate in range(10_000)
         if generate_tide_trial("easy", seed=candidate)["realm"]["id"] == realm["id"]
