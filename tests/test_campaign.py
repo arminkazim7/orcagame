@@ -500,3 +500,27 @@ def test_game_rejects_boss_world_without_solid_arena_floor():
 
     with pytest.raises(ValueError, match="requires a solid platform"):
         Game(custom_level=world)
+
+
+
+def test_add_score_rejects_strings_and_oversized_values():
+    from orca_game.game import Game
+
+    game = Game(1)
+    with pytest.raises(ValueError, match="no greater than"):
+        game.add_score("250")
+    with pytest.raises(ValueError, match="no greater than"):
+        game.add_score(1e18)
+    assert game.score == 0
+
+
+def test_add_score_calculates_milestones_with_bounded_increment():
+    from orca_game.game import Game, MAX_SCORE_INCREMENT
+
+    game = Game(1)
+    awards = game.add_score(MAX_SCORE_INCREMENT)
+
+    assert len(awards) == MAX_SCORE_INCREMENT // 10_000
+    assert awards[0] == 10_000
+    assert awards[-1] == MAX_SCORE_INCREMENT
+    assert game.lives == 99
