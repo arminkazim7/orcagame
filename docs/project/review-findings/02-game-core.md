@@ -58,7 +58,7 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "def _pulse_sonar\|_capture_sonar_returns(actor)" orca_game/game.py`
   - Related: `orca_game/sonar_radar.py`, `docs/FEATURE_BACKLOG.md`
 
-- [ ] **GAM-005** · Medium · Needs verification: Calls (whistle, low pulse, contact) only work in Level 2 and custom levels
+- [x] **GAM-005** · Medium · Needs verification: Calls (whistle, low pulse, contact) only work in Level 2 and custom levels
   - Evidence: `_try_calls` returns immediately unless `self.world.number == 2` or the level is custom (and always for Tide Trials).
   - Impact: If calls are meant to work elsewhere (low pulse against small fish, contact calls to companions in Levels 10 to 12, harmony gates), they do nothing there, which would be a parity gap with the JavaScript game.
   - Fix: Compare with `docs/PARITY_AND_ACCEPTANCE.md` and the archived source. If calls are intended everywhere, dispatch by a puzzle capability (`emit_call`) instead of a level number. If not, document the restriction.
