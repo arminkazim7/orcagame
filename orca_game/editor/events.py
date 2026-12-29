@@ -539,7 +539,13 @@ class EditorEventMixin:
                             self.selected = target
                             self.selected_items = {target} if target else set()
                         if self.selected:
-                            self.drag_world = world
+                            # Preserve sub-grid pointer precision while dragging;
+                            # snapping both endpoints independently distorts the delta.
+                            self.drag_world = geometry.world_position(
+                                event.pos, zoom=self.zoom, camera_x=self.camera_x,
+                                camera_y=self.camera_y, sidebar=SIDEBAR, topbar=42,
+                                grid=self.grid, snap=False,
+                            )
                             self.box_start = self.box_end = None
                         else:
                             self.box_start = world
@@ -685,7 +691,11 @@ class EditorEventMixin:
                 self.selected = next(iter(found)) if found else None
                 self.box_start = self.box_end = None
             if event.button == 1 and self.drag_world and self.selected:
-                now = self.world_pos(event.pos)
+                now = geometry.world_position(
+                    event.pos, zoom=self.zoom, camera_x=self.camera_x,
+                    camera_y=self.camera_y, sidebar=SIDEBAR, topbar=42,
+                    grid=self.grid, snap=False,
+                )
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 targets = set(self.selected_items) or {self.selected}
                 if dx or dy:
