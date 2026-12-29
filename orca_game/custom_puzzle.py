@@ -2461,6 +2461,41 @@ class CustomLevelPuzzle:
                 newly_revealed.append(device.id)
         return tuple(newly_revealed)
 
+    def activate_shootable(self, device_id: str) -> bool:
+        """Apply a projectile hit only to the matching authored shootable device."""
+        device = next(
+            (item for item in self.devices if item.id == device_id and item.shootable),
+            None,
+        )
+        if device is None:
+            return False
+        unmet = [
+            requirement for requirement in device.requires
+            if not _same_typed_state(
+                self._dependency_state(str(requirement["id"])),
+                requirement.get("state", True),
+            )
+        ]
+        if unmet:
+            self.last_hint = "This device is still locked by another puzzle mechanism."
+            return False
+        current = self.states.get(device_id, False)
+        next_state = (
+            not current if isinstance(current, bool)
+            else (int(current) + 1) % device.state_cycle
+            if device.state_cycle > 1 else int(current) + 1
+        )
+        self.states[device_id] = next_state
+        self._reveal_dependency_gated_devices()
+        self._schedule_device_transitions(device_id, next_state)
+        if self.kind in {"sequence_devices", "complete_sequence"} and not self.completed:
+            self._record_sequence_state(device_id, next_state)
+        else:
+            self._refresh_completion()
+            self.last_hint = f"{device.label} activated"
+        self.last_interaction_id = device_id
+        return True
+
     def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
         if self.companion_enabled and actor is not None:
             ax = float(getattr(actor, "center_x", actor.x))
