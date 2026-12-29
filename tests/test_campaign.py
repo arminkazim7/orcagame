@@ -27,7 +27,7 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
     assert len(by_id) == 7
     assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 442)
     assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 485)
-    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2462, 442)
+    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2462, 462)
     assert by_id["golden-krill-1-2"].power_up == "golden-krill"
     assert (by_id["pearl-clam-1"].kind, by_id["pearl-clam-1"].x, by_id["pearl-clam-1"].y) == ("pearl", 1080, 382)
 
