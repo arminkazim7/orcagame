@@ -55,3 +55,35 @@ def initial_campaign_objective(puzzle) -> str:
         raise TypeError(
             f"No initial objective is registered for {type(puzzle).__name__}."
         ) from exc
+
+
+
+_CAMPAIGN_COMPLETION_MESSAGES = {
+    LevelOnePuzzle: "The reef gate is awake. Swim to the exit.",
+    LevelTwoPuzzle: "The garden lantern is lit. Swim to the exit.",
+    LevelThreePuzzle: "The three reef hearts are restored. Enter the Coral Warden arena.",
+    LevelFourPuzzle: "The three guardian mirrors are aligned. Swim to the vault exit.",
+    LevelFivePuzzle: "The archive lift is powered. Swim to the exit.",
+    LevelSixPuzzle: "The Colossus Sanctuary is powered. Swim to the guardian arena.",
+    LevelEightPuzzle: "The rift gate is stabilized. Swim to the exit.",
+    LevelNinePuzzle: "The rift anchors are stabilized. Enter the Abyss Emperor arena.",
+    LevelTenPuzzle: "All three root gates are open. Swim to the exit.",
+    LevelElevenPuzzle: "The Mooncap Bloom is awake. Swim to the exit.",
+    LevelTwelvePuzzle: "The Kelp Cathedral is restored. Swim to the Kelp Guardian.",
+    LevelThirteenPuzzle: "The Frozen Labyrinth's aurora route is lit. Swim to the exit.",
+    LevelFourteenPuzzle: "All three ice floes are moored and their crossing currents are open. Swim to the exit.",
+    LevelFifteenPuzzle: "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart.",
+    LevelSixteenPuzzle: "The Hadal transit network is equalized. Swim to the exit.",
+    LevelSeventeenPuzzle: "The Black Smoker Fields are stabilized. Swim to the exit.",
+    LevelEighteenPuzzle: "The Abyssal Engine is restarted. Enter the Pressure Throne and expose the Hadal Sovereign.",
+    LevelNineteenPuzzle: "The Rune Fjords are restored. Swim to the exit.",
+    LevelTwentyPuzzle: "The World Tree roots are reconnected. Swim to the exit.",
+}
+
+
+def campaign_completion_message(puzzle) -> str:
+    """Return completion guidance for an exact campaign puzzle runtime."""
+    return _CAMPAIGN_COMPLETION_MESSAGES.get(
+        type(puzzle),
+        "All three echo beacons are active. Swim to the exit; the memory cache is optional.",
+    )

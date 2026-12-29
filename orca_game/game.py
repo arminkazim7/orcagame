@@ -45,7 +45,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
-from .campaign_objectives import initial_campaign_objective
+from .campaign_objectives import initial_campaign_objective, campaign_completion_message
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, nearest_stop
 from .moving_platforms import MovingPlatformSet
 from .ecosystem_fields import FieldSpec
@@ -1911,42 +1911,13 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    f"{self.tide_trial['title']} complete. Swim to the exit."
+                    f"{this.tide_trial['title']} complete. Swim to the exit."
                     if self.is_tide_trial
-                    else f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
+                    else f"Echo {this.bonus_stage} route restored. Enter the empowered guardian arena."
                     if self.is_bonus
-                    else "The reef gate is awake. Swim to the exit."
-                    if self.world.number == 1
-                    else "The garden lantern is lit. Swim to the exit."
-                    if self.world.number == 2
-                    else "The three reef hearts are restored. Enter the Coral Warden arena."
-                    if self.world.number == 3
-                    else "The three guardian mirrors are aligned. Swim to the vault exit."
-                    if self.world.number == 4
-                    else "The archive lift is powered. Swim to the exit."
-                    if self.world.number == 5
-                    else "The Colossus Sanctuary is powered. Swim to the guardian arena."
-                    if self.world.number == 6
-                    else "The rift gate is stabilized. Swim to the exit."
-                    if self.world.number == 8
-                    else "The rift anchors are stabilized. Enter the Abyss Emperor arena."
-                    if self.world.number == 9
-                    else "All three root gates are open. Swim to the exit."
-                    if self.world.number == 10
-                    else "The Mooncap Bloom is awake. Swim to the exit."
-                    if self.world.number == 11
-                    else "The Kelp Cathedral is restored. Swim to the Kelp Guardian." if self.world.number == 12
-                    else "The Frozen Labyrinth's aurora route is lit. Swim to the exit." if self.world.number == 13
-                    else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
-                    else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
-                    else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
-                    else "The Abyssal Engine is restarted. Enter the Pressure Throne and expose the Hadal Sovereign." if self.world.number == 18
-                    else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
-                    else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
-                    else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "The custom objective is complete. Swim to the exit."
                     if self.is_custom
-                    else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
+                    else campaign_completion_message(self.puzzle)
                 )
                 self._set_message(message, 5.0)
         if not is_partner:

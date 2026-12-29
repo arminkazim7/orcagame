@@ -895,3 +895,14 @@ def test_campaign_initial_objectives_cover_every_puzzle_runtime():
     for level_number in _CAMPAIGN_PUZZLE_FACTORIES:
         puzzle = _CAMPAIGN_PUZZLE_FACTORIES[level_number](create_campaign_level(level_number))
         assert initial_campaign_objective(puzzle)
+
+
+def test_campaign_completion_messages_are_dispatched_by_puzzle_runtime():
+    from orca_game.campaign_objectives import campaign_completion_message
+    from orca_game.game import _CAMPAIGN_PUZZLE_FACTORIES
+    from orca_game.world import create_campaign_level
+
+    for level_number, factory in _CAMPAIGN_PUZZLE_FACTORIES.items():
+        puzzle = factory(create_campaign_level(level_number))
+        assert campaign_completion_message(puzzle)
+    assert campaign_completion_message(_CAMPAIGN_PUZZLE_FACTORIES[1](create_campaign_level(1))) == "The reef gate is awake. Swim to the exit."
