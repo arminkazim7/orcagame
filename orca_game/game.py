@@ -288,7 +288,7 @@ class Game:
         self.partner_call_pulse_was_held = False
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
             self.partner.invulnerability_seconds = 1.1
         self.input = InputState()
         self.physics = SwimPhysics()
@@ -1856,7 +1856,8 @@ class Game:
         if not self.puzzle.completed and not (self.is_custom and self.custom_objective.get("type") == "defeat_boss"):
             return
         arena_x, _, _, _ = self.boss_arena
-        if self.player.x + self.player.width < arena_x:
+        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+        if not any(player.x + player.width >= arena_x for player in active_players):
             return
         if self.is_bonus:
             self.bonus_encounter = EchoEncounter(self.bonus_stage, self.boss_arena, self.difficulty)
