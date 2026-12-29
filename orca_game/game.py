@@ -1433,7 +1433,7 @@ class Game:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
             self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
-        elif self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
+        elif not self.is_tide_trial and self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
             old_floe_transforms = {
@@ -1952,7 +1952,9 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
+                    f"{self.tide_trial['title']} complete. Swim to the exit."
+                    if self.is_tide_trial
+                    else f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
                     if self.is_bonus
                     else "The reef gate is awake. Swim to the exit."
                     if self.world.number == 1
