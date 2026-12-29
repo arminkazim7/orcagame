@@ -325,6 +325,14 @@ def test_every_campaign_number_loads_its_own_layout_without_silent_fallback():
 
 
 
+def test_campaign_floors_accepts_campaign_level_and_platform_tuple():
+    from orca_game.world import campaign_floors
+
+    level = create_campaign_level(1)
+
+    assert campaign_floors(level.platforms) == campaign_floors(level)
+
+
 def test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups():
     """All 21 source layouts retain floor gaps, supported actors, and no static ledges."""
     from orca_game.world import campaign_floors
