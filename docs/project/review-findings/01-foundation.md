@@ -80,7 +80,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -n "__post_init__" orca_game/world.py`
   - Related: `orca_game/models.py`, `orca_game/renderer.py`
 
-- [ ] **WLD-008** · Low · Needs verification: Frozen dataclasses hold mutable dicts
+- [x] **WLD-008** · Low · Needs verification: Frozen dataclasses hold mutable dicts
   - Evidence: `CampaignLevel` is `frozen=True, slots=True` but has dict-typed fields (`light_network`, `breath_profile`, `pressure_profile`, `predator_prey`) and tuples of dicts (`puzzle_devices`, `movable_objects`, `current_zones`, ...).
   - Impact: Frozen suggests deep immutability, but the nested dicts can be edited by any consumer, and once populated the generated `__hash__` raises `TypeError`. Shared dicts could leak state between a level and its restored copy.
   - Fix: Check how other modules populate and read these fields. Either deep-freeze them (tuples and `MappingProxyType`), or document them as mutable and stop using the level as a hash key.
