@@ -111,7 +111,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Done when: No magic placement numbers remain in the placement helpers, and the hazard filter is computed once.
   - Verify: `grep -n "pickup_vertical_offset\|trailing_inset\|2400.0" orca_game/world.py`
 
-- [ ] **WLD-012** · Info · Confirmed in the code read: Flora placement assumes three levels per world
+- [x] **WLD-012** · Info · Confirmed in the code read: Flora placement assumes three levels per world
   - Evidence: `create_campaign_level` derives the species with `(number - 1) % len(primary_kinds)` and `_WORLD_FLORA[level.world_id]`, with fixed x fractions (0.28, 0.73) and y values (190 + i*18, 235 - i*14).
   - Impact: It works only while each world has exactly three consecutive levels starting at 1 mod 3. A new world or a different level count gives the wrong species, and an unknown world raises a bare `KeyError`.
   - Fix: Compute the index from the level's position within its world (or store the species in the level data) and raise a clear error for an unknown world.
