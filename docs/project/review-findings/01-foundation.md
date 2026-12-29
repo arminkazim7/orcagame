@@ -24,7 +24,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
 
 **Findings** (tick the box in the same pull request that fixes it)
 
-- [ ] **WLD-001** · Medium · Confirmed in the code read: Level 1 is the implicit fall-through default of the level dispatch
+- [x] **WLD-001** · Medium · Confirmed in the code read: Level 1 is the implicit fall-through default of the level dispatch
   - Evidence: `_create_campaign_level_without_flora` has `if number == 2` through `if number == 21` branches that return, and Level 1's layout is the code that follows them. The module docstring promises that unsupported levels fail explicitly instead of showing another stage's geometry, and a test docstring records a past regression where Level 7 had no dispatch entry and silently returned Level 1.
   - Impact: Removing or mistyping any branch (or adding a level to the range check without a builder) silently serves Level 1 geometry under another level's name. The regression test only covers numbers 1 to 21 as they exist today.
   - Fix: Replace the if-chain with an explicit table `_LEVEL_BUILDERS = {1: _create_coral_level_one, 2: ..., 21: ...}`, move the Level 1 literal into its own function, and look the builder up with a clear error for missing keys. Derive the valid range from the table.
@@ -32,7 +32,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -n "if number ==" orca_game/world.py | head -30`
   - Related: `tests/test_campaign.py`
 
-- [ ] **WLD-002** · Low · Confirmed in the code read: Invalid level numbers raise `NotImplementedError` with a stale message
+- [x] **WLD-002** · Low · Confirmed in the code read: Invalid level numbers raise `NotImplementedError` with a stale message
   - Evidence: Out-of-range and non-integer inputs raise `NotImplementedError("Campaign level N has not been migrated to Python yet")`, although all 21 levels are ported. Three tests assert this exact type and message (`test_campaign_layout_import_supports_all_twenty_one_levels`, `test_campaign_layout_rejects_non_integer_and_out_of_range_numbers`).
   - Impact: Callers cannot tell a bad argument from missing work, and the message tells maintainers a migration is pending when it is not. Code that catches `NotImplementedError` to mean "not ported yet" would swallow real input errors.
   - Fix: Raise `ValueError` (or `LookupError`) with a message such as "Campaign level must be an integer from 1 to 21, got ..." and update the three tests in the same change.
@@ -40,7 +40,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -rn "has not been migrated\|NotImplementedError" orca_game tests`
   - Related: `tests/test_campaign.py`, `orca_game/game.py`, `orca_game/world_map.py`
 
-- [ ] **WLD-003** · Medium · Confirmed in the code read: 21 hand-copied builders repeat shared constants; `WORLD_WIDTH` is imported but unused
+- [x] **WLD-003** · Medium · Confirmed in the code read: 21 hand-copied builders repeat shared constants; `WORLD_WIDTH` is imported but unused
   - Evidence: Every builder repeats `width=4_800`, `start=(80, GROUND_Y - 48)`, `exit_bounds=(4_690, GROUND_Y - 90, 70, 90)` and a per-world `background`/`theme`. `WORLD_WIDTH` is imported from `config` and never used. Many levels in a realm repeat identical decoration lists.
   - Impact: A change to the level width, start or exit needs 21 edits and drifts silently. The unused import fails a linter. Per-world identity (background, theme) can differ between sibling levels by typo.
   - Fix: Define per-world presets once (background, theme, flora) and per-level data tables, use `WORLD_WIDTH` and shared start/exit helpers, and keep exact-record parity tests so the refactor is provably behaviour-neutral. Make the Level 6 width an explicit field.
@@ -88,7 +88,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -rn "puzzle_devices=\|light_network=\|replace(.*world" orca_game | head -20`
   - Related: `orca_game/game.py`, `orca_game/custom_level.py`
 
-- [ ] **WLD-009** · Low · Confirmed in the code read: Docstrings and comments point to the removed JavaScript source
+- [x] **WLD-009** · Low · Confirmed in the code read: Docstrings and comments point to the removed JavaScript source
   - Evidence: The module docstring says "translated from src/worlds/level-data.js". Builders cite `AUTHORED_LEVELS[n]` and comments mention `createLevel()` and `levels.js`. The JavaScript source is removed from `main` and kept only at tag `javascript-final`.
   - Impact: Maintainers cannot find the referenced files, and the references suggest a live source of truth that no longer exists.
   - Fix: Reference the tag explicitly (for example "javascript-final:src/worlds/level-data.js") or drop the pointer, and state that the Python data is now authoritative.
@@ -104,7 +104,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -rln "create_campaign_level" tests; grep -rn "parity" tests/test_campaign_current_echo_parity.py | head`
   - Related: `tests/test_campaign_current_echo_parity.py`, `tests/test_puzzle_data_parity.py`, `docs/PARITY_AND_ACCEPTANCE.md`
 
-- [ ] **WLD-011** · Low · Confirmed in the code read: Unnamed placement constants and a doubled hazard filter
+- [x] **WLD-011** · Low · Confirmed in the code read: Unnamed placement constants and a doubled hazard filter
   - Evidence: Insets 12/42 (pickup) and 20/50 (spawn), the 20 px search step, the 30 px pickup size, vertical offsets 15/36/38, the badge offsets -15/-38 and the Double Shot x of 2400.0 are inline literals. The hazard-clearance expression evaluates the same vertical-overlap filter twice (once for `min`, once for `any`).
   - Impact: The numbers encode the pickup size and source margins implicitly, so changing the pickup size breaks placement silently, and the duplicated expression is easy to edit in only one place.
   - Fix: Name the constants (for example `PICKUP_SIZE`, `PICKUP_INSET`, `SPAWN_INSET`, `CHECKPOINT_OFFSET`), compute the overlapping hazards once, and take the Double Shot x from data.
