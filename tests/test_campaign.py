@@ -751,3 +751,21 @@ def test_puzzle_call_listener_can_reject_a_call_without_audio():
     game._try_calls(controls=controls)
 
     assert not any(event == "call" for event, _ in game.audio_events)
+
+
+
+def test_gameplay_balance_constants_define_core_game_tuning():
+    from orca_game.config import (
+        CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, JOURNAL_SCAN_RADIUS,
+        MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
+        PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
+        RECOVERY_FREEZE_SECONDS, RECOVERY_INVULNERABILITY_SECONDS,
+        RECOVERY_LIVES, SCORE_LIFE_THRESHOLD, SHOT_ENEMY_SCORE_AWARD,
+    )
+
+    assert (RECOVERY_LIVES, MAX_LIVES, SCORE_LIFE_THRESHOLD) == (3, 99, 10_000)
+    assert (SHOT_ENEMY_SCORE_AWARD, PEARL_SCORE_AWARD) == (250, 500)
+    assert (PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPEED, PROJECTILE_SPREAD_SPEED) == (0.22, 560.0, 65.0)
+    assert (RECOVERY_INVULNERABILITY_SECONDS, RECOVERY_FREEZE_SECONDS) == (1.5, 0.6)
+    assert (PICKUP_COLLISION_SIZE, FALL_RECOVERY_MARGIN) == (30.0, 120.0)
+    assert (JOURNAL_SCAN_RADIUS, CONTACT_CALL_RANGE) == (680.0, 900.0)

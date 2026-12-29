@@ -7,7 +7,16 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .camera import Camera
-from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
+from .config import (
+    CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, INITIAL_INVULNERABILITY_SECONDS,
+    JOURNAL_SCAN_RADIUS, MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
+    PLAYER_DAMAGE_INVULNERABILITY_SECONDS, PLAYER_FALL_INVULNERABILITY_SECONDS,
+    PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
+    PROTECTION_INVULNERABILITY_SECONDS, RECOVERY_FREEZE_SECONDS,
+    RECOVERY_INVULNERABILITY_SECONDS, RECOVERY_LIVES, SCORE_LIFE_THRESHOLD,
+    SHOT_ENEMY_SCORE_AWARD, SIMULATION_STEP, STARTING_LIVES,
+    PARTNER_INITIAL_INVULNERABILITY_SECONDS, GROUND_Y, WINDOW_HEIGHT, WINDOW_WIDTH,
+)
 from .controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
 from .enemies import DIFFICULTY, WalkerSystem
 from .bosses import BossSystem
@@ -49,7 +58,6 @@ from .journal import nearest_species
 from .sonar_radar import sonar_caption
 
 
-SCORE_LIFE_THRESHOLD = 10_000
 MAX_SCORE_INCREMENT = 1_000_000
 
 
@@ -314,7 +322,7 @@ class Game:
             )
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
-        self.player.invulnerability_seconds = 0.9
+        self.player.invulnerability_seconds = INITIAL_INVULNERABILITY_SECONDS
         self.coop_enabled = bool(coop)
         self.partner: Player | None = None
         self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
@@ -329,7 +337,7 @@ class Game:
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
             self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
-            self.partner.invulnerability_seconds = 1.1
+            self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
         self.input = InputState()
         self.physics = SwimPhysics()
         self.movable_objects = self._create_custom_movable_objects()
@@ -581,7 +589,7 @@ class Game:
         self.running = True
         self.level_complete = False
 
-        self.lives = 3
+        self.lives = STARTING_LIVES
         self.score = 0
         self.deaths = 0
         self.badges: set[int] = set()
@@ -1543,7 +1551,7 @@ class Game:
         for event in self.walkers.update(dt, active_players, self.active_platforms):
             if event.kind == "stomp":
                 self._emit_audio_event("enemyDefeat")
-                awards = self.add_score(250)
+                awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
                 message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
                 if awards:
                     message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
@@ -1662,7 +1670,7 @@ class Game:
                 first_milestone, first_milestone + milestone_count,
             )
         )
-        self.lives = min(99, self.lives + milestone_count)
+        self.lives = min(MAX_LIVES, self.lives + milestone_count)
         for milestone in awards:
             self._emit_audio_event(
                 "bonusLife", source="score-milestone", threshold=milestone,
@@ -1757,20 +1765,20 @@ class Game:
                 if other_player is not None and math.hypot(
                     other_player.center_x - player.center_x,
                     other_player.center_y - player.center_y,
-                ) <= 900.0:
+                ) <= CONTACT_CALL_RANGE:
                     record_response = getattr(self.puzzle, "record_contact_response", None)
                     if callable(record_response):
                         record_response(other_player, 1 - actor_index)
                     self._emit_audio_event(
                         "call", call="contact", pitch=0.92,
                         source_x=player.center_x, listener_x=other_player.center_x,
-                        pan_range=900.0,
+                        pan_range=CONTACT_CALL_RANGE,
                     )
             if call == "contact":
                 self._emit_audio_event(
                     "call", call=call,
                     source_x=player.center_x, listener_x=player.center_x,
-                    pan_range=900.0,
+                    pan_range=CONTACT_CALL_RANGE,
                 )
             else:
                 self._emit_audio_event("call", call=call)
@@ -1872,7 +1880,7 @@ class Game:
         active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
         guardians = (active_boss,) if active_boss is not None else ()
         origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
-        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0, ambient=self.world.decorations)
+        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=JOURNAL_SCAN_RADIUS, ambient=self.world.decorations)
         if result is None:
             return
         species, _distance = result
@@ -1996,10 +2004,10 @@ class Game:
         self._emit_audio_event("shoot")
         x = player.x + player.width + 2 if player.facing > 0 else player.x - 10
         y = player.y + player.height * 0.48
-        velocity_x = 560 * player.facing
+        velocity_x = PROJECTILE_SPEED * player.facing
         if player.double_shot:
-            self.projectiles.append(Projectile(x, y - 3, velocity_x, -65))
-            self.projectiles.append(Projectile(x, y + 3, velocity_x, 65))
+            self.projectiles.append(Projectile(x, y - 3, velocity_x, -PROJECTILE_SPREAD_SPEED))
+            self.projectiles.append(Projectile(x, y + 3, velocity_x, PROJECTILE_SPREAD_SPEED))
         else:
             self.projectiles.append(Projectile(x, y, velocity_x))
 
@@ -2009,7 +2017,7 @@ class Game:
         """Apply the same input edge, cooldown and firing path to either diver."""
         if not controls.is_down("shoot") or getattr(self, cooldown_attribute) > 0:
             return
-        setattr(self, cooldown_attribute, 0.22)
+        setattr(self, cooldown_attribute, PLAYER_SHOT_COOLDOWN_SECONDS)
         self._fire(player)
 
     def _update_partner_shooting(self, dt: float) -> None:
@@ -2064,7 +2072,7 @@ class Game:
                 projectile.alive = False
                 if defeated:
                     self._emit_audio_event("enemyDefeat")
-                    awards = self.add_score(250)
+                    awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
                     message = "Enemy defeated. +250 points."
                     if awards:
                         message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
@@ -2079,7 +2087,7 @@ class Game:
                 continue
             collector = next((
                 player for player in players
-                if _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, 30, 30)
+                if _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, PICKUP_COLLISION_SIZE, PICKUP_COLLISION_SIZE)
             ), None)
             if collector is None:
                 continue
@@ -2091,7 +2099,7 @@ class Game:
                 self._apply_power_up(item.power_up or "", collector)
             elif item.kind == "life":
                 self._emit_audio_event("bonusLife")
-                self.lives = min(99, self.lives + 1)
+                self.lives = min(MAX_LIVES, self.lives + 1)
                 self._set_message("Bonus life collected.")
             elif item.kind == "checkpoint":
                 self._emit_audio_event("checkpoint")
@@ -2101,7 +2109,7 @@ class Game:
                 self.badges.add(self.world.number)
                 self._set_message(f"{self.world.world_name} badge collected.")
             elif item.kind == "pearl":
-                self.add_score(500)
+                self.add_score(PEARL_SCORE_AWARD)
                 self._set_message("Pearl clam collected. +500 points!")
 
     def _set_size(self, scale: float) -> None:
@@ -2151,13 +2159,13 @@ class Game:
 
         if player.protection_hits > 0:
             player.protection_hits -= 1
-            player.invulnerability_seconds = 0.65
+            player.invulnerability_seconds = PROTECTION_INVULNERABILITY_SECONDS
             if player.protection_hits == 0 and player.active_power_up == "bubble-shell":
                 player.active_power_up = None
             self._set_message("Bubble protection absorbed the hit.")
             return False
 
-        player.invulnerability_seconds = 1.1
+        player.invulnerability_seconds = PLAYER_DAMAGE_INVULNERABILITY_SECONDS
         player.vy = -230.0
         player.vx = -player.facing * 110.0
         damage = max(1, int(amount))
@@ -2254,10 +2262,10 @@ class Game:
 
     def _recover_at_checkpoint(self) -> None:
         self.deaths += 1
-        self.lives = 3
+        self.lives = RECOVERY_LIVES
         self._clear_power_up()
         destination = self.checkpoint or self.world.start
-        self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        self._respawn(destination, invulnerability=RECOVERY_INVULNERABILITY_SECONDS, freeze=RECOVERY_FREEZE_SECONDS)
         if self.is_custom and self.custom_moving_platforms is not None:
             self.custom_moving_platforms.reset()
         if self.partner is not None:
@@ -2265,7 +2273,7 @@ class Game:
             self._place_at_supported_spawn(
                 self.partner, (partner_x, destination[1]),
             )
-            self.partner.invulnerability_seconds = 1.5
+            self.partner.invulnerability_seconds = RECOVERY_INVULNERABILITY_SECONDS
             self.partner.protection_hits = 0
             self.partner.active_power_up = None
             self.partner.size_scale = 1.0
@@ -2293,7 +2301,7 @@ class Game:
         player = player or self.player
         is_partner = player is self.partner
         cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds
-        if player.y <= GROUND_Y + 120 or cooldown > 0:
+        if player.y <= GROUND_Y + FALL_RECOVERY_MARGIN or cooldown > 0:
             return
 
         if self.surface_system is not None:
@@ -2307,9 +2315,9 @@ class Game:
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
-            self.partner_fall_recovery_seconds = 0.6
+            self.partner_fall_recovery_seconds = RECOVERY_FREEZE_SECONDS
         else:
-            self.fall_recovery_seconds = 0.6
+            self.fall_recovery_seconds = RECOVERY_FREEZE_SECONDS
         if self.lives <= 0:
             self._recover_at_checkpoint()
             return
@@ -2325,14 +2333,14 @@ class Game:
             player.x, player.y = other_player.x, other_player.y
             player.vx = player.vy = 0.0
             player.grounded = True
-            player.invulnerability_seconds = 1.1
-            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
+            self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         elif not is_partner:
-            self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
+            self._respawn(self.world.start, invulnerability=PLAYER_FALL_INVULNERABILITY_SECONDS, freeze=RECOVERY_FREEZE_SECONDS)
         else:
             self._place_at_supported_spawn(player, self.world.start)
-            player.invulnerability_seconds = 1.1
-            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
+            self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         self._set_message(
             f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
         )
