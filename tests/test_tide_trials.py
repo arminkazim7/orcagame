@@ -250,6 +250,17 @@ def test_playable_trial_uses_source_arena_and_scaled_device_coordinates():
 
 
 
+def test_tide_trial_realm_eighteen_does_not_create_campaign_pressure_depth():
+    from orca_game.game import Game
+    from orca_game.tide_trials import TIDE_TRIALS
+
+    trial = next(item for item in TIDE_TRIALS if item["realm"]["level"] == 18)
+    game = Game(tide_trial=trial)
+
+    assert game.pressure_depth is None
+    assert game.pressure_depth_partner is None
+
+
 def test_tide_trial_does_not_dispatch_campaign_calls_when_world_number_is_two():
     from dataclasses import replace
 
