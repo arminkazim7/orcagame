@@ -28,16 +28,16 @@ from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
 from .level_nine import LevelNinePuzzle
-from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS, sync_level_ten_geometry
+from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS, sync_level_ten_geometry, create_level_ten_gate_platforms
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
-from .level_fourteen import LevelFourteenPuzzle, FLOES, sync_level_fourteen_geometry
+from .level_fourteen import LevelFourteenPuzzle, FLOES, sync_level_fourteen_geometry, create_level_fourteen_floe_platforms
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
-from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem, sync_level_nineteen_geometry
+from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem, sync_level_nineteen_geometry, create_level_nineteen_shade_gate
 from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
@@ -679,7 +679,10 @@ class Game:
 
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
-        self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
+        self._norns_gate = (
+            create_level_nineteen_shade_gate()
+            if isinstance(self.puzzle, LevelNineteenPuzzle) else None
+        )
         self.active_platforms = list(self.world.platforms)
         self._custom_kelp_gate_platforms = {
             str(field["id"]): Platform(
@@ -696,13 +699,16 @@ class Game:
                 object_id = str(definition["id"])
                 self.active_platforms.append(platform)
                 self._custom_moving_platform_platforms[object_id] = platform
-        if self.is_bonus or (level_number == 19 and not self.is_tide_trial):
+        if self.is_bonus or isinstance(self.puzzle, LevelNineteenPuzzle):
             self.puzzle.light_obstacles = self.active_platforms
-        self._kelp_gate_platforms = {
-            field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
-            for field in LEVEL_TEN_FIELDS if field.gate is not None
-        } if level_number == 10 and not self.is_tide_trial else {}
-        self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 and not self.is_tide_trial else {}
+        self._kelp_gate_platforms = (
+            create_level_ten_gate_platforms()
+            if isinstance(self.puzzle, LevelTenPuzzle) and not self.is_tide_trial else {}
+        )
+        self._ice_floe_platforms = (
+            create_level_fourteen_floe_platforms()
+            if isinstance(self.puzzle, LevelFourteenPuzzle) and not self.is_tide_trial else {}
+        )
         self._sync_puzzle_geometry()
 
     def transition_environment(
