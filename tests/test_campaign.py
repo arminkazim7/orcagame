@@ -587,3 +587,40 @@ def test_initial_objective_messages_cover_level_seven_and_custom_levels():
     )
     assert "Find the hidden lagoon" in custom.status_message
 
+def test_partner_sonar_emits_partner_relative_radar_markers_and_captions():
+    from types import SimpleNamespace
+
+    from orca_game.game import Game
+
+    game = Game(coop=True)
+    game.partner.x = 1_000
+    game.partner.y = 250
+    device = SimpleNamespace(
+        id="hidden-relay", x=1_360.0, y=270.0,
+        label="Hidden relay", hidden=True,
+    )
+
+    class SonarPuzzle:
+        devices = (device,)
+        revealed = {"hidden-relay"}
+        states = {"hidden-relay": False}
+        sonar_range = 800.0
+        last_hint = "Partner sonar pulse emitted."
+
+        def sonar(self, actor):
+            self.sonar_actor = actor
+
+    game.puzzle = SonarPuzzle()
+    game._pulse_sonar(game.partner, 1)
+
+    returns = [
+        payload for event, payload in game.audio_events
+        if event == "sonarReturn"
+    ]
+    assert len(returns) == 1
+    assert returns[0]["listener_x"] == game.partner.center_x
+    assert returns[0]["source_x"] == device.x
+    assert game.sonar_markers[0]["id"] == "hidden-relay"
+    assert "Hidden relay" in game.status_message
+    assert game.puzzle.sonar_actor is game.partner
+

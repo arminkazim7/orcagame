@@ -1742,30 +1742,38 @@ class Game:
             self.call_pulse_was_held = pulse_held
             self.call_contact_was_held = contact_held
 
+    def _pulse_sonar(self, actor: Player, player_index: int) -> None:
+        """Apply the same puzzle, radar, caption and journal sonar path to either diver."""
+        self._emit_audio_event("sonar", **({"intensity": 0.72} if player_index else {}))
+        hint = "Partner sonar pulse emitted." if player_index else "Sonar pulse emitted."
+        if hasattr(self.puzzle, "sonar"):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                self.puzzle.sonar(actor, player_index=player_index)
+            else:
+                self.puzzle.sonar(actor)
+            hint = self.puzzle.last_hint or hint
+
+        returns = self._capture_sonar_returns(actor)
+        captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
+        self._record_journal_scan(actor)
+        if captions_enabled and returns:
+            captions = [
+                sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
+                for item in returns[:3]
+            ]
+            if len(returns) > 3:
+                captions.append(f"{len(returns) - 3} more sonar returns")
+            self._set_message("   ·   ".join(captions), 3.2)
+        else:
+            fallback = "Partner sonar pulse emitted." if player_index else "Sonar pulse emitted."
+            self._set_message(
+                hint if self.accessibility.get("sonar_hints", True) else fallback
+            )
+
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held:
-            self._emit_audio_event("sonar")
-            hint = "Sonar pulse emitted."
-            if hasattr(self.puzzle, "sonar"):
-                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                    self.puzzle.sonar(self.player, player_index=0)
-                else:
-                    self.puzzle.sonar(self.player)
-                hint = self.puzzle.last_hint or hint
-            returns = self._capture_sonar_returns(self.player)
-            captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
-            self._record_journal_scan(self.player)
-            if captions_enabled and returns:
-                captions = [
-                    sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
-                    for item in returns[:3]
-                ]
-                if len(returns) > 3:
-                    captions.append(f"{len(returns) - 3} more sonar returns")
-                self._set_message("   ·   ".join(captions), 3.2)
-            else:
-                self._set_message(hint if self.accessibility.get("sonar_hints", True) else "Sonar pulse emitted.")
+            self._pulse_sonar(self.player, 0)
         self.sonar_was_held = held
 
     def _capture_sonar_returns(self, actor: Player) -> list[dict[str, object]]:
@@ -1924,16 +1932,7 @@ class Game:
             return
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held:
-            self._emit_audio_event("sonar", intensity=0.72)
-            hint = "Partner sonar pulse emitted."
-            if hasattr(self.puzzle, "sonar"):
-                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                    self.puzzle.sonar(self.partner, player_index=1)
-                else:
-                    self.puzzle.sonar(self.partner)
-                hint = self.puzzle.last_hint or hint
-            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
-            self._record_journal_scan(self.partner)
+            self._pulse_sonar(self.partner, 1)
         self.partner_sonar_was_held = held
 
     def _fire(self, player: Player) -> None:
