@@ -1607,19 +1607,40 @@ _WORLD_FLORA = {
 }
 
 
+_WORLD_LEVEL_ORDER = {
+    "coral-coast": (1, 2, 3),
+    "sunken-ruins": (4, 5, 6),
+    "deep-sea-trench": (7, 8, 9),
+    "kelp-forest": (10, 11, 12),
+    "arctic-ice-shelf": (13, 14, 15),
+    "hadal-depths": (16, 17, 18),
+    "nordic-realms": (19, 20, 21),
+}
+
+def _flora_species_for_level(level: CampaignLevel) -> tuple[str, str, int]:
+    try:
+        primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
+        level_order = _WORLD_LEVEL_ORDER[level.world_id]
+    except KeyError as error:
+        raise ValueError(f"No campaign flora is configured for world {level.world_id!r}") from error
+    try:
+        species_index = level_order.index(level.number)
+    except ValueError as error:
+        raise ValueError(f"Campaign level {level.number} is not registered in world {level.world_id!r}") from error
+    return primary_kinds[species_index], secondary_kinds[species_index], species_index
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
     """Return a campaign level with two distinct flora species from its realm."""
     level = _apply_swim_through_campaign_geometry(
         _create_campaign_level_without_flora(number)
     )
-    primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
-    # Each world spans three consecutive campaign levels. Both species vary
-    # by stage; place them in separate distant scenery clusters above the
-    # active route so they add visual identity without obscuring gameplay.
-    species_index = (number - 1) % len(primary_kinds)
+    primary_kind, secondary_kind, species_index = _flora_species_for_level(level)
+    # Species selection follows the explicit level order for this world, not
+    # the campaign's global level number.
     species = (
-        (primary_kinds[species_index], level.width * 0.28, 190 + species_index * 18, 1.10),
-        (secondary_kinds[species_index], level.width * 0.73, 235 - species_index * 14, 1.25),
+        (primary_kind, level.width * 0.28, 190 + species_index * 18, 1.10),
+        (secondary_kind, level.width * 0.73, 235 - species_index * 14, 1.25),
     )
     flora = tuple(
         Decoration(kind, x, y, scale)
