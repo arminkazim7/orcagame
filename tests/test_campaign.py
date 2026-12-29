@@ -572,3 +572,18 @@ def test_add_score_calculates_milestones_with_bounded_increment():
     assert awards[0] == 10_000
     assert awards[-1] == MAX_SCORE_INCREMENT
     assert game.lives == 99
+
+
+def test_initial_objective_messages_cover_level_seven_and_custom_levels():
+    from orca_game.game import Game
+    from orca_game.world import create_campaign_level
+
+    level_seven = Game(7)
+    assert "Echo Caverns" in level_seven.status_message
+
+    custom = Game(
+        custom_level=create_campaign_level(1),
+        custom_objective={"type": "reach_exit", "title": "Find the hidden lagoon"},
+    )
+    assert "Find the hidden lagoon" in custom.status_message
+
