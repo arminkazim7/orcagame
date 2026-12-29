@@ -278,3 +278,13 @@ def sync_level_ten_geometry(puzzle, active_platforms, gate_platforms):
             active_platforms.append(platform)
         elif not blocked and present:
             active_platforms.remove(platform)
+
+
+def create_level_ten_gate_platforms():
+    """Build collision platforms for Level Ten's authored gated kelp fields."""
+    from .models import Platform
+
+    return {
+        field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
+        for field in LEVEL_TEN_FIELDS if field.gate is not None
+    }

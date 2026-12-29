@@ -788,3 +788,18 @@ def test_campaign_geometry_sync_dispatches_to_level_owned_helpers(level_number):
         assert all(platform in game.active_platforms for platform in game._ice_floe_platforms.values())
     else:
         assert game._norns_gate in game.active_platforms
+
+
+
+def test_campaign_level_modules_build_their_own_dynamic_platforms():
+    from orca_game.level_ten import create_level_ten_gate_platforms
+    from orca_game.level_fourteen import create_level_fourteen_floe_platforms
+    from orca_game.level_nineteen import create_level_nineteen_shade_gate
+
+    kelp_gates = create_level_ten_gate_platforms()
+    floe_platforms = create_level_fourteen_floe_platforms()
+    shade_gate = create_level_nineteen_shade_gate()
+
+    assert set(kelp_gates) == {"fan-root-gate"}
+    assert set(floe_platforms) == {"west-floe", "middle-floe", "east-floe"}
+    assert shade_gate.id == "norns-shade-cache-gate"
