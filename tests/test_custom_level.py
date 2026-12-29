@@ -8042,3 +8042,34 @@ def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
     assert puzzle.smoker_thermal_warned == set()
     assert puzzle.smoker_thermal_warning == ""
     assert puzzle.thermal_warning == ""
+
+
+
+def test_custom_pressure_emitters_sharing_device_keep_independent_activation_state() -> None:
+    from types import SimpleNamespace
+
+    game = Game(custom_level=to_campaign_level(sample_level()))
+    fired: list[str] = []
+
+    class RecordingNetwork:
+        def __init__(self, emitter_id: str) -> None:
+            self.emitter = SimpleNamespace(id=emitter_id, cooldown=1.0)
+
+        def fire(self, actors) -> None:
+            fired.append(self.emitter.id)
+
+    game.custom_pressure_networks = [
+        ("shared-controller", 1, RecordingNetwork("emitter-one"), 0.0),
+        ("shared-controller", 2, RecordingNetwork("emitter-two"), 0.0),
+    ]
+    game.puzzle.states["shared-controller"] = 1
+
+    for _ in range(7):
+        game._apply_custom_pressure_fields(0.05)
+
+    assert fired == ["emitter-one"]
+    assert game.custom_pressure_network_active == {
+        "emitter-one": True,
+        "emitter-two": False,
+    }
+    assert game.custom_pressure_network_warnings == {}

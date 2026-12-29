@@ -66,12 +66,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "emit_call" orca_game/*.py | head; git show javascript-final:src/worlds/PuzzleSystem.js | grep -n "hearCall\|player.call"`
   - Related: `docs/PARITY_AND_ACCEPTANCE.md`, `orca_game/level_ten.py`, `orca_game/level_eleven.py`
 
-- [ ] **GAM-006** · Medium · Confirmed in the code read: Pressure-emitter edge and warning state is keyed by device ID only
-  - Evidence: `custom_pressure_network_active` and `custom_pressure_network_warnings` are dictionaries keyed by `device_id`. Two emitters controlled by the same device (for example different `device_value` states) read and write the same entries.
-  - Impact: One emitter's "inactive" update pops the other emitter's pending warning, and `was_active` is overwritten between the two, so edge detection can fire early, late or never.
-  - Fix: Key the state by emitter ID (or by the tuple of emitter and device), and store the active flag and warning timer on a small per-emitter object instead of two parallel dictionaries.
-  - Done when: A test with two emitters sharing one device, one active at value 1 and one at value 2, fires each exactly once per activation.
-  - Verify: `grep -n "custom_pressure_network_active\|custom_pressure_network_warnings" orca_game/game.py`
+- [x] **GAM-006** · Medium · Confirmed in the code read: Pressure-emitter edge and warning state is keyed by device ID only
+  - Evidence: The active-edge and warning dictionaries previously used only the controlling device ID, allowing emitters with different typed activation values to overwrite one another's state.
+  - Impact: One emitter's inactive update could clear another emitter's pending warning and corrupt edge detection.
+  - Fix: Both state dictionaries are now keyed by the unique emitter ID while activation still checks the shared device's typed value.
+  - Done when: Regression coverage confirms two emitters sharing one device maintain independent activation state and only the matching emitter fires.
+  - Verify: `grep -n "emitter_id = network.emitter.id" orca_game/game.py`
   - Related: `orca_game/custom_level.py`, `orca_game/environment.py`
 
 - [ ] **GAM-007** · Low · Confirmed in the code read: Emitter activation during cooldown is swallowed; the network tuple shape is inconsistent

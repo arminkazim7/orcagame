@@ -919,21 +919,22 @@ class Game:
                 active = _same_typed_state(
                     self.puzzle.states.get(device_id), device_value,
                 )
-                was_active = self.custom_pressure_network_active.get(device_id, False)
+                emitter_id = network.emitter.id
+                was_active = self.custom_pressure_network_active.get(emitter_id, False)
                 if active and not was_active and cooldown <= 0.0:
-                    self.custom_pressure_network_warnings[device_id] = 0.35
+                    self.custom_pressure_network_warnings[emitter_id] = 0.35
                 if not active:
-                    self.custom_pressure_network_warnings.pop(device_id, None)
-                warning = self.custom_pressure_network_warnings.get(device_id, 0.0)
+                    self.custom_pressure_network_warnings.pop(emitter_id, None)
+                warning = self.custom_pressure_network_warnings.get(emitter_id, 0.0)
                 if active and warning > 0.0:
                     warning = max(0.0, warning - step)
                     if warning <= 1e-9:
-                        self.custom_pressure_network_warnings.pop(device_id, None)
+                        self.custom_pressure_network_warnings.pop(emitter_id, None)
                         network.fire(actors)
                         cooldown = network.emitter.cooldown
                     else:
-                        self.custom_pressure_network_warnings[device_id] = warning
-                self.custom_pressure_network_active[device_id] = active
+                        self.custom_pressure_network_warnings[emitter_id] = warning
+                self.custom_pressure_network_active[emitter_id] = active
             updated_networks.append((device_id, device_value, network, cooldown))
         self.custom_pressure_networks = updated_networks
 
