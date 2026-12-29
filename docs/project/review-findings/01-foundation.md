@@ -56,7 +56,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -rn "8_200\|8200\|8_090" orca_game tests docs; git show javascript-final:src/worlds/levels.js | grep -n "width\|8200"`
   - Related: `docs/PARITY_AND_ACCEPTANCE.md`, `orca_game/camera.py`, `orca_game/level_six.py`
 
-- [ ] **WLD-005** · Medium · Confirmed in the code read: Floor detection is a size heuristic that the tests duplicate
+- [x] **WLD-005** · Medium · Confirmed in the code read: Floor detection is a size heuristic that the tests duplicate
   - Evidence: `_campaign_floor_platforms` treats any platform with `not one_way and height >= 60 and width >= 100` as bottom terrain. Level 2's solid `garden-flee-light-baffle` (20 x 26) is excluded only because it is small, and `test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups` re-implements the same rule.
   - Impact: A future solid baffle or step of 100 x 60 or more is silently treated as floor, so pickups and enemy spawns snap onto it. Because the tests copy the rule, they would not catch it.
   - Fix: Mark terrain explicitly (a platform role or an authored list of floor IDs) and make production code expose one `campaign_floors(level)` helper that the tests import instead of re-implementing.
@@ -72,7 +72,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `python -c "from orca_game.world import create_campaign_level as c; l=c(1); b=next(i for i in l.collectibles if i.kind=='badge'); h=next(h for h in l.hazards if h.id=='urchins-2'); print(h.x-(b.x+30))"`
   - Related: `tests/test_campaign.py`
 
-- [ ] **WLD-007** · Low · Confirmed in the code read: Only `TrenchLightSource` validates its data; levels and pickups are unchecked
+- [x] **WLD-007** · Low · Confirmed in the code read: Only `TrenchLightSource` validates its data; levels and pickups are unchecked
   - Evidence: `CampaignLevel`, `Collectible`, `Hazard`, `EnemySpawnPoint` and `Decoration` have no `__post_init__` checks. Kinds are free strings (`"spikes"`, `"vent"`, `"powerup"`, `"checkpoint"`, `"badge"`, `"pearl"`) and `power_up` is a free string that must be set only for power-ups.
   - Impact: A typo in a kind, a duplicate ID, a `platform_index` out of range or an exit outside the level shows up only later, in a renderer or at runtime.
   - Fix: Use `Literal` or `Enum` types for kinds, add validation (unique IDs, valid indices, start and exit inside the level, `power_up` present exactly when kind is `powerup`) in `__post_init__` or a `validate_campaign_level()` that tests run over all 21 levels.
@@ -96,7 +96,7 @@ Reviewed 2026-12-29 against `main@dad98a6, blob eb11f98`. Tests read: `tests/tes
   - Verify: `grep -n "level-data.js\|levels.js\|createLevel\|AUTHORED_LEVELS" orca_game/world.py | head -40`
   - Related: `docs/README.md`
 
-- [ ] **WLD-010** · Low · Needs verification: Exact layout parity is asserted for only some levels in `tests/test_campaign.py`
+- [x] **WLD-010** · Low · Needs verification: Exact layout parity is asserted for only some levels in `tests/test_campaign.py`
   - Evidence: Exact platform, hazard, spawn and collectible values are asserted for Levels 1, 2, 3, 8, 9, 10 and 11. For the others the file checks only generic invariants. The ledger says layout parity compares exact records, which may live in another test file.
   - Impact: A coordinate typo in Levels 4 to 7 or 12 to 21 would pass the invariant checks. Some placements (such as the unmapped pearl clams) are not covered at all.
   - Fix: Find where the exact-record comparison lives. If it does not cover all 21 levels, add a data-driven parity test against a snapshot exported from the `javascript-final` tag.
