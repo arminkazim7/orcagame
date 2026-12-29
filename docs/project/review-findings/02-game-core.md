@@ -113,12 +113,12 @@ No test file was read for this module, so none of the findings below depends on 
   - Verify: `grep -n "0\.22\|560\|SCORE_LIFE_THRESHOLD\|GROUND_Y + 120\|min(99" orca_game/game.py`
   - Related: `orca_game/config.py`
 
-- [ ] **GAM-012** · Low · Confirmed in the code read: Invalid constructor arguments raise `NotImplementedError`, and `difficulty` is never validated
+- [x] **GAM-012** · Low · Confirmed in the code read: Invalid constructor arguments raise `NotImplementedError`, and `difficulty` is never validated
   - Evidence: An unknown Echo stage or campaign level raises `NotImplementedError` ("currently plays campaign levels 1-21 only") and the allowed values are hard-coded tuples. `difficulty` is stored as given; only `"explorer"` is ever compared here.
   - Impact: A typo such as `"hrad"` is accepted at construction and may fail later, at boss spawn time, deep in a play session.
-  - Fix: Raise `ValueError` for bad arguments, derive the allowed ranges and difficulties from one source, and validate `difficulty` in the constructor.
-  - Done when: `Game(1, difficulty="hrad")` fails immediately with a clear message, and tests cover each bad argument.
-  - Verify: `grep -rn "difficulty" orca_game/enemies.py orca_game/bosses.py | head`
+  - Fix: Constructor validation now raises `ValueError` for invalid campaign levels, Echo stages and difficulty names; difficulty choices come from the shared `DIFFICULTY` registry.
+  - Done when: Invalid values fail immediately with clear messages, with regression coverage for level, bonus-stage and difficulty arguments.
+  - Verify: `grep -n "difficulty not in DIFFICULTY\|level_number must be\|bonus_stage must be" orca_game/game.py`
   - Related: `orca_game/enemies.py`, `orca_game/bosses.py`, `orca_game/world.py`
 
 - [x] **GAM-013** · Low · Confirmed in the code read: `Any` is used in an annotation but never imported
