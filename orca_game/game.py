@@ -476,8 +476,11 @@ class Game:
                     network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
-            self.pressure_depth = PressureDepthSystem() if level_number == 18 and not self.is_tide_trial else None
-            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None and not self.is_tide_trial else None
+            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
+            self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
+            self.pressure_depth_partner = (
+                PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
+            )
             self.custom_pressure_fields = ()
         surface_profile = self.world.surface_profile
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
@@ -1903,7 +1906,7 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
-        if self.world.number == 18 and not self.is_tide_trial:
+        if isinstance(self.puzzle, LevelEighteenPuzzle):
             self.puzzle.update_boss_station(0.0, self.bosses.boss)
         active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
         self._emit_audio_event("bossStarted", boss_id=active_boss_id)
