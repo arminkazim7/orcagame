@@ -6,6 +6,9 @@ Requirements go to [MODULE_REQUIREMENTS.md](MODULE_REQUIREMENTS.md). Review date
 
 Resume rule: take the first `pending` or `partial` row in table order, review it against its tests in `tests/`, add requirements, then update the row.
 
+<!-- review-findings-link -->
+Open findings for fixing agents are in [review-findings/README.md](review-findings/README.md).
+
 
 ## 1 Foundation
 

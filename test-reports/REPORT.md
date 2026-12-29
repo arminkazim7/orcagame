@@ -1,40 +1,12 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-20T20:17:39+00:00
-- Commit: `5a3fd83fc4403472db06ed29165fb0807d62096e` (`main`)
-- Commit subject: Merge pull request #531 from arminkazim7/art/polish-boss-sprites-lifelike
-- Total: 1780  ·  passed 1762  ·  failed 9  ·  errors 0  ·  skipped 9
+- Generated: 2026-12-29T14:58:48+00:00
+- Commit: `d9d5bf19ee91c9cd348331f9bb0dfaf26449ef0a` (`main`)
+- Commit subject: t
+- Total: 1929  ·  passed 1905  ·  failed 15  ·  errors 0  ·  skipped 9
 - Result: **FAIL**
 
-## Failures (9)
-
-### FAILED: tests.test_campaign :: test_level_one_matches_authored_coral_coast_geometry
-
-- Where: `tests.test_campaign`
-- Message: AssertionError: assert 'reef-rise-step' == 'coral-arch'
-
-```
-def test_level_one_matches_authored_coral_coast_geometry():
-        level = create_campaign_level(1)
-    
-        assert level.id == "level-01"
-        assert level.name == "Coral Coast — Dive 1"
-        assert level.width == 4_800
-        assert len(level.platforms) == 19
-        assert len(level.hazards) == 2
-        assert len(level.decorations) == 11
-        assert len(level.enemy_spawn_points) == 4
-    
-        assert level.platforms[0].id == "reef-west"
-        assert level.platforms[0].one_way is False
->       assert level.platforms[4].id == "coral-arch"
-E       AssertionError: assert 'reef-rise-step' == 'coral-arch'
-E         
-E         #x1B[0m#x1B[91m- coral-arch#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E         #x1B[92m+ reef-rise-step#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-
-tests\test_campaign.py:19: AssertionError
-```
+## Failures (15)
 
 ### FAILED: tests.test_custom_level :: test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects
 
@@ -87,69 +59,14 @@ def test_editor_tab_cycle_includes_nested_and_mechanic_canvas_objects() -> None:
                 break
             visited.add(editor.selected)
     
-        expected = {
-            ("puzzle_devices", 0), ("moving_platforms", 0), ("movable_objects", 0),
-            ("movable_fields", 0)
-```
-
-### FAILED: tests.test_editor_native_profile_authoring :: test_shift_f10_opens_keyboard_context_menu_for_selection
-
-- Where: `tests.test_editor_native_profile_authoring`
-- Message: pygame.error: video system not initialized
-
-```
-def test_shift_f10_opens_keyboard_context_menu_for_selection() -> None:
-        editor = Editor(create_window=False)
-        try:
-            editor.doc["platforms"] = [{"id": "platform-1", "x": 120, "y": 300, "w": 160, "h": 20, "one_way": False, "angle": 0.0}]
-            editor.selected = ("platforms", 0)
-            editor.selected_items = {editor.selected}
-    
->           editor.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F10, mod=pygame.KMOD_SHIFT, unicode=""))
-
-tests\test_editor_native_profile_authoring.py:116: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-orca_game\editor\events.py:19: in handle
-    self._handle_event(event)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <orca_game.editor.app.Editor object at 0x000001B3084216D0>
-event = <Event(768-KeyDown {'key': 1073741891, 'mod': 3, 'unicode': ''})>
-
-    def _handle_event(self, event: pygame.event.Event) -> None:
-        errors = self._document_errors()
-        if errors and event.type == pygame.QUIT:
-            self.running = False
-            return
-        if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
-            if self.space_pan_held:
-                self.drag_start = None
-            self.space_pan_held = False
-            return
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
-            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
-            if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
-                self.space_pan_held = True
-                return
-        if event.type == pygame.QUIT:
-            if self.dirty: self._request_action("quit")
-            else: self.running = False
-        elif self.dialog and event.type == pygame.KEYDOWN:
-            if self.dialog == "delete_references":
-                if event.key == pygame.K_d:
-                    targets = set(self.pending_delete_targets)
-                    self.pending_delete_targets.clear()
-                    self.pending_delete_dependents.clear()
-                    self.dialog = ""
-                    self._delete_selection_now(targets, detach=True)
-                el
+        # The first selected item starts the cycle and is not visited again
+        # before the loop stops, so include it in the complete
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_layer_panel_scroll_range_includes_native_objects
 
 - Where: `tests.test_editor_native_profile_authoring`
-- Message: pygame.error: video system not initialized
+- Message: AssertionError: assert 32 == 14
 
 ```
 def test_layer_panel_scroll_range_includes_native_objects() -> None:
@@ -164,45 +81,24 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
                     for index in range(14)
                 ],
             }
->           pygame.mouse.set_pos((editor.screen.get_width() - INSPECTOR - 110, 150))
-E           pygame.error: video system not initialized
+            editor._handle_event(pygame.event.Event(
+                pygame.MOUSEWHEEL, y=-1,
+                pos=(editor.screen.get_width() - INSPECTOR - 110, 150),
+            ))
+            assert editor.layer_scroll == 1
+>           assert len(editor._layer_items()) == 14
+E           AssertionError: assert 32 == 14
+E            +  where 32 = len([('platforms', 0, {'id': 'platform-1', 'x': 0, 'y': 480, 'w': 760, ...}), ('platforms', 1, {'id': 'platform-2', 'x': 4...0, 'w': 70.0, ...}), ('predator_prey_occluders', 3, {'id': 'occluder-3', 'x': 430.0, 'y': 180.0, 'w': 70.0, ...}), ...])
+E            +    where [('platforms', 0, {'id': 'platform-1', 'x': 0, 'y': 480, 'w': 760, ...}), ('platforms', 1, {'id': 'platform-2', 'x': 4...0, 'w': 70.0, ...}), ('predator_prey_occluders', 3, {'id': 'occluder-3', 'x': 430.0, 'y': 180.0, 'w': 70.0, ...}), ...] = _layer_items()
+E            +      where _layer_items = <orca_game.editor.app.Editor object at 0x00000204DB40C550>._layer_items
 
-tests\test_editor_native_profile_authoring.py:871: error
-```
-
-### FAILED: tests.test_editor_native_profile_authoring :: test_light_prisms_support_complete_selection_copy_paste_and_delete
-
-- Where: `tests.test_editor_native_profile_authoring`
-- Message: AssertionError: assert ('platforms', 0) == ('light_prisms', 0)
-
-```
-def test_light_prisms_support_complete_selection_copy_paste_and_delete() -> None:
-        editor = Editor(create_window=False)
-        try:
-            editor.doc["light_network"] = {
-                "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
-                "receivers": [], "obstacles": [],
-                "prisms": [{"id": "prism-a", "x": 240.0, "y": 180.0,
-                            "w": 48.0, "h": 48.0, "orientation": 0}],
-            }
-            target = ("light_prisms", 0)
-            assert target in {(key, index) for key, index, _ in editor._layer_items()}
-            editor.selected = target
-            editor.selected_items = {target}
-            editor.cycle_selection()
->           assert editor.selected == target
-E           AssertionError: assert ('platforms', 0) == ('light_prisms', 0)
-E             
-E             At index 0 diff: #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mplatforms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[33m'#x1B[39;49;00m#x1B[33mlight_prisms#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
-E             Use -v to get more diff
-
-tests\test_editor_native_profile_authoring.py:915: AssertionError
+tests\test_editor_native_profile_authoring.py:880: AssertionError
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_light_prism_inspector_drag_and_delete_paths
 
 - Where: `tests.test_editor_native_profile_authoring`
-- Message: pygame.error: video system not initialized
+- Message: assert (260.0, 200.0) == (264.0, 192.0)
 
 ```
 def test_light_prism_inspector_drag_and_delete_paths() -> None:
@@ -222,45 +118,31 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
             editor.tool = "select"
             start = (SIDEBAR + 240, 42 + 180)
             end = (SIDEBAR + 264, 42 + 192)
->           editor._handle_event(pygame.event.Event(
+            editor._handle_event(pygame.event.Event(
                 pygame.MOUSEBUTTONDOWN, button=1, pos=start,
             ))
+            assert editor.selected == ("light_prisms", 0)
+            editor._handle_event(pygame.event.Event(
+                pygame.MOUSEMOTION, pos=end, rel=(24, 12), buttons=(1, 0, 0),
+            ))
+            # The editor commits canvas translation on pointer release; exercise
+            # the complete down/move/up sequence rather than only down/up.
+            editor._handle_event(pygame.event.Event(
+                pygame.MOUSEBUTTONUP, button=1, pos=end,
+            ))
+>           assert (prism["x"], prism["y"]) == (264.0, 192.0)
+E           assert (260.0, 200.0) == (264.0, 192.0)
+E             
+E             At index 0 diff: #x1B[0m#x1B[94m260.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m264.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             Use -v to get more diff
 
-tests\test_editor_native_profile_authoring.py:1132: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <orca_game.editor.app.Editor object at 0x000001B3084827D0>
-event = <Event(1025-MouseButtonDown {'button': 1, 'pos': (430, 222)})>
-
-    def _handle_event(self, event: pygame.event.Event) -> None:
-        errors = self._document_errors()
-        if errors and event.type == pygame.QUIT:
-            self.running = False
-            return
-        if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
-            if self.space_pan_held:
-                self.drag_start = None
-            self.space_pan_held = False
-            return
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
-            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
-            if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
-                self.space_pan_held = True
-                return
-        if event.type == pygame.QUIT:
-            if self.dirty: self._request_action("quit")
-            else: self.running = False
-        elif self.dialog and event.type == pygame.KEYDOWN:
-            if self.dialog == "delete_references":
-                if event.key == pygame.K_d:
-     
+tests\test_editor_native_profile_authoring.py:1156: AssertionError
 ```
 
 ### FAILED: tests.test_editor_native_profile_authoring :: test_light_obstacles_are_native_canvas_objects
 
 - Where: `tests.test_editor_native_profile_authoring`
-- Message: pygame.error: video system not initialized
+- Message: assert (308.0, 236.0) == (312.0, 228.0)
 
 ```
 def test_light_obstacles_are_native_canvas_objects() -> None:
@@ -290,39 +172,197 @@ def test_light_obstacles_are_native_canvas_objects() -> None:
             editor.camera_x = editor.camera_y = 0.0
             from orca_game.editor.shared import SIDEBAR
             editor.tool = "select"
->           editor._handle_event(pygame.event.Event(
+            editor._handle_event(pygame.event.Event(
                 pygame.MOUSEBUTTONDOWN, button=1, pos=(SIDEBAR + 320, 42 + 240),
             ))
+            editor._handle_event(pygame.event.Event(
+                pygame.MOUSEBUTTONUP, button=1, pos=(SIDEBAR + 344, 42 + 252),
+            ))
+            assert editor.selected == target
+>           assert (obstacle["x"], obstacle["y"]) == (312.0, 228.0)
+E           assert (308.0, 236.0) == (312.0, 228.0)
+E             
+E             At index 0 diff: #x1B[0m#x1B[94m308.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m312.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E             Use -v to get more diff
 
-tests\test_editor_native_profile_authoring.py:1234: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_editor_native_profile_authoring.py:1253: AssertionError
+```
 
-self = <orca_game.editor.app.Editor object at 0x000001B309BABF50>
-event = <Event(1025-MouseButtonDown {'button': 1, 'pos': (510, 282)})>
+### FAILED: tests.test_editor_smoke :: test_every_palette_tool_can_be_placed_and_saved
 
-    def _handle_event(self, event: pygame.event.Event) -> None:
-        errors = self._document_errors()
-        if errors and event.type == pygame.QUIT:
-            self.running = False
-            return
-        if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
-            if self.space_pan_held:
-                self.drag_start = None
-            self.space_pan_held = False
-            return
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
-            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
-            if on_canvas and not self.palette_search_focus and self.inspector_focu
+- Where: `tests.test_editor_smoke`
+- Message: AssertionError: tide_pool did not add or update an authored item
+
+```
+make_editor = <function make_editor.<locals>.factory at 0x00000204DB3CA5C0>
+tmp_path = WindowsPath('C:/Users/Armin/AppData/Local/Temp/pytest-of-Armin/pytest-34/test_every_palette_tool_can_be0')
+
+    def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> None:
+        """Exercise every palette entry, then verify the resulting document survives save/load."""
+        from orca_game.editor.app import PALETTE, new_document
+        from orca_game.custom_level import load_level
+    
+        editor = make_editor()
+        document = new_document()
+        # Magnetic fields require both references to exist before the tool is used.
+        document["puzzle_devices"].append({
+            "id": "test-device", "label": "Test device", "x": 200, "y": 300,
+            "initial_state": False, "required": True, "interaction_radius": 112,
+            "requires": [],
+        })
+        document["movable_objects"] = [{
+            "id": "test-object", "x": 260, "y": 300, "w": 32, "h": 32,
+        }]
+        editor.doc = document
+    
+        no_op_tools = {"pan", "erase", "select"}
+        for index, (_, tool) in enumerate(PALETTE):
+            # Campaign runtime kinds are mutually exclusive typed contracts. Test
+            # each campaign palette tool from a clean runtime section rather than
+            # carrying the previous tool's kind into an unrelated placement.
+            if tool.startswith("campaign_"):
+                editor.doc.setdefault("objective", {}).pop("campaign_runtime", None)
+            before = dumps_level(editor.doc)
+            editor.tool = tool
+            if tool in {"breath_zone", "pressure_zone", "pressure_dome", "pressure_field"}:
+                x = 300 + index * 3
+                editor.place_rectangle((x, 280), (x + 80, 360))
+            else:
+                editor.place((300 + index * 3, 320))
+            after = dumps_level(editor.doc)
+            if tool == "acoustic_chamber":
+                bounds = editor.doc["objective"]["acoustic_memory"]["bounds"]
+                assert bounds == {
+                    "x": max(0.0, 300.0 + index * 3 - 180.0),
+                    "y": 200.0, "w": 360.0, "h": 240.0,
+                }
+            if tool in no_op_tools:
+                assert after == before, f"{tool} unexpectedly changed the document"
+            else:
+>               assert after != before, f"{tool} did not add or
+```
+
+### FAILED: tests.test_gameplay :: test_powerup_pickup_applies_original_sea_berry_effect
+
+- Where: `tests.test_gameplay`
+- Message: assert 1.0 == 1.4
+
+```
+def test_powerup_pickup_applies_original_sea_berry_effect():
+        game = Game()
+        game.player.x, game.player.y = 520, 350
+    
+        game._collect_items()
+    
+>       assert game.player.size_scale == 1.4
+E       assert 1.0 == 1.4
+E        +  where 1.0 = Player(x=520, y=350, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, jump...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False).size_scale
+E        +    where Player(x=520, y=350, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, jump...0.9, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False) = <orca_game.game.Game object at 0x00000204DB4DF210>.player
+
+tests\test_gameplay.py:21: AssertionError
+```
+
+### FAILED: tests.test_gameplay :: test_last_life_recovery_restores_three_lives_at_checkpoint
+
+- Where: `tests.test_gameplay`
+- Message: assert (2200, 457.0) == (2200, 387.0)
+
+```
+def test_last_life_recovery_restores_three_lives_at_checkpoint():
+        game = Game()
+        game.checkpoint = (2200, 372)
+        game.lives = 1
+        game.player.active_power_up = "sea-berry"
+        game.player.size_scale = 1.4
+        game.player.protection_hits = 0
+        game.player.invulnerability_seconds = 0
+    
+        game._take_damage("test hazard")
+    
+        assert game.lives == 3
+        assert game.deaths == 1
+>       assert (game.player.x, game.player.y) == (2200, 430 - game.player.height)
+E       assert (2200, 457.0) == (2200, 387.0)
+E         
+E         At index 1 diff: #x1B[0m#x1B[94m457.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m387.0#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E         Use -v to get more diff
+
+tests\test_gameplay.py:71: AssertionError
+```
+
+### FAILED: tests.test_level_six :: test_level_six_checkpoint_and_campaign_badge_are_on_the_floor
+
+- Where: `tests.test_level_six`
+- Message: assert (4510, 442) == (3500, 442)
+
+```
+def test_level_six_checkpoint_and_campaign_badge_are_on_the_floor():
+        level = create_campaign_level(6)
+        items = {item.id: item for item in level.collectibles}
+    
+        assert len(items) == 6
+        assert (items["checkpoint-6-5"].x, items["checkpoint-6-5"].y) == (3000, 465)
+>       assert (items["badge-6"].x, items["badge-6"].y) == (3500, 442)
+E       assert (4510, 442) == (3500, 442)
+E         
+E         At index 0 diff: #x1B[0m#x1B[94m4510#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m3500#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E         Use -v to get more diff
+
+tests\test_level_six.py:59: AssertionError
+```
+
+### FAILED: tests.test_level_two_gameplay :: test_level_two_school_geometry_follows_the_authored_device_table
+
+- Where: `tests.test_level_two_gameplay`
+- Message: assert 606.2805125421798 < 520.0
+
+```
+def test_level_two_school_geometry_follows_the_authored_device_table():
+        puzzle = LevelTwoPuzzle(ecosystem_fields=[])
+        puzzle._static_devices = tuple(
+            replace(device, x=400.0, y=100.0)
+            if device.id == "garden-lantern" else device
+            for device in puzzle._static_devices
+        )
+        puzzle._optional_devices = tuple(
+            replace(device, x=520.0, y=100.0)
+            if device.id == "garden-ecosystem-plate" else device
+            for device in puzzle._optional_devices
+        )
+        for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate",
+                          "hollow-anemone"):
+            puzzle.states[device_id] = True
+        puzzle.school_x, puzzle.school_y = 520.0, 100.0
+    
+        # The next route step is the lantern, but the unclaimed creature plate
+        # takes priority. The school is already at its authored position.
+        for _ in range(5):
+            puzzle.update(0.1)
+    
+        assert puzzle.states["garden-ecosystem-plate"] is True
+        assert puzzle.garden_ecosystem_plate_position == (520.0, 100.0)
+        assert puzzle.school_runtime.bounds == puzzle.school_bounds
+    
+        # Once the plate is claimed, the route falls through to the authored
+        # lantern position. Moving the table entry left must turn the school left.
+        puzzle.states["garden-lantern"] = True
+        puzzle.update(0.1)
+>       assert puzzle.school_x < 520.0
+E       assert 606.2805125421798 < 520.0
+E        +  where 606.2805125421798 = <orca_game.puzzle.LevelTwoPuzzle object at 0x00000204DB8CCA10>.school_x
+
+tests\test_level_two_gameplay.py:580: AssertionError
 ```
 
 ### FAILED: tests.test_presentation :: test_journal_hotkeys_navigation_and_screen_reader_field_notes
 
 - Where: `tests.test_presentation`
-- Message: AssertionError: assert 'Coral Warden' in 'Expedition Journal. 2 of 64 discoveries recorded. Coral Coast. 2 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
+- Message: AssertionError: assert 'Entry 2 of 11' in 'Expedition Journal. 0 of 85 discoveries recorded. Coral Coast. 0 of 14 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
 
 ```
 def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
+        from orca_game.journal import SPECIES_CATALOG
+    
         pygame.init()
         ui = Presentation()
     
@@ -336,76 +376,161 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
         # Browsing moves the narrated entry; changing realm resets its scroll.
         ui.handle_event(key(pygame.K_DOWN))
         assert ui.journal_scroll == 1
-        assert "Entry 2 of 11" in ui.narration_text()
-        ui.handle_event(key(pygame.K_RIGHT))
-        assert ui.journal_realm_index == 1
-        assert ui.journal_scroll == 0
-        assert "Sunken Ruins" in ui.narration_text()
-    
-        # A discovered entry exposes its field note and source domain to narration.
-        ui.journal_realm_index = 0
-        ui.journal_scroll = 3  # reef-crab is the fourth Coral Coast catalogue entry.
-        ui.journal_species.add("reef-crab")
-        spoken = ui.narration_text()
-        assert "Sideways locomotion" in spoken
-        assert "pubmed.ncbi.nlm.nih.gov" in spoken
-    
-        ui.journal_species.add("coral-warden")
-        ui.journal_scroll = 4
-        guardian_spoken = ui.narration_text()
->       assert "Coral Warden" in guardian_spoken
-E       AssertionError: assert 'Coral Warden' in 'Expedition Journal. 2 of 64 discoveries recorded. Coral Coast. 2 of 11 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
+>       assert "Entry 2 of 11" in ui.narration_text()
+E       AssertionError: assert 'Entry 2 of 11' in 'Expedition Journal. 0 of 85 discoveries recorded. Coral Coast. 0 of 14 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.'
+E        +  where 'Expedition Journal. 0 of 85 discoveries recorded. Coral Coast. 0 of 14 discoveries in this realm. Reward Coral Bloom:...near the creature to record it. Use left and right arrows for realms, up and down to browse entries, Escape for atlas.' = narration_text()
+E        +    where narration_text = <orca_game.presentation.Presentation object at 0x00000204DB8367D0>.narration_text
 
-tests\test_presentation.py:44: AssertionError
+tests\test_presentation.py:29: AssertionError
 ```
 
-### FAILED: tests.test_presentation :: test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets
+### FAILED: tests.test_resume_data :: test_level_two_predator_prey_checkpoint_is_fully_validated_before_restore
 
-- Where: `tests.test_presentation`
-- Message: AssertionError: assert 'coral-warden' in {}
+- Where: `tests.test_resume_data`
+- Message: KeyError: 'predator_prey'
 
 ```
-def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
-        import os
+def test_level_two_predator_prey_checkpoint_is_fully_validated_before_restore():
+        import pytest
     
-        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-        pygame.init()
-        screen = pygame.Surface((960, 540))
-        screen.fill((5, 37, 67))
-        ui = Presentation()
-        ui.mode = "journal"
-        ui.journal_species.update({"reef-crab", "coral-warden"})
-        font = pygame.font.Font(None, 26)
-        small = pygame.font.Font(None, 20)
-        title = pygame.font.Font(None, 38)
-    
-        # Reef crab maps to the original walker sheet in the species catalogue.
-        ui.journal_scroll = 0
-        ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
-        assert ui._journal_enemy_sheets is not None
-        assert "walker" in ui._journal_enemy_sheets._frames, ui._journal_enemy_sheets.errors
-        assert ui._journal_enemy_sheets._frames["walker"][0][0].get_bounding_rect().width > 0
-    
-        # The guardian entry uses the original Coral Warden boss sheet.
-        screen.fill((5, 37, 67))
-        ui.journal_scroll = 4
-        ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
-        assert ui._journal_boss_sheets is not None
->       assert "coral-warden" in ui._journal_boss_sheets._frames
-E       AssertionError: assert 'coral-warden' in {}
-E        +  where {} = <orca_game.boss_sprites.BossSpriteSheets object at 0x000001B30898D510>._frames
-E        +    where <orca_game.boss_sprites.BossSpriteSheets object at 0x000001B30898D510> = <orca_game.presentation.Presentation object at 0x000001B3089256D0>._journal_boss_sheets
+        snapshot = snapshot_game(Game(2))
+>       predator_state = snapshot["ecosystem_resume"]["predator_prey"]
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'predator_prey'
 
-tests\test_presentation.py:659: AssertionError
+tests\test_resume_data.py:760: KeyError
+```
+
+### FAILED: tests.test_save_data :: test_v11_default_coop_controls_migrate_to_javascript_layout
+
+- Where: `tests.test_save_data`
+- Message: assert 14 == 13
+
+```
+def test_v11_default_coop_controls_migrate_to_javascript_layout():
+        from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+    
+        legacy = default_save()
+        legacy["version"] = 11
+        legacy["control_bindings"]["player2"] = {
+            "left": "left", "right": "right", "up": "up", "down": "down",
+            "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+            "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+        }
+        migrated = migrate_save(legacy)
+>       assert migrated["version"] == SAVE_VERSION == 13
+E       assert 14 == 13
+
+tests\test_save_data.py:511: AssertionError
+```
+
+### FAILED: tests.test_save_data :: test_browser_v11_default_coop_controls_migrate_to_v13_key
+
+- Where: `tests.test_save_data`
+- Message: assert 14 == 13
+
+```
+def test_browser_v11_default_coop_controls_migrate_to_v13_key():
+        from orca_game.save_data import BROWSER_PROGRESS_KEY, DEFAULT_CONTROL_BINDINGS
+    
+        storage = FakeLocalStorage()
+        legacy = default_save()
+        legacy["version"] = 11
+        legacy["control_bindings"]["player2"] = {
+            "left": "left", "right": "right", "up": "up", "down": "down",
+            "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt",
+            "call_whistle": "1", "call_pulse": "2", "call_contact": "3",
+        }
+        storage.items["orca-adventure:pygame:progress:v11"] = json.dumps(legacy)
+    
+        loaded = SaveDataStore(browser_storage=storage).load()
+    
+>       assert loaded["version"] == SAVE_VERSION == 13
+E       assert 14 == 13
+
+tests\test_save_data.py:540: AssertionError
+```
+
+### FAILED: tests.test_world_map :: test_completion_colours_distinguish_explorer_easy_and_hard_clears
+
+- Where: `tests.test_world_map`
+- Message: assert (113, 62, 75) == (54, 166, 104)
+
+```
+def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
+        pygame.font.init()
+        surface = pygame.Surface((960, 540))
+        draw_world_map(
+            surface, {1, 2, 3}, selected=4,
+            explorer_completed={1}, easy_completed={2}, hard_completed={3},
+        )
+        rect = pygame.Rect(round(960 * MAP_RECT[0]), round(540 * MAP_RECT[1]),
+                           round(960 * MAP_RECT[2]), round(540 * MAP_RECT[3]))
+        explorer_point = level_position(1, rect)
+        easy_point = level_position(2, rect)
+        hard_point = level_position(3, rect)
+        explorer = surface.get_at((explorer_point[0] + 9, explorer_point[1] + 8))[:3]
+        easy = surface.get_at((easy_point[0] + 9, easy_point[1] + 8))[:3]
+        hard = surface.get_at((hard_point[0] + 9, hard_point[1] + 8))[:3]
+>       assert explorer == (54, 166, 104)
+E       assert (113, 62, 75) == (54, 166, 104)
+E         
+E         At index 0 diff: #x1B[0m#x1B[94m113#x1B[39;49;00m#x1B[90m#x1B[39;49;00m != #x1B[0m#x1B[94m54#x1B[39;49;00m#x1B[90m#x1B[39;49;00m
+E         Use -v to get more diff
+
+tests\test_world_map.py:73: AssertionError
+```
+
+### FAILED: tests.test_wp7_engine_hardening :: test_game_level_number_branches_are_fully_audited
+
+- Where: `tests.test_wp7_engine_hardening`
+- Message: AssertionError: assert {'level_numbe...r==2': 1, ...} == {'level_numbe...r==4': 2, ...}
+
+```
+def test_game_level_number_branches_are_fully_audited() -> None:
+        """Pin the complete set of number comparisons; a new branch requires an explicit audit."""
+        game_source = (Path(__file__).resolve().parents[1] / "orca_game" / "game.py").read_text()
+        actual = {}
+        for owner, number in re.findall(
+            r"\b(level_number|self\.world\.number)\s*==\s*(\d+)", game_source
+        ):
+            key = f"{owner}=={number}"
+            actual[key] = actual.get(key, 0) + 1
+        expected = {
+            "level_number==1": 2, "level_number==2": 2, "level_number==3": 2,
+            "level_number==4": 2, "level_number==5": 2, "level_number==6": 2,
+            "level_number==7": 1, "level_number==8": 2, "level_number==9": 2,
+            "level_number==10": 2, "level_number==11": 2, "level_number==12": 2,
+            "level_number==13": 2, "level_number==14": 2, "level_number==15": 2,
+            "level_number==16": 2, "level_number==17": 2, "level_number==18": 4,
+            "level_number==19": 4, "level_number==20": 2, "level_number==21": 2,
+            "self.world.number==1": 1, "self.world.number==2": 2,
+            "self.world.number==3": 1, "self.world.number==4": 2,
+            "self.world.number==5": 2, "self.world.number==6": 2,
+            "self.world.number==8": 1, "self.world.number==9": 2,
+            "self.world.number==10": 3, "self.world.number==11": 3,
+            "self.world.number==12": 2, "self.world.number==13": 1,
+            "self.world.number==14": 3, "self.world.number==15": 1,
+            "self.world.number==16": 2, "self.world.number==17": 3,
+            "self.world.number==18": 3, "self.world.number==19": 2,
+            "self.world.number==20": 1, "self.world.number==21": 1,
+        }
+>       assert actual == expected
+E       AssertionError: assert {'level_numbe...r==2': 1, ...} == {'level_numbe...r==4': 2, ...}
+E         
+E         Omitting 13 identical items, use -vv to show
+E         Differing items:
+E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==17#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m1#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m != #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==17#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m2#x1B[39;49;00m}#x1B[90m#x1B[39;49;00m
+E         #x1B[0m{#x1B[33m'#x1B[39;49;00m#x1B[33mlevel_number==19#x1B[39;49;00m#x1B[33m'#x1B[39;49;00m: #x1B[94m3#x1B[39;
 ```
 
 ## Slowest tests
 
-- 6.53s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
-- 2.65s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
-- 1.72s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 1.69s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 1.33s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 5.58s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
+- 3.11s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 3.05s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.85s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 1.44s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
 
 ## Skipped (9)
 

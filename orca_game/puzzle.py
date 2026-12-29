@@ -114,6 +114,10 @@ class LevelOnePuzzle:
         self.boss_weakness_label = "Coral Warden core"
         self.boss_weakness_window_seconds = 2.2
 
+    def update_anchor(self, player: Player, is_held: bool) -> bool:
+        """Expose the shared co-op anchor hook; Level One has no anchor mechanic."""
+        return False
+
     @property
     def completed(self) -> bool:
         return all(self.states[device_id] for device_id in REQUIRED_LEVEL_ONE_DEVICES)
@@ -203,6 +207,8 @@ class LevelOnePuzzle:
         self.boss_window_seconds = max(
             0.0, self.boss_window_seconds - max(0.0, float(delta_time))
         )
+        if self.boss_window_seconds <= 1e-9:
+            self.boss_window_seconds = 0.0
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
         if self.shootable_remaining > 0:
@@ -798,12 +804,15 @@ class LevelTwoPuzzle:
             if next_route is None:
                 target = self._device_position("garden-lantern")
             else:
-                target_x, target_y, device_id = next_route
-                # The authored school crosses the creature-only plate on its
-                # final garden leg before continuing to the lantern.
+                _route_x, _route_y, device_id = next_route
+                # Device definitions are the source of truth for route targets.
+                # Keep the optional creature-only plate as an intermediate stop
+                # before the final lantern leg, but do not use stale coordinates
+                # embedded in the route table after that plate is claimed.
                 if device_id == "garden-lantern" and not self.states["garden-ecosystem-plate"]:
-                    target_x, target_y = self._device_position("garden-ecosystem-plate")
-                target = (target_x, target_y)
+                    target = self._device_position("garden-ecosystem-plate")
+                else:
+                    target = self._device_position(device_id)
             target_x, target_y = target
             speed = self.school_speed
         dx, dy = target_x - self.school_x, target_y - self.school_y
@@ -1165,6 +1174,8 @@ class LevelThreePuzzle:
     def update(self, delta_time: float, players=()) -> None:
         dt = max(0.0, float(delta_time))
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
+        if self.boss_window_seconds <= 1e-9:
+            self.boss_window_seconds = 0.0
         if self.school_actor is not None:
             self.school_actor.update(delta_time, self.states, players)
 

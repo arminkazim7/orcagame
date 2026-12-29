@@ -859,7 +859,15 @@ class Game:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
         updated_networks = []
-        for device_id, device_value, network, cooldown in self.custom_pressure_networks:
+        for entry in self.custom_pressure_networks:
+            # Older in-memory fixtures and saved adapters used
+            # (device_id, network, cooldown); the current form also carries
+            # the typed activation value. Preserve the legacy True contract.
+            if len(entry) == 3:
+                device_id, network, cooldown = entry
+                device_value = True
+            else:
+                device_id, device_value, network, cooldown = entry
             cooldown = max(0.0, cooldown - step)
             if device_id is None:
                 if cooldown <= 0.0:

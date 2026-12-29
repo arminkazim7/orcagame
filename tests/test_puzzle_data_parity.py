@@ -292,7 +292,7 @@ def _light_network_ids(network: dict | None) -> set[str]:
 
 def test_all_21_source_layouts_are_present_in_the_python_campaign() -> None:
     fixture = _extended_fixture()
-    from orca_game.world import create_campaign_level
+    from orca_game.world import _create_campaign_level_without_flora, create_campaign_level
 
     for number in range(1, 22):
         source = fixture["campaign_layouts"][str(number)]
@@ -373,6 +373,20 @@ def test_all_21_source_layouts_are_present_in_the_python_campaign() -> None:
         assert spawns == expected_spawns, (
             f"campaign level {number} enemy spawn records drifted: "
             f"Python={spawns!r}, JavaScript={expected_spawns!r}"
+        )
+
+        authored = _create_campaign_level_without_flora(number)
+        source_collectibles = {
+            item["id"]: (item["type"], item.get("powerUp"))
+            for item in source["collectibles"]
+        }
+        authored_collectibles = {
+            item.id: (item.kind, item.power_up)
+            for item in authored.collectibles
+        }
+        assert authored_collectibles == source_collectibles, (
+            f"campaign level {number} collectible records drifted: "
+            f"Python={authored_collectibles!r}, JavaScript={source_collectibles!r}"
         )
 
 

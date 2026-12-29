@@ -2941,9 +2941,14 @@ def _validate_moving_platforms(data: Mapping[str, Any]) -> list[ValidationIssue]
             if not min_x <= target_x <= max_x:
                 issues.append(ValidationIssue("error", f"{object_id}.target_x must be within its movement bounds", object_id)
                 )
-            mooring_id = _required_text(item, "mooring_device", f"{object_id}.mooring_device")
-            if mooring_id not in device_ids:
-                issues.append(ValidationIssue("error", f"{object_id} references missing mooring device {mooring_id!r}", object_id))
+            # Mooring is an optional control binding. A moving platform can
+            # travel between its authored endpoints without a puzzle device;
+            # only validate the reference when the level explicitly supplies it.
+            mooring_id = item.get("mooring_device")
+            if mooring_id is not None:
+                mooring_id = _required_text(item, "mooring_device", f"{object_id}.mooring_device")
+                if mooring_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{object_id} references missing mooring device {mooring_id!r}", object_id))
             for key, default, minimum, maximum in (
                 ("mooring_radius", 12.0, 1.0, 250.0),
                 ("dock_speed", 22.0, 0.0, 500.0),
@@ -3117,7 +3122,7 @@ def _validate_environment_profiles(data: Mapping[str, Any]) -> list[ValidationIs
                                 "error", f"{volume_id}.{name} must remain inside the pool bounds", volume_id
                             ))
                     _number(volume.get("transition_speed", 72.0), f"{volume_id}.transition_speed", minimum=0.001)
-                    _number(volume.get("buoyancy", 0.0), f"{volume_id}.buoyancy", minimum=0.0, maximum=2.0)
+                    _number(volume.get("buoyancy", 0.0), f"{volume_id}.buoyancy", minimum=0.0, maximum=2000.0)
                     _number(volume.get("drag", 0.0), f"{volume_id}.drag", minimum=0.0, maximum=2.0)
                 if len(emitters) > 16 or len(relays) > 32:
                     issues.append(ValidationIssue("error", "pressure_profile supports at most 16 emitters and 32 relays", key))

@@ -1225,6 +1225,10 @@ class EditorEditingMixin:
 
         # Keyboard traversal follows world-space horizontal order, including
         # the fixed start/exit anchors so keyboard users can reach them too.
+        for key in ("start", "exit"):
+            if isinstance(self.doc.get(key), dict):
+                include(key, 0)
+
         objects.sort(key=lambda item: (item[2], 0 if item[0] in {"start", "exit"} else 1, item[0], item[1]))
         if not objects:
             self.selected = None
@@ -2019,6 +2023,15 @@ class EditorEditingMixin:
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
+            return
+        if tool == "tide_pool":
+            # A single click should create a usable default-sized pool, just
+            # like the other rectangle-based palette tools.
+            half_width, half_height = 120.0, 80.0
+            self.place_rectangle(
+                (max(0.0, x - half_width), max(0.0, y - half_height)),
+                (x + half_width, y + half_height),
+            )
             return
         self.snapshot()
         if tool.startswith("campaign_"):
@@ -2839,8 +2852,14 @@ class EditorEditingMixin:
             filling = len(volumes) % 2 == 0
             empty_surface = top + height
             full_surface = top + min(18.0, height * 0.12)
+            used_pool_ids = {
+                str(item.get("id")) for item in volumes if isinstance(item, dict)
+            }
+            pool_number = 1
+            while f"tide-pool-{pool_number}" in used_pool_ids:
+                pool_number += 1
             volumes.append({
-                "id": self._unique_id("tide-pool"),
+                "id": f"tide-pool-{pool_number}",
                 "x": left, "y": top, "w": width, "h": height,
                 "surface_y": empty_surface if filling else full_surface,
                 "target_y": full_surface if filling else empty_surface,

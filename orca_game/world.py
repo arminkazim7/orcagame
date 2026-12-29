@@ -1,4 +1,4 @@
-"""Authored campaign layout data translated from src/worlds/level-data.js.
+"""Authored campaign layout data ported from the archived javascript-final source.
 
 Campaign layouts are ported individually. Unsupported levels fail explicitly
 rather than silently presenting another stage's geometry as campaign content.
@@ -12,6 +12,31 @@ from dataclasses import dataclass, replace
 from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
 from .models import Platform
 from .surface import SurfaceProfile, arctic_surface_profile
+
+CAMPAIGN_START_X = 80
+CAMPAIGN_START_Y_OFFSET = 48
+CAMPAIGN_EXIT_Y_OFFSET = 90
+CAMPAIGN_EXIT_WIDTH = 70
+CAMPAIGN_EXIT_HEIGHT = 90
+CAMPAIGN_EXIT_TRAILING_INSET = 110
+PICKUP_WIDTH = 30
+PICKUP_INSET = 12
+SPAWN_INSET = 20
+PICKUP_TRAILING_INSET = 42
+SPAWN_TRAILING_INSET = 50
+FLOOR_SEARCH_STEP = 20
+CHECKPOINT_VERTICAL_OFFSET = 15
+DOUBLE_SHOT_VERTICAL_OFFSET = 36
+PICKUP_VERTICAL_OFFSET = 38
+DOUBLE_SHOT_AUTHORED_X = 2400.0
+BADGE_HALF_WIDTH = 15
+MIN_PICKUP_HAZARD_CLEARANCE = 12
+
+def _campaign_start_position() -> tuple[int, int]:
+    return CAMPAIGN_START_X, GROUND_Y - CAMPAIGN_START_Y_OFFSET
+
+def _campaign_exit_bounds(width: int) -> tuple[int, int, int, int]:
+    return width - CAMPAIGN_EXIT_TRAILING_INSET, GROUND_Y - CAMPAIGN_EXIT_Y_OFFSET, CAMPAIGN_EXIT_WIDTH, CAMPAIGN_EXIT_HEIGHT
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,11 +134,161 @@ class CampaignLevel:
     trench_lights: tuple[TrenchLightSource, ...] = ()
 
 
+_CAMPAIGN_FLOOR_IDS = frozenset({
+    "lagoon-start",
+    "lagoon-mid",
+    "reef-bed",
+    "lagoon-end",
+    "boss-approach",
+    "reef-run",
+    "arena-west",
+    "boss-arena",
+    "ruin-forecourt",
+    "broken-causeway",
+    "temple-court",
+    "vault-floor",
+    "gallery-west",
+    "gallery-centre",
+    "collapsed-hall",
+    "gallery-east",
+    "trench-rim",
+    "abyss-island",
+    "blackwater-rock",
+    "deep-shelf",
+    "abyss-mouth",
+    "shelf-one",
+    "shelf-two",
+    "shelf-three",
+    "rift-edge",
+    "rift-islands",
+    "rift-bridge",
+    "leviathan-floor",
+    "kelp-bank",
+    "kelp-clearing",
+    "forest-floor",
+    "grove-exit",
+    "fern-bank",
+    "root-crossing",
+    "green-basin",
+    "canopy-exit",
+    "grove-entry",
+    "living-bridge",
+    "heart-clearing",
+    "boss-grove",
+    "ice-shore",
+    "floe-one",
+    "floe-two",
+    "shelf-end",
+    "frozen-cove",
+    "ice-field",
+    "blue-shelf",
+    "ice-cavern",
+    "final-shore",
+    "ice-bridge",
+    "frozen-arena",
+    "orcalord-arena",
+    "hadal-entry",
+    "vent-field",
+    "abyssal-shelf",
+    "trench-floor",
+    "midnight-rift",
+    "sponge-garden",
+    "vent-chasm",
+    "abyss-gate",
+    "abyss-threshold",
+    "biolume-cavern",
+    "leviathan-rise",
+    "hadal-throne",
+    "fjord-shore",
+    "rune-bridge",
+    "frozen-rootway",
+    "valhalla-road",
+    "yggdrasil-root",
+    "bifrost-span",
+    "frost-giant-court",
+    "rune-cavern",
+    "valhalla-gate",
+    "storm-bifrost",
+    "world-tree-court",
+    "nordic-throne",
+    "reef-west",
+    "reef-east",
+    "sandbar",
+    "reef-gate",
+})
+
+def campaign_floors(level: CampaignLevel) -> tuple[Platform, ...]:
+    """Return explicitly authored bottom terrain, independent of platform dimensions."""
+    return tuple(
+        platform for platform in level.platforms
+        if not platform.one_way and platform.id in _CAMPAIGN_FLOOR_IDS
+    )
+
+
+def validate_campaign_level(level: CampaignLevel) -> None:
+    """Reject malformed authored campaign records before they reach runtime systems."""
+    def finite_values(label: str, values: tuple[float, ...]) -> None:
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in values):
+            raise ValueError(f"Campaign level {level.number} has invalid {label}")
+
+    if type(level.number) is not int or not 1 <= level.number <= 21:
+        raise ValueError("Campaign level number must be an integer from 1 to 21")
+    for label, value in (("id", level.id), ("name", level.name),
+                         ("world_id", level.world_id), ("world_name", level.world_name)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Campaign level {level.number} has invalid {label}")
+    if type(level.width) is not int or type(level.height) is not int or level.width <= 0 or level.height <= 0:
+        raise ValueError(f"Campaign level {level.number} has invalid dimensions")
+    if len(level.start) != 2 or len(level.exit_bounds) != 4:
+        raise ValueError(f"Campaign level {level.number} has invalid start or exit bounds")
+    finite_values("start position", level.start)
+    finite_values("exit bounds", level.exit_bounds)
+    sx, sy = level.start
+    ex, ey, ew, eh = level.exit_bounds
+    if not (0 <= sx < level.width and 0 <= sy < level.height):
+        raise ValueError(f"Campaign level {level.number} start is outside the level")
+    if ew <= 0 or eh <= 0 or ex < 0 or ey < 0 or ex + ew > level.width or ey + eh > level.height:
+        raise ValueError(f"Campaign level {level.number} exit is outside the level")
+
+    identifiers = [level.id]
+    for collection in (level.platforms, level.hazards, level.collectibles):
+        identifiers.extend(item.id for item in collection)
+    if any(not isinstance(identifier, str) or not identifier for identifier in identifiers):
+        raise ValueError(f"Campaign level {level.number} contains an empty authored ID")
+    if len(identifiers) != len(set(identifiers)):
+        raise ValueError(f"Campaign level {level.number} contains duplicate authored IDs")
+
+    for platform in level.platforms:
+        finite_values("platform geometry", (platform.x, platform.y, platform.width, platform.height, platform.angle))
+        if platform.width <= 0 or platform.height <= 0:
+            raise ValueError(f"Campaign level {level.number} has a non-positive platform")
+    for hazard in level.hazards:
+        finite_values("hazard geometry", (hazard.x, hazard.y, hazard.width, hazard.height))
+        if hazard.kind not in {"spikes", "vent"} or hazard.width <= 0 or hazard.height <= 0:
+            raise ValueError(f"Campaign level {level.number} has an invalid hazard")
+    for decoration in level.decorations:
+        finite_values("decoration", (decoration.x, decoration.y, decoration.scale))
+        if not decoration.kind or decoration.scale <= 0:
+            raise ValueError(f"Campaign level {level.number} has an invalid decoration")
+    for spawn in level.enemy_spawn_points:
+        finite_values("enemy spawn", (spawn.x, spawn.y))
+        if type(spawn.platform_index) is not int or not 0 <= spawn.platform_index < len(level.platforms):
+            raise ValueError(f"Campaign level {level.number} has an invalid spawn platform index")
+        if not level.platforms[spawn.platform_index].one_way:
+            continue
+        raise ValueError(f"Campaign level {level.number} spawn references a one-way platform")
+    for item in level.collectibles:
+        finite_values("collectible", (item.x, item.y))
+        if item.kind not in {"powerup", "life", "checkpoint", "badge", "pearl"}:
+            raise ValueError(f"Campaign level {level.number} has an invalid collectible kind")
+        if (item.kind == "powerup") != (isinstance(item.power_up, str) and bool(item.power_up)):
+            raise ValueError(f"Campaign level {level.number} has an invalid collectible power-up")
+
 def _campaign_floor_platforms(platforms: tuple[Platform, ...]) -> tuple[Platform, ...]:
-    """Return solid bottom-terrain sections, excluding ledges and solid puzzle baffles."""
+    """Return explicitly identified bottom terrain from an authored platform tuple."""
     return tuple(
         platform for platform in platforms
-        if not platform.one_way and platform.height >= 60 and platform.width >= 100
+        if not platform.one_way and platform.id in _CAMPAIGN_FLOOR_IDS
     )
 
 
@@ -124,11 +299,11 @@ def _nearest_floor_support(
     *,
     enemy_spawn: bool = False,
     avoid_hazards: bool = False,
-    pickup_vertical_offset: float = 38,
+    pickup_vertical_offset: float = PICKUP_VERTICAL_OFFSET,
 ) -> tuple[Platform, float]:
     """Choose the closest supported point using the source campaign floor margins."""
-    inset = 20 if enemy_spawn else 12
-    trailing_inset = 50 if enemy_spawn else 42
+    inset = SPAWN_INSET if enemy_spawn else PICKUP_INSET
+    trailing_inset = SPAWN_TRAILING_INSET if enemy_spawn else PICKUP_TRAILING_INSET
     candidates: list[tuple[Platform, float, float, float]] = []
 
     for platform in floors:
@@ -141,25 +316,24 @@ def _nearest_floor_support(
         position = minimum_x
         while position <= maximum_x:
             positions.append(position)
-            position += 20
+            position += FLOOR_SEARCH_STEP
 
         for x in positions:
+            overlapping_hazards = tuple(
+                hazard for hazard in hazards
+                if (
+                    platform.y - pickup_vertical_offset + PICKUP_WIDTH > hazard.y
+                    and platform.y - pickup_vertical_offset < hazard.y + hazard.height
+                )
+            )
             hazard_clearance = min(
                 (
-                    hazard.x - (x + 30) if x + 30 <= hazard.x
+                    hazard.x - (x + PICKUP_WIDTH) if x + PICKUP_WIDTH <= hazard.x
                     else x - (hazard.x + hazard.width) if x >= hazard.x + hazard.width
                     else -1
                 )
-                for hazard in hazards
-                if (
-                    platform.y - pickup_vertical_offset + 30 > hazard.y
-                    and platform.y - pickup_vertical_offset < hazard.y + hazard.height
-                )
-            ) if any(
-                platform.y - pickup_vertical_offset + 30 > hazard.y
-                and platform.y - pickup_vertical_offset < hazard.y + hazard.height
-                for hazard in hazards
-            ) else float("inf")
+                for hazard in overlapping_hazards
+            ) if overlapping_hazards else float("inf")
             candidates.append((
                 platform, x, abs(x - authored_x), hazard_clearance,
             ))
@@ -169,7 +343,7 @@ def _nearest_floor_support(
 
     safe = [
         candidate for candidate in candidates
-        if not avoid_hazards or candidate[3] >= 0
+        if not avoid_hazards or candidate[3] >= MIN_PICKUP_HAZARD_CLEARANCE
     ]
     if avoid_hazards and not safe:
         raise ValueError("No hazard-free bottom-floor support for campaign pickup")
@@ -190,13 +364,13 @@ def _checkpoint_position(
     support, supported_x = _nearest_floor_support(
         authored_x, _campaign_floor_platforms(platforms),
     )
-    return supported_x, support.y - 15
+    return supported_x, support.y - CHECKPOINT_VERTICAL_OFFSET
 
 
 def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel:
     """Remove obsolete static ledges and settle normal pickups/spawns onto floor terrain."""
     platforms = tuple(platform for platform in level.platforms if not platform.one_way)
-    floors = _campaign_floor_platforms(platforms)
+    floors = campaign_floors(platforms)
     if not floors:
         raise ValueError(f"Campaign level {level.number} has no retained bottom terrain")
 
@@ -210,8 +384,8 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
             support = original_platform
             spawn_x = spawn.x
             if (
-                spawn_x < support.x + 20
-                or spawn_x > support.x + support.width - 50
+                spawn_x < support.x + SPAWN_INSET
+                or spawn_x > support.x + support.width - SPAWN_TRAILING_INSET
             ):
                 support, spawn_x = _nearest_floor_support(
                     spawn.x, floors, enemy_spawn=True,
@@ -230,25 +404,28 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
         if item.kind == "pearl":
             # Pearl clam locations are authored separately in the source runtime.
             remapped_collectibles.append(item)
-        elif item.kind == "badge":
-            remapped_collectibles.append(replace(
-                item,
-                x=badge_floor.x + badge_floor.width // 2 - 15,
-                y=badge_floor.y - 38,
-            ))
-        else:
-            checkpoint = item.kind == "checkpoint"
-            double_shot = item.kind == "powerup" and item.power_up == "double-shot"
-            target_x = 2400.0 if double_shot else item.x
-            vertical_offset = 15 if checkpoint else 36 if double_shot else 38
-            support, supported_x = _nearest_floor_support(
-                target_x, floors, level.hazards,
-                avoid_hazards=not double_shot,
-                pickup_vertical_offset=vertical_offset,
-            )
-            remapped_collectibles.append(replace(
-                item, x=supported_x, y=support.y - vertical_offset,
-            ))
+            continue
+
+        checkpoint = item.kind == "checkpoint"
+        double_shot = item.kind == "powerup" and item.power_up == "double-shot"
+        badge = item.kind == "badge"
+        target_x = (
+            badge_floor.x + badge_floor.width // 2 - BADGE_HALF_WIDTH
+            if badge else DOUBLE_SHOT_AUTHORED_X if double_shot else item.x
+        )
+        vertical_offset = (
+            CHECKPOINT_VERTICAL_OFFSET if checkpoint
+            else DOUBLE_SHOT_VERTICAL_OFFSET if double_shot
+            else PICKUP_VERTICAL_OFFSET
+        )
+        support, supported_x = _nearest_floor_support(
+            target_x, floors, level.hazards,
+            avoid_hazards=True,
+            pickup_vertical_offset=vertical_offset,
+        )
+        remapped_collectibles.append(replace(
+            item, x=supported_x, y=support.y - vertical_offset,
+        ))
 
     return replace(
         level,
@@ -259,7 +436,7 @@ def _apply_swim_through_campaign_geometry(level: CampaignLevel) -> CampaignLevel
 
 
 def _create_coral_level_two() -> CampaignLevel:
-    """Static authored Coral Coast Dive 2 layout from AUTHORED_LEVELS[1]."""
+    """Static authored Coral Coast Dive 2 layout from javascript-final:src/worlds/level-data.js (level 2)."""
     platforms = (
         Platform(0, 480, 620, 80, False, "lagoon-start"),
         Platform(780, 480, 880, 80, False, "lagoon-mid"),
@@ -315,9 +492,9 @@ def _create_coral_level_two() -> CampaignLevel:
     return CampaignLevel(
         number=2, id="level-02", name="Coral Coast — Dive 2",
         world_id="coral-coast", world_name="Coral Coast",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#0b7189", "#43c6ac"),
         theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
                ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
@@ -379,9 +556,9 @@ def _create_coral_level_three() -> CampaignLevel:
     return CampaignLevel(
         number=3, id="level-03", name="Coral Coast — Dive 3",
         world_id="coral-coast", world_name="Coral Coast",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#0b7189", "#43c6ac"),
         theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
                ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
@@ -392,7 +569,7 @@ def _create_coral_level_three() -> CampaignLevel:
 
 
 def _create_sunken_ruins_level_four() -> CampaignLevel:
-    """Static authored Sunken Ruins Dive 1 layout from AUTHORED_LEVELS[3]."""
+    """Static authored Sunken Ruins Dive 1 layout from javascript-final:src/worlds/level-data.js (level 4)."""
     platforms = (
         Platform(0, 480, 720, 80, False, "ruin-forecourt"),
         Platform(880, 480, 850, 80, False, "broken-causeway"),
@@ -449,9 +626,9 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
     return CampaignLevel(
         number=4, id="level-04", name="Sunken Ruins — Dive 1",
         world_id="sunken-ruins", world_name="Sunken Ruins",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#725a3a", "#d6b36a"),
         theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
                ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
@@ -462,7 +639,7 @@ def _create_sunken_ruins_level_four() -> CampaignLevel:
 
 
 def _create_sunken_ruins_level_five() -> CampaignLevel:
-    """Static authored Sunken Ruins Dive 2 layout from AUTHORED_LEVELS[4]."""
+    """Static authored Sunken Ruins Dive 2 layout from javascript-final:src/worlds/level-data.js (level 5)."""
     platforms = (
         Platform(0, 480, 590, 80, False, "gallery-west"),
         Platform(750, 480, 970, 80, False, "gallery-centre"),
@@ -518,9 +695,9 @@ def _create_sunken_ruins_level_five() -> CampaignLevel:
     return CampaignLevel(
         number=5, id="level-05", name="Sunken Ruins — Dive 2",
         world_id="sunken-ruins", world_name="Sunken Ruins",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#725a3a", "#d6b36a"),
         theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
                ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
@@ -551,7 +728,7 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
         Decoration("pillar", 4_450, 470, 1.5),
         Decoration("ruin-arch", 2_000, 470, 1.3),
         Decoration("broken-column", 3_300, 470, 1.4),
-        Decoration("mosaic", 4_800, 270, 1.3),
+        Decoration("mosaic", WORLD_WIDTH, 270, 1.3),
         Decoration("statue", 5_800, 470, 1.5),
         Decoration("sunken-vault", 7_400, 250, 1.2),
         Decoration("ruin-fish-gold", 850, 315, 1.0),
@@ -579,8 +756,8 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
         number=6, id="level-06", name="Sunken Ruins — Dive 3",
         world_id="sunken-ruins", world_name="Sunken Ruins",
         width=8_200, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(8_090, GROUND_Y - 90, 70, 90),
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(8_200),
         background=("#725a3a", "#d6b36a"),
         theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
                ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
@@ -591,7 +768,7 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
 
 
 def _create_deep_trench_level_seven() -> CampaignLevel:
-    """Static authored Deep Sea Trench Dive 1 layout from AUTHORED_LEVELS[6]."""
+    """Static authored Deep Sea Trench Dive 1 layout from javascript-final:src/worlds/level-data.js (level 7)."""
     platforms = (
         Platform(0, 480, 690, 80, False, "trench-rim"),
         Platform(850, 480, 790, 80, False, "abyss-island"),
@@ -645,9 +822,9 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
     return CampaignLevel(
         number=7, id="level-07", name="Deep Sea Trench — Echo Caverns",
         world_id="deep-sea-trench", world_name="Deep Sea Trench",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#090f32", "#33265f"),
         theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
@@ -662,7 +839,7 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
 
 
 def _create_deep_trench_level_eight() -> CampaignLevel:
-    """Static authored Deep Sea Trench level 8 layout from AUTHORED_LEVELS[7]."""
+    """Static authored Deep Sea Trench level 8 layout from javascript-final:src/worlds/level-data.js (level 8)."""
     platforms = (
         Platform(0, 480, 560, 80, False, "abyss-mouth"),
         Platform(720, 480, 960, 80, False, "shelf-one"),
@@ -701,15 +878,15 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
         Collectible("life-8-4", "life", 3930, 410),
         Collectible("checkpoint-8-5", "checkpoint", checkpoint_x, checkpoint_y),
         Collectible("double-shot-8", "powerup", 2400, 444, "double-shot"),
-        # levels.js places the badge on the third solid floor segment.
+        # javascript-final:src/worlds/level-data.js places the badge on the third solid floor segment.
         Collectible("badge-8", "badge", 2255, 442),
     )
     return CampaignLevel(
         number=8, id="level-08", name="Deep Sea Trench — Dive 2",
         world_id="deep-sea-trench", world_name="Deep Sea Trench",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#21134a", "#7950a8"),
         theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
@@ -725,7 +902,7 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
 
 
 def _create_deep_trench_level_nine() -> CampaignLevel:
-    """Static authored Deep Sea Trench level 9 layout from AUTHORED_LEVELS[8]."""
+    """Static authored Deep Sea Trench level 9 layout from javascript-final:src/worlds/level-data.js (level 9)."""
     platforms = (
         Platform(0, 480, 760, 80, False, "rift-edge"),
         Platform(920, 480, 860, 80, False, "rift-islands"),
@@ -768,9 +945,9 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
     return CampaignLevel(
         number=9, id="level-09", name="Deep Sea Trench — Dive 3",
         world_id="deep-sea-trench", world_name="Deep Sea Trench",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#21134a", "#7950a8"),
         theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
                ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
@@ -787,7 +964,7 @@ def _create_deep_trench_level_nine() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_ten() -> CampaignLevel:
-    """Static authored Kelp Forest level 10 layout from AUTHORED_LEVELS[9]."""
+    """Static authored Kelp Forest level 10 layout from javascript-final:src/worlds/level-data.js (level 10)."""
     platforms = (
         Platform(0, 480, 740, 80, False, "kelp-bank"),
         Platform(900, 480, 900, 80, False, "kelp-clearing"),
@@ -832,9 +1009,9 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
     return CampaignLevel(
         number=10, id="level-10", name="Kelp Forest — Dive 1",
         world_id="kelp-forest", world_name="Kelp Forest",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#075b4a", "#52b788"),
         theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
                ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
@@ -844,7 +1021,7 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_eleven() -> CampaignLevel:
-    """Static authored Kelp Forest level 11 layout from AUTHORED_LEVELS[10]."""
+    """Static authored Kelp Forest level 11 layout from javascript-final:src/worlds/level-data.js (level 11)."""
     platforms = (
         Platform(0, 480, 610, 80, False, "fern-bank"),
         Platform(770, 480, 940, 80, False, "root-crossing"),
@@ -877,7 +1054,7 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
     )
     checkpoint_x, checkpoint_y = _checkpoint_position(2050, 420, platforms)
     collectibles = (
-        # levels.js snaps pickups to safe solid-floor positions and adds the
+        # javascript-final:src/worlds/level-data.js snaps pickups to safe solid-floor positions and adds the
         # world badge plus one Double Shot pickup in Level 11.
         Collectible("sea-berry-11-1", "powerup", 782, 442, "sea-berry"),
         Collectible("golden-krill-11-2", "powerup", 1940, 442, "golden-krill"),
@@ -890,9 +1067,9 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
     return CampaignLevel(
         number=11, id="level-11", name="Kelp Forest — Dive 2",
         world_id="kelp-forest", world_name="Kelp Forest",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#075b4a", "#52b788"),
         theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
                ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
@@ -903,7 +1080,7 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
 
 
 def _create_kelp_forest_level_twelve() -> CampaignLevel:
-    """Static authored Kelp Forest level 12 layout from AUTHORED_LEVELS[11]."""
+    """Static authored Kelp Forest level 12 layout from javascript-final:src/worlds/level-data.js (level 12)."""
     platforms = (
         Platform(0, 480, 820, 80, False, "grove-entry"),
         Platform(980, 480, 890, 80, False, "living-bridge"),
@@ -946,9 +1123,9 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
     return CampaignLevel(
         number=12, id="level-12", name="Kelp Forest — Dive 3",
         world_id="kelp-forest", world_name="Kelp Forest",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#075b4a", "#52b788"),
         theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
                ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
@@ -959,7 +1136,7 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
 
 
 def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
-    """Static authored Arctic Ice Shelf level 13 layout from AUTHORED_LEVELS[12]."""
+    """Static authored Arctic Ice Shelf level 13 layout from javascript-final:src/worlds/level-data.js (level 13)."""
     platforms = (
         Platform(0, 480, 700, 80, False, "ice-shore"),
         Platform(860, 480, 850, 80, False, "floe-one"),
@@ -1003,9 +1180,9 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
     return CampaignLevel(
         number=13, id="level-13", name="Arctic Ice Shelf — Dive 1",
         world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
-        width=4_800, height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT,
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#2b6f9c", "#bde0fe"),
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
@@ -1016,7 +1193,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
 
 
 def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
-    """Static authored Arctic Ice Shelf level 14 layout from AUTHORED_LEVELS[13]."""
+    """Static authored Arctic Ice Shelf level 14 layout from javascript-final:src/worlds/level-data.js (level 14)."""
     platforms = (
         Platform(0, 480, 590, 80, False, "frozen-cove"),
         Platform(750, 480, 980, 80, False, "ice-field"),
@@ -1053,8 +1230,8 @@ def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
     return CampaignLevel(
         number=14, id="level-14", name="Arctic Ice Shelf — Dive 2",
         world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#2b6f9c", "#bde0fe"),
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
@@ -1102,8 +1279,8 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
     return CampaignLevel(
         number=15, id="level-15", name="Arctic Ice Shelf — Dive 3",
         world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#2b6f9c", "#bde0fe"),
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
@@ -1117,7 +1294,7 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
 
 
 def _create_hadal_depths_level_sixteen() -> CampaignLevel:
-    """Static authored Hadal Depths Dive 1 layout from AUTHORED_LEVELS[15]."""
+    """Static authored Hadal Depths Dive 1 layout from javascript-final:src/worlds/level-data.js (level 16)."""
     platforms = (
         Platform(0, 480, 720, 80, False, "hadal-entry"),
         Platform(880, 480, 900, 80, False, "vent-field"),
@@ -1156,8 +1333,8 @@ def _create_hadal_depths_level_sixteen() -> CampaignLevel:
     return CampaignLevel(
         number=16, id="level-16", name="Hadal Depths — Dive 1",
         world_id="hadal-depths", world_name="Hadal Depths",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#061b3a", "#176b83"),
         theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
                ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
@@ -1167,7 +1344,7 @@ def _create_hadal_depths_level_sixteen() -> CampaignLevel:
 
 
 def _create_hadal_depths_level_seventeen() -> CampaignLevel:
-    """Static authored Hadal Depths Dive 2 layout from AUTHORED_LEVELS[16]."""
+    """Static authored Hadal Depths Dive 2 layout from javascript-final:src/worlds/level-data.js (level 17)."""
     platforms = (
         Platform(0, 480, 610, 80, False, "midnight-rift"),
         Platform(770, 480, 930, 80, False, "sponge-garden"),
@@ -1210,8 +1387,8 @@ def _create_hadal_depths_level_seventeen() -> CampaignLevel:
     return CampaignLevel(
         number=17, id="level-17", name="Hadal Depths — Dive 2",
         world_id="hadal-depths", world_name="Hadal Depths",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#061b3a", "#176b83"),
         theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
                ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
@@ -1246,7 +1423,7 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
         Decoration("friendly-vent-crab", 920, 285, 1.0),
         Decoration("friendly-glow-squid", 3150, 335, 0.9),
     )
-    # Match createLevel() nearest supported-floor projection for enemy spawns.
+    # Match the archived source level factory nearest supported-floor projection for enemy spawns.
     spawns = (
         EnemySpawnPoint(1100, 340, 1),
         EnemySpawnPoint(1810, 260, 1),
@@ -1264,8 +1441,8 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
     return CampaignLevel(
         number=18, id="level-18", name="Hadal Depths — Dive 3",
         world_id="hadal-depths", world_name="Hadal Depths",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#061b3a", "#176b83"),
         theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
                ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
@@ -1275,7 +1452,7 @@ def _create_hadal_depths_level_eighteen() -> CampaignLevel:
     )
 
 def _create_nordic_realms_level_nineteen() -> CampaignLevel:
-    """Authored Rune Fjords layout from AUTHORED_LEVELS[18]."""
+    """Authored Rune Fjords layout from javascript-final:src/worlds/level-data.js (level 19)."""
     platforms = (
         Platform(0, 480, 700, 80, False, "fjord-shore"),
         Platform(860, 480, 880, 80, False, "rune-bridge"),
@@ -1301,7 +1478,7 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
         Decoration("friendly-aurora-ray", 3150, 335, 0.9),
         Decoration("friendly-fjord-whale", 4050, 285, 1.1),
     )
-    # Match createLevel() nearest-floor projection with 250px clearance from puzzle devices.
+    # Match the archived source level factory nearest-floor projection with 250px clearance from puzzle devices.
     spawns = (
         EnemySpawnPoint(450, 255, 0),
         EnemySpawnPoint(2400, 260, 2),
@@ -1320,8 +1497,8 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
     return CampaignLevel(
         number=19, id="level-19", name="Nordic Realms — Dive 1",
         world_id="nordic-realms", world_name="Nordic Realms",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#173d57", "#9cc9d9"),
         theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
                ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
@@ -1331,7 +1508,7 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
 
 
 def _create_nordic_realms_level_twenty() -> CampaignLevel:
-    """Authored Roots of Yggdrasil layout from AUTHORED_LEVELS[19]."""
+    """Authored Roots of Yggdrasil layout from javascript-final:src/worlds/level-data.js (level 20)."""
     platforms = (
         Platform(0, 480, 620, 80, False, "yggdrasil-root"),
         Platform(780, 480, 940, 80, False, "bifrost-span"),
@@ -1372,8 +1549,8 @@ def _create_nordic_realms_level_twenty() -> CampaignLevel:
     return CampaignLevel(
         number=20, id="level-20", name="Nordic Realms — Dive 2",
         world_id="nordic-realms", world_name="Nordic Realms",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#173d57", "#9cc9d9"),
         theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
                ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
@@ -1384,7 +1561,7 @@ def _create_nordic_realms_level_twenty() -> CampaignLevel:
 
 
 def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
-    """Authored Ragnarok Sanctum layout from AUTHORED_LEVELS[20]."""
+    """Authored Ragnarok Sanctum layout from javascript-final:src/worlds/level-data.js (level 21)."""
     platforms = (
         Platform(0, 480, 820, 80, False, "valhalla-gate"),
         Platform(980, 480, 900, 80, False, "storm-bifrost"),
@@ -1425,8 +1602,8 @@ def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
     return CampaignLevel(
         number=21, id="level-21", name="Nordic Realms — Dive 3: Ragnarok Sanctum",
         world_id="nordic-realms", world_name="Nordic Realms",
-        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        width=WORLD_WIDTH, height=WORLD_HEIGHT, start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#173d57", "#9cc9d9"),
         theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
                ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
@@ -1436,54 +1613,9 @@ def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
     )
 
 
-def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–21."""
-    if type(number) is not int or not 1 <= number <= 21:
-        raise NotImplementedError(
-            f"Campaign level {number} has not been migrated to Python yet"
-        )
-    if number == 2:
-        return _create_coral_level_two()
-    if number == 3:
-        return _create_coral_level_three()
-    if number == 4:
-        return _create_sunken_ruins_level_four()
-    if number == 5:
-        return _create_sunken_ruins_level_five()
-    if number == 6:
-        return _create_sunken_ruins_level_six()
-    if number == 7:
-        return _create_deep_trench_level_seven()
-    if number == 8:
-        return _create_deep_trench_level_eight()
-    if number == 9:
-        return _create_deep_trench_level_nine()
-    if number == 10:
-        return _create_kelp_forest_level_ten()
-    if number == 11:
-        return _create_kelp_forest_level_eleven()
-    if number == 12:
-        return _create_kelp_forest_level_twelve()
-    if number == 13:
-        return _create_arctic_ice_shelf_level_thirteen()
-    if number == 14:
-        return _create_arctic_ice_shelf_level_fourteen()
-    if number == 15:
-        return _create_arctic_ice_shelf_level_fifteen()
-    if number == 16:
-        return _create_hadal_depths_level_sixteen()
-    if number == 17:
-        return _create_hadal_depths_level_seventeen()
-    if number == 18:
-        return _create_hadal_depths_level_eighteen()
-    if number == 19:
-        return _create_nordic_realms_level_nineteen()
-    if number == 20:
-        return _create_nordic_realms_level_twenty()
-    if number == 21:
-        return _create_nordic_realms_level_twenty_one()
-
-    # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
+def _create_coral_level_one() -> CampaignLevel:
+    """Return the authored Coral Coast Dive 1 layout."""
+    # Level 1 is an explicit builder, just like every other campaign stage.
     platforms = (
         Platform(0, 480, 760, 80, False, "reef-west"),
         Platform(920, 420, 950, 80, False, "reef-east"),
@@ -1534,7 +1666,7 @@ def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
         Collectible("bubble-shell-1-3", "powerup", 3270, 295, "bubble-shell"),
         Collectible("life-1-4", "life", 4200, 360),
         Collectible("checkpoint-1-5", "checkpoint", checkpoint_x, checkpoint_y),
-        # levels.js selects the middle one-way platform for the campaign badge.
+        # javascript-final:src/worlds/level-data.js selects the middle one-way platform for the campaign badge.
         Collectible("pearl-clam-1", "pearl", 1080, 382),
         Collectible("badge-1", "badge", 2740, 378),
     )
@@ -1545,10 +1677,10 @@ def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
         name="Coral Coast — Dive 1",
         world_id="coral-coast",
         world_name="Coral Coast",
-        width=4_800,
+        width=WORLD_WIDTH,
         height=WORLD_HEIGHT,
-        start=(80, GROUND_Y - 48),
-        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        start=_campaign_start_position(),
+        exit_bounds=_campaign_exit_bounds(WORLD_WIDTH),
         background=("#0b7189", "#43c6ac"),
         theme=(
             ("terrain", "#a94f54"),
@@ -1565,6 +1697,35 @@ def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
     )
 
 
+_LEVEL_BUILDERS = {
+    1: _create_coral_level_one,
+    2: _create_coral_level_two,
+    3: _create_coral_level_three,
+    4: _create_sunken_ruins_level_four,
+    5: _create_sunken_ruins_level_five,
+    6: _create_sunken_ruins_level_six,
+    7: _create_deep_trench_level_seven,
+    8: _create_deep_trench_level_eight,
+    9: _create_deep_trench_level_nine,
+    10: _create_kelp_forest_level_ten,
+    11: _create_kelp_forest_level_eleven,
+    12: _create_kelp_forest_level_twelve,
+    13: _create_arctic_ice_shelf_level_thirteen,
+    14: _create_arctic_ice_shelf_level_fourteen,
+    15: _create_arctic_ice_shelf_level_fifteen,
+    16: _create_hadal_depths_level_sixteen,
+    17: _create_hadal_depths_level_seventeen,
+    18: _create_hadal_depths_level_eighteen,
+    19: _create_nordic_realms_level_nineteen,
+    20: _create_nordic_realms_level_twenty,
+    21: _create_nordic_realms_level_twenty_one,
+}
+
+def _create_campaign_level_without_flora(number: int = 1) -> CampaignLevel:
+    """Return fresh authored layout data for a supported campaign level."""
+    if type(number) is not int or number not in _LEVEL_BUILDERS:
+        raise ValueError(f"Campaign level must be an integer from 1 to 21, got {number!r}")
+    return _LEVEL_BUILDERS[number]();
 # Realm-specific botanical species are paired per campaign stage. Each
 # level gets two distinct silhouettes, and every stage in a realm introduces
 # a different pair so the full campaign has a broad, discoverable flora set.
@@ -1600,22 +1761,45 @@ _WORLD_FLORA = {
 }
 
 
+_WORLD_LEVEL_ORDER = {
+    "coral-coast": (1, 2, 3),
+    "sunken-ruins": (4, 5, 6),
+    "deep-sea-trench": (7, 8, 9),
+    "kelp-forest": (10, 11, 12),
+    "arctic-ice-shelf": (13, 14, 15),
+    "hadal-depths": (16, 17, 18),
+    "nordic-realms": (19, 20, 21),
+}
+
+def _flora_species_for_level(level: CampaignLevel) -> tuple[str, str, int]:
+    try:
+        primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
+        level_order = _WORLD_LEVEL_ORDER[level.world_id]
+    except KeyError as error:
+        raise ValueError(f"No campaign flora is configured for world {level.world_id!r}") from error
+    try:
+        species_index = level_order.index(level.number)
+    except ValueError as error:
+        raise ValueError(f"Campaign level {level.number} is not registered in world {level.world_id!r}") from error
+    return primary_kinds[species_index], secondary_kinds[species_index], species_index
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
     """Return a campaign level with two distinct flora species from its realm."""
     level = _apply_swim_through_campaign_geometry(
         _create_campaign_level_without_flora(number)
     )
-    primary_kinds, secondary_kinds = _WORLD_FLORA[level.world_id]
-    # Each world spans three consecutive campaign levels. Both species vary
-    # by stage; place them in separate distant scenery clusters above the
-    # active route so they add visual identity without obscuring gameplay.
-    species_index = (number - 1) % len(primary_kinds)
+    primary_kind, secondary_kind, species_index = _flora_species_for_level(level)
+    # Species selection follows the explicit level order for this world, not
+    # the campaign's global level number.
     species = (
-        (primary_kinds[species_index], level.width * 0.28, 190 + species_index * 18, 1.10),
-        (secondary_kinds[species_index], level.width * 0.73, 235 - species_index * 14, 1.25),
+        (primary_kind, level.width * 0.28, 190 + species_index * 18, 1.10),
+        (secondary_kind, level.width * 0.73, 235 - species_index * 14, 1.25),
     )
     flora = tuple(
         Decoration(kind, x, y, scale)
         for kind, x, y, scale in species
     )
-    return replace(level, decorations=level.decorations + flora)
+    result = replace(level, decorations=level.decorations + flora)
+    validate_campaign_level(result)
+    return result
