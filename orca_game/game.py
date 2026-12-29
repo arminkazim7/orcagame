@@ -1476,7 +1476,7 @@ class Game:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
             self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
-        elif not self.is_tide_trial and self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
+        elif not self.is_custom and callable(getattr(self.puzzle, "update_entities_current", None)):
             self.puzzle.update_entities_current(dt)
         update_floe_runtime = getattr(self.puzzle, "update_floe_runtime", None)
         if callable(update_floe_runtime):
