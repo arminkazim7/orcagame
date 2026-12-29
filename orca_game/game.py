@@ -1459,14 +1459,20 @@ class Game:
             # The diver who last commanded the companion owns its follow target.
             # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
-            if (self.is_custom or (self.world.number == 12 and not self.is_tide_trial)) and self.puzzle.last_hint != previous_hint:
+            if (
+                (self.is_custom or getattr(self.puzzle, "show_companion_update_hints", False))
+                and self.puzzle.last_hint != previous_hint
+            ):
                 self._set_message(self.puzzle.last_hint)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = (
-                    "The custom objective is complete. Swim to the exit." if self.is_custom
-                    else "All three root gates are open. Swim to the exit." if self.world.number == 10 and not self.is_tide_trial
-                    else "The Mooncap Bloom is awake. Swim to the exit." if self.world.number == 11 and not self.is_tide_trial
-                    else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
+                    "The custom objective is complete. Swim to the exit."
+                    if self.is_custom
+                    else getattr(
+                        self.puzzle,
+                        "companion_completion_message",
+                        "The companion objective is complete. Swim to the exit.",
+                    )
                 )
                 self._set_message(message, 5.0)
         if self.is_custom and hasattr(self.puzzle, "update_entities_current"):

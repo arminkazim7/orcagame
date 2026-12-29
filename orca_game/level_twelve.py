@@ -58,6 +58,8 @@ COMPANION_TASK = (3040.0, 330.0)
 
 class LevelTwelvePuzzle:
     """Restore the tide beam and three root pillars, then seat the seed stone."""
+    show_companion_update_hints = True
+    companion_completion_message = "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
 
     interaction_radius = 112.0
     companion_command_radius = 118.0
