@@ -681,3 +681,36 @@ def test_game_event_buffers_retain_only_the_newest_entries():
     assert len(journal_events) == MAX_JOURNAL_EVENTS
     assert journal_events[0]["sequence"] == 10
     assert journal_events[-1]["sequence"] == MAX_JOURNAL_EVENTS + 9
+
+
+def test_every_campaign_puzzle_factory_has_an_explicit_update_contract():
+    from orca_game.game import (
+        _CAMPAIGN_PUZZLE_FACTORIES,
+        _PUZZLE_DEFAULT_UPDATE_TYPES,
+        _PUZZLE_UPDATE_ADAPTERS,
+        _create_campaign_puzzle,
+        _puzzle_update_adapter,
+    )
+
+    campaign_types = {
+        type(_create_campaign_puzzle(create_campaign_level(number)))
+        for number in _CAMPAIGN_PUZZLE_FACTORIES
+    }
+    deliberate_types = set(_PUZZLE_UPDATE_ADAPTERS) | set(_PUZZLE_DEFAULT_UPDATE_TYPES)
+
+    assert campaign_types <= deliberate_types
+    assert not (set(_PUZZLE_UPDATE_ADAPTERS) & set(_PUZZLE_DEFAULT_UPDATE_TYPES))
+    for number in _CAMPAIGN_PUZZLE_FACTORIES:
+        puzzle = _create_campaign_puzzle(create_campaign_level(number))
+        assert callable(_puzzle_update_adapter(puzzle))
+
+
+def test_unregistered_puzzle_subclass_does_not_silently_use_default_update():
+    from orca_game.game import _puzzle_update_adapter
+    from orca_game.puzzle import LevelOnePuzzle
+
+    class UnregisteredLevelOnePuzzle(LevelOnePuzzle):
+        pass
+
+    with pytest.raises(TypeError, match="has no registered update adapter"):
+        _puzzle_update_adapter(UnregisteredLevelOnePuzzle())
