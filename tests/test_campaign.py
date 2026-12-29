@@ -170,7 +170,7 @@ def test_campaign_layout_import_supports_all_twenty_one_levels():
     for level_number in range(18, 22):
         assert create_campaign_level(level_number).number == level_number
 
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
+    with pytest.raises(ValueError, match="integer from 1 to 21"):
         create_campaign_level(22)
 
 
@@ -179,7 +179,7 @@ def test_campaign_layout_import_supports_all_twenty_one_levels():
     [True, False, 1.0, 1.5, 21.0, "1", None, 0, 22],
 )
 def test_campaign_layout_rejects_non_integer_and_out_of_range_numbers(number):
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
+    with pytest.raises(ValueError, match="integer from 1 to 21"):
         create_campaign_level(number)
 
 
@@ -403,3 +403,10 @@ def test_pickup_support_still_avoids_hazards_that_overlap_pickup_height():
 
     assert support.id == "floor"
     assert x >= 120
+
+
+def test_campaign_builder_table_covers_exactly_the_supported_levels():
+    from orca_game.world import _LEVEL_BUILDERS
+
+    assert set(_LEVEL_BUILDERS) == set(range(1, 22))
+    assert all(_LEVEL_BUILDERS[number]().number == number for number in _LEVEL_BUILDERS)
