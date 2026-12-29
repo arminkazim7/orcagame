@@ -1422,8 +1422,9 @@ class Game:
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         update_adapter = _puzzle_update_adapter(self.puzzle)
         update_adapter(self, dt)
-        if (self.world.number == 18 and not self.is_tide_trial) or self.is_custom:
-            self.puzzle.update_boss_station(dt, self.bosses.boss)
+        update_boss_station = getattr(self.puzzle, "update_boss_station", None)
+        if callable(update_boss_station):
+            update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
             burst = getattr(self.puzzle, "enemy_pressure_burst", None)
