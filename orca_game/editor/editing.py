@@ -2020,6 +2020,15 @@ class EditorEditingMixin:
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
             return
+        if tool == "tide_pool":
+            # A single click should create a usable default-sized pool, just
+            # like the other rectangle-based palette tools.
+            half_width, half_height = 120.0, 80.0
+            self.place_rectangle(
+                (max(0.0, x - half_width), max(0.0, y - half_height)),
+                (x + half_width, y + half_height),
+            )
+            return
         self.snapshot()
         if tool.startswith("campaign_"):
             if self._place_campaign_runtime_tool(tool, x, y):
