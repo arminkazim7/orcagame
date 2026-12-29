@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from typing import Any
 
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
@@ -451,9 +452,17 @@ class Game:
         self.boss_arena: tuple[float, float, float, float] | None = None
         if self.world.boss_id or self.is_bonus:
             boss_floor = next(
-                platform for platform in reversed(self.world.platforms)
-                if not platform.one_way
+                (
+                    platform for platform in reversed(self.world.platforms)
+                    if not platform.one_way
+                ),
+                None,
             )
+            if boss_floor is None:
+                raise ValueError(
+                    f"Level {self.world.number} requires a solid platform "
+                    "to define its boss arena."
+                )
             self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
