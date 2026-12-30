@@ -1352,23 +1352,25 @@ class Game:
         self.movable_object_stops = current_stops
 
     def handle_shade_key(self, key_name: str) -> bool:
-        """Dispatch the JavaScript default Norn's Shade keys for either diver."""
+        """Dispatch remapped Norn's Shade actions for either diver."""
         if not self.shades:
             return False
         key = str(key_name).strip().lower()
-        if key == "r":
+        player_one_action = self.input.action_for_key(key)
+        if player_one_action == "shade_record":
             self.toggle_shade_recording(0)
             return True
-        if key == "t":
+        if player_one_action == "shade_play":
             self.play_shade(0)
             return True
-        if key in ("keypad /", "keypad divide", "kp /"):
-            if self.partner is not None:
-                self.toggle_shade_recording(1)
+        if self.partner is None:
+            return False
+        player_two_action = self.partner_input.action_for_key(key)
+        if player_two_action == "shade_record":
+            self.toggle_shade_recording(1)
             return True
-        if key in ("keypad 5", "kp 5"):
-            if self.partner is not None:
-                self.play_shade(1)
+        if player_two_action == "shade_play":
+            self.play_shade(1)
             return True
         return False
 
