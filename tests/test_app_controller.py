@@ -329,3 +329,57 @@ def test_controller_queues_only_valid_browser_upload_text(tmp_path):
     assert controller.browser_import_pending is False
     assert controller.pending_import_source == '{"format":"orca"}'
     assert "choose a JSON" in presentation.save_notice
+
+
+
+def test_controller_uses_injected_desktop_import_picker(tmp_path):
+    import pygame
+
+    presentation = Presentation()
+    controller = AppController(
+        presentation, FakeStore(), tmp_path,
+        file_picker={"pick_desktop_import_text": lambda: '{"portable":"save"}'},
+    )
+    event = pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_i, mod=pygame.KMOD_CTRL,
+    )
+
+    game, resume = controller.handle_event(event, None, None, FakeStore())
+
+    assert game is None
+    assert resume is None
+    assert controller.pending_import_source == '{"portable":"save"}'
+    assert presentation.mode == "import_confirm"
+
+
+def test_controller_update_owns_clock_audio_and_autosave_tick(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    calls = []
+    game = SimpleNamespace(
+        update=lambda dt: calls.append(("game", dt)),
+    )
+    audio = SimpleNamespace(
+        start_stage=lambda _game: calls.append(("start",)),
+        stop_music=lambda: calls.append(("stop",)),
+        set_music_enabled=lambda value: calls.append(("music", value)),
+        set_sound_enabled=lambda value: calls.append(("sound", value)),
+        set_paused=lambda value: calls.append(("paused", value)),
+        update=lambda dt, _game: calls.append(("audio", dt)),
+    )
+    clock = SimpleNamespace(tick=lambda _fps: 100)
+    monkeypatch.setattr(
+        controller, "update_frame",
+        lambda _game, dt, _store: calls.append(("autosave", dt)),
+    )
+
+    dt = controller.update(game, clock, audio, FakeStore())
+
+    assert dt == app.MAX_FRAME_DELTA_SECONDS
+    assert ("game", dt) in calls
+    assert ("audio", dt) in calls
+    assert ("autosave", dt) in calls
+    assert calls[0] == ("start",)
