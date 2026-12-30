@@ -328,79 +328,12 @@ class Game:
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
-        if self.is_bonus:
-            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
-                raise ValueError("bonus_stage must be an integer from 1 to 8.")
-            self.world = create_echo_world(bonus_stage)
-            level_number = self.world.number
-        elif self.is_custom:
-            self.world = custom_level
-        else:
-            if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
-                raise ValueError("level_number must be an integer from 1 to 21.")
-            self.world = create_campaign_level(level_number)
-        if self.is_tide_trial:
-            self.world = replace(
-                self.world,
-                width=1_800,
-                height=840,
-                start=(135.0, 420.0),
-                exit_bounds=(1_687.5, 412.0, 63.75, 52.0),
-                platforms=(Platform(0, GROUND_Y, 1_800, 360, False, "tide-trial-floor"),),
-                hazards=(),
-                decorations=(),
-                enemy_spawn_points=(),
-                collectibles=(),
-                boss_id=None,
-            )
+        self._initialize_world(level_number, custom_level)
         self.difficulty = difficulty
-        self.player = Player(x=self.world.start[0], y=self.world.start[1])
-        self.player.invulnerability_seconds = INITIAL_INVULNERABILITY_SECONDS
-        self.coop_enabled = bool(coop)
-        self.partner: Player | None = None
-        self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
-        self.partner_shoot_cooldown = 0.0
-        self.partner_interact_was_held = False
-        self.partner_sonar_was_held = False
-        self.call_whistle_was_held = False
-        self.call_pulse_was_held = False
-        self.call_contact_was_held = False
-        self.partner_call_whistle_was_held = False
-        self.partner_call_pulse_was_held = False
-        self.partner_call_contact_was_held = False
-        if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
-            self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
+        self._initialize_players_and_controls(coop)
         self.input = InputState()
         self.physics = SwimPhysics()
-        self.movable_objects = self._create_custom_movable_objects()
-        self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
-        self.current_zones = tuple(dict(item) for item in self.world.current_zones)
-        self.gravity_fields = tuple(dict(item) for item in self.world.gravity_fields)
-        self.kelp_fields = tuple(dict(item) for item in self.world.kelp_fields)
-        self.custom_moving_platforms = (
-            MovingPlatformSet(self.world.moving_platforms)
-            if self.is_custom and self.world.moving_platforms else None
-        )
-        self.movable_object_stops: dict[str, int] = {}
-        if self.is_custom:
-            self.puzzle = CustomLevelPuzzle(
-                self.custom_objective, self.world.collectibles,
-                enemy_count=len(self.world.enemy_spawn_points),
-                devices=custom_puzzle_devices or self.world.puzzle_devices,
-                movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
-                echo_surfaces=self.world.echo_surfaces,
-                sonar_range=self.world.sonar_range,
-                light_network=self.world.light_network,
-                ecosystem_fields=self.ecosystem_fields,
-                current_zones=self.current_zones,
-                kelp_fields=self.kelp_fields,
-                predator_prey=self.world.predator_prey,
-            )
-        elif self.is_bonus:
-            self.puzzle = EchoPuzzle(bonus_stage)
-        else:
-            self.puzzle = _create_campaign_puzzle(self.world)
+        self._initialize_level_runtime(custom_puzzle_devices)
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
@@ -462,6 +395,89 @@ class Game:
 
         self._initialize_platform_runtime()
         self._sync_puzzle_geometry()
+
+    def _initialize_world(
+        self, level_number: int, custom_level: CampaignLevel | None,
+    ) -> None:
+        """Select and prepare the authored world for the requested game mode."""
+        if self.is_bonus:
+            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
+                raise ValueError("bonus_stage must be an integer from 1 to 8.")
+            self.world = create_echo_world(bonus_stage)
+            level_number = self.world.number
+        elif self.is_custom:
+            self.world = custom_level
+        else:
+            if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
+                raise ValueError("level_number must be an integer from 1 to 21.")
+            self.world = create_campaign_level(level_number)
+        if self.is_tide_trial:
+            self.world = replace(
+                self.world,
+                width=1_800,
+                height=840,
+                start=(135.0, 420.0),
+                exit_bounds=(1_687.5, 412.0, 63.75, 52.0),
+                platforms=(Platform(0, GROUND_Y, 1_800, 360, False, "tide-trial-floor"),),
+                hazards=(),
+                decorations=(),
+                enemy_spawn_points=(),
+                collectibles=(),
+                boss_id=None,
+            )
+
+    def _initialize_players_and_controls(self, coop: bool) -> None:
+        """Create player actors and initialize their input state."""
+        self.player = Player(x=self.world.start[0], y=self.world.start[1])
+        self.player.invulnerability_seconds = INITIAL_INVULNERABILITY_SECONDS
+        self.coop_enabled = bool(coop)
+        self.partner: Player | None = None
+        self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
+        self.partner_shoot_cooldown = 0.0
+        self.partner_interact_was_held = False
+        self.partner_sonar_was_held = False
+        self.call_whistle_was_held = False
+        self.call_pulse_was_held = False
+        self.call_contact_was_held = False
+        self.partner_call_whistle_was_held = False
+        self.partner_call_pulse_was_held = False
+        self.partner_call_contact_was_held = False
+        if self.coop_enabled:
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
+            self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
+
+    def _initialize_level_runtime(
+        self, custom_puzzle_devices: tuple[dict, ...],
+    ) -> None:
+        """Create custom environment data and the mode-specific puzzle runtime."""
+        self.movable_objects = self._create_custom_movable_objects()
+        self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
+        self.current_zones = tuple(dict(item) for item in self.world.current_zones)
+        self.gravity_fields = tuple(dict(item) for item in self.world.gravity_fields)
+        self.kelp_fields = tuple(dict(item) for item in self.world.kelp_fields)
+        self.custom_moving_platforms = (
+            MovingPlatformSet(self.world.moving_platforms)
+            if self.is_custom and self.world.moving_platforms else None
+        )
+        self.movable_object_stops: dict[str, int] = {}
+        if self.is_custom:
+            self.puzzle = CustomLevelPuzzle(
+                self.custom_objective, self.world.collectibles,
+                enemy_count=len(self.world.enemy_spawn_points),
+                devices=custom_puzzle_devices or self.world.puzzle_devices,
+                movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
+                echo_surfaces=self.world.echo_surfaces,
+                sonar_range=self.world.sonar_range,
+                light_network=self.world.light_network,
+                ecosystem_fields=self.ecosystem_fields,
+                current_zones=self.current_zones,
+                kelp_fields=self.kelp_fields,
+                predator_prey=self.world.predator_prey,
+            )
+        elif self.is_bonus:
+            self.puzzle = EchoPuzzle(bonus_stage)
+        else:
+            self.puzzle = _create_campaign_puzzle(self.world)
 
     def _initialize_visual_and_shade_systems(self) -> None:
         """Create authored lighting and shade-trace systems for this world."""
