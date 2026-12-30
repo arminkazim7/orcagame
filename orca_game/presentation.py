@@ -51,6 +51,7 @@ BOSS_MODE_ENTRIES = (
     ("hadal-sovereign-pressure", "Hadal Sovereign · Pressure", 18, "hadal-sovereign"),
     ("frost-jotunn", "Frost Jötunn", 21, "frost-jotunn"),
     ("frost-jotunn-ragnarok", "Frost Jötunn · Ragnarok", 21, "frost-jotunn"),
+    ("primordial-convergence", "Primordial Convergence · Final Boss", 24, None),
 )
 
 
@@ -543,6 +544,8 @@ class Presentation:
                     self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                    if boss_id == "primordial-convergence":
+                        return self.begin(bonus=8, boss_sprite_id=boss_id)
                     return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
@@ -796,6 +799,8 @@ class Presentation:
                 self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
             else:
                 boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                if boss_id == "primordial-convergence":
+                    return self.begin(bonus=8, boss_sprite_id=boss_id)
                 return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
         elif self.mode == "custom_levels":
             row_index = (y - 112) // 48
@@ -1061,11 +1066,12 @@ class Presentation:
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)
-            centred("Choose a guardian to challenge directly", 112, small, muted)
+            centred("Choose a guardian or the final boss to challenge directly", 112, small, muted)
             for index, (_boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
                 y = 138 + index * 31
                 selected = index == self.boss_index
-                label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  WORLD {(level + 2) // 3}", True, accent if selected else primary)
+                world_label = "FINAL" if level == 24 else f"WORLD {(level + 2) // 3}"
+                label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}", True, accent if selected else primary)
                 screen.blit(label, (width // 2 - label.get_width() // 2, y))
             centred("← / → SELECT   ENTER FIGHT   ESC BACK", height - 46, small, muted)
         elif self.mode == "custom_levels":
