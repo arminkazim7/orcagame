@@ -894,4 +894,4 @@ def test_boss_mode_victories_mark_the_selected_boss_and_persist_the_marker():
 
 
 def test_boss_mode_selector_layout_fits_all_boss_entries():
-    assert 126 + (len(BOSS_MODE_ENTRIES) - 1) * 25 < 540
+    assert 136 + (len(BOSS_MODE_ENTRIES) - 1) * 23 + 20 < 494
