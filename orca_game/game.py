@@ -401,9 +401,9 @@ class Game:
     ) -> None:
         """Select and prepare the authored world for the requested game mode."""
         if self.is_bonus:
-            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
+            if self.bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
                 raise ValueError("bonus_stage must be an integer from 1 to 8.")
-            self.world = create_echo_world(bonus_stage)
+            self.world = create_echo_world(self.bonus_stage)
             level_number = self.world.number
         elif self.is_custom:
             self.world = custom_level
@@ -475,7 +475,7 @@ class Game:
                 predator_prey=self.world.predator_prey,
             )
         elif self.is_bonus:
-            self.puzzle = EchoPuzzle(bonus_stage)
+            self.puzzle = EchoPuzzle(self.bonus_stage)
         else:
             self.puzzle = _create_campaign_puzzle(self.world)
 
