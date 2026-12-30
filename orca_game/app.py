@@ -302,7 +302,7 @@ async def main(level_path: str | None = None) -> None:
             else:
                 path = pick_desktop_export_path()
                 if path is not None:
-                    path.write_text(serialized, encoding="utf-8", newline="\n")
+                    write_desktop_export(path, serialized)
                     presentation.save_notice = "Save exported: " + path.name
         except Exception as error:
             presentation.save_notice = "Export failed: " + str(error)
