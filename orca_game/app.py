@@ -14,7 +14,7 @@ from .audio import AudioManager, is_christmas_music_date
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .display_scale import map_event, present
 from .game import Game
-from .custom_level import LevelFileError, load_level, to_campaign_level, validate_level
+from .custom_level import LevelFileError, load_level_with_source, to_campaign_level, validate_level
 from .custom_level_catalog import scan_custom_levels
 from .presentation import Presentation
 from .renderer import Renderer
@@ -24,6 +24,7 @@ from .save_data import (
 from .save_transfer import (
     add_browser_upload_listener, download_browser_text, is_browser,
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
+    write_desktop_export,
 )
 from .resume_data import (
     CustomResumeDataStore, ResumeDataStore, restore_custom_game,
@@ -34,7 +35,7 @@ from .narration import Narrator
 
 def create_custom_level_game(path: str | Path) -> Game:
     """Load and validate a custom level before constructing its isolated runtime."""
-    document = load_level(path)
+    document, source_bytes = load_level_with_source(path)
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     if errors:
         raise LevelFileError("; ".join(errors))
@@ -44,7 +45,7 @@ def create_custom_level_game(path: str | Path) -> Game:
     )
     # Bind the checkpoint to the exact source bytes. Editing/replacing the level
     # invalidates its old run state instead of applying stale coordinates.
-    game.custom_resume_id = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    game.custom_resume_id = hashlib.sha256(source_bytes).hexdigest()
     game.custom_resume_path = Path(str(path) + ".resume.json")
     return game
 
@@ -189,7 +190,7 @@ async def main(level_path: str | None = None) -> None:
     if custom_mode:
         try:
             game = create_custom_level_game(level_path)
-        except (OSError, ValueError, TypeError, KeyError) as error:
+        except (OSError, LevelFileError, ValueError, TypeError, KeyError) as error:
             pygame.quit()
             raise SystemExit(f"Could not start custom level: {error}") from error
     renderer = Renderer()
@@ -331,9 +332,6 @@ async def main(level_path: str | None = None) -> None:
         window = pygame.display.get_surface() or window
         for event in pygame.event.get():
             event = map_event(event, window.get_size(), (WINDOW_WIDTH, WINDOW_HEIGHT))
-            if game is not None:
-                game.input.configure_bindings(presentation.control_bindings["player1"])
-                game.partner_input.configure_bindings(presentation.control_bindings["player2"])
             if event.type == pygame.QUIT:
                 presentation.mode = "quit"
                 if game is not None:
@@ -433,6 +431,10 @@ async def main(level_path: str | None = None) -> None:
                             "Custom resume unavailable: " + candidate_resume_store.last_error
                         )
                     _apply_presentation_profile(candidate_game, presentation)
+                    if not custom_mode and game is not None:
+                        resume_snapshot = snapshot_game(game)
+                        _save_campaign_resume(resume_store, game, custom_mode)
+                        presentation.resume_available = True
                     if game is not None:
                         game.stop()
                     game = candidate_game
@@ -484,10 +486,9 @@ async def main(level_path: str | None = None) -> None:
                 game.accessibility = {**presentation.options, "palette": presentation.palette}
                 game.profile_name = presentation.profile_name
                 game.profile_title = presentation.profile_title
-            _save_campaign_progress(save_store, presentation, custom_mode)
-            if not custom_mode:
-                if save_store.last_error:
-                    presentation.save_notice = "Save warning: " + save_store.last_error
+        _save_campaign_progress(save_store, presentation, custom_mode)
+        if not custom_mode and save_store.last_error:
+            presentation.save_notice = "Save warning: " + save_store.last_error
 
         if game is not audio_game:
             if game is None:
@@ -531,7 +532,6 @@ async def main(level_path: str | None = None) -> None:
                 elif resume_save_elapsed >= 1.0:
                     _save_campaign_resume(resume_store, game, custom_mode)
                     resume_save_elapsed = 0.0
-                _save_campaign_progress(save_store, presentation, custom_mode)
                 if save_store.last_error:
                     presentation.save_notice = "Save warning: " + save_store.last_error
         if game is not None and presentation.mode not in MENU_MODES:
