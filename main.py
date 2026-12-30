@@ -31,10 +31,5 @@ if __name__ == "__main__":
         asyncio.run(main_async(editor_args[0] if editor_args else ""))
     else:
         from orca_game.app import main
-        level_path = None
-        if "--level" in sys.argv:
-            index = sys.argv.index("--level")
-            if index + 1 >= len(sys.argv):
-                raise SystemExit("Usage: py main.py --level path/to/level.orcalevel.json")
-            level_path = sys.argv[index + 1]
-        asyncio.run(main(level_path=level_path))
+        from orca_game.app import parse_level_argument
+        asyncio.run(main(level_path=parse_level_argument(sys.argv[1:])))

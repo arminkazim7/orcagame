@@ -233,7 +233,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "def handle_shade_key" -A 25 orca_game/game.py; grep -n "K_KP1\|K_KP2\|toggle_shade_recording" orca_game/app.py`
   - Related: `orca_game/game.py`, `orca_game/controls.py`
 
-- [ ] **APP-005** · Low · Confirmed in the code read: Hard-coded character hotkeys 1 to 4 during solo play
+- [x] **APP-005** · Low · Confirmed in the code read: Hard-coded character hotkeys 1 to 4 during solo play
   - Evidence: With no partner, `K_1` to `K_4` call `game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])` and `continue` before bindings are consulted.
   - Impact: Players who bind a digit key cannot use it in solo play, a stray key switches the character mid-run, the tuple duplicates the character catalogue and ignores the unfinished-Fox question (see CFG-005 in the Lead Architect findings, if present).
   - Fix: Derive the list from the character catalogue, skip the shortcut when the key is bound, or move character switching to a menu.
@@ -241,7 +241,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "select_character" orca_game/app.py orca_game/game.py`
   - Related: `orca_game/controls.py`, `orca_game/models.py`
 
-- [ ] **APP-006** · Low · Confirmed in the code read: `--level` argument parsing is duplicated in `main.py` and `app.py`
+- [x] **APP-006** · Low · Confirmed in the code read: `--level` argument parsing is duplicated in `main.py` and `app.py`
   - Evidence: Both `main.py` and the `__main__` block of `app.py` search `sys.argv` for `--level`, with the same usage message. The block in `app.py` runs only for `python -m orca_game.app`.
   - Impact: A change to the command line (for example a second option) must be made in two places, and nothing tests either parser.
   - Fix: Put one `parse_arguments(argv)` helper in `app.py`, call it from both entry points, and test the missing-path case.
@@ -297,7 +297,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "narration_text" orca_game/app.py orca_game/presentation.py`
   - Related: `orca_game/narration.py`
 
-- [ ] **APP-013** · Info · Confirmed in the code read: Thin coverage in the app tests that were read
+- [x] **APP-013** · Info · Confirmed in the code read: Thin coverage in the app tests that were read
   - Evidence: `test_function_keys_select_first_seven_playable_levels` checks only F1 to F7 although `LEVEL_KEYS` maps up to 21 (with `hasattr` guards for F16 to F21). The Echo shortcut is tested only for `K_b`, and the pre-handler shortcuts (shade, character, Ctrl+E, Ctrl+I) are not tested.
   - Impact: A wrong entry in `LEVEL_KEYS` or `ECHO_KEYS` for any other stage would pass.
   - Fix: Parametrize the tests over every entry of both tables and over the guarded F-keys.
@@ -313,7 +313,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "duplicate\|conflict" orca_game/controls.py`
   - Related: `orca_game/controls.py`
 
-- [ ] **APP-015** · Low · Confirmed in the code read: `apply_import` builds a full game before checking custom mode, and swallows all exceptions
+- [x] **APP-015** · Low · Confirmed in the code read: `apply_import` builds a full game before checking custom mode, and swallows all exceptions
   - Evidence: `_build_campaign_game` runs before `_commit_campaign_import_stores` reports that imports are unavailable during a custom run. Both `apply_import` and `export_save` catch `Exception` and show only the message.
   - Impact: Wasted work in the custom-run case, and programming errors (for example `AttributeError`) become a one-line notice with no traceback in any log.
   - Fix: Test `custom_mode` first, catch the specific expected errors for the notice and log unexpected ones with `logging.exception`.
@@ -340,3 +340,6 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
 
 > Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-011 now compares normalized bindings and only reconfigures player inputs when a mapping changes; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
 
+
+
+> Follow-up after APP-002–APP-017: APP-005 now derives solo character shortcuts from the supported character catalogue and yields to configured digit bindings; APP-006 shares one `--level` parser between both entry points; APP-013 now asserts every level and Echo shortcut mapping; APP-015 rejects imports before conversion/game construction during custom runs and logs unexpected import/export exceptions.
