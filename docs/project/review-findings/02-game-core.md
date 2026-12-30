@@ -217,7 +217,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "_save_campaign_progress" orca_game/app.py`
   - Related: `orca_game/save_data.py`, `orca_game/presentation.py`
 
-- [ ] **APP-003** · Medium · Needs verification: Ctrl+I replaces progress and the active run without confirmation
+- [x] **APP-003** · Medium · Resolved: portable-save import confirms before replacing progress and backs up existing stores
   - Evidence: Ctrl+I is handled in every mode. `apply_import` commits both stores, stops the current game and replaces it with the imported run. The stores are written by `commit_import_stores`; the app asks no question and makes no backup.
   - Impact: An accidental Ctrl+I followed by a file choice overwrites the profile, badges, options and the run in progress. The previous resume slot is overwritten by the import.
   - Fix: Ask for confirmation when a run is active or progress exists, and keep a one-step backup of both stores before the commit (unless the stores already do).
@@ -337,6 +337,9 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Related: `orca_game/resume_data.py`
 
 <!-- review:orca_game/app.py:end -->
+
+> APP-003 resolution: PR #634 adds one-step backups for the profile and resume stores, and PR #635 adds an explicit confirmation step for desktop and browser imports. Both are merged into `main`; the import transaction retains rollback behavior on write failure.
+
 
 > Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-011 now compares normalized bindings and only reconfigures player inputs when a mapping changes; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
 
