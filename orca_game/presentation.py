@@ -1063,7 +1063,7 @@ class Presentation:
             centred("BOSS MODE", 55, title_font, accent)
             centred("Choose a guardian to challenge directly", 112, small, muted)
             for index, (_boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
-                y = 145 + index * 39
+                y = 138 + index * 31
                 selected = index == self.boss_index
                 label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  WORLD {(level + 2) // 3}", True, accent if selected else primary)
                 screen.blit(label, (width // 2 - label.get_width() // 2, y))
