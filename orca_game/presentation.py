@@ -35,14 +35,22 @@ TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
 VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 
+# (sprite/variant ID, display name, campaign arena level, mechanics ID)
 BOSS_MODE_ENTRIES = (
-    ("coral-warden", "Coral Warden", 3),
-    ("ruin-colossus", "Ruin Colossus", 6),
-    ("abyss-emperor", "Abyss Emperor", 9),
-    ("kelp-guardian", "Kelp Guardian", 12),
-    ("ice-leviathan", "Ice Leviathan", 15),
-    ("hadal-sovereign", "Hadal Sovereign", 18),
-    ("frost-jotunn", "Frost Jotunn", 21),
+    ("coral-warden", "Coral Warden", 3, "coral-warden"),
+    ("coral-warden-ascendant", "Coral Warden · Ascendant", 3, "coral-warden"),
+    ("ruin-colossus", "Ruin Colossus", 6, "ruin-colossus"),
+    ("ruin-colossus-echo", "Ruin Colossus · Echo", 6, "ruin-colossus"),
+    ("abyss-emperor", "Abyss Emperor", 9, "abyss-emperor"),
+    ("abyss-emperor-void", "Abyss Emperor · Void", 9, "abyss-emperor"),
+    ("kelp-guardian", "Kelp Guardian", 12, "kelp-guardian"),
+    ("kelp-guardian-thorn", "Kelp Guardian · Thorn", 12, "kelp-guardian"),
+    ("ice-leviathan", "Ice Leviathan", 15, "ice-leviathan"),
+    ("ice-leviathan-whiteout", "Ice Leviathan · Whiteout", 15, "ice-leviathan"),
+    ("hadal-sovereign", "Hadal Sovereign", 18, "hadal-sovereign"),
+    ("hadal-sovereign-pressure", "Hadal Sovereign · Pressure", 18, "hadal-sovereign"),
+    ("frost-jotunn", "Frost Jötunn", 21, "frost-jotunn"),
+    ("frost-jotunn-ragnarok", "Frost Jötunn · Ragnarok", 21, "frost-jotunn"),
 )
 
 
@@ -176,8 +184,8 @@ class Presentation:
         self.badges.update(range(1, 22))
         self.save_notice = "GTA6 CHEAT ENABLED — all campaign and bonus content unlocked."
 
-    def begin(self, *, level: int | None = None, bonus: int | None = None, boss_id: str | None = None) -> Game:
-        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, boss_id=boss_id, coop=self.options["local_coop"])
+    def begin(self, *, level: int | None = None, bonus: int | None = None, boss_id: str | None = None, boss_sprite_id: str | None = None) -> Game:
+        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, boss_id=boss_id, boss_sprite_id=boss_sprite_id, coop=self.options["local_coop"])
         if not game.is_bonus and not game.is_tide_trial:
             # The gameplay HUD reads Game.badges; seed it with the profile-wide
             # campaign collection so its total matches the Badge Collection page.
@@ -534,8 +542,8 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_d, pygame.K_DOWN, pygame.K_s):
                     self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    boss_id, _name, level = BOSS_MODE_ENTRIES[self.boss_index]
-                    return self.begin(level=level, boss_id=boss_id)
+                    boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                    return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
             elif self.mode == "worlds":
@@ -787,8 +795,8 @@ class Presentation:
             elif y > 350:
                 self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
             else:
-                boss_id, _name, level = BOSS_MODE_ENTRIES[self.boss_index]
-                return self.begin(level=level, boss_id=boss_id)
+                boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
         elif self.mode == "custom_levels":
             row_index = (y - 112) // 48
             start = min(max(0, self.custom_level_index - 6), max(0, len(self.custom_level_entries) - 7))
@@ -1054,7 +1062,7 @@ class Presentation:
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)
             centred("Choose a guardian to challenge directly", 112, small, muted)
-            for index, (_boss_id, name, level) in enumerate(BOSS_MODE_ENTRIES):
+            for index, (_boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
                 y = 145 + index * 39
                 selected = index == self.boss_index
                 label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  WORLD {(level + 2) // 3}", True, accent if selected else primary)
