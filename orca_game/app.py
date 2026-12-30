@@ -237,10 +237,11 @@ class AppController:
     can be exercised with fake stores and a real Presentation.
     """
 
-    def __init__(self, presentation, resume_store, custom_levels_directory):
+    def __init__(self, presentation, resume_store, custom_levels_directory, *, file_picker=None):
         self.presentation = presentation
         self.resume_store = resume_store
         self.custom_levels_directory = Path(custom_levels_directory)
+        self.file_picker = file_picker or {}
         self.game: Game | None = None
         self.custom_mode = False
         self.custom_resume_store = None
@@ -311,13 +312,13 @@ class AppController:
             serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
             if len(serialized.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
                 raise ValueError("Portable save exceeds the 1 MB transfer limit.")
-            if is_browser():
-                filename = download_browser_text(serialized)
+            if self.file_picker.get("is_browser", is_browser)():
+                filename = self.file_picker.get("download_browser_text", download_browser_text)(serialized)
                 self.presentation.save_notice = "Save exported: " + filename
             else:
-                path = pick_desktop_export_path()
+                path = self.file_picker.get("pick_desktop_export_path", pick_desktop_export_path)()
                 if path is not None:
-                    write_desktop_export(path, serialized)
+                    self.file_picker.get("write_desktop_export", write_desktop_export)(path, serialized)
                     self.presentation.save_notice = "Save exported: " + path.name
         except (OSError, ValueError, TypeError, KeyError) as error:
             self.presentation.save_notice = "Export failed: " + str(error)
@@ -515,16 +516,16 @@ class AppController:
             if event.key == pygame.K_i:
                 if self.custom_mode:
                     self.presentation.save_notice = "Save import is disabled during a custom run."
-                elif is_browser():
+                elif self.file_picker.get("is_browser", is_browser)():
                     try:
                         self.browser_import_pending = True
-                        open_import_picker()
+                        self.file_picker.get("open_import_picker", open_import_picker)()
                     except Exception as error:
                         self.browser_import_pending = False
                         self.presentation.save_notice = "Import picker unavailable: " + str(error)
                 else:
                     try:
-                        imported_text = pick_desktop_import_text()
+                        imported_text = self.file_picker.get("pick_desktop_import_text", pick_desktop_import_text)()
                         if imported_text is not None:
                             self.request_import_confirmation(imported_text)
                     except Exception as error:
@@ -687,14 +688,6 @@ async def main(level_path: str | None = None) -> None:
         window = pygame.display.get_surface() or window
         for event in pygame.event.get():
             event = map_event(event, window.get_size(), (WINDOW_WIDTH, WINDOW_HEIGHT))
-            if game is not None:
-                _configure_game_bindings(game, presentation.control_bindings)
-            if event.type == pygame.QUIT:
-                presentation.mode = "quit"
-                if game is not None:
-                    game.stop()
-                continue
-
             if event.type == pygame.QUIT:
                 presentation.mode = "quit"
                 if game is not None:
