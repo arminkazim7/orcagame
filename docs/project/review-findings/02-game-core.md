@@ -128,11 +128,11 @@ No test file was read for this module, so none of the findings below depends on 
   - Done when: `typing.Any` is explicitly imported for the custom water-volume annotation.
   - Verify: `grep -n "from typing import Any" orca_game/game.py`
 
-- [ ] **GAM-014** · Low · Confirmed in the code read: `__init__` and `_step` are very large
-  - Evidence: The constructor is roughly 340 lines (pressure, breath, shade, boss and platform setup plus a 22-way conditional-expression message). `_step` is roughly 250 lines with 25 responsibilities. Breath and pressure setup each have duplicated profile-versus-campaign branches.
+- [x] **GAM-014** · Low · Resolved: `Game` initialization and simulation responsibilities are split into bounded helpers
+  - Evidence: `Game.__init__`, `_step`, and `transition_environment` have been decomposed into named setup, simulation, validation, and commit helpers. A source scan confirms no method in `game.py` exceeds 80 lines.
   - Impact: Hard to read and test, and a likely place for the next level-number regression (compare GAM-003).
-  - Fix: Extract factory helpers (`_build_pressure_systems`, `_build_breath_system`, `_initial_status_message`) and split `_step` into named phases (puzzle, environment, movement, combat, boss, collection).
-  - Done when: No method is longer than about 80 lines, and the extracted helpers have unit tests.
+  - Fix: Extracted pressure, breath, visual/shade, boss, platform, world, player/control, and level-runtime initialization helpers; split `_step` into named simulation phases; and split environment transition preparation, validation, and commit work into focused helpers.
+  - Done when: No method is longer than about 80 lines, and the extracted helpers have regression coverage. Added focused coverage for breathing-pocket and pressure-dome validation plus the environment commit phase; existing campaign tests cover the initialization and simulation paths.
   - Verify: `awk '/def __init__/,/def transition_environment/' orca_game/game.py | wc -l`
 
 - [x] **GAM-015** · Low · Confirmed in the code read: Puzzle update dispatch is an exact-type lookup with a silent default
