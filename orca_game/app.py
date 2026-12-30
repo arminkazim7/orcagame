@@ -32,6 +32,7 @@ from .resume_data import (
 )
 from .import_transaction import commit_import_stores
 from .narration import Narrator
+from .controls import normalize_key_name
 
 def create_custom_level_game(path: str | Path) -> Game:
     """Load and validate a custom level before constructing its isolated runtime."""
@@ -60,6 +61,20 @@ def _commit_campaign_import_stores(
         save_store, resume_store, progress, resume, clear_resume=clear_resume,
     )
     return True
+
+
+def _configure_game_bindings(game: Game, control_bindings: dict) -> None:
+    """Apply control changes only when the configured mapping actually differs."""
+    for input_state, player in (
+        (game.input, "player1"),
+        (game.partner_input, "player2"),
+    ):
+        requested = control_bindings[player]
+        normalized = {
+            action: normalize_key_name(key) for action, key in requested.items()
+        }
+        if input_state.bindings != normalized:
+            input_state.configure_bindings(requested)
 
 
 def _save_campaign_progress(save_store, presentation: Presentation, custom_mode: bool) -> bool:
@@ -332,6 +347,8 @@ async def main(level_path: str | None = None) -> None:
         window = pygame.display.get_surface() or window
         for event in pygame.event.get():
             event = map_event(event, window.get_size(), (WINDOW_WIDTH, WINDOW_HEIGHT))
+            if game is not None:
+                _configure_game_bindings(game, presentation.control_bindings)
             if event.type == pygame.QUIT:
                 presentation.mode = "quit"
                 if game is not None:
@@ -465,8 +482,7 @@ async def main(level_path: str | None = None) -> None:
                 presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
 
             if game is not None:
-                game.input.configure_bindings(presentation.control_bindings["player1"])
-                game.partner_input.configure_bindings(presentation.control_bindings["player2"])
+                _configure_game_bindings(game, presentation.control_bindings)
             if _routes_gameplay_keydown(event, previous_mode, presentation.mode, game):
                 key_name = pygame.key.name(event.key)
                 if game.handle_shade_key(key_name):
