@@ -26,7 +26,8 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
     # Browsing moves the narrated entry; changing realm resets its scroll.
     ui.handle_event(key(pygame.K_DOWN))
     assert ui.journal_scroll == 1
-    assert "Entry 2 of 11" in ui.narration_text()
+    coral_entries = [entry for entry in SPECIES_CATALOG if entry[2] == "Coral Coast"]
+    assert f"Entry 2 of {len(coral_entries)}" in ui.narration_text()
     ui.handle_event(key(pygame.K_RIGHT))
     assert ui.journal_realm_index == 1
     assert ui.journal_scroll == 0
