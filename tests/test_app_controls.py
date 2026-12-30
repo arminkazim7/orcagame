@@ -55,3 +55,39 @@ def test_game_bindings_are_reconfigured_only_when_mapping_changes():
 
     assert game.input.bindings["left"] == "j"
     assert not game.input.held_keys
+
+
+def test_level_shortcut_table_covers_every_supported_function_key():
+    from orca_game.app import LEVEL_KEYS
+
+    assert set(LEVEL_KEYS.values()) == set(range(1, 22))
+    assert len(LEVEL_KEYS) == len(LEVEL_KEYS.values())
+
+
+def test_echo_shortcut_table_covers_every_echo_stage():
+    from orca_game.app import ECHO_KEYS
+
+    assert set(ECHO_KEYS.values()) == set(range(1, 8))
+    assert len(ECHO_KEYS) == 7
+
+
+def test_solo_character_shortcut_respects_remapped_keys_and_catalogue():
+    from orca_game.app import solo_character_shortcut
+    from orca_game.presentation import CHARACTERS
+    from orca_game.controls import InputState
+
+    class FakeGame:
+        partner = None
+        input = InputState()
+
+        def __init__(self):
+            self.selected = None
+
+        def select_character(self, character):
+            self.selected = character
+
+    game = FakeGame()
+    digit = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1, mod=0)
+    assert solo_character_shortcut(digit, game) == CHARACTERS[0]
+    game.input.configure_bindings({**game.input.bindings, "shoot": "1"})
+    assert solo_character_shortcut(digit, game) is None
