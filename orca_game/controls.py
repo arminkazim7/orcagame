@@ -10,6 +10,7 @@ KEY_NAME_ALIASES = {
     "keypad *": "keypad multiply", "kp *": "keypad multiply",
     "keypad +": "keypad add", "keypad plus": "keypad add", "kp +": "keypad add",
     "keypad -": "keypad subtract", "keypad minus": "keypad subtract", "kp -": "keypad subtract",
+    "keypad /": "keypad divide", "keypad divide": "keypad divide", "kp /": "keypad divide",
 }
 
 
@@ -35,6 +36,7 @@ DEFAULT_ACTION_BINDINGS = {
     "left": "a", "right": "d", "up": "w", "down": "s",
     "shoot": "x", "interact": "e", "sonar": "q",
     "call_whistle": "c", "call_pulse": "v", "call_contact": "b",
+    "shade_record": "r", "shade_play": "t",
 }
 
 # Keep this layout aligned with save_data.DEFAULT_CONTROL_BINDINGS["player2"].
@@ -44,6 +46,7 @@ PLAYER_TWO_DEFAULT_ACTION_BINDINGS = {
     "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal",
     "call_whistle": "keypad multiply", "call_pulse": "keypad add",
     "call_contact": "keypad subtract",
+    "shade_record": "keypad divide", "shade_play": "keypad 5",
 }
 
 

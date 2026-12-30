@@ -1352,23 +1352,25 @@ class Game:
         self.movable_object_stops = current_stops
 
     def handle_shade_key(self, key_name: str) -> bool:
-        """Dispatch the JavaScript default Norn's Shade keys for either diver."""
+        """Dispatch remapped Norn's Shade actions for either diver."""
         if not self.shades:
             return False
         key = str(key_name).strip().lower()
-        if key == "r":
+        player_one_action = self.input.action_for_key(key)
+        if player_one_action == "shade_record":
             self.toggle_shade_recording(0)
             return True
-        if key == "t":
+        if player_one_action == "shade_play":
             self.play_shade(0)
             return True
-        if key in ("keypad /", "keypad divide", "kp /"):
-            if self.partner is not None:
-                self.toggle_shade_recording(1)
+        if self.partner is None:
+            return False
+        player_two_action = self.partner_input.action_for_key(key)
+        if player_two_action == "shade_record":
+            self.toggle_shade_recording(1)
             return True
-        if key in ("keypad 5", "kp 5"):
-            if self.partner is not None:
-                self.play_shade(1)
+        if player_two_action == "shade_play":
+            self.play_shade(1)
             return True
         return False
 
@@ -1386,13 +1388,13 @@ class Game:
             recorded = shade.stop_recording()
             self._set_message(
                 f"Norn's Shade {player_index + 1} trace saved. "
-                f"Press {'T' if player_index == 0 else 'Keypad 5'} to replay."
+                f"Press {self.input.bindings['shade_play'] if player_index == 0 else self.partner_input.bindings['shade_play']} to replay."
                 if recorded else "Trace too short — record a longer route."
             )
             return recorded
         started = shade.start_recording(actor)
         if started:
-            control = "R" if player_index == 0 else "Keypad /"
+            control = self.input.bindings["shade_record"] if player_index == 0 else self.partner_input.bindings["shade_record"]
             self._set_message(
                 f"Recording Norn's Shade {player_index + 1}. Press {control} again to stop; "
                 "interact with the memory sigil during the route."
@@ -1406,7 +1408,7 @@ class Game:
         if player_index == 1 and self.partner is None:
             return False
         started = self.shades[player_index].start_playback()
-        control = "T" if player_index == 0 else "Keypad 5"
+        control = self.input.bindings["shade_play"] if player_index == 0 else self.partner_input.bindings["shade_play"]
         self._set_message(
             f"Norn's Shade {player_index + 1} is replaying."
             if started else f"Record and stop a route before replaying Norn's Shade {player_index + 1} ({control})."

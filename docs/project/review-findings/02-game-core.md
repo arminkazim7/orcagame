@@ -225,11 +225,11 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "backup\|\.bak" orca_game/save_data.py orca_game/resume_data.py orca_game/import_transaction.py`
   - Related: `orca_game/import_transaction.py`, `orca_game/save_data.py`, `orca_game/resume_data.py`
 
-- [ ] **APP-004** · Medium · Confirmed in the code read: Two separate shade-key paths, both bypassing control remapping
-  - Evidence: A pre-handler reacts to raw keycodes `K_r`, `K_t`, `K_KP1` and `K_KP2` before the presentation sees the event. The routed branch later calls `game.handle_shade_key(key_name)` with key names. Both exist for the same actions.
-  - Impact: The record and play keys cannot be remapped, `R` and `T` are swallowed for Player 1 whenever a shade exists even if the player has bound them to something else, and the keys differ if the two paths accept different sets. Documentation can only describe one of them.
-  - Fix: Add shade record and play to the controls table (so they are remappable and conflict-checked) and route them only through `Game.handle_shade_key`. Delete the raw keycode block.
-  - Done when: Changing the shade keys in the controls screen changes what the game listens for, and no raw `K_r`, `K_t` or keypad shade code remains in `app.py`.
+- [x] **APP-004** · Medium · Confirmed in the code read: Shade actions were not included in the remappable control schema
+  - Evidence: Shade actions now use the same per-player configurable bindings as other gameplay actions, and the raw-key pre-handler has been removed.
+  - Impact: Players could not remap shade recording or playback independently, and raw shortcuts could consume keys assigned to other actions. Documentation can only describe one of them.
+  - Fix: Added `shade_record` and `shade_play` to both players' control maps, routed both through `Game.handle_shade_key`, removed the raw app-level keycode handler, and migrated v14 saves to the expanded control schema.
+  - Done when: Changing shade bindings in the controls screen changes the actions received in gameplay, and the duplicate raw-key shade handler is absent from `app.py`.
   - Verify: `grep -n "def handle_shade_key" -A 25 orca_game/game.py; grep -n "K_KP1\|K_KP2\|toggle_shade_recording" orca_game/app.py`
   - Related: `orca_game/game.py`, `orca_game/controls.py`
 

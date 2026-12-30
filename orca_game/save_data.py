@@ -15,15 +15,16 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 14
+SAVE_VERSION = 15
 BOSS_MODE_IDS = {
     "coral-warden", "coral-warden-ascendant", "ruin-colossus", "ruin-colossus-echo",
     "abyss-emperor", "abyss-emperor-void", "kelp-guardian", "kelp-guardian-thorn",
     "ice-leviathan", "ice-leviathan-whiteout", "hadal-sovereign", "hadal-sovereign-pressure",
     "frost-jotunn", "frost-jotunn-ragnarok", "primordial-convergence",
 }
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v14"
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v15"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v14",
     "orca-adventure:pygame:progress:v13",
     "orca-adventure:pygame:progress:v12",
     "orca-adventure:pygame:progress:v11",
@@ -57,8 +58,8 @@ TRAIL_STYLES = {"none", "bubbles", "stardust", "coral"}
 VICTORY_EFFECTS = {"aurora", "burst", "bubbles"}
 PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
 DEFAULT_CONTROL_BINDINGS = {
-    "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b"},
-    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal", "call_whistle": "keypad multiply", "call_pulse": "keypad add", "call_contact": "keypad subtract"},
+    "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b", "shade_record": "r", "shade_play": "t"},
+    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal", "call_whistle": "keypad multiply", "call_pulse": "keypad add", "call_contact": "keypad subtract", "shade_record": "keypad divide", "shade_play": "keypad 5"},
 }
 LEGACY_DEFAULT_PLAYER2_BINDINGS = {
     "left": "left", "right": "right", "up": "up", "down": "down",
@@ -376,11 +377,19 @@ def migrate_save(data: Any) -> dict[str, Any]:
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
         migrated.setdefault("defeated_bosses", [])
-    elif data.get("version") == 13:
+    elif data.get("version") in (13, 14):
         migrated = default_save()
         migrated.update({key: json.loads(json.dumps(value)) for key, value in data.items() if key in migrated and key != "version"})
         migrated["easy_completed_levels"] = sorted(set(migrated.get("completed_levels", [])) - set(migrated.get("hard_completed_levels", [])))
-        migrated["explorer_completed_levels"] = []
+        if data.get("version") == 13:
+            migrated["explorer_completed_levels"] = []
+        old_bindings = data.get("control_bindings")
+        if isinstance(old_bindings, dict):
+            for player, defaults in DEFAULT_CONTROL_BINDINGS.items():
+                player_bindings = migrated["control_bindings"].get(player)
+                if isinstance(player_bindings, dict):
+                    for action in ("shade_record", "shade_play"):
+                        player_bindings.setdefault(action, defaults[action])
     elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (

@@ -669,3 +669,20 @@ def test_defeated_bosses_are_validated_and_legacy_current_saves_default_empty():
     legacy_current = default_save()
     legacy_current.pop("defeated_bosses")
     assert migrate_save(legacy_current)["defeated_bosses"] == []
+
+
+def test_v14_save_migrates_with_default_shade_bindings():
+    legacy = default_save()
+    legacy["version"] = 14
+    for player in ("player1", "player2"):
+        legacy["control_bindings"][player].pop("shade_record", None)
+        legacy["control_bindings"][player].pop("shade_play", None)
+
+    migrated = migrate_save(legacy)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["control_bindings"]["player1"]["shade_record"] == "r"
+    assert migrated["control_bindings"]["player1"]["shade_play"] == "t"
+    assert migrated["control_bindings"]["player2"]["shade_record"] == "keypad divide"
+    assert migrated["control_bindings"]["player2"]["shade_play"] == "keypad 5"
+    assert validate_save(migrated) == (True, [])

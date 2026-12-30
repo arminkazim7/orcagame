@@ -431,7 +431,7 @@ class Presentation:
                     other_player = "player2" if player == "player1" else "player1"
                     action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
                     key_name = pygame.key.name(key).lower()
-                    reserved = {"escape", "p", "o", "r", "t", "1", "2", "3", "4"}
+                    reserved = {"escape", "p", "o", "1", "2", "3", "4"}
                     reserved.update(f"f{number}" for number in range(1, 22))
                     if key_name in reserved:
                         self.save_notice = f"{key_name.upper()} is reserved by a game or menu shortcut."
