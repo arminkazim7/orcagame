@@ -138,9 +138,18 @@ def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game
     return game
 
 
+def _function_key_code(number: int) -> int:
+    """Return SDL's keycode for F1–F21, including the F13 scancode gap."""
+    existing = getattr(pygame, f"K_F{number}", None)
+    if existing is not None:
+        return int(existing)
+    scancode = 57 + number if number <= 12 else 91 + number
+    return (1 << 30) | scancode
+
+
 LEVEL_KEYS = {
-    pygame.K_F1 + offset: offset + 1
-    for offset in range(21)
+    _function_key_code(number): number
+    for number in range(1, 22)
 }
 ECHO_KEYS = {
     pygame.K_b: 1, pygame.K_n: 2, pygame.K_m: 3,
