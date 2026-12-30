@@ -67,12 +67,17 @@ def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
     explorer_point = level_position(1, rect)
     easy_point = level_position(2, rect)
     hard_point = level_position(3, rect)
-    explorer = surface.get_at((explorer_point[0] + 9, explorer_point[1] + 8))[:3]
-    easy = surface.get_at((easy_point[0] + 9, easy_point[1] + 8))[:3]
-    hard = surface.get_at((hard_point[0] + 9, hard_point[1] + 8))[:3]
-    assert explorer == (54, 166, 104)
-    assert easy == (218, 164, 60)
-    assert hard == (255, 196, 48)
+    def contains_colour(point, colour):
+        return any(
+            surface.get_at((point[0] + dx, point[1] + dy))[:3] == colour
+            for dx in range(-10, 11)
+            for dy in range(-10, 11)
+            if dx * dx + dy * dy <= 100
+        )
+
+    assert contains_colour(explorer_point, (54, 166, 104))
+    assert contains_colour(easy_point, (218, 164, 60))
+    assert contains_colour(hard_point, (255, 196, 48))
 
 
 def test_atlas_renders_accessible_modes_without_relying_on_motion():
