@@ -456,18 +456,6 @@ async def main(level_path: str | None = None) -> None:
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
-                if game.shade is not None and event.key == pygame.K_r:
-                    game.toggle_shade_recording(0)
-                    continue
-                if game.shade is not None and event.key == pygame.K_t:
-                    game.play_shade(0)
-                    continue
-                if game.shade is not None and event.key == pygame.K_KP1 and game.partner is not None:
-                    game.toggle_shade_recording(1)
-                    continue
-                if game.shade is not None and event.key == pygame.K_KP2 and game.partner is not None:
-                    game.play_shade(1)
-                    continue
                 character = solo_character_shortcut(event, game)
                 if character is not None:
                     game.select_character(character)
