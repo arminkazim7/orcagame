@@ -250,13 +250,17 @@ def test_playable_trial_uses_source_arena_and_scaled_device_coordinates():
 
 
 
-def test_tide_trial_realm_eighteen_does_not_create_campaign_pressure_depth():
+def test_tide_trial_does_not_create_campaign_pressure_depth():
     from orca_game.game import Game
-    from orca_game.tide_trials import TIDE_TRIALS
 
-    trial = next(item for item in TIDE_TRIALS if item["realm"]["level"] == 18)
+    seed = next(
+        candidate for candidate in range(10_000)
+        if generate_tide_trial("easy", seed=candidate)["realm"]["level"] == 17
+    )
+    trial = generate_tide_trial("easy", seed=seed)
     game = Game(tide_trial=trial)
 
+    assert game.is_tide_trial
     assert game.pressure_depth is None
     assert game.pressure_depth_partner is None
 
