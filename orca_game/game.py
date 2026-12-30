@@ -1552,62 +1552,62 @@ class Game:
 
     def _step_puzzle_runtime(self, dt: float) -> None:
         """Advance puzzle, shade, breathing, and companion runtime state."""
-            pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-            update_adapter = _puzzle_update_adapter(self.puzzle)
-            update_adapter(self, dt)
-            update_boss_station = getattr(self.puzzle, "update_boss_station", None)
-            if callable(update_boss_station):
-                update_boss_station(dt, self.bosses.boss)
-            pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-            if not pressure_was_active and pressure_is_active:
-                burst = getattr(self.puzzle, "enemy_pressure_burst", None)
-                if burst is not None:
-                    self.walkers.apply_pressure_burst(
-                        float(burst["x"]), float(burst["y"]), float(burst["radius"]),
-                        tuple(burst["direction"]),
-                        half_angle=float(burst["half_angle"]),
-                        strength=float(burst["strength"]),
+        pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
+        update_adapter = _puzzle_update_adapter(self.puzzle)
+        update_adapter(self, dt)
+        update_boss_station = getattr(self.puzzle, "update_boss_station", None)
+        if callable(update_boss_station):
+            update_boss_station(dt, self.bosses.boss)
+        pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
+        if not pressure_was_active and pressure_is_active:
+            burst = getattr(self.puzzle, "enemy_pressure_burst", None)
+            if burst is not None:
+                self.walkers.apply_pressure_burst(
+                    float(burst["x"]), float(burst["y"]), float(burst["radius"]),
+                    tuple(burst["direction"]),
+                    half_angle=float(burst["half_angle"]),
+                    strength=float(burst["strength"]),
+                )
+        if self.shades:
+            shade_actors = []
+            for shade in self.shades:
+                shade.update(dt, self.puzzle.interact_from_shade)
+                if shade.actor is not None:
+                    shade_actors.append(shade.actor)
+            self.puzzle.update_shade_occupancy(shade_actors)
+        if hasattr(self.puzzle, "update_diver_occupancy"):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_diver_occupancy(active_players, dt)
+        if self.breath_system is not None:
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            for player_index, actor in enumerate(actors):
+                breath = self.breath_system.update(actor, dt, player_index)
+                if breath["warning_started"]:
+                    self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
+                if breath["damage"]:
+                    self._take_damage("under-ice air depletion", actor)
+        if hasattr(self.puzzle, "update_companion"):
+            previous_progress = self.puzzle.progress
+            previous_hint = self.puzzle.last_hint
+            # The diver who last commanded the companion owns its follow target.
+            # Either local player can issue commands; the companion is simulated once.
+            self.puzzle.update_companion(dt, self.player)
+            if (
+                (self.is_custom or getattr(self.puzzle, "show_companion_update_hints", False))
+                and self.puzzle.last_hint != previous_hint
+            ):
+                self._set_message(self.puzzle.last_hint)
+            if self.puzzle.progress != previous_progress and self.puzzle.completed:
+                message = (
+                    "The custom objective is complete. Swim to the exit."
+                    if self.is_custom
+                    else getattr(
+                        self.puzzle,
+                        "companion_completion_message",
+                        "The companion objective is complete. Swim to the exit.",
                     )
-            if self.shades:
-                shade_actors = []
-                for shade in self.shades:
-                    shade.update(dt, self.puzzle.interact_from_shade)
-                    if shade.actor is not None:
-                        shade_actors.append(shade.actor)
-                self.puzzle.update_shade_occupancy(shade_actors)
-            if hasattr(self.puzzle, "update_diver_occupancy"):
-                active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-                self.puzzle.update_diver_occupancy(active_players, dt)
-            if self.breath_system is not None:
-                actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-                for player_index, actor in enumerate(actors):
-                    breath = self.breath_system.update(actor, dt, player_index)
-                    if breath["warning_started"]:
-                        self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
-                    if breath["damage"]:
-                        self._take_damage("under-ice air depletion", actor)
-            if hasattr(self.puzzle, "update_companion"):
-                previous_progress = self.puzzle.progress
-                previous_hint = self.puzzle.last_hint
-                # The diver who last commanded the companion owns its follow target.
-                # Either local player can issue commands; the companion is simulated once.
-                self.puzzle.update_companion(dt, self.player)
-                if (
-                    (self.is_custom or getattr(self.puzzle, "show_companion_update_hints", False))
-                    and self.puzzle.last_hint != previous_hint
-                ):
-                    self._set_message(self.puzzle.last_hint)
-                if self.puzzle.progress != previous_progress and self.puzzle.completed:
-                    message = (
-                        "The custom objective is complete. Swim to the exit."
-                        if self.is_custom
-                        else getattr(
-                            self.puzzle,
-                            "companion_completion_message",
-                            "The companion objective is complete. Swim to the exit.",
-                        )
-                    )
-                    self._set_message(message, 5.0)
+                )
+                self._set_message(message, 5.0)
 
     def _step_boss_runtime(self, dt: float) -> None:
         """Advance the active boss encounter and dispatch its gameplay events."""
