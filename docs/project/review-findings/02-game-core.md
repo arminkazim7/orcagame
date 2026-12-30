@@ -209,7 +209,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -c "nonlocal" orca_game/app.py; awk '/^async def main/,/^if __name__/' orca_game/app.py | wc -l`
   - Related: `orca_game/presentation.py`, `tests/test_import_transaction.py`
 
-- [ ] **APP-002** · Medium · Confirmed in the code read: Campaign progress is checked for saving after every pygame event
+- [x] **APP-002** · Medium · Confirmed in the code read: Campaign progress is checked for saving after every pygame event
   - Evidence: `_save_campaign_progress(save_store, presentation, custom_mode)` runs at the end of the body of `for event in pygame.event.get()` and then again every frame while playing. It calls `presentation.export_progress()` and `save_if_changed`, which build and compare the progress document each time.
   - Impact: Mouse-motion and touch events can arrive hundreds of times per second, so the app rebuilds and compares the progress document that often, wasting CPU on the main thread (and in the browser build).
   - Fix: Check once per frame, or only when the presentation reports a change (a dirty flag set by profile, options, badges and level completion), and keep the existing change comparison as the final guard.
@@ -249,7 +249,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "\-\-level" main.py orca_game/app.py`
   - Related: `main.py`
 
-- [ ] **APP-007** · Medium · Needs verification: Startup exception handling may miss `LevelFileError`
+- [x] **APP-007** · Medium · Needs verification: Startup exception handling may miss `LevelFileError`
   - Evidence: `main()` catches `(OSError, ValueError, TypeError, KeyError)` around `create_custom_level_game`, which raises `LevelFileError`. Whether `LevelFileError` derives from one of these is not visible in this file.
   - Impact: If it does not, an invalid level passed with `--level` ends in a raw traceback instead of "Could not start custom level", and the same applies to the in-app launch path.
   - Fix: Catch `LevelFileError` explicitly (or make it derive from `ValueError`), and test the error path for the command line and the menu.
@@ -257,7 +257,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "class LevelFileError" orca_game/custom_level.py`
   - Related: `orca_game/custom_level.py`
 
-- [ ] **APP-008** · Low · Confirmed in the code read: The level file is read twice, so the resume ID can describe different bytes
+- [x] **APP-008** · Low · Confirmed in the code read: The level file is read twice, so the resume ID can describe different bytes
   - Evidence: `create_custom_level_game` calls `load_level(path)` and then `hashlib.sha256(Path(path).read_bytes())`.
   - Impact: If the file changes between the two reads (an editor saving), the game runs the old content under the new content's resume ID, which defeats the stale-state protection.
   - Fix: Read the bytes once, hash those bytes and parse the document from the same bytes.
@@ -265,7 +265,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "read_bytes\|def load_level" orca_game/app.py orca_game/custom_level.py`
   - Related: `orca_game/custom_level.py`, `orca_game/resume_data.py`
 
-- [ ] **APP-009** · Low · Confirmed in the code read: Desktop export writes the chosen file directly
+- [x] **APP-009** · Low · Confirmed in the code read: Desktop export writes the chosen file directly
   - Evidence: `export_save` calls `path.write_text(serialized, encoding="utf-8", newline="\n")` on the user-chosen path. The picker dialog also blocks the loop while it is open.
   - Impact: An interrupted write (crash, full disk) leaves a truncated save at the path the player chose, possibly replacing a good older export.
   - Fix: Write to a temporary file in the same folder and `os.replace` it into place.
@@ -305,7 +305,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "LEVEL_KEYS\|ECHO_KEYS" tests/*.py`
   - Related: `tests/test_app_controls.py`, `tests/test_dev_shortcuts.py`
 
-- [ ] **APP-014** · Low · Needs verification: A key bound for both players only reaches Player 2
+- [x] **APP-014** · Low · Needs verification: A key bound for both players only reaches Player 2
   - Evidence: In the routed branch the partner input is tested first (`game.partner_input.accepts_key`), and Player 1 only gets the key if the partner does not accept it.
   - Impact: If the controls table allows the same key for both players, Player 1 silently loses that action in co-op.
   - Fix: Confirm that the controls reject duplicate keys across players, or deliver the key to both inputs.
@@ -320,7 +320,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Done when: A custom run rejects an import before building anything, and an unexpected exception is logged.
   - Verify: `grep -n "except Exception" orca_game/app.py`
 
-- [ ] **APP-016** · Low · Needs verification: The campaign stage shortcut ignores the return value of `request_campaign_level`
+- [x] **APP-016** · Low · Needs verification: The campaign stage shortcut ignores the return value of `request_campaign_level`
   - Evidence: For `("echo", n)` the code assigns `game = presentation.begin(bonus=stage)`, but for `("campaign", n)` it calls `presentation.request_campaign_level(stage)` and discards the result, then continues.
   - Impact: If the call returns a new `Game` (as `begin` does), the campaign shortcut starts nothing; if it only queues a briefing, that behaviour is undocumented in this file.
   - Fix: Check `request_campaign_level`; assign or document the result, and test that F-key shortcuts start the requested level.
@@ -328,7 +328,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "def request_campaign_level" -A 20 orca_game/presentation.py`
   - Related: `orca_game/presentation.py`
 
-- [ ] **APP-017** · Info · Confirmed in the code read: Switching to a custom level discards the campaign game without a final save
+- [x] **APP-017** · Info · Confirmed in the code read: Switching to a custom level discards the campaign game without a final save
   - Evidence: On a pending custom level, `game.stop()` runs and `game` is replaced. The campaign resume snapshot is saved only by the one-second autosave and at exit.
   - Impact: Up to one second of campaign progress can be lost when moving from a campaign run to a custom level.
   - Fix: Call `_save_campaign_resume(resume_store, game, custom_mode)` before replacing the game.
@@ -337,3 +337,6 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Related: `orca_game/resume_data.py`
 
 <!-- review:orca_game/app.py:end -->
+
+> Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
+
