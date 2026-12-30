@@ -138,3 +138,23 @@ def test_narration_signature_is_stable_until_relevant_state_changes():
     assert _narration_signature(presentation, game) == first
     game.score = 500
     assert _narration_signature(presentation, game) != first
+
+
+def test_shade_actions_are_remappable_for_both_players():
+    from orca_game.controls import InputState
+    from orca_game.save_data import DEFAULT_CONTROL_BINDINGS
+
+    player_one = InputState()
+    player_two = InputState()
+    player_one.configure_bindings(DEFAULT_CONTROL_BINDINGS["player1"])
+    player_two.configure_bindings(DEFAULT_CONTROL_BINDINGS["player2"])
+
+    assert player_one.action_for_key("r") == "shade_record"
+    assert player_one.action_for_key("t") == "shade_play"
+    assert player_two.action_for_key("keypad /") == "shade_record"
+    assert player_two.action_for_key("keypad 5") == "shade_play"
+
+    player_one.configure_bindings({**player_one.bindings, "shade_record": "g", "shade_play": "h"})
+    assert player_one.action_for_key("g") == "shade_record"
+    assert player_one.action_for_key("h") == "shade_play"
+    assert player_one.action_for_key("r") is None
