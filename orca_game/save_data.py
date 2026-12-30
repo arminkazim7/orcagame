@@ -16,6 +16,12 @@ from pathlib import Path
 from typing import Any
 
 SAVE_VERSION = 14
+BOSS_MODE_IDS = {
+    "coral-warden", "coral-warden-ascendant", "ruin-colossus", "ruin-colossus-echo",
+    "abyss-emperor", "abyss-emperor-void", "kelp-guardian", "kelp-guardian-thorn",
+    "ice-leviathan", "ice-leviathan-whiteout", "hadal-sovereign", "hadal-sovereign-pressure",
+    "frost-jotunn", "frost-jotunn-ragnarok", "primordial-convergence",
+}
 BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v14"
 LEGACY_BROWSER_PROGRESS_KEYS = (
     "orca-adventure:pygame:progress:v13",
@@ -88,6 +94,7 @@ def default_save() -> dict[str, Any]:
         "badges": [],
         "journal_species": [],
         "echo_cleared": [],
+        "defeated_bosses": [],
         "convergence_complete": False,
         "records": {},
     }
@@ -192,6 +199,11 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
                 or any(type(v) is not int or v < 1 or v > maximum for v in values)
                 or len(set(values)) != len(values)):
             errors.append(f"{field} must contain unique stage numbers in range.")
+    defeated_bosses = data.get("defeated_bosses")
+    if (not isinstance(defeated_bosses, list) or len(defeated_bosses) > len(BOSS_MODE_IDS)
+            or any(not isinstance(value, str) or value not in BOSS_MODE_IDS for value in defeated_bosses)
+            or len(set(defeated_bosses)) != len(defeated_bosses)):
+        errors.append("defeated_bosses must contain unique known Boss Mode IDs.")
     if type(data.get("convergence_complete")) is not bool:
         errors.append("convergence_complete must be boolean.")
     records = data.get("records")
@@ -363,6 +375,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
+        migrated.setdefault("defeated_bosses", [])
     elif data.get("version") == 13:
         migrated = default_save()
         migrated.update({key: json.loads(json.dumps(value)) for key, value in data.items() if key in migrated and key != "version"})

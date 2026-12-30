@@ -83,6 +83,7 @@ class Presentation:
         self.world_index = 0
         self.stage_index = 0
         self.boss_index = 0
+        self.defeated_bosses: set[str] = set()
         self.selected_level = 1
         self.pending_intro_level: int | None = None
         self.custom_level_entries: list[dict] = []
@@ -242,6 +243,7 @@ class Presentation:
             "cheat_unlocked": self.cheat_unlocked,
             "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
+            "defeated_bosses": sorted(self.defeated_bosses),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
         }
@@ -280,6 +282,7 @@ class Presentation:
         self.orcalord_notice_pending = False
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
+        self.defeated_bosses = set(data.get("defeated_bosses", []))
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
 
@@ -288,6 +291,9 @@ class Presentation:
             return
         if getattr(game, "is_boss_mode", False):
             if game.level_complete:
+                boss_id = getattr(game, "boss_mode_id", None)
+                if isinstance(boss_id, str) and boss_id:
+                    self.defeated_bosses.add(boss_id)
                 self.mode = "victory"
             elif game.deaths > self._last_deaths:
                 self._last_deaths = game.deaths
@@ -1067,11 +1073,14 @@ class Presentation:
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)
             centred("Choose a guardian or the final boss to challenge directly", 112, small, muted)
-            for index, (_boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
-                y = 138 + index * 31
+            boss_font = pygame.font.Font(None, max(16, round(font.get_height() * 0.82)))
+            for index, (boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
+                y = 136 + index * 23
                 selected = index == self.boss_index
                 world_label = "FINAL" if level == 24 else f"WORLD {(level + 2) // 3}"
-                label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}", True, accent if selected else primary)
+                defeated = boss_id in self.defeated_bosses
+                status = "  ·  DEFEATED" if defeated else ""
+                label = boss_font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
                 screen.blit(label, (width // 2 - label.get_width() // 2, y))
             centred("← / → SELECT   ENTER FIGHT   ESC BACK", height - 46, small, muted)
         elif self.mode == "custom_levels":
