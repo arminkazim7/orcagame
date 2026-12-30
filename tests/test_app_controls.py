@@ -91,3 +91,13 @@ def test_solo_character_shortcut_respects_remapped_keys_and_catalogue():
     assert solo_character_shortcut(digit, game) == CHARACTERS[0]
     game.input.configure_bindings({**game.input.bindings, "shoot": "1"})
     assert solo_character_shortcut(digit, game) is None
+
+
+def test_level_argument_parser_is_shared_and_rejects_missing_path():
+    import pytest
+    from orca_game.app import parse_level_argument
+
+    assert parse_level_argument([]) is None
+    assert parse_level_argument(["--level", "custom.orcalevel.json"]) == "custom.orcalevel.json"
+    with pytest.raises(SystemExit, match="Usage: py main.py --level"):
+        parse_level_argument(["--level"])
