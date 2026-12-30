@@ -326,7 +326,9 @@ class Game:
         if self.is_custom:
             level_number = 0
         self.is_bonus = bonus_stage is not None
-        self.is_boss_mode = boss_id is not None
+        self.is_boss_mode = boss_id is not None or (
+            bonus_stage == 8 and boss_sprite_id == "primordial-convergence"
+        )
         self.boss_mode_id = boss_sprite_id or boss_id
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
@@ -354,8 +356,6 @@ class Game:
         self._initialize_platform_runtime()
         self._sync_puzzle_geometry()
         if self.is_boss_mode:
-            if self.world.boss_id != boss_id:
-                raise ValueError(f"Boss {boss_id!r} does not match the selected campaign arena.")
             assert self.boss_arena is not None
             arena_x, arena_y, _arena_width, _arena_height = self.boss_arena
             self.player.x = arena_x + 120
@@ -366,13 +366,21 @@ class Game:
                 self.partner.y = arena_y - self.partner.height
                 self.partner.vx = self.partner.vy = 0.0
             self.walkers.enemies.clear()
-            self.bosses.spawn(boss_id, self.difficulty, self.boss_arena)
-            if boss_sprite_id is not None:
-                # Keep the authored campaign mechanics/arena while rendering the
-                # selected ascendant/echo/void sprite variant.
-                self.bosses.boss.id = boss_sprite_id
+            if self.is_convergence and boss_sprite_id == "primordial-convergence":
+                # Launch the final Echo encounter directly, bypassing its realm puzzle.
+                self.bonus_encounter = EchoEncounter(8, self.boss_arena, self.difficulty)
+                boss_name = self.bonus_encounter.name
+            else:
+                if self.world.boss_id != boss_id:
+                    raise ValueError(f"Boss {boss_id!r} does not match the selected campaign arena.")
+                self.bosses.spawn(boss_id, self.difficulty, self.boss_arena)
+                if boss_sprite_id is not None:
+                    # Keep the authored campaign mechanics/arena while rendering the
+                    # selected ascendant/echo/void sprite variant.
+                    self.bosses.boss.id = boss_sprite_id
+                boss_name = self.bosses.boss.name
             self.boss_started = True
-            self._set_message(f"{self.bosses.boss.name} awaits. Defeat the guardian!", 5.0)
+            self._set_message(f"{boss_name} awaits. Defeat the guardian!", 5.0)
 
     def _initialize_camera_and_game_state(self) -> None:
         """Initialize the camera and transient gameplay/presentation state."""
@@ -1752,13 +1760,16 @@ class Game:
                 active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
                 for hit, actor in self.bonus_encounter.update(
                     dt, active_players, self.projectiles, self.world.width, self.world.height,
-                    window_open=self.puzzle.is_boss_vulnerable(),
+                    window_open=(True if self.is_boss_mode else self.puzzle.is_boss_vulnerable()),
                 ):
                     self._take_damage(hit, actor)
                 if self.bonus_encounter.boss.health < previous_health:
                     self._emit_audio_event("bossDamage")
                 if self.bonus_encounter.boss.defeated and not previous_defeated:
                     self._emit_audio_event("bossDefeated")
+                if self.is_boss_mode and self.bonus_encounter.defeated:
+                    self.level_complete = True
+                    self._set_message(f"{self.bonus_encounter.name} defeated!", 60.0)
             boss_events = []
         else:
             active_players = [self.player] + ([self.partner] if self.partner is not None else [])
