@@ -202,3 +202,58 @@ def test_controller_rejects_failing_import_without_touching_stores(monkeypatch, 
     assert current.stopped is False
     assert calls == []
     assert "malformed save" in presentation.save_notice
+
+
+
+def test_controller_campaign_autosave_uses_configured_interval(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    presentation.observe_calls = 0
+    presentation.observe = lambda _game: setattr(
+        presentation, "observe_calls", presentation.observe_calls + 1
+    )
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    game = SimpleNamespace(level_complete=False, is_boss_mode=False)
+    saves = []
+    monkeypatch.setattr(
+        app, "_save_campaign_resume",
+        lambda *_args: saves.append("save") or True,
+    )
+    save_store = FakeStore()
+
+    controller.update_frame(game, app.AUTOSAVE_INTERVAL_SECONDS / 2, save_store)
+
+    assert saves == []
+    assert controller.resume_save_elapsed == app.AUTOSAVE_INTERVAL_SECONDS / 2
+
+    controller.update_frame(game, app.AUTOSAVE_INTERVAL_SECONDS / 2, save_store)
+
+    assert saves == ["save"]
+    assert controller.resume_save_elapsed == 0.0
+    assert presentation.observe_calls == 2
+
+
+def test_controller_custom_autosave_uses_configured_interval(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    controller.custom_mode = True
+    controller.custom_resume_store = FakeStore()
+    game = SimpleNamespace(level_complete=False)
+    saves = []
+    monkeypatch.setattr(
+        app, "_save_custom_resume",
+        lambda *_args: saves.append("save") or True,
+    )
+
+    controller.update_frame(game, app.AUTOSAVE_INTERVAL_SECONDS / 2, FakeStore())
+    assert saves == []
+
+    controller.update_frame(game, app.AUTOSAVE_INTERVAL_SECONDS / 2, FakeStore())
+
+    assert saves == ["save"]
+    assert controller.resume_save_elapsed == 0.0
