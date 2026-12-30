@@ -142,3 +142,63 @@ def test_controller_does_not_replace_campaign_checkpoint_when_save_is_skipped(
     assert result is candidate
     assert controller.resume_snapshot == existing_snapshot
     assert controller.custom_mode is True
+
+
+
+def test_controller_applies_valid_import_and_updates_campaign_state(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.restore_progress = lambda _progress: None
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    current = SimpleNamespace(stopped=False)
+    current.stop = lambda: setattr(current, "stopped", True)
+    imported_game = SimpleNamespace(deaths=3)
+    imported_game.stop = lambda: None
+    snapshot = {"level": 3}
+
+    monkeypatch.setattr(
+        app, "parse_portable_save",
+        lambda _source: ({"profile": "imported"}, snapshot, "Pygame transfer"),
+    )
+    monkeypatch.setattr(app, "_build_campaign_game", lambda _snapshot: imported_game)
+    monkeypatch.setattr(app, "_commit_campaign_import_stores", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(app, "_apply_presentation_profile", lambda *_args: None)
+
+    game, resume = controller.apply_import("valid save", current, {"level": 1}, FakeStore())
+
+    assert current.stopped is True
+    assert game is imported_game
+    assert resume is None
+    assert controller.game is imported_game
+    assert controller.resume_snapshot is None
+    assert presentation.resume_available is False
+    assert presentation.save_notice == "Save imported."
+
+
+def test_controller_rejects_failing_import_without_touching_stores(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    current = SimpleNamespace(stopped=False)
+    calls = []
+
+    def fail_parse(_source):
+        raise ValueError("malformed save")
+
+    monkeypatch.setattr(app, "parse_portable_save", fail_parse)
+    monkeypatch.setattr(
+        app, "_commit_campaign_import_stores",
+        lambda *_args, **_kwargs: calls.append("commit") or True,
+    )
+
+    game, resume = controller.apply_import(
+        "broken save", current, {"level": 2}, FakeStore(),
+    )
+
+    assert game is current
+    assert resume == {"level": 2}
+    assert current.stopped is False
+    assert calls == []
+    assert "malformed save" in presentation.save_notice
