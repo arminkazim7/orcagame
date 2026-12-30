@@ -52,7 +52,11 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
         document.get("objective", {}).get("campaign_runtime", {}).get("thermal_fields", []),
         document.get("objective", {}).get("campaign_runtime", {}).get("root_weights", []),
         document.get("objective", {}).get("campaign_runtime", {}).get("anchors", []),
+        document.get("light_network", {}).get("sources", []),
+        document.get("light_network", {}).get("mirrors", []),
+        document.get("light_network", {}).get("receivers", []),
         document.get("light_network", {}).get("prisms", []),
+        document.get("light_network", {}).get("obstacles", []),
         document.get("objective", {}).get("school", {}).get("route", []),
         document.get("objective", {}).get("diver_plates", []),
     )
