@@ -1606,7 +1606,7 @@ class Game:
                 self.partner.vx = self.partner.vy = 0.0
 
     def _step_boss_runtime(self, dt: float) -> None:
-    """Advance the active boss encounter and dispatch its gameplay events."""
+        """Advance the active boss encounter and dispatch its gameplay events."""
         self._start_boss_if_ready()
         if self.is_bonus:
             if self.bonus_encounter is not None:
