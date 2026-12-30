@@ -410,50 +410,9 @@ class Game:
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
         self._initialize_breath_system()
 
-        self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
-        trench_lighting_profile = (
-            self.world.trench_lights
-            if not (self.is_bonus or self.is_custom or self.is_tide_trial)
-            else ()
-        )
-        self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
-        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
-        if isinstance(self.puzzle, LevelNineteenPuzzle):
-            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
-        elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
-            allowed_shade_devices = tuple(
-                str(item) for item in custom_shade.get("interactions", ())
-                if isinstance(item, str)
-            )
-            self.shades = [
-                NornsShadeSystem(allowed_shade_devices)
-                for _ in range(2 if self.partner is not None else 1)
-            ]
-        else:
-            self.shades = []
-        # Keep the original P1 attribute for callers that only need the first trace.
-        self.shade = self.shades[0] if self.shades else None
-        # One shared encounter system owns all fifteen regular enemy types.
-        walker_world = replace(self.world, number=min(bonus_stage, 7) * 3) if self.is_bonus else self.world
-        self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
-        self.bosses = BossSystem()
-        self.bonus_encounter: EchoEncounter | None = None
-        self.boss_started = False
-        self.boss_arena: tuple[float, float, float, float] | None = None
-        if self.world.boss_id or self.is_bonus:
-            boss_floor = next(
-                (
-                    platform for platform in reversed(self.world.platforms)
-                    if not platform.one_way
-                ),
-                None,
-            )
-            if boss_floor is None:
-                raise ValueError(
-                    f"Level {self.world.number} requires a solid platform "
-                    "to define its boss arena."
-                )
-            self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
+        self._initialize_visual_and_shade_systems()
+
+        self._initialize_boss_systems(difficulty)
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -501,6 +460,62 @@ class Game:
         self.fall_recovery_seconds = 0.0
         self.partner_fall_recovery_seconds = 0.0
 
+        self._initialize_platform_runtime()
+        self._sync_puzzle_geometry()
+
+    def _initialize_visual_and_shade_systems(self) -> None:
+        """Create authored lighting and shade-trace systems for this world."""
+        self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
+        trench_lighting_profile = (
+            self.world.trench_lights
+            if not (self.is_bonus or self.is_custom or self.is_tide_trial)
+            else ()
+        )
+        self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
+        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
+        if isinstance(self.puzzle, LevelNineteenPuzzle):
+            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
+        elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
+            allowed_shade_devices = tuple(
+                str(item) for item in custom_shade.get("interactions", ())
+                if isinstance(item, str)
+            )
+            self.shades = [
+                NornsShadeSystem(allowed_shade_devices)
+                for _ in range(2 if self.partner is not None else 1)
+            ]
+        else:
+            self.shades = []
+        # Keep the original P1 attribute for callers that only need the first trace.
+        self.shade = self.shades[0] if self.shades else None
+
+
+    def _initialize_boss_systems(self, difficulty: str) -> None:
+        """Create enemy and boss runtime systems and derive the boss arena."""
+        walker_world = replace(self.world, number=min(self.bonus_stage, 7) * 3) if self.is_bonus else self.world
+        self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
+        self.bosses = BossSystem()
+        self.bonus_encounter: EchoEncounter | None = None
+        self.boss_started = False
+        self.boss_arena: tuple[float, float, float, float] | None = None
+        if self.world.boss_id or self.is_bonus:
+            boss_floor = next(
+                (
+                    platform for platform in reversed(self.world.platforms)
+                    if not platform.one_way
+                ),
+                None,
+            )
+            if boss_floor is None:
+                raise ValueError(
+                    f"Level {self.world.number} requires a solid platform "
+                    "to define its boss arena."
+                )
+            self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
+
+
+    def _initialize_platform_runtime(self) -> None:
+        """Create dynamic campaign and custom platform collections."""
         self._closed_gate, self._seedshot_shelf = (
             create_level_one_platforms()
             if isinstance(self.puzzle, LevelOnePuzzle) else (None, None)
