@@ -619,6 +619,7 @@ class Game:
             self.custom_pressure_fields = ()
 
     def _initialize_breath_system(self) -> None:
+        surface_profile = self.world.surface_profile
         breath_profile = self.world.breath_profile if self.is_custom else None
         if breath_profile is not None:
             pocket_records = tuple(breath_profile.get("pockets", ()))
