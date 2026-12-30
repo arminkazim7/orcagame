@@ -14,7 +14,8 @@ def test_level_one_starts_with_closed_upper_reef_seal():
 
 def test_powerup_pickup_applies_original_sea_berry_effect():
     game = Game()
-    game.player.x, game.player.y = 520, 350
+    berry = next(item for item in game.world.collectibles if item.id == "sea-berry-1-1")
+    game.player.x, game.player.y = berry.x, berry.y
 
     game._collect_items()
 
@@ -68,7 +69,13 @@ def test_last_life_recovery_restores_three_lives_at_checkpoint():
 
     assert game.lives == 3
     assert game.deaths == 1
-    assert (game.player.x, game.player.y) == (2200, 430 - game.player.height)
+    support = next(
+        platform for platform in game.active_platforms
+        if not platform.one_way
+        and platform.x <= game.checkpoint[0] <= platform.x + platform.width
+        and abs(platform.y - 500) < 1e-6
+    )
+    assert (game.player.x, game.player.y) == (2200, support.y - game.player.height)
     assert game.player.grounded
     assert game.player.size_scale == 1.0
     assert game.player.protection_hits == 0
