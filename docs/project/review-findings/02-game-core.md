@@ -273,7 +273,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "write_text" orca_game/app.py orca_game/save_transfer.py`
   - Related: `orca_game/save_transfer.py`
 
-- [ ] **APP-010** · Low · Confirmed in the code read: Timing and message literals are scattered through the loop
+- [x] **APP-010** · Low · Confirmed in the code read: Timing and message literals are scattered through the loop
   - Evidence: The 1.0 s autosave interval appears in two branches, the frame clamp `1.0 / 15.0` duplicates the clamp in `Game.update`, and notice strings are inline.
   - Impact: Tuning or translating requires edits in several places, and the two clamps can drift apart.
   - Fix: Name the constants in `config.py` (`AUTOSAVE_INTERVAL`, `MAX_FRAME_DELTA`) and share one clamp helper.
@@ -289,7 +289,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "configure_bindings" orca_game/app.py`
   - Related: `orca_game/controls.py`
 
-- [ ] **APP-012** · Low · Confirmed in the code read: Narration text is rebuilt every frame while the screen reader is on
+- [x] **APP-012** · Low · Confirmed in the code read: Narration text is rebuilt every frame while the screen reader is on
   - Evidence: `presentation.narration_text(game)` is called each frame and compared with the last string.
   - Impact: Wasted work every frame for a value that rarely changes, plus allocations on the browser build.
   - Fix: Compare a cheap state signature (mode, selection, message id) first and build the text only when it changes.
@@ -343,3 +343,6 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
 
 
 > Follow-up after APP-002–APP-017: APP-005 now derives solo character shortcuts from the supported character catalogue and yields to configured digit bindings; APP-006 shares one `--level` parser between both entry points; APP-013 now asserts every level and Echo shortcut mapping; APP-015 rejects imports before conversion/game construction during custom runs and logs unexpected import/export exceptions.
+
+
+> Follow-up: APP-010 now uses shared `MAX_FRAME_DELTA_SECONDS` and `AUTOSAVE_INTERVAL_SECONDS` constants in the app loop and gameplay update. APP-012 now computes a lightweight narration signature and only rebuilds spoken text when relevant UI/game state changes.
