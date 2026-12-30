@@ -3,7 +3,7 @@ name: Render alternate boss PNG sheets
 on:
   push:
     branches:
-      - feature/alternative-boss-png-sheets
+      - main
     paths:
       - ".github/workflows/render-alternative-boss-pngs.yml"
       - "tools/render_alternative_boss_pngs.py"
