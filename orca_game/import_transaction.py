@@ -6,7 +6,31 @@ failed import as successful after only one side has been committed.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
+
+
+def _backup_store(store: Any, browser_key: str) -> None:
+    """Keep the previous raw store document as a one-step recovery backup."""
+    if getattr(store, "_browser", False):
+        storage = store._local_storage()
+        raw = storage.getItem(browser_key)
+        if raw is not None:
+            storage.setItem(browser_key + ":backup", raw)
+        return
+    path = Path(store.path)
+    if path.exists():
+        backup = path.with_name(path.name + ".bak")
+        backup.write_bytes(path.read_bytes())
+
+
+def backup_import_stores(save_store: Any, resume_store: Any) -> None:
+    """Back up existing profile and resume documents before a destructive import."""
+    from .save_data import BROWSER_PROGRESS_KEY
+    from .resume_data import BROWSER_RESUME_KEY
+
+    _backup_store(save_store, BROWSER_PROGRESS_KEY)
+    _backup_store(resume_store, BROWSER_RESUME_KEY)
 
 
 def commit_import_stores(
