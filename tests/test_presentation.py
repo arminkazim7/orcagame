@@ -874,3 +874,24 @@ def test_opening_options_from_coop_gameplay_releases_both_divers_inputs():
     assert ui._touches == {}
     assert ui._mouse_key is None
     pygame.quit()
+
+
+
+def test_boss_mode_victories_mark_the_selected_boss_and_persist_the_marker():
+    pygame.init()
+    ui = Presentation()
+    game = ui.begin(level=3, boss_id="coral-warden", boss_sprite_id="coral-warden-ascendant")
+    game.level_complete = True
+
+    ui.observe(game)
+
+    assert "coral-warden-ascendant" in ui.defeated_bosses
+    assert "coral-warden" not in ui.defeated_bosses
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.defeated_bosses == {"coral-warden-ascendant"}
+    pygame.quit()
+
+
+def test_boss_mode_selector_layout_fits_all_boss_entries():
+    assert 126 + (len(BOSS_MODE_ENTRIES) - 1) * 25 < 540
