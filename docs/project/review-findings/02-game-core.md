@@ -180,7 +180,7 @@ No test file was read for this module, so none of the findings below depends on 
 
 
 
-> Follow-up after GAM-002: Tide Trial isolation is being hardened independently of the broader puzzle-runtime protocol refactor. The remaining GAM-001 work is still open.
+
 
 <!-- review:orca_game/game.py:end -->
 
