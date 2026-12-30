@@ -1068,7 +1068,13 @@ class Presentation:
                     points = [(cx - half, cy - half), (cx, cy + half), (cx + half, cy - half)]
                 pygame.draw.lines(screen, colour, False, points, max(2, icon_size // 7))
 
-        if self.mode == "title":
+        if self.mode == "import_confirm":
+            centred("REPLACE EXISTING SAVE DATA?", 150, title_font, accent)
+            centred("Importing replaces your current profile and resume slot.", 235, font)
+            centred("A backup will be kept before the import is committed.", 285, small, muted)
+            centred("ENTER / Y  CONFIRM IMPORT", 370, font, accent)
+            centred("ESC / N  CANCEL", 420, font, primary)
+        elif self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)
