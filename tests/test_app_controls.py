@@ -27,3 +27,31 @@ def test_menu_keydown_is_not_routed_to_newly_started_game():
     assert not _routes_gameplay_keydown(event, "title", "playing", game)
     assert _routes_gameplay_keydown(event, "playing", "playing", game)
     assert not _routes_gameplay_keydown(event, "playing", "options", game)
+
+
+
+def test_game_bindings_are_reconfigured_only_when_mapping_changes():
+    from orca_game.app import _configure_game_bindings
+    from orca_game.controls import InputState
+
+    class FakeGame:
+        input = InputState()
+        partner_input = InputState()
+
+    game = FakeGame()
+    bindings = {
+        "player1": dict(game.input.bindings),
+        "player2": dict(game.partner_input.bindings),
+    }
+    game.input.press_key("a")
+
+    _configure_game_bindings(game, bindings)
+
+    # Reapplying an unchanged mapping must not clear held input.
+    assert "a" in game.input.held_keys
+
+    bindings["player1"]["left"] = "j"
+    _configure_game_bindings(game, bindings)
+
+    assert game.input.bindings["left"] == "j"
+    assert not game.input.held_keys
