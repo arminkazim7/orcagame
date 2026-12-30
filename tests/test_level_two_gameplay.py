@@ -563,6 +563,7 @@ def test_level_two_school_geometry_follows_the_authored_device_table():
                       "hollow-anemone"):
         puzzle.states[device_id] = True
     puzzle.school_x, puzzle.school_y = 520.0, 100.0
+    puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
 
     # The next route step is the lantern, but the unclaimed creature plate
     # takes priority. The school is already at its authored position.
