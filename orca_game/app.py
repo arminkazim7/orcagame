@@ -248,6 +248,10 @@ class AppController:
         self.resume_save_elapsed = 0.0
         self.pending_import_source: str | None = None
         self.browser_import_pending = False
+        self.audio_game: Game | None = None
+        self.last_announcement = ""
+        self.last_narration_signature = None
+        self.narrator_failure_reported = False
 
     def apply_import(self, source: str, game: Game | None, resume_snapshot, save_store):
         """Validate and atomically apply a portable save to campaign state."""
@@ -414,6 +418,53 @@ class AppController:
         self.presentation.set_custom_level_entries(
             scan_custom_levels(self.custom_levels_directory)
         )
+
+
+    def update(self, game: Game | None, clock, audio, save_store) -> float:
+        """Advance audio, simulation and persistence once for the current frame."""
+        if game is not self.audio_game:
+            if game is None:
+                audio.stop_music()
+            else:
+                audio.start_stage(game)
+            self.audio_game = game
+        audio.set_music_enabled(self.presentation.options["music_enabled"])
+        audio.set_sound_enabled(self.presentation.options["sound_enabled"])
+        audio.set_paused(self.presentation.mode not in ("playing", "victory"))
+        dt = min(clock.tick(TARGET_FPS) / 1000.0, MAX_FRAME_DELTA_SECONDS)
+        if game is not None and self.presentation.mode == "playing":
+            game.update(dt)
+        if game is not None and self.presentation.mode in ("playing", "victory"):
+            audio.update(dt, game)
+        self.update_frame(game, dt, save_store)
+        return dt
+
+    def draw(self, screen, game: Game | None, renderer, narrator) -> None:
+        """Render the active scene and maintain change-driven screen-reader output."""
+        if game is not None and self.presentation.mode not in MENU_MODES:
+            renderer.draw(screen, game)
+        else:
+            screen.fill((5, 37, 67))
+        self.presentation.draw(screen, game)
+        narrator.set_enabled(self.presentation.options["screen_reader"])
+        if self.presentation.options["screen_reader"] and not narrator.available and not self.narrator_failure_reported:
+            self.presentation.save_notice = (
+                "Browser speech is unavailable in this browser."
+                if is_browser()
+                else "Screen-reader output unavailable. Install the optional accessibility extra."
+            )
+            self.narrator_failure_reported = True
+        if self.presentation.options["screen_reader"] and narrator.available:
+            signature = _narration_signature(self.presentation, game)
+            if signature != self.last_narration_signature:
+                announcement = self.presentation.narration_text(game)
+                if announcement != self.last_announcement:
+                    narrator.speak(announcement)
+                    self.last_announcement = announcement
+                self.last_narration_signature = signature
+        elif not self.presentation.options["screen_reader"]:
+            self.last_announcement = ""
+            self.last_narration_signature = None
 
 
     def request_import_confirmation(self, source: str) -> None:
@@ -587,7 +638,6 @@ async def main(level_path: str | None = None) -> None:
         sound_enabled=presentation.options["sound_enabled"],
         seasonal_theme_enabled=is_christmas_music_date(),
     )
-    audio_game: Game | None = None
     save_store = SaveDataStore()
     resume_store = ResumeDataStore()
     custom_resume_store = (
@@ -615,10 +665,10 @@ async def main(level_path: str | None = None) -> None:
     controller.resume_snapshot = resume_snapshot
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
-    last_announcement = ""
-    last_narration_signature = None
-    narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
-    if narrator_failure_reported:
+    controller.narrator_failure_reported = bool(
+        presentation.options["screen_reader"] and not narrator.available
+    )
+    if controller.narrator_failure_reported:
         presentation.save_notice = (
             "Browser speech is unavailable in this browser."
             if is_browser()
@@ -661,47 +711,9 @@ async def main(level_path: str | None = None) -> None:
         if not custom_mode and save_store.last_error:
             presentation.save_notice = "Save warning: " + save_store.last_error
 
-        if game is not audio_game:
-            if game is None:
-                audio.stop_music()
-            else:
-                audio.start_stage(game)
-            audio_game = game
-        audio.set_music_enabled(presentation.options["music_enabled"])
-        audio.set_sound_enabled(presentation.options["sound_enabled"])
-        audio.set_paused(presentation.mode not in ("playing", "victory"))
-
-        dt = min(clock.tick(TARGET_FPS) / 1000.0, MAX_FRAME_DELTA_SECONDS)
-        if game is not None and presentation.mode == "playing":
-            game.update(dt)
-        if game is not None and presentation.mode in ("playing", "victory"):
-            audio.update(dt, game)
-        controller.update_frame(game, dt, save_store)
+        controller.update(game, clock, audio, save_store)
         resume_snapshot = controller.resume_snapshot
-        if game is not None and presentation.mode not in MENU_MODES:
-            renderer.draw(screen, game)
-        else:
-            screen.fill((5, 37, 67))
-        presentation.draw(screen, game)
-        narrator.set_enabled(presentation.options["screen_reader"])
-        if presentation.options["screen_reader"] and not narrator.available and not narrator_failure_reported:
-            presentation.save_notice = (
-                "Browser speech is unavailable in this browser."
-                if is_browser()
-                else "Screen-reader output unavailable. Install the optional accessibility extra."
-            )
-            narrator_failure_reported = True
-        if presentation.options["screen_reader"] and narrator.available:
-            signature = _narration_signature(presentation, game)
-            if signature != last_narration_signature:
-                announcement = presentation.narration_text(game)
-                if announcement != last_announcement:
-                    narrator.speak(announcement)
-                    last_announcement = announcement
-                last_narration_signature = signature
-        elif not presentation.options["screen_reader"]:
-            last_announcement = ""
-            last_narration_signature = None
+        controller.draw(screen, game, renderer, narrator)
         present(window, screen)
         pygame.display.flip()
         await asyncio.sleep(0)
