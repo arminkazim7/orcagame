@@ -101,3 +101,40 @@ def test_level_argument_parser_is_shared_and_rejects_missing_path():
     assert parse_level_argument(["--level", "custom.orcalevel.json"]) == "custom.orcalevel.json"
     with pytest.raises(SystemExit, match="Usage: py main.py --level"):
         parse_level_argument(["--level"])
+
+
+def test_app_timing_constants_match_shared_game_frame_clamp():
+    from orca_game.config import AUTOSAVE_INTERVAL_SECONDS, MAX_FRAME_DELTA_SECONDS
+
+    assert AUTOSAVE_INTERVAL_SECONDS == 1.0
+    assert MAX_FRAME_DELTA_SECONDS == 1.0 / 15.0
+
+
+def test_narration_signature_is_stable_until_relevant_state_changes():
+    from orca_game.app import _narration_signature
+
+    class FakePresentation:
+        mode = "playing"
+        save_notice = ""
+        profile_name = "Ocean Explorer"
+        profile_title = "Ocean Explorer"
+        selected_level = 1
+        custom_level_index = 0
+        orcalord_notice_pending = False
+        options = {"screen_reader": True}
+
+    class FakeWorld:
+        number = 1
+
+    class FakeGame:
+        status_message = "Find the pearl."
+        score = 0
+        deaths = 0
+        level_complete = False
+        world = FakeWorld()
+
+    presentation, game = FakePresentation(), FakeGame()
+    first = _narration_signature(presentation, game)
+    assert _narration_signature(presentation, game) == first
+    game.score = 500
+    assert _narration_signature(presentation, game) != first
