@@ -448,9 +448,9 @@ async def main(level_path: str | None = None) -> None:
                             "Custom resume unavailable: " + candidate_resume_store.last_error
                         )
                     _apply_presentation_profile(candidate_game, presentation)
-                    if not custom_mode and game is not None:
+                    if (not custom_mode and game is not None
+                            and _save_campaign_resume(resume_store, game, custom_mode)):
                         resume_snapshot = snapshot_game(game)
-                        _save_campaign_resume(resume_store, game, custom_mode)
                         presentation.resume_available = True
                     if game is not None:
                         game.stop()
