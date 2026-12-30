@@ -249,17 +249,17 @@ def _segment_intersects_rect(
     dy = y2 - y1
     lower = 0.0
     upper = 1.0
-    for direction, origin, minimum, maximum in (
-        (-dx, x1, left, left + width),
-        (dx, -x1, -left - width, -left),
-        (-dy, y1, top, top + height),
-        (dy, -y1, -top - height, -top),
+    for direction, distance in (
+        (-dx, x1 - left),
+        (dx, left + width - x1),
+        (-dy, y1 - top),
+        (dy, top + height - y1),
     ):
         if direction == 0:
-            if origin < minimum or origin > maximum:
+            if distance < 0:
                 return False
             continue
-        ratio = (minimum - origin) / direction
+        ratio = distance / direction
         if direction < 0:
             lower = max(lower, ratio)
         else:
@@ -479,7 +479,7 @@ class Game:
         self.partner_call_pulse_was_held = False
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
             self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
 
     def _initialize_level_runtime(
@@ -678,7 +678,7 @@ class Game:
                     network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
-            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
+            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle) and not self.is_tide_trial
             self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
             self.pressure_depth_partner = (
                 PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
@@ -686,7 +686,7 @@ class Game:
             self.custom_pressure_fields = ()
 
     def _initialize_breath_system(self) -> None:
-        surface_profile = self.world.surface_profile
+        surface_profile = None if self.is_tide_trial else self.world.surface_profile
         breath_profile = self.world.breath_profile if self.is_custom else None
         if breath_profile is not None:
             pocket_records = tuple(breath_profile.get("pockets", ()))
@@ -1654,6 +1654,7 @@ class Game:
         self._check_exit()
 
     def _step_player_movement(self, dt: float) -> None:
+        update_currents = getattr(self.puzzle, "update_currents", None)
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
             player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
@@ -1872,6 +1873,8 @@ class Game:
             geometry_sync(self)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
+        if self.is_tide_trial:
+            return
         player = player or self.player
         controls = controls or self.input
         is_partner = actor_index == 1
@@ -1907,7 +1910,7 @@ class Game:
                     )
             if call == "contact":
                 self._emit_audio_event(
-                    "call", call=call,
+                    "call", call=call, pitch=0.92 if self.partner is not None else 1.0,
                     source_x=player.center_x, listener_x=player.center_x,
                     pan_range=CONTACT_CALL_RANGE,
                 )
