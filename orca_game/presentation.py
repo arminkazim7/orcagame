@@ -58,9 +58,8 @@ BOSS_MODE_ENTRIES = (
 TITLE_ITEMS = (
     ("play", "Expedition World Map", "ENTER"),
     ("boss_mode", "Boss Mode", "F"),
-    ("custom_levels", "Custom Levels", "U"),
-    ("resume", "Resume Last Run", "R"),
     ("journal", "Expedition Journal", "J"),
+    ("resume", "Resume Last Run", "R"),
     ("badges", "Badge Collection", "B"),
     ("character", "Character & Profile", "C"),
     ("options", "Accessibility, Co-op & Options", "O"),
