@@ -2,7 +2,7 @@ import pygame
 
 from orca_game.game import Game
 from orca_game.hud import build_hud_chips
-from orca_game.presentation import CHARACTERS, Presentation
+from orca_game.presentation import BOSS_MODE_ENTRIES, CHARACTERS, Presentation
 
 
 def key(keycode):
