@@ -1392,12 +1392,8 @@ class Game:
                 self.movable_object_stops, positions=self.movable_objects.positions,
             )
 
-    def _step(self, dt: float) -> None:
-        self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
-        self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
-        if self.partner is not None:
-            self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
-        self._step_puzzle_runtime(dt)
+    def _step_custom_environment(self, dt: float) -> None:
+        """Advance authored custom and puzzle-owned environmental runtimes."""
         if self.is_custom and hasattr(self.puzzle, "update_entities_current"):
             solid_occluders = tuple(
                 (float(platform.x), float(platform.y), float(platform.width), float(platform.height))
@@ -1423,6 +1419,14 @@ class Game:
         self._apply_custom_pressure_fields(dt)
         self._apply_custom_gravity_fields(dt)
 
+
+    def _step(self, dt: float) -> None:
+        self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
+        self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
+        if self.partner is not None:
+            self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
+        self._step_puzzle_runtime(dt)
+        self._step_custom_environment(dt)
         collision_actors = (
             (self.player, self.partner) if self.partner is not None else (self.player,)
         )
