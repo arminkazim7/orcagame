@@ -230,11 +230,11 @@ MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds",
 
 
 class AppController:
-    """Own custom-run lifecycle transitions independently of the SDL loop.
+    """Own application state transitions and frame orchestration.
 
-    The desktop bootstrap still owns frame timing and presentation. This first
-    controller boundary centralizes the stateful custom-run transitions so they
-    can be exercised with fake stores and a real Presentation.
+    SDL window creation, event polling and final display presentation stay in
+    the bootstrap; event routing, update/audio timing, drawing and persistence
+    are controller operations with injectable runtime dependencies.
     """
 
     def __init__(self, presentation, resume_store, custom_levels_directory, *, file_picker=None):
