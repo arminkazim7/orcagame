@@ -301,6 +301,7 @@ async def main(level_path: str | None = None) -> None:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
     browser_import_pending = False
+    pending_import_source: str | None = None
 
     def apply_import(source: str) -> None:
         nonlocal resume_snapshot, game
@@ -349,6 +350,12 @@ async def main(level_path: str | None = None) -> None:
             LOGGER.exception("Unexpected error while importing a portable save")
             presentation.save_notice = "Import failed: an unexpected error occurred. See the application log."
 
+    def request_import_confirmation(source: str) -> None:
+        nonlocal pending_import_source
+        pending_import_source = source
+        presentation.mode = "import_confirm"
+        presentation.save_notice = ""
+
     def export_save() -> None:
         try:
             active_resume = (
@@ -387,7 +394,7 @@ async def main(level_path: str | None = None) -> None:
         if mime and mime not in ("application/json", "text/json", "text/plain"):
             presentation.save_notice = "Import failed: choose a JSON save file."
             return
-        apply_import(source)
+        request_import_confirmation(source)
 
     if is_browser():
         try:
@@ -405,6 +412,19 @@ async def main(level_path: str | None = None) -> None:
                 presentation.mode = "quit"
                 if game is not None:
                     game.stop()
+                continue
+
+            if presentation.mode == "import_confirm" and event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_ESCAPE, pygame.K_n):
+                    pending_import_source = None
+                    presentation.mode = "title"
+                    presentation.save_notice = "Save import cancelled."
+                elif event.key in (pygame.K_RETURN, pygame.K_y, pygame.K_SPACE):
+                    source = pending_import_source
+                    pending_import_source = None
+                    presentation.mode = "title"
+                    if source is not None:
+                        apply_import(source)
                 continue
 
             if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
@@ -429,7 +449,7 @@ async def main(level_path: str | None = None) -> None:
                         try:
                             imported_text = pick_desktop_import_text()
                             if imported_text is not None:
-                                apply_import(imported_text)
+                                request_import_confirmation(imported_text)
                         except Exception as error:
                             presentation.save_notice = "Import failed: " + str(error)
                     continue
