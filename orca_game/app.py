@@ -663,7 +663,6 @@ async def main(level_path: str | None = None) -> None:
             game.update(dt)
         if game is not None and presentation.mode in ("playing", "victory"):
             audio.update(dt, game)
-        if game is not None and presentation.mode == "playing":
         controller.update_frame(game, dt, save_store)
         resume_snapshot = controller.resume_snapshot
         if game is not None and presentation.mode not in MENU_MODES:
