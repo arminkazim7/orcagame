@@ -1606,46 +1606,46 @@ class Game:
                 self.partner.vx = self.partner.vy = 0.0
 
     def _step_boss_runtime(self, dt: float) -> None:
-        """Advance the active boss encounter and dispatch its gameplay events."""
-            self._start_boss_if_ready()
-            if self.is_bonus:
-                if self.bonus_encounter is not None:
-                    previous_health = self.bonus_encounter.boss.health
-                    previous_defeated = self.bonus_encounter.boss.defeated
-                    active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-                    for hit, actor in self.bonus_encounter.update(
-                        dt, active_players, self.projectiles, self.world.width, self.world.height,
-                        window_open=self.puzzle.is_boss_vulnerable(),
-                    ):
-                        self._take_damage(hit, actor)
-                    if self.bonus_encounter.boss.health < previous_health:
-                        self._emit_audio_event("bossDamage")
-                    if self.bonus_encounter.boss.defeated and not previous_defeated:
-                        self._emit_audio_event("bossDefeated")
-                boss_events = []
-            else:
-                active_players = [self.player] + ([self.partner] if self.partner is not None else [])
-                boss_events = self.bosses.update(
-                    dt, active_players, self.projectiles,
-                    world_width=self.world.width, world_height=self.world.height,
-                    spawn_minion=self._spawn_boss_minion,
-                    boss_vulnerable=(self.puzzle.is_boss_vulnerable() if hasattr(self.puzzle, "is_boss_vulnerable") else True),
-                )
-            for boss_event in boss_events:
-                event, boss = boss_event
-                if event == "projectile":
-                    self._take_damage(
-                        f"{boss.name} attack",
-                        boss_event.player,
-                        amount=boss_event.damage,
-                    )
-                elif event == "damaged":
+    """Advance the active boss encounter and dispatch its gameplay events."""
+        self._start_boss_if_ready()
+        if self.is_bonus:
+            if self.bonus_encounter is not None:
+                previous_health = self.bonus_encounter.boss.health
+                previous_defeated = self.bonus_encounter.boss.defeated
+                active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+                for hit, actor in self.bonus_encounter.update(
+                    dt, active_players, self.projectiles, self.world.width, self.world.height,
+                    window_open=self.puzzle.is_boss_vulnerable(),
+                ):
+                    self._take_damage(hit, actor)
+                if self.bonus_encounter.boss.health < previous_health:
                     self._emit_audio_event("bossDamage")
-                elif event == "defeating":
-                    self._set_message(f"{boss.name} defeated. Guardian is falling.", 3.0)
-                elif event == "defeated":
+                if self.bonus_encounter.boss.defeated and not previous_defeated:
                     self._emit_audio_event("bossDefeated")
-                    self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
+            boss_events = []
+        else:
+            active_players = [self.player] + ([self.partner] if self.partner is not None else [])
+            boss_events = self.bosses.update(
+                dt, active_players, self.projectiles,
+                world_width=self.world.width, world_height=self.world.height,
+                spawn_minion=self._spawn_boss_minion,
+                boss_vulnerable=(self.puzzle.is_boss_vulnerable() if hasattr(self.puzzle, "is_boss_vulnerable") else True),
+            )
+        for boss_event in boss_events:
+            event, boss = boss_event
+            if event == "projectile":
+                self._take_damage(
+                    f"{boss.name} attack",
+                    boss_event.player,
+                    amount=boss_event.damage,
+                )
+            elif event == "damaged":
+                self._emit_audio_event("bossDamage")
+            elif event == "defeating":
+                self._set_message(f"{boss.name} defeated. Guardian is falling.", 3.0)
+            elif event == "defeated":
+                self._emit_audio_event("bossDefeated")
+                self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
     
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
