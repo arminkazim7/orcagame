@@ -346,6 +346,14 @@ class Game:
         self._initialize_visual_and_shade_systems()
 
         self._initialize_boss_systems(difficulty)
+        self._initialize_camera_and_game_state()
+
+
+        self._initialize_platform_runtime()
+        self._sync_puzzle_geometry()
+
+    def _initialize_camera_and_game_state(self) -> None:
+        """Initialize the camera and transient gameplay/presentation state."""
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -392,9 +400,6 @@ class Game:
         self.freeze_seconds = 0.0
         self.fall_recovery_seconds = 0.0
         self.partner_fall_recovery_seconds = 0.0
-
-        self._initialize_platform_runtime()
-        self._sync_puzzle_geometry()
 
     def _initialize_world(
         self, level_number: int, custom_level: CampaignLevel | None,
