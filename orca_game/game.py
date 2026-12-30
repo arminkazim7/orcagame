@@ -1420,6 +1420,36 @@ class Game:
         self._apply_custom_gravity_fields(dt)
 
 
+    def _step_pressure_and_enemies(self, dt: float) -> None:
+        """Advance pressure-depth and enemy collision runtimes."""
+        if self.pressure_depth is not None:
+            pressure = self.pressure_depth.update(self.player, dt, self.puzzle.states)
+            if pressure["warning_started"]:
+                self._set_message("HADAL CRUSH DEPTH — Find a powered pressure dome.")
+            if pressure["damage"]:
+                self._take_damage("depth pressure", self.player)
+            if self.pressure_depth_partner is not None and self.partner is not None:
+                partner_pressure = self.pressure_depth_partner.update(self.partner, dt, self.puzzle.states)
+                if partner_pressure["warning_started"]:
+                    self._set_message("PLAYER 2 — HADAL CRUSH DEPTH. Find a powered pressure dome.")
+                if partner_pressure["damage"]:
+                    self._take_damage("depth pressure", self.partner)
+
+        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+        for event in self.walkers.update(dt, active_players, self.active_platforms):
+            if event.kind == "stomp":
+                self._emit_audio_event("enemyDefeat")
+                awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
+                message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
+                if awards:
+                    message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
+                self._set_message(message)
+            elif event.kind == "contact":
+                self._take_damage(event.enemy.type, event.player, amount=event.damage)
+            elif event.kind == "projectile":
+                self._take_damage("enemy projectile", event.player, amount=event.damage)
+
+
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
@@ -1460,33 +1490,7 @@ class Game:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 
-        if self.pressure_depth is not None:
-            pressure = self.pressure_depth.update(self.player, dt, self.puzzle.states)
-            if pressure["warning_started"]:
-                self._set_message("HADAL CRUSH DEPTH — Find a powered pressure dome.")
-            if pressure["damage"]:
-                self._take_damage("depth pressure", self.player)
-            if self.pressure_depth_partner is not None and self.partner is not None:
-                partner_pressure = self.pressure_depth_partner.update(self.partner, dt, self.puzzle.states)
-                if partner_pressure["warning_started"]:
-                    self._set_message("PLAYER 2 — HADAL CRUSH DEPTH. Find a powered pressure dome.")
-                if partner_pressure["damage"]:
-                    self._take_damage("depth pressure", self.partner)
-
-        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-        for event in self.walkers.update(dt, active_players, self.active_platforms):
-            if event.kind == "stomp":
-                self._emit_audio_event("enemyDefeat")
-                awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
-                message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
-                if awards:
-                    message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
-                self._set_message(message)
-            elif event.kind == "contact":
-                self._take_damage(event.enemy.type, event.player, amount=event.damage)
-            elif event.kind == "projectile":
-                self._take_damage("enemy projectile", event.player, amount=event.damage)
-
+        self._step_pressure_and_enemies(dt)
         self._update_shooting(dt)
         if self.partner is not None:
             self._update_partner_shooting(dt)
