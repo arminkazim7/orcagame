@@ -1,71 +1,104 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-29T20:41:04+00:00
-- Commit: `3c89053b38b11e870d960280bbe1d106a6bd035a` (`main`)
-- Commit subject: t1
-- Total: 12  ·  passed 0  ·  failed 0  ·  errors 12  ·  skipped 0
+- Generated: 2026-12-30T19:32:36+00:00
+- Commit: `9678674ca6fd23948a293921fb74c625ae1016a7` (`main`)
+- Commit subject: Merge pull request #639 from arminkazim7/refactor/app-controller-frame-update-20261230
+- Total: 6  ·  passed 0  ·  failed 0  ·  errors 6  ·  skipped 0
 - Result: **FAIL**
 
-## Failures (12)
+## Failures (6)
 
-### ERROR:  :: tests.test_custom_environment
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_custom_environment.py:9: in <module>
-    from orca_game.editor.app import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_custom_level
+### ERROR:  :: tests.test_app_controller
 
 - Where: ``
 - Message: collection failure
 
 ```
-tests\test_custom_level.py:19: in <module>
-    from orca_game.editor.app import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_app_controller.py:5: in <module>
+    from orca_game.app import AppController
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
+```
+
+### ERROR:  :: tests.test_app_controls
+
+- Where: ``
+- Message: collection failure
+
+```
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_app_controls.py:5: in <module>
+    from orca_game.app import LEVEL_KEYS
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
+```
+
+### ERROR:  :: tests.test_app_resume
+
+- Where: ``
+- Message: collection failure
+
+```
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_app_resume.py:10: in <module>
+    from orca_game.app import _restore_campaign_resume
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
 ```
 
 ### ERROR:  :: tests.test_custom_level_catalog
@@ -74,297 +107,90 @@ E   AttributeError: 'tuple' object has no attribute 'platforms'
 - Message: collection failure
 
 ```
-tests\test_custom_level_catalog.py:14: in <module>
-    from orca_game.editor.app import new_document
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_custom_level_catalog.py:7: in <module>
+    from orca_game.app import (
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
 ```
 
-### ERROR:  :: tests.test_editor_acceptance
+### ERROR:  :: tests.test_dev_shortcuts
 
 - Where: ``
 - Message: collection failure
 
 ```
-tests\test_editor_acceptance.py:9: in <module>
-    from orca_game.editor.app import Editor, PALETTE
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_dev_shortcuts.py:5: in <module>
+    from orca_game.app import (
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
 ```
 
-### ERROR:  :: tests.test_editor_accessibility
+### ERROR:  :: tests.test_level_thirteen
 
 - Where: ``
 - Message: collection failure
 
 ```
-tests\test_editor_accessibility.py:6: in <module>
-    from orca_game.editor.app import new_document
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_architecture
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_architecture.py:5: in <module>
-    from orca_game.editor.app import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_browser
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_browser.py:8: in <module>
-    from orca_game.editor.app import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_native_profile_authoring
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_native_profile_authoring.py:6: in <module>
-    from orca_game.editor import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_predator_prey_inspector
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_predator_prey_inspector.py:6: in <module>
-    from orca_game.editor.predator_prey_inspector import _parse_profile_value
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_references
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_references.py:5: in <module>
-    from orca_game.editor.app import new_document
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_space_pan
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_space_pan.py:10: in <module>
-    from orca_game.editor.app import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
-```
-
-### ERROR:  :: tests.test_editor_typed_collection_inspector
-
-- Where: ``
-- Message: collection failure
-
-```
-tests\test_editor_typed_collection_inspector.py:9: in <module>
-    from orca_game.editor import Editor
-orca_game\editor\__init__.py:3: in <module>
-    from .app import Editor, main, main_async
-orca_game\editor\app.py:4: in <module>
-    from .shared import *  # noqa: F401,F403
-    ^^^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:95: in <module>
-    for kind in _decoration_kinds()
-                ^^^^^^^^^^^^^^^^^^^
-orca_game\editor\shared.py:40: in _decoration_kinds
-    kinds.update(item.kind for item in create_campaign_level(number).decorations)
-                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:1789: in create_campaign_level
-    level = _apply_swim_through_campaign_geometry(
-orca_game\world.py:373: in _apply_swim_through_campaign_geometry
-    floors = campaign_floors(platforms)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^
-orca_game\world.py:223: in campaign_floors
-    platform for platform in level.platforms
-                             ^^^^^^^^^^^^^^^
-E   AttributeError: 'tuple' object has no attribute 'platforms'
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\python.py:528: in importtestmodule
+    mod = import_path(
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1204: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+..\..\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\_pytest\assertion\rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests\test_level_thirteen.py:13: in <module>
+    from orca_game.app import LEVEL_KEYS
+E     File "C:\Users\Armin\Downloads\orcagame\orca_game\app.py", line 667
+E       controller.update_frame(game, dt, save_store)
+E       ^^^^^^^^^^
+E   IndentationError: expected an indented block after 'if' statement on line 666
 ```
 
