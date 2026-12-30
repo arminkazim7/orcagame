@@ -302,7 +302,7 @@ class Game:
 
     def __init__(
         self, level_number: int = 1, difficulty: str = "easy", *,
-        bonus_stage: int | None = None, coop: bool = False,
+        bonus_stage: int | None = None, boss_id: str | None = None, coop: bool = False,
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
         custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
     ) -> None:
@@ -326,6 +326,8 @@ class Game:
         if self.is_custom:
             level_number = 0
         self.is_bonus = bonus_stage is not None
+        self.is_boss_mode = boss_id is not None
+        self.boss_mode_id = boss_id
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
         self._initialize_world(level_number, custom_level)
@@ -351,6 +353,22 @@ class Game:
 
         self._initialize_platform_runtime()
         self._sync_puzzle_geometry()
+        if self.is_boss_mode:
+            if self.world.boss_id != boss_id:
+                raise ValueError(f"Boss {boss_id!r} does not match the selected campaign arena.")
+            assert self.boss_arena is not None
+            arena_x, arena_y, _arena_width, _arena_height = self.boss_arena
+            self.player.x = arena_x + 120
+            self.player.y = arena_y - self.player.height
+            self.player.vx = self.player.vy = 0.0
+            if self.partner is not None:
+                self.partner.x = arena_x + 190
+                self.partner.y = arena_y - self.partner.height
+                self.partner.vx = self.partner.vy = 0.0
+            self.walkers.enemies.clear()
+            self.bosses.spawn(boss_id, self.difficulty, self.boss_arena)
+            self.boss_started = True
+            self._set_message(f"{self.bosses.boss.name} awaits. Defeat the guardian!", 5.0)
 
     def _initialize_camera_and_game_state(self) -> None:
         """Initialize the camera and transient gameplay/presentation state."""
@@ -1760,7 +1778,11 @@ class Game:
                 self._set_message(f"{boss.name} defeated. Guardian is falling.", 3.0)
             elif event == "defeated":
                 self._emit_audio_event("bossDefeated")
-                self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
+                if self.is_boss_mode:
+                    self.level_complete = True
+                    self._set_message(f"{boss.name} defeated!", 60.0)
+                else:
+                    self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
     
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
