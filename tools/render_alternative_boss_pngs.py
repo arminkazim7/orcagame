@@ -2,6 +2,8 @@
 """Rasterize and verify the seven alternate boss SVG sprite sheets."""
 from pathlib import Path
 import struct
+import xml.etree.ElementTree as ET
+
 import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +43,7 @@ for variant in VARIANTS:
     svg = ET.parse(source).getroot()
     width = float(svg.attrib.get("width", "2048").replace("px", ""))
     height = float(svg.attrib.get("height", "3072").replace("px", ""))
-    if (width, height) != (2048.0, 3072.0):
+    if (width, height) != EXPECTED_SIZE:
         raise ValueError(f"{source} has unexpected dimensions: {width}x{height}")
 
     cairosvg.svg2png(
