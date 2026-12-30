@@ -136,8 +136,9 @@ def snapshot_game(game: Any) -> dict[str, Any]:
                 object_id: dict(position)
                 for object_id, position in game.puzzle.shell_positions.items()
             },
-            **({"predator_prey": game.puzzle.predator_prey_runtime.snapshot_state()}
-               if getattr(game.puzzle, "predator_prey_runtime", None) is not None else {}),
+            **({"predator_prey": game.puzzle.snapshot_predator_prey()}
+               if callable(getattr(game.puzzle, "snapshot_predator_prey", None))
+               and game.puzzle.predator_prey_runtime is not None else {}),
         })} if game.world.number == 2 and hasattr(game.puzzle, "school_runtime") else {}),
         **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
            if game.is_bonus and game.bonus_encounter is not None else {}),
