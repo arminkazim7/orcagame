@@ -351,10 +351,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             predator_state = ecosystem["predator_prey"]
             if (not isinstance(predator_state, dict)
                     or set(predator_state) != {
-                        "schema_version", "roster", "assignments", "hunt_states",
+                        "version", "roster", "assignments", "hunt_states",
                         "processed_event_ids", "tick_id"
                     }
-                    or predator_state.get("schema_version") != 1
+                    or predator_state.get("version") != 1
                     or not isinstance(predator_state.get("roster"), list)
                     or not isinstance(predator_state.get("assignments"), list)
                     or not isinstance(predator_state.get("hunt_states"), dict)
@@ -367,11 +367,11 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             # The shallow shape checks above are not enough: actor ownership,
             # relationship IDs and hunt-ledger entries are cross-referenced.
             from .game import Game
-            predator_probe = Game(level_number=2).puzzle.predator_prey_runtime
-            if predator_probe is None:
+            predator_probe = Game(level_number=2).puzzle
+            if getattr(predator_probe, "predator_prey_runtime", None) is None:
                 return False, "Level 2 has no predator-prey runtime for this checkpoint."
             try:
-                predator_probe.restore_state(predator_state)
+                predator_probe.restore_predator_prey(predator_state)
             except (TypeError, ValueError, KeyError):
                 return False, "Invalid predator-prey resume checkpoint.";
     if "shade_traces" in data:
@@ -542,10 +542,9 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     if "ecosystem_resume" in data:
         predator_state = data["ecosystem_resume"].get("predator_prey")
         if predator_state is not None:
-            runtime = getattr(game.puzzle, "predator_prey_runtime", None)
-            if runtime is None:
+            if getattr(game.puzzle, "predator_prey_runtime", None) is None:
                 raise ValueError("This level has no authored predator-prey runtime to restore.")
-            runtime.restore_state(predator_state)
+            game.puzzle.restore_predator_prey(predator_state)
         # Field acceleration is intentionally transient: the evaluator
         # recomputes it from restored controllers and geometry on the next step.
         game.puzzle.school_runtime.restore(data["ecosystem_resume"]["school"])
