@@ -18,7 +18,10 @@ def _backup_store(store: Any, browser_key: str) -> None:
         if raw is not None:
             storage.setItem(browser_key + ":backup", raw)
         return
-    path = Path(store.path)
+    store_path = getattr(store, "path", None)
+    if store_path is None:
+        return
+    path = Path(store_path)
     if path.exists():
         backup = path.with_name(path.name + ".bak")
         backup.write_bytes(path.read_bytes())
