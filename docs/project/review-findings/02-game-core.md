@@ -281,7 +281,7 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
   - Verify: `grep -n "1.0 / 15\|>= 1.0" orca_game/app.py orca_game/game.py`
   - Related: `orca_game/config.py`, `orca_game/game.py`
 
-- [ ] **APP-011** · Low · Confirmed in the code read: Control bindings are reapplied to both inputs for every event, twice
+- [x] **APP-011** · Low · Confirmed in the code read: Control bindings are reapplied to both inputs for every event, twice
   - Evidence: `game.input.configure_bindings(...)` and `game.partner_input.configure_bindings(...)` run at the start of each event iteration and again right after `presentation.handle_event`.
   - Impact: Pure repeated work for every event, and it hides the real signal of when bindings change.
   - Fix: Apply bindings once per frame or when the presentation reports that bindings changed.
@@ -338,5 +338,5 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
 
 <!-- review:orca_game/app.py:end -->
 
-> Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
+> Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-011 now compares normalized bindings and only reconfigures player inputs when a mapping changes; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
 
