@@ -58,7 +58,7 @@ TITLE_ITEMS = (
     ("tides", "Daily Tide Trials", "T"),
 )
 TITLE_HOTKEYS = {
-    "custom_levels": pygame.K_u, "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
+    "boss_mode": pygame.K_f, "custom_levels": pygame.K_u, "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
 }
 
 
@@ -276,6 +276,13 @@ class Presentation:
 
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
+            return
+        if getattr(game, "is_boss_mode", False):
+            if game.level_complete:
+                self.mode = "victory"
+            elif game.deaths > self._last_deaths:
+                self._last_deaths = game.deaths
+                self.mode = "recovery"
             return
         self.badges.update(
             badge for badge in getattr(game, "badges", set())
@@ -848,7 +855,13 @@ class Presentation:
                 name = self.option_names[self.option_index][0]
                 self.options[name] = not self.options[name]
         elif self.mode == "victory":
-            if self.custom_run_active:
+            if game is not None and getattr(game, "is_boss_mode", False):
+                if y > 390:
+                    self.mode = "title"
+                elif y > 320:
+                    self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
+                    self.mode = "boss_select"
+            elif self.custom_run_active:
                 self.mode = "custom_levels"
             elif y > 390:
                 self.mode = "title"
