@@ -230,22 +230,29 @@ MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds",
 
 
 class AppController:
-    """Own custom-run lifecycle transitions independently of the SDL loop.
+    """Own application state transitions and frame orchestration.
 
-    The desktop bootstrap still owns frame timing and presentation. This first
-    controller boundary centralizes the stateful custom-run transitions so they
-    can be exercised with fake stores and a real Presentation.
+    SDL window creation, event polling and final display presentation stay in
+    the bootstrap; event routing, update/audio timing, drawing and persistence
+    are controller operations with injectable runtime dependencies.
     """
 
-    def __init__(self, presentation, resume_store, custom_levels_directory):
+    def __init__(self, presentation, resume_store, custom_levels_directory, *, file_picker=None):
         self.presentation = presentation
         self.resume_store = resume_store
         self.custom_levels_directory = Path(custom_levels_directory)
+        self.file_picker = file_picker or {}
         self.game: Game | None = None
         self.custom_mode = False
         self.custom_resume_store = None
         self.resume_snapshot = None
         self.resume_save_elapsed = 0.0
+        self.pending_import_source: str | None = None
+        self.browser_import_pending = False
+        self.audio_game: Game | None = None
+        self.last_announcement = ""
+        self.last_narration_signature = None
+        self.narrator_failure_reported = False
 
     def apply_import(self, source: str, game: Game | None, resume_snapshot, save_store):
         """Validate and atomically apply a portable save to campaign state."""
@@ -305,13 +312,13 @@ class AppController:
             serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
             if len(serialized.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
                 raise ValueError("Portable save exceeds the 1 MB transfer limit.")
-            if is_browser():
-                filename = download_browser_text(serialized)
+            if self.file_picker.get("is_browser", is_browser)():
+                filename = self.file_picker.get("download_browser_text", download_browser_text)(serialized)
                 self.presentation.save_notice = "Save exported: " + filename
             else:
-                path = pick_desktop_export_path()
+                path = self.file_picker.get("pick_desktop_export_path", pick_desktop_export_path)()
                 if path is not None:
-                    write_desktop_export(path, serialized)
+                    self.file_picker.get("write_desktop_export", write_desktop_export)(path, serialized)
                     self.presentation.save_notice = "Save exported: " + path.name
         except (OSError, ValueError, TypeError, KeyError) as error:
             self.presentation.save_notice = "Export failed: " + str(error)
@@ -414,6 +421,189 @@ class AppController:
         )
 
 
+    def update(self, game: Game | None, clock, audio, save_store) -> float:
+        """Advance audio, simulation and persistence once for the current frame."""
+        if game is not self.audio_game:
+            if game is None:
+                audio.stop_music()
+            else:
+                audio.start_stage(game)
+            self.audio_game = game
+        audio.set_music_enabled(self.presentation.options["music_enabled"])
+        audio.set_sound_enabled(self.presentation.options["sound_enabled"])
+        audio.set_paused(self.presentation.mode not in ("playing", "victory"))
+        dt = min(clock.tick(TARGET_FPS) / 1000.0, MAX_FRAME_DELTA_SECONDS)
+        if game is not None and self.presentation.mode == "playing":
+            game.update(dt)
+        if game is not None and self.presentation.mode in ("playing", "victory"):
+            audio.update(dt, game)
+        self.update_frame(game, dt, save_store)
+        return dt
+
+    def draw(self, screen, game: Game | None, renderer, narrator) -> None:
+        """Render the active scene and maintain change-driven screen-reader output."""
+        if game is not None and self.presentation.mode not in MENU_MODES:
+            renderer.draw(screen, game)
+        else:
+            screen.fill((5, 37, 67))
+        self.presentation.draw(screen, game)
+        narrator.set_enabled(self.presentation.options["screen_reader"])
+        if self.presentation.options["screen_reader"] and not narrator.available and not self.narrator_failure_reported:
+            self.presentation.save_notice = (
+                "Browser speech is unavailable in this browser."
+                if is_browser()
+                else "Screen-reader output unavailable. Install the optional accessibility extra."
+            )
+            self.narrator_failure_reported = True
+        if self.presentation.options["screen_reader"] and narrator.available:
+            signature = _narration_signature(self.presentation, game)
+            if signature != self.last_narration_signature:
+                announcement = self.presentation.narration_text(game)
+                if announcement != self.last_announcement:
+                    narrator.speak(announcement)
+                    self.last_announcement = announcement
+                self.last_narration_signature = signature
+        elif not self.presentation.options["screen_reader"]:
+            self.last_announcement = ""
+            self.last_narration_signature = None
+
+
+    def request_import_confirmation(self, source: str) -> None:
+        self.pending_import_source = source
+        self.presentation.mode = "import_confirm"
+        self.presentation.save_notice = ""
+
+    def receive_browser_upload(self, event) -> None:
+        if not self.browser_import_pending:
+            return
+        self.browser_import_pending = False
+        mime = str(getattr(event, "mimetype", ""))
+        source = getattr(event, "text", None)
+        if not isinstance(source, str):
+            self.presentation.save_notice = "Import failed: browser did not provide UTF-8 text."
+            return
+        if mime and mime not in ("application/json", "text/json", "text/plain"):
+            self.presentation.save_notice = "Import failed: choose a JSON save file."
+            return
+        self.request_import_confirmation(source)
+
+    def handle_event(
+        self, event, game: Game | None, resume_snapshot, save_store,
+        *, development_shortcuts: bool = False,
+    ):
+        """Route one mapped SDL event and return the resulting runtime state."""
+        if self.presentation.mode == "import_confirm" and event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_ESCAPE, pygame.K_n):
+                self.pending_import_source = None
+                self.presentation.mode = "title"
+                self.presentation.save_notice = "Save import cancelled."
+            elif event.key in (pygame.K_RETURN, pygame.K_y, pygame.K_SPACE):
+                source = self.pending_import_source
+                self.pending_import_source = None
+                self.presentation.mode = "title"
+                if source is not None:
+                    game, resume_snapshot = self.apply_import(source, game, resume_snapshot, save_store)
+            self.game, self.resume_snapshot = game, resume_snapshot
+            return game, resume_snapshot
+
+        if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
+            if event.key == pygame.K_e:
+                if self.custom_mode:
+                    self.presentation.save_notice = "Custom runs cannot be exported as campaign resume saves."
+                else:
+                    self.export_save(game, resume_snapshot)
+                return game, resume_snapshot
+            if event.key == pygame.K_i:
+                if self.custom_mode:
+                    self.presentation.save_notice = "Save import is disabled during a custom run."
+                elif self.file_picker.get("is_browser", is_browser)():
+                    try:
+                        self.browser_import_pending = True
+                        self.file_picker.get("open_import_picker", open_import_picker)()
+                    except Exception as error:
+                        self.browser_import_pending = False
+                        self.presentation.save_notice = "Import picker unavailable: " + str(error)
+                else:
+                    try:
+                        imported_text = self.file_picker.get("pick_desktop_import_text", pick_desktop_import_text)()
+                        if imported_text is not None:
+                            self.request_import_confirmation(imported_text)
+                    except Exception as error:
+                        self.presentation.save_notice = "Import failed: " + str(error)
+                return game, resume_snapshot
+
+        if (event.type == pygame.KEYDOWN and event.key == pygame.K_r
+                and self.presentation.mode == "title" and resume_snapshot is not None):
+            try:
+                game = _restore_campaign_resume(resume_snapshot, self.presentation)
+                resume_snapshot = None
+                self.presentation.resume_available = False
+            except (ValueError, TypeError, KeyError) as error:
+                self.presentation.save_notice = "Resume failed: " + str(error)
+            self.game, self.resume_snapshot = game, resume_snapshot
+            return game, resume_snapshot
+
+        if event.type == pygame.KEYDOWN and self.presentation.mode == "playing" and game is not None:
+            debug_target = _development_shortcut_target(
+                event, custom_mode=self.custom_mode, enabled=development_shortcuts,
+            )
+            if debug_target is not None:
+                shortcut_kind, stage = debug_target
+                if shortcut_kind == "campaign":
+                    self.presentation.request_campaign_level(stage)
+                else:
+                    game = self.presentation.begin(bonus=stage)
+                resume_snapshot = None
+                self.presentation.resume_available = False
+                self.game, self.resume_snapshot = game, resume_snapshot
+                return game, resume_snapshot
+            character = solo_character_shortcut(event, game)
+            if character is not None:
+                game.select_character(character)
+                return game, resume_snapshot
+
+        previous_mode = self.presentation.mode
+        replacement = self.presentation.handle_event(event, game)
+        if replacement is not None:
+            game = replacement
+            resume_snapshot = None
+            self.presentation.resume_available = False
+        if self.presentation.mode == "custom_levels" and previous_mode != "custom_levels":
+            self.presentation.set_custom_level_entries(scan_custom_levels(self.custom_levels_directory))
+        if self.presentation.pending_custom_level_path is not None:
+            requested_path = self.presentation.pending_custom_level_path
+            self.presentation.pending_custom_level_path = None
+            candidate = self.start_custom_run(requested_path, game, resume_snapshot)
+            if candidate is not None:
+                game = candidate
+                resume_snapshot = self.resume_snapshot
+        if self.custom_mode and self.presentation.mode == "custom_levels":
+            self.leave_custom_run(game)
+            game = self.game
+        if game is not None:
+            _configure_game_bindings(game, self.presentation.control_bindings)
+        if _routes_gameplay_keydown(event, previous_mode, self.presentation.mode, game):
+            key_name = pygame.key.name(event.key)
+            if not game.handle_shade_key(key_name):
+                if game.partner is not None and game.partner_input.accepts_key(key_name):
+                    game.partner_input.press_key(key_name)
+                elif game.input.accepts_key(key_name):
+                    game.input.press_key(key_name)
+        elif event.type == pygame.KEYUP and game is not None:
+            key_name = pygame.key.name(event.key)
+            game.input.release_key(key_name)
+            game.partner_input.release_key(key_name)
+        elif event.type == pygame.WINDOWFOCUSLOST and game is not None:
+            game.input.release_all()
+            game.partner_input.release_all()
+        if game is not None:
+            game.accessibility = {**self.presentation.options, "palette": self.presentation.palette}
+            game.profile_name = self.presentation.profile_name
+            game.profile_title = self.presentation.profile_title
+        self.game, self.resume_snapshot = game, resume_snapshot
+        return game, resume_snapshot
+
+
 async def main(level_path: str | None = None) -> None:
     pygame.init()
     try:
@@ -449,7 +639,6 @@ async def main(level_path: str | None = None) -> None:
         sound_enabled=presentation.options["sound_enabled"],
         seasonal_theme_enabled=is_christmas_music_date(),
     )
-    audio_game: Game | None = None
     save_store = SaveDataStore()
     resume_store = ResumeDataStore()
     custom_resume_store = (
@@ -477,10 +666,10 @@ async def main(level_path: str | None = None) -> None:
     controller.resume_snapshot = resume_snapshot
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
-    last_announcement = ""
-    last_narration_signature = None
-    narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
-    if narrator_failure_reported:
+    controller.narrator_failure_reported = bool(
+        presentation.options["screen_reader"] and not narrator.available
+    )
+    if controller.narrator_failure_reported:
         presentation.save_notice = (
             "Browser speech is unavailable in this browser."
             if is_browser()
@@ -489,33 +678,9 @@ async def main(level_path: str | None = None) -> None:
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
-    browser_import_pending = False
-    pending_import_source: str | None = None
-
-    def request_import_confirmation(source: str) -> None:
-        nonlocal pending_import_source
-        pending_import_source = source
-        presentation.mode = "import_confirm"
-        presentation.save_notice = ""
-
-    def on_browser_upload(event) -> None:
-        nonlocal browser_import_pending
-        if not browser_import_pending:
-            return
-        browser_import_pending = False
-        mime = str(getattr(event, "mimetype", ""))
-        source = getattr(event, "text", None)
-        if not isinstance(source, str):
-            presentation.save_notice = "Import failed: browser did not provide UTF-8 text."
-            return
-        if mime and mime not in ("application/json", "text/json", "text/plain"):
-            presentation.save_notice = "Import failed: choose a JSON save file."
-            return
-        request_import_confirmation(source)
-
     if is_browser():
         try:
-            add_browser_upload_listener(on_browser_upload)
+            add_browser_upload_listener(controller.receive_browser_upload)
         except Exception as error:
             presentation.save_notice = "Browser file import unavailable: " + str(error)
 
@@ -523,172 +688,25 @@ async def main(level_path: str | None = None) -> None:
         window = pygame.display.get_surface() or window
         for event in pygame.event.get():
             event = map_event(event, window.get_size(), (WINDOW_WIDTH, WINDOW_HEIGHT))
-            if game is not None:
-                _configure_game_bindings(game, presentation.control_bindings)
             if event.type == pygame.QUIT:
                 presentation.mode = "quit"
                 if game is not None:
                     game.stop()
                 continue
+            game, resume_snapshot = controller.handle_event(
+                event, game, resume_snapshot, save_store,
+                development_shortcuts=development_shortcuts,
+            )
+            custom_mode = controller.custom_mode
+            custom_resume_store = controller.custom_resume_store
 
-            if presentation.mode == "import_confirm" and event.type == pygame.KEYDOWN:
-                if event.key in (pygame.K_ESCAPE, pygame.K_n):
-                    pending_import_source = None
-                    presentation.mode = "title"
-                    presentation.save_notice = "Save import cancelled."
-                elif event.key in (pygame.K_RETURN, pygame.K_y, pygame.K_SPACE):
-                    source = pending_import_source
-                    pending_import_source = None
-                    presentation.mode = "title"
-                    if source is not None:
-                        game, resume_snapshot = controller.apply_import(source, game, resume_snapshot, save_store)
-                continue
-
-            if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
-                if event.key == pygame.K_e:
-                    if custom_mode:
-                        presentation.save_notice = "Custom runs cannot be exported as campaign resume saves."
-                    else:
-                        controller.export_save(game, resume_snapshot)
-                    continue
-                if event.key == pygame.K_i:
-                    if custom_mode:
-                        presentation.save_notice = "Save import is disabled during a custom run."
-                        continue
-                    if is_browser():
-                        try:
-                            browser_import_pending = True
-                            open_import_picker()
-                        except Exception as error:
-                            browser_import_pending = False
-                            presentation.save_notice = "Import picker unavailable: " + str(error)
-                    else:
-                        try:
-                            imported_text = pick_desktop_import_text()
-                            if imported_text is not None:
-                                request_import_confirmation(imported_text)
-                        except Exception as error:
-                            presentation.save_notice = "Import failed: " + str(error)
-                    continue
-
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_r and presentation.mode == "title" and resume_snapshot is not None:
-                try:
-                    game = _restore_campaign_resume(resume_snapshot, presentation)
-                    resume_snapshot = None
-                    presentation.resume_available = False
-                except (ValueError, TypeError, KeyError) as error:
-                    presentation.save_notice = "Resume failed: " + str(error)
-                continue
-
-            if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
-                debug_target = _development_shortcut_target(
-                    event, custom_mode=custom_mode, enabled=development_shortcuts,
-                )
-                if debug_target is not None:
-                    shortcut_kind, stage = debug_target
-                    if shortcut_kind == "campaign":
-                        presentation.request_campaign_level(stage)
-                    else:
-                        game = presentation.begin(bonus=stage)
-                    resume_snapshot = None
-                    presentation.resume_available = False
-                    continue
-                character = solo_character_shortcut(event, game)
-                if character is not None:
-                    game.select_character(character)
-                    continue
-
-            previous_mode = presentation.mode
-            replacement = presentation.handle_event(event, game)
-            if replacement is not None:
-                game = replacement
-                resume_snapshot = None
-                presentation.resume_available = False
-
-            if presentation.mode == "custom_levels" and previous_mode != "custom_levels":
-                presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
-            if presentation.pending_custom_level_path is not None:
-                requested_path = presentation.pending_custom_level_path
-                presentation.pending_custom_level_path = None
-                game = controller.start_custom_run(requested_path, game, resume_snapshot)
-                if game is not None:
-                    custom_mode = controller.custom_mode
-                    custom_resume_store = controller.custom_resume_store
-                    resume_snapshot = controller.resume_snapshot
-
-            if custom_mode and presentation.mode == "custom_levels":
-                controller.leave_custom_run(game)
-                custom_mode = controller.custom_mode
-                custom_resume_store = controller.custom_resume_store
-                game = controller.game
-
-
-            if game is not None:
-                _configure_game_bindings(game, presentation.control_bindings)
-            if _routes_gameplay_keydown(event, previous_mode, presentation.mode, game):
-                key_name = pygame.key.name(event.key)
-                if game.handle_shade_key(key_name):
-                    pass
-                elif game.partner is not None and game.partner_input.accepts_key(key_name):
-                    game.partner_input.press_key(key_name)
-                elif game.input.accepts_key(key_name):
-                    game.input.press_key(key_name)
-            elif event.type == pygame.KEYUP and game is not None:
-                key_name = pygame.key.name(event.key)
-                game.input.release_key(key_name)
-                game.partner_input.release_key(key_name)
-            elif event.type == pygame.WINDOWFOCUSLOST and game is not None:
-                game.input.release_all()
-                game.partner_input.release_all()
-            if game is not None:
-                game.accessibility = {**presentation.options, "palette": presentation.palette}
-                game.profile_name = presentation.profile_name
-                game.profile_title = presentation.profile_title
         _save_campaign_progress(save_store, presentation, custom_mode)
         if not custom_mode and save_store.last_error:
             presentation.save_notice = "Save warning: " + save_store.last_error
 
-        if game is not audio_game:
-            if game is None:
-                audio.stop_music()
-            else:
-                audio.start_stage(game)
-            audio_game = game
-        audio.set_music_enabled(presentation.options["music_enabled"])
-        audio.set_sound_enabled(presentation.options["sound_enabled"])
-        audio.set_paused(presentation.mode not in ("playing", "victory"))
-
-        dt = min(clock.tick(TARGET_FPS) / 1000.0, MAX_FRAME_DELTA_SECONDS)
-        if game is not None and presentation.mode == "playing":
-            game.update(dt)
-        if game is not None and presentation.mode in ("playing", "victory"):
-            audio.update(dt, game)
-        controller.update_frame(game, dt, save_store)
+        controller.update(game, clock, audio, save_store)
         resume_snapshot = controller.resume_snapshot
-        if game is not None and presentation.mode not in MENU_MODES:
-            renderer.draw(screen, game)
-        else:
-            screen.fill((5, 37, 67))
-        presentation.draw(screen, game)
-        narrator.set_enabled(presentation.options["screen_reader"])
-        if presentation.options["screen_reader"] and not narrator.available and not narrator_failure_reported:
-            presentation.save_notice = (
-                "Browser speech is unavailable in this browser."
-                if is_browser()
-                else "Screen-reader output unavailable. Install the optional accessibility extra."
-            )
-            narrator_failure_reported = True
-        if presentation.options["screen_reader"] and narrator.available:
-            signature = _narration_signature(presentation, game)
-            if signature != last_narration_signature:
-                announcement = presentation.narration_text(game)
-                if announcement != last_announcement:
-                    narrator.speak(announcement)
-                    last_announcement = announcement
-                last_narration_signature = signature
-        elif not presentation.options["screen_reader"]:
-            last_announcement = ""
-            last_narration_signature = None
+        controller.draw(screen, game, renderer, narrator)
         present(window, screen)
         pygame.display.flip()
         await asyncio.sleep(0)

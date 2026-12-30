@@ -257,3 +257,129 @@ def test_controller_custom_autosave_uses_configured_interval(monkeypatch, tmp_pa
 
     assert saves == ["save"]
     assert controller.resume_save_elapsed == 0.0
+
+
+
+def test_controller_routes_shade_shortcut_through_event_handler(monkeypatch, tmp_path):
+    import pygame
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    game = SimpleNamespace(
+        partner=None,
+        input=SimpleNamespace(bindings={}),
+        partner_input=SimpleNamespace(accepts_key=lambda _key: False),
+        handle_shade_key=lambda key: key == "r",
+    )
+    game.input.release_key = lambda _key: None
+    game.partner_input.release_key = lambda _key: None
+    monkeypatch.setattr(app, "_configure_game_bindings", lambda *_args: None)
+
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r, mod=0)
+    result, resume = controller.handle_event(event, game, None, FakeStore())
+
+    assert result is game
+    assert resume is None
+
+
+def test_controller_routes_character_shortcut_through_event_handler(monkeypatch, tmp_path):
+    import pygame
+    import orca_game.app as app
+    from orca_game.presentation import CHARACTERS
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    game = SimpleNamespace(
+        partner=None,
+        input=SimpleNamespace(bindings={}),
+        selected=None,
+        select_character=lambda character: setattr(game, "selected", character),
+    )
+    monkeypatch.setattr(app, "_configure_game_bindings", lambda *_args: None)
+
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1, mod=0)
+    result, resume = controller.handle_event(event, game, None, FakeStore())
+
+    assert result is game
+    assert resume is None
+    assert game.selected == CHARACTERS[0]
+
+
+def test_controller_queues_only_valid_browser_upload_text(tmp_path):
+    presentation = Presentation()
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    controller.browser_import_pending = True
+
+    controller.receive_browser_upload(SimpleNamespace(
+        mimetype="application/json", text='{"format":"orca"}',
+    ))
+
+    assert controller.browser_import_pending is False
+    assert controller.pending_import_source == '{"format":"orca"}'
+    assert presentation.mode == "import_confirm"
+
+    controller.browser_import_pending = True
+    controller.receive_browser_upload(SimpleNamespace(
+        mimetype="image/png", text="not json",
+    ))
+
+    assert controller.browser_import_pending is False
+    assert controller.pending_import_source == '{"format":"orca"}'
+    assert "choose a JSON" in presentation.save_notice
+
+
+
+def test_controller_uses_injected_desktop_import_picker(tmp_path):
+    import pygame
+
+    presentation = Presentation()
+    controller = AppController(
+        presentation, FakeStore(), tmp_path,
+        file_picker={"pick_desktop_import_text": lambda: '{"portable":"save"}'},
+    )
+    event = pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_i, mod=pygame.KMOD_CTRL,
+    )
+
+    game, resume = controller.handle_event(event, None, None, FakeStore())
+
+    assert game is None
+    assert resume is None
+    assert controller.pending_import_source == '{"portable":"save"}'
+    assert presentation.mode == "import_confirm"
+
+
+def test_controller_update_owns_clock_audio_and_autosave_tick(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    calls = []
+    game = SimpleNamespace(
+        update=lambda dt: calls.append(("game", dt)),
+    )
+    audio = SimpleNamespace(
+        start_stage=lambda _game: calls.append(("start",)),
+        stop_music=lambda: calls.append(("stop",)),
+        set_music_enabled=lambda value: calls.append(("music", value)),
+        set_sound_enabled=lambda value: calls.append(("sound", value)),
+        set_paused=lambda value: calls.append(("paused", value)),
+        update=lambda dt, _game: calls.append(("audio", dt)),
+    )
+    clock = SimpleNamespace(tick=lambda _fps: 100)
+    monkeypatch.setattr(
+        controller, "update_frame",
+        lambda _game, dt, _store: calls.append(("autosave", dt)),
+    )
+
+    dt = controller.update(game, clock, audio, FakeStore())
+
+    assert dt == app.MAX_FRAME_DELTA_SECONDS
+    assert ("game", dt) in calls
+    assert ("audio", dt) in calls
+    assert ("autosave", dt) in calls
+    assert calls[0] == ("start",)

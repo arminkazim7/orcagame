@@ -201,13 +201,13 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
 
 **Findings** (tick the box in the same pull request that fixes it)
 
-- [ ] **APP-001** · Medium · Confirmed in the code read: `main()` is a 420-line closure with `nonlocal` state, and its orchestration is untested
-  - Evidence: The loop, the import and export closures, custom-level switching, autosave, audio wiring and narration all live in one function that rebinds `game`, `resume_snapshot`, `custom_mode` and `custom_resume_store`. The three app test files cover only extracted helpers (`LEVEL_KEYS`, `_routes_gameplay_keydown`, `_restore_campaign_resume`, `_apply_presentation_profile`, `_build_campaign_game`, the dev-shortcut helpers).
-  - Impact: The riskiest flows (entering and leaving a custom run, applying an import over an active game, autosave timing, shortcut routing order) can regress without any test failing, and each new feature adds more `nonlocal` state.
-  - Fix: Extract an `AppController` (or a state object) with `handle_event`, `update` and `draw`, injectable stores, audio, clock and file pickers, and keep `main()` as a thin bootstrap. Then add tests with the dummy SDL drivers and fake stores.
-  - Done when: Tests start and leave a custom run, apply a valid and a failing import (stores untouched on failure), assert the autosave interval, and drive the shade and character shortcuts through the controller.
-  - Verify: `grep -c "nonlocal" orca_game/app.py; awk '/^async def main/,/^if __name__/' orca_game/app.py | wc -l`
-  - Related: `orca_game/presentation.py`, `tests/test_import_transaction.py`
+- [x] **APP-001** · Medium · Resolved: application orchestration is owned by `AppController`
+  - Evidence: `AppController.handle_event` now owns import confirmation, browser upload handling, shortcut routing, presentation event dispatch, custom-level transitions and input routing. `AppController.update` owns the injected clock/audio frame update and autosave progression; `AppController.draw` owns scene rendering and narration. The controller accepts the resume store and injectable file-picker functions, while the save store, audio manager and clock are passed at the relevant operation boundary. `main()` is now a bootstrap/event-pump/shutdown function with no `nonlocal` state.
+  - Impact: The critical state transitions and per-frame orchestration can be exercised independently of the SDL application bootstrap.
+  - Fix: Extracted event, update and draw responsibilities into `AppController`; retained the SDL lifecycle and window presentation in `main()`.
+  - Done when: Existing controller tests cover custom-run entry/exit, valid and failing imports, and campaign/custom autosave intervals; new controller-event tests exercise shade and character shortcuts and injected file picking. The controller also has a dedicated frame-update test for clock clamping, audio and autosave dispatch.
+  - Verify: `grep -c "nonlocal" orca_game/app.py` returns 0; `main()` is 117 lines.
+  - Related: `orca_game/presentation.py`, `tests/test_app_controller.py`, `tests/test_import_transaction.py`
 
 - [x] **APP-002** · Medium · Confirmed in the code read: Campaign progress is checked for saving after every pygame event
   - Evidence: `_save_campaign_progress(save_store, presentation, custom_mode)` runs at the end of the body of `for event in pygame.event.get()` and then again every frame while playing. It calls `presentation.export_progress()` and `save_if_changed`, which build and compare the progress document each time.
