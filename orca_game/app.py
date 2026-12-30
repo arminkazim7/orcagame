@@ -70,7 +70,9 @@ def _save_campaign_progress(save_store, presentation: Presentation, custom_mode:
 
 def _save_campaign_resume(resume_store, game: Game | None, custom_mode: bool) -> bool:
     """Never snapshot a custom run into the campaign resume slot."""
-    if custom_mode or game is None or game.level_complete or getattr(game, "is_tide_trial", False):
+    if (custom_mode or game is None or game.level_complete
+            or getattr(game, "is_tide_trial", False)
+            or getattr(game, "is_boss_mode", False)):
         return False
     return resume_store.save_if_changed(snapshot_game(game))
 
