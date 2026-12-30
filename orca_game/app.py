@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ from .display_scale import map_event, present
 from .game import Game
 from .custom_level import LevelFileError, load_level_with_source, to_campaign_level, validate_level
 from .custom_level_catalog import scan_custom_levels
-from .presentation import Presentation
+from .presentation import CHARACTERS, Presentation
 from .renderer import Renderer
 from .save_data import (
     PORTABLE_SAVE_MAX_BYTES, SaveDataStore, create_portable_save, parse_portable_save,
@@ -153,6 +154,30 @@ ECHO_KEYS = {
 }
 
 DEV_SHORTCUTS_ENV = "ORCAGAME_ENABLE_DEV_SHORTCUTS"
+LOGGER = logging.getLogger(__name__)
+
+
+def parse_level_argument(argv) -> str | None:
+    """Parse the optional custom-level path shared by both Python entry points."""
+    arguments = list(argv)
+    if "--level" not in arguments:
+        return None
+    index = arguments.index("--level")
+    if index + 1 >= len(arguments) or arguments[index + 1].startswith("--"):
+        raise SystemExit("Usage: py main.py --level path/to/level.orcalevel.json")
+    return arguments[index + 1]
+
+
+def solo_character_shortcut(event, game: Game) -> str | None:
+    """Resolve an unbound 1–4 character shortcut during solo play."""
+    if getattr(event, "type", None) != pygame.KEYDOWN or game.partner is not None:
+        return None
+    index = event.key - pygame.K_1
+    if not 0 <= index < len(CHARACTERS):
+        return None
+    if game.input.accepts_key(pygame.key.name(event.key)):
+        return None
+    return CHARACTERS[index]
 
 
 def _development_shortcuts_enabled(environ=None, *, platform: str | None = None) -> bool:
@@ -261,6 +286,9 @@ async def main(level_path: str | None = None) -> None:
 
     def apply_import(source: str) -> None:
         nonlocal resume_snapshot, game
+        if custom_mode:
+            presentation.save_notice = "Save import is unavailable during a custom level."
+            return
         try:
             progress, imported_resume, source_kind = parse_portable_save(source)
             conversion_note = None
@@ -297,8 +325,11 @@ async def main(level_path: str | None = None) -> None:
                 presentation.resume_available = False
 
             presentation.save_notice = conversion_note or "Save imported."
-        except Exception as error:
+        except (OSError, ValueError, TypeError, KeyError) as error:
             presentation.save_notice = "Import failed: " + str(error)
+        except Exception:
+            LOGGER.exception("Unexpected error while importing a portable save")
+            presentation.save_notice = "Import failed: an unexpected error occurred. See the application log."
 
     def export_save() -> None:
         try:
@@ -319,8 +350,11 @@ async def main(level_path: str | None = None) -> None:
                 if path is not None:
                     write_desktop_export(path, serialized)
                     presentation.save_notice = "Save exported: " + path.name
-        except Exception as error:
+        except (OSError, ValueError, TypeError, KeyError) as error:
             presentation.save_notice = "Export failed: " + str(error)
+        except Exception:
+            LOGGER.exception("Unexpected error while exporting a portable save")
+            presentation.save_notice = "Export failed: an unexpected error occurred. See the application log."
 
     def on_browser_upload(event) -> None:
         nonlocal browser_import_pending
@@ -416,8 +450,9 @@ async def main(level_path: str | None = None) -> None:
                 if game.shade is not None and event.key == pygame.K_KP2 and game.partner is not None:
                     game.play_shade(1)
                     continue
-                if game.partner is None and event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
-                    game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
+                character = solo_character_shortcut(event, game)
+                if character is not None:
+                    game.select_character(character)
                     continue
 
             previous_mode = presentation.mode
@@ -586,11 +621,4 @@ async def main(level_path: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    arguments = sys.argv[1:]
-    level_path = None
-    if "--level" in arguments:
-        index = arguments.index("--level")
-        if index + 1 >= len(arguments):
-            raise SystemExit("Usage: py main.py --level path/to/level.orcalevel.json")
-        level_path = arguments[index + 1]
-    asyncio.run(main(level_path=level_path))
+    asyncio.run(main(level_path=parse_level_argument(sys.argv[1:])))
