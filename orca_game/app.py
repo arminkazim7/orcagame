@@ -247,8 +247,9 @@ class AppController:
         self.resume_snapshot = None
         self.resume_save_elapsed = 0.0
 
-    def start_custom_run(self, requested_path: str, game: Game | None):
+    def start_custom_run(self, requested_path: str, game: Game | None, resume_snapshot=None):
         """Validate and enter a custom run, preserving the campaign checkpoint."""
+        self.resume_snapshot = resume_snapshot
         try:
             candidate_game = create_custom_level_game(requested_path)
             candidate_store = CustomResumeDataStore(
@@ -574,7 +575,7 @@ async def main(level_path: str | None = None) -> None:
             if presentation.pending_custom_level_path is not None:
                 requested_path = presentation.pending_custom_level_path
                 presentation.pending_custom_level_path = None
-                game = controller.start_custom_run(requested_path, game)
+                game = controller.start_custom_run(requested_path, game, resume_snapshot)
                 if game is not None:
                     custom_mode = controller.custom_mode
                     custom_resume_store = controller.custom_resume_store
