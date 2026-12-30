@@ -7,6 +7,7 @@ from orca_game.game import Game
 
 from orca_game.tide_trials import (
     TIERS,
+    REALMS,
     SOLUTION_BOUNDS,
     generate_daily_tide_trials,
     generate_tide_trial,
@@ -249,6 +250,17 @@ def test_playable_trial_uses_source_arena_and_scaled_device_coordinates():
 
 
 
+def test_tide_trial_realm_eighteen_does_not_create_campaign_pressure_depth():
+    from orca_game.game import Game
+    from orca_game.tide_trials import TIDE_TRIALS
+
+    trial = next(item for item in TIDE_TRIALS if item["realm"]["level"] == 18)
+    game = Game(tide_trial=trial)
+
+    assert game.pressure_depth is None
+    assert game.pressure_depth_partner is None
+
+
 def test_tide_trial_does_not_dispatch_campaign_calls_when_world_number_is_two():
     from dataclasses import replace
 
@@ -263,3 +275,27 @@ def test_tide_trial_does_not_dispatch_campaign_calls_when_world_number_is_two():
 
     assert dispatched == []
     assert not any(name == "call" for name, _details in game.audio_events)
+
+
+
+@pytest.mark.parametrize("realm", REALMS, ids=lambda realm: realm["id"])
+def test_game_tide_trial_isolated_from_campaign_level_runtime(realm):
+    seed = next(
+        candidate for candidate in range(10_000)
+        if generate_tide_trial("easy", seed=candidate)["realm"]["id"] == realm["id"]
+    )
+    trial = generate_tide_trial("easy", seed=seed)
+    game = Game(tide_trial=trial)
+
+    assert game.is_tide_trial
+    assert game.status_message.startswith("TIDE TRIAL")
+    assert game.pressure_depth is None
+    assert game.pressure_depth_partner is None
+    assert game.shades == []
+    assert not game._kelp_gate_platforms
+    assert not game._ice_floe_platforms
+    assert game._norns_gate not in game.active_platforms
+    for _ in range(120):
+        game._step(1 / 60)
+    assert game.puzzle.completed is False
+    assert game.world.number == realm["level"]

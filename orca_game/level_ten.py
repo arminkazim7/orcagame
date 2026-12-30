@@ -69,6 +69,7 @@ LEVEL_TEN_CURRENTS = (
 
 class LevelTenPuzzle:
     """Open the three root gates using the kelp sprite and living kelp currents."""
+    companion_completion_message = "All three root gates are open. Swim to the exit."
     interaction_radius = 112.0
     companion_command_radius = 118.0
     companion_recover_distance = 1450.0
@@ -267,3 +268,24 @@ class LevelTenPuzzle:
     def gate_blocked(self,field_id:str="fan-root-gate")->bool:
         field=next(item for item in LEVEL_TEN_FIELDS if item.id==field_id)
         return field.gate is not None and self.fields[field.id]>=field.gate_threshold
+
+
+def sync_level_ten_geometry(puzzle, active_platforms, gate_platforms):
+    """Synchronize Level Ten's authored kelp-gate collision platforms."""
+    for field_id, platform in gate_platforms.items():
+        blocked = puzzle.gate_blocked(field_id)
+        present = platform in active_platforms
+        if blocked and not present:
+            active_platforms.append(platform)
+        elif not blocked and present:
+            active_platforms.remove(platform)
+
+
+def create_level_ten_gate_platforms():
+    """Build collision platforms for Level Ten's authored gated kelp fields."""
+    from .models import Platform
+
+    return {
+        field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
+        for field in LEVEL_TEN_FIELDS if field.gate is not None
+    }

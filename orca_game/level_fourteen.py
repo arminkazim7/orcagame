@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from .models import Player
+from .models import Platform, Player
 from .puzzle import PuzzleDevice
 
 LEVEL_FOURTEEN_REQUIRED = (
@@ -171,6 +171,25 @@ class LevelFourteenPuzzle:
         carried_y = new_y + relative_x * sine + relative_y * cosine
         player.x = carried_x - player.width / 2
         player.y = carried_y - player.height / 2
+
+    def update_floe_runtime(self, dt: float, players: tuple[Player, ...]) -> None:
+        """Advance the floes and carry any divers standing on their moving surfaces."""
+        previous_transforms = {
+            floe.id: self.floe_transform(floe.id) for floe in FLOES
+        }
+        riding: dict[int, tuple[str, tuple[float, float, float]]] = {}
+        for player in players:
+            for floe in FLOES:
+                if self.player_is_riding_floe(player, floe.id):
+                    riding[id(player)] = (floe.id, previous_transforms[floe.id])
+                    break
+
+        self.update_floes(dt, players)
+        for player in players:
+            ride = riding.get(id(player))
+            if ride is not None:
+                floe_id, previous_transform = ride
+                self.carry_player_with_floe(player, floe_id, previous_transform)
 
     def _refresh_moorings(self) -> None:
         for side in ("west", "middle", "east"):
@@ -390,3 +409,33 @@ class LevelFourteenPuzzle:
             ) if abs(delta) > 1e-9 else target
         self._refresh_moorings()
         self._refresh_light_network()
+
+
+def sync_level_fourteen_geometry(puzzle, active_platforms, floe_platforms):
+    """Replace collision surfaces with the current transforms of all authored floes."""
+    for floe in FLOES:
+        old_platform = floe_platforms[floe.id]
+        if old_platform in active_platforms:
+            active_platforms.remove(old_platform)
+        x, y, angle = puzzle.floe_transform(floe.id)
+        surface_x = x - math.sin(angle) * floe.height / 2
+        surface_y = y + math.cos(angle) * floe.height / 2
+        platform = Platform(
+            surface_x - floe.width / 2, surface_y, floe.width, 16, True,
+            "platform-" + floe.id, angle=angle,
+        )
+        floe_platforms[floe.id] = platform
+        active_platforms.append(platform)
+
+
+def create_level_fourteen_floe_platforms():
+    """Build initial collision surfaces for the authored drifting floes."""
+    from .models import Platform
+
+    return {
+        floe.id: Platform(
+            floe.start_x - floe.width / 2, floe.y + floe.height / 2,
+            floe.width, 16, True, "platform-" + floe.id,
+        )
+        for floe in FLOES
+    }

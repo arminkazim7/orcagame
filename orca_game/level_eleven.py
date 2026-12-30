@@ -77,6 +77,7 @@ GLOWFISH_ROUTE_DEVICES = (
 
 class LevelElevenPuzzle:
     """Restore the spore-bell sequence and wake the Mooncap Bloom."""
+    companion_completion_message = "The Mooncap Bloom is awake. Swim to the exit."
 
     interaction_radius = 112.0
     companion_command_radius = 118.0

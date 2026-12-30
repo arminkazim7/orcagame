@@ -217,10 +217,18 @@ _CAMPAIGN_FLOOR_IDS = frozenset({
     "reef-gate",
 })
 
-def campaign_floors(level: CampaignLevel) -> tuple[Platform, ...]:
-    """Return explicitly authored bottom terrain, independent of platform dimensions."""
+def campaign_floors(
+    level: CampaignLevel | tuple[Platform, ...],
+) -> tuple[Platform, ...]:
+    """Return explicitly authored bottom terrain, independent of platform dimensions.
+
+    Accept either a complete campaign record or its platform tuple. The latter
+    is used while campaign geometry is being transformed, before a replacement
+    CampaignLevel has been constructed.
+    """
+    platforms = level.platforms if isinstance(level, CampaignLevel) else level
     return tuple(
-        platform for platform in level.platforms
+        platform for platform in platforms
         if not platform.one_way and platform.id in _CAMPAIGN_FLOOR_IDS
     )
 

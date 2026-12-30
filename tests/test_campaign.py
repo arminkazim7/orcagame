@@ -50,6 +50,54 @@ def test_game_uses_level_one_start_and_world_width():
     assert game.camera.world_width == 4_800
 
 
+def test_light_beam_collision_checks_segment_not_its_bounding_box():
+    from orca_game.game import _segment_intersects_rect
+
+    # The rectangle lies in the empty corner of the diagonal's bounding box.
+    assert not _segment_intersects_rect(0, 0, 100, 100, 0, 90, 10, 10)
+    # A rectangle crossed by the beam must still register a hit.
+    assert _segment_intersects_rect(0, 0, 100, 100, 45, 45, 10, 10)
+
+
+def test_level_one_seedshot_activates_only_the_hit_device():
+    from orca_game.puzzle import LevelOnePuzzle
+
+    puzzle = LevelOnePuzzle()
+    puzzle.states["outer-bud"] = True
+    assert puzzle.activate_shootable("not-the-seedshot-bud") is False
+    assert puzzle.states["seedshot-bud"] is False
+    assert puzzle.activate_shootable("seedshot-bud") is True
+    assert puzzle.states["seedshot-bud"] is True
+
+
+def test_custom_seedshot_activates_its_matching_shootable_device():
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=({"id": "custom-target", "shootable": True},),
+    )
+    assert puzzle.activate_shootable("unknown-target") is False
+    assert puzzle.states["custom-target"] is False
+    assert puzzle.activate_shootable("custom-target") is True
+    assert puzzle.states["custom-target"] is True
+
+
+def test_exit_hint_does_not_replace_an_active_gameplay_message():
+    from orca_game.game import Game
+
+    game = Game()
+    exit_x, exit_y, _, _ = game.world.exit_bounds
+    game.player.x = exit_x
+    game.player.y = exit_y
+    game._set_message("Sonar return detected.", 2.0)
+
+    game._check_exit()
+
+    assert game.status_message == "Sonar return detected."
+    assert game.status_remaining == pytest.approx(2.0)
+
+
 def test_game_update_uses_fixed_sixty_hertz_substeps():
     from orca_game.game import Game
 
@@ -325,6 +373,14 @@ def test_every_campaign_number_loads_its_own_layout_without_silent_fallback():
 
 
 
+def test_campaign_floors_accepts_campaign_level_and_platform_tuple():
+    from orca_game.world import campaign_floors
+
+    level = create_campaign_level(1)
+
+    assert campaign_floors(level.platforms) == campaign_floors(level)
+
+
 def test_campaign_layouts_use_only_bottom_terrain_and_supported_pickups():
     """All 21 source layouts retain floor gaps, supported actors, and no static ledges."""
     from orca_game.world import campaign_floors
@@ -476,3 +532,423 @@ def test_campaign_validator_accepts_all_authored_levels_and_rejects_broken_recor
         ))
     with pytest.raises(ValueError, match="exit is outside"):
         validate_campaign_level(replace(valid, exit_bounds=(valid.width - 10, 0, 70, 90)))
+
+
+def test_game_rejects_boss_world_without_solid_arena_floor():
+    from dataclasses import replace
+
+    from orca_game.game import Game
+    from orca_game.models import Platform
+
+    world = replace(
+        create_campaign_level(1),
+        boss_id="test-guardian",
+        platforms=(Platform(0, 480, 4800, 30, True, "one-way-only"),),
+    )
+
+    with pytest.raises(ValueError, match="requires a solid platform"):
+        Game(custom_level=world)
+
+
+
+def test_add_score_rejects_strings_and_oversized_values():
+    from orca_game.game import Game
+
+    game = Game(1)
+    with pytest.raises(ValueError, match="no greater than"):
+        game.add_score("250")
+    with pytest.raises(ValueError, match="no greater than"):
+        game.add_score(1e18)
+    assert game.score == 0
+
+
+def test_add_score_calculates_milestones_with_bounded_increment():
+    from orca_game.game import Game, MAX_SCORE_INCREMENT
+
+    game = Game(1)
+    awards = game.add_score(MAX_SCORE_INCREMENT)
+
+    assert len(awards) == MAX_SCORE_INCREMENT // 10_000
+    assert awards[0] == 10_000
+    assert awards[-1] == MAX_SCORE_INCREMENT
+    assert game.lives == 99
+
+
+def test_initial_objective_messages_cover_level_seven_and_custom_levels():
+    from orca_game.game import Game
+    from orca_game.world import create_campaign_level
+
+    level_seven = Game(7)
+    assert "Echo Caverns" in level_seven.status_message
+
+    custom = Game(
+        custom_level=create_campaign_level(1),
+        custom_objective={"type": "reach_exit", "title": "Find the hidden lagoon"},
+    )
+    assert "Find the hidden lagoon" in custom.status_message
+
+def test_partner_sonar_emits_partner_relative_radar_markers_and_captions():
+    from types import SimpleNamespace
+
+    from orca_game.game import Game
+
+    game = Game(coop=True)
+    game.partner.x = 1_000
+    game.partner.y = 250
+    device = SimpleNamespace(
+        id="hidden-relay", x=1_360.0, y=270.0,
+        label="Hidden relay", hidden=True,
+    )
+
+    class SonarPuzzle:
+        devices = (device,)
+        revealed = {"hidden-relay"}
+        states = {"hidden-relay": False}
+        sonar_range = 800.0
+        last_hint = "Partner sonar pulse emitted."
+
+        def sonar(self, actor):
+            self.sonar_actor = actor
+
+    game.puzzle = SonarPuzzle()
+    game._pulse_sonar(game.partner, 1)
+
+    returns = [
+        payload for event, payload in game.audio_events
+        if event == "sonarReturn"
+    ]
+    assert len(returns) == 1
+    assert returns[0]["listener_x"] == game.partner.center_x
+    assert returns[0]["source_x"] == device.x
+    assert game.sonar_markers[0]["id"] == "hidden-relay"
+    assert "Hidden relay" in game.status_message
+    assert game.puzzle.sonar_actor is game.partner
+
+
+
+def test_game_rejects_invalid_constructor_level_and_difficulty_arguments() -> None:
+    from orca_game.game import Game
+
+    with pytest.raises(ValueError, match="level_number"):
+        Game(level_number=22)
+    with pytest.raises(ValueError, match="level_number"):
+        Game(level_number=True)
+    with pytest.raises(ValueError, match="difficulty.*easy.*explorer.*hard"):
+        Game(difficulty="hrad")
+    with pytest.raises(ValueError, match="bonus_stage"):
+        Game(bonus_stage=9)
+
+
+def test_coop_partner_can_start_boss_encounter_without_player_one_crossing() -> None:
+    from orca_game.game import Game
+
+    game = Game(level_number=3, coop=True)
+    assert game.partner is not None
+    assert game.boss_arena is not None
+    arena_x, _, _, _ = game.boss_arena
+    game.puzzle.completed = True
+    game.player.x = arena_x - game.player.width - 100
+    game.partner.x = arena_x
+
+    game._start_boss_if_ready()
+
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.partner.character_type == "octopus"
+
+
+
+def test_game_event_buffers_retain_only_the_newest_entries():
+    from orca_game.game import (
+        MAX_AUDIO_EVENTS,
+        MAX_JOURNAL_EVENTS,
+        Game,
+        _append_bounded_event,
+    )
+
+    game = Game(1)
+    for index in range(MAX_AUDIO_EVENTS + 25):
+        game._emit_audio_event("test", sequence=index)
+
+    assert len(game.audio_events) == MAX_AUDIO_EVENTS
+    assert game.audio_events[0][1]["sequence"] == 25
+    assert game.audio_events[-1][1]["sequence"] == MAX_AUDIO_EVENTS + 24
+
+    journal_events = []
+    for index in range(MAX_JOURNAL_EVENTS + 10):
+        _append_bounded_event(journal_events, {"sequence": index}, MAX_JOURNAL_EVENTS)
+
+    assert len(journal_events) == MAX_JOURNAL_EVENTS
+    assert journal_events[0]["sequence"] == 10
+    assert journal_events[-1]["sequence"] == MAX_JOURNAL_EVENTS + 9
+
+
+def test_every_campaign_puzzle_factory_has_an_explicit_update_contract():
+    from orca_game.game import (
+        _CAMPAIGN_PUZZLE_FACTORIES,
+        _PUZZLE_DEFAULT_UPDATE_TYPES,
+        _PUZZLE_UPDATE_ADAPTERS,
+        _create_campaign_puzzle,
+        _puzzle_update_adapter,
+    )
+
+    campaign_types = {
+        type(_create_campaign_puzzle(create_campaign_level(number)))
+        for number in _CAMPAIGN_PUZZLE_FACTORIES
+    }
+    deliberate_types = set(_PUZZLE_UPDATE_ADAPTERS) | set(_PUZZLE_DEFAULT_UPDATE_TYPES)
+
+    assert campaign_types <= deliberate_types
+    assert not (set(_PUZZLE_UPDATE_ADAPTERS) & set(_PUZZLE_DEFAULT_UPDATE_TYPES))
+    for number in _CAMPAIGN_PUZZLE_FACTORIES:
+        puzzle = _create_campaign_puzzle(create_campaign_level(number))
+        assert callable(_puzzle_update_adapter(puzzle))
+
+
+def test_unregistered_puzzle_subclass_does_not_silently_use_default_update():
+    from orca_game.game import _puzzle_update_adapter
+    from orca_game.puzzle import LevelOnePuzzle
+
+    class UnregisteredLevelOnePuzzle(LevelOnePuzzle):
+        pass
+
+    with pytest.raises(TypeError, match="has no registered update adapter"):
+        _puzzle_update_adapter(UnregisteredLevelOnePuzzle())
+
+
+
+def test_calls_emit_global_audio_without_a_puzzle_listener():
+    from orca_game.controls import InputState
+    from orca_game.game import Game
+
+    game = Game(level_number=1)
+    controls = InputState()
+    controls.press_key("c")
+    game._try_calls(controls=controls)
+
+    calls = [
+        payload for event, payload in game.audio_events
+        if event == "call" and payload.get("call") == "whistle"
+    ]
+    assert len(calls) == 1
+    assert game.status_message == "Whistle call sent."
+
+
+def test_puzzle_call_listener_can_reject_a_call_without_audio():
+    from orca_game.controls import InputState
+    from orca_game.game import Game
+
+    game = Game(level_number=1)
+    class RejectingPuzzle:
+        last_hint = "No response."
+
+        def emit_call(self, player, call, actor_index):
+            return False
+
+    game.puzzle = RejectingPuzzle()
+    controls = InputState()
+    controls.press_key("c")
+    game._try_calls(controls=controls)
+
+    assert not any(event == "call" for event, _ in game.audio_events)
+
+
+
+def test_gameplay_balance_constants_define_core_game_tuning():
+    from orca_game.config import (
+        CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, JOURNAL_SCAN_RADIUS,
+        MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
+        PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
+        RECOVERY_FREEZE_SECONDS, RECOVERY_INVULNERABILITY_SECONDS,
+        RECOVERY_LIVES, SCORE_LIFE_THRESHOLD, SHOT_ENEMY_SCORE_AWARD,
+    )
+
+    assert (RECOVERY_LIVES, MAX_LIVES, SCORE_LIFE_THRESHOLD) == (3, 99, 10_000)
+    assert (SHOT_ENEMY_SCORE_AWARD, PEARL_SCORE_AWARD) == (250, 500)
+    assert (PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPEED, PROJECTILE_SPREAD_SPEED) == (0.22, 560.0, 65.0)
+    assert (RECOVERY_INVULNERABILITY_SECONDS, RECOVERY_FREEZE_SECONDS) == (1.5, 0.6)
+    assert (PICKUP_COLLISION_SIZE, FALL_RECOVERY_MARGIN) == (30.0, 120.0)
+    assert (JOURNAL_SCAN_RADIUS, CONTACT_CALL_RANGE) == (680.0, 900.0)
+
+
+
+@pytest.mark.parametrize("level_number", (1, 10, 14, 19))
+def test_campaign_geometry_sync_dispatches_to_level_owned_helpers(level_number):
+    from orca_game.game import Game
+
+    game = Game(level_number=level_number)
+    game._sync_puzzle_geometry()
+
+    if level_number == 1:
+        assert game._closed_gate in game.active_platforms
+    elif level_number == 10:
+        assert game._kelp_gate_platforms
+        assert all(platform in game.active_platforms for platform in game._kelp_gate_platforms.values())
+    elif level_number == 14:
+        assert all(platform in game.active_platforms for platform in game._ice_floe_platforms.values())
+    else:
+        assert game._norns_gate in game.active_platforms
+
+
+
+def test_level_one_platform_factory_owns_gate_and_seedshot_shelf():
+    from orca_game.puzzle import create_level_one_platforms
+
+    closed_gate, seedshot_shelf = create_level_one_platforms()
+
+    assert (closed_gate.id, closed_gate.x, closed_gate.y) == (
+        "upper-reef-seal", 1240, 48,
+    )
+    assert (closed_gate.width, closed_gate.height, closed_gate.one_way) == (
+        52, 432, False,
+    )
+    assert (seedshot_shelf.id, seedshot_shelf.x, seedshot_shelf.y) == (
+        "seedshot-reef-shelf", 680, 418,
+    )
+    assert (seedshot_shelf.width, seedshot_shelf.height, seedshot_shelf.one_way) == (
+        430, 18, True,
+    )
+
+
+def test_campaign_level_modules_build_their_own_dynamic_platforms():
+    from orca_game.level_ten import create_level_ten_gate_platforms
+    from orca_game.level_fourteen import create_level_fourteen_floe_platforms
+    from orca_game.level_nineteen import create_level_nineteen_shade_gate
+
+    kelp_gates = create_level_ten_gate_platforms()
+    floe_platforms = create_level_fourteen_floe_platforms()
+    shade_gate = create_level_nineteen_shade_gate()
+
+    assert set(kelp_gates) == {"fan-root-gate"}
+    assert set(floe_platforms) == {"west-floe", "middle-floe", "east-floe"}
+    assert shade_gate.id == "norns-shade-cache-gate"
+
+
+def test_level_fourteen_puzzle_owns_floe_runtime_and_coop_riders():
+    from orca_game.game import Game
+
+    game = Game(level_number=14, coop=True)
+    observed = []
+    game.puzzle.update_floes = lambda dt, players: observed.append((dt, players))
+
+    game._step(1 / 60)
+
+    assert observed == [(1 / 60, (game.player, game.partner))]
+
+
+def test_level_eleven_puzzle_owns_entity_current_runtime_dispatch():
+    from orca_game.game import Game
+
+    game = Game(level_number=11)
+    observed = []
+    game.puzzle.update_entities_current = lambda dt: observed.append(dt)
+
+    game._step(1 / 60)
+
+    assert observed == [1 / 60]
+
+
+
+def test_level_nineteen_puzzle_owns_shade_runtime_setup():
+    from orca_game.game import Game
+    from orca_game.level_nineteen import LevelNineteenPuzzle
+
+    game = Game(level_number=19)
+
+    assert isinstance(game.puzzle, LevelNineteenPuzzle)
+    assert len(game.shades) == 2
+    assert game.shade is game.shades[0]
+
+
+
+
+def test_level_eighteen_boss_station_updates_by_puzzle_capability():
+    from orca_game.game import Game
+
+    game = Game(level_number=18)
+    observed = []
+    game.puzzle.update_boss_station = lambda dt, boss: observed.append((dt, boss))
+
+    game._step(1 / 60)
+
+    assert observed == [(1 / 60, game.bosses.boss)]
+
+
+
+def test_companion_update_messages_are_owned_by_level_puzzles():
+    from orca_game.level_ten import LevelTenPuzzle
+    from orca_game.level_eleven import LevelElevenPuzzle
+    from orca_game.level_twelve import LevelTwelvePuzzle
+
+    assert LevelTenPuzzle.companion_completion_message == "All three root gates are open. Swim to the exit."
+    assert LevelElevenPuzzle.companion_completion_message == "The Mooncap Bloom is awake. Swim to the exit."
+    assert LevelTwelvePuzzle.show_companion_update_hints is True
+    assert LevelTwelvePuzzle.companion_completion_message == "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
+
+
+
+def test_campaign_initial_objectives_cover_every_puzzle_runtime():
+    from orca_game.campaign_objectives import initial_campaign_objective
+    from orca_game.game import _CAMPAIGN_PUZZLE_FACTORIES
+    from orca_game.world import create_campaign_level
+
+    for level_number in _CAMPAIGN_PUZZLE_FACTORIES:
+        puzzle = _CAMPAIGN_PUZZLE_FACTORIES[level_number](create_campaign_level(level_number))
+        assert initial_campaign_objective(puzzle)
+
+
+def test_campaign_completion_messages_are_dispatched_by_puzzle_runtime():
+    from orca_game.campaign_objectives import campaign_completion_message
+    from orca_game.game import _CAMPAIGN_PUZZLE_FACTORIES
+    from orca_game.world import create_campaign_level
+
+    for level_number, factory in _CAMPAIGN_PUZZLE_FACTORIES.items():
+        puzzle = factory(create_campaign_level(level_number))
+        assert campaign_completion_message(puzzle)
+    assert campaign_completion_message(_CAMPAIGN_PUZZLE_FACTORIES[1](create_campaign_level(1))) == "The reef gate is awake. Swim to the exit."
+
+
+def test_environment_transition_helpers_validate_authored_regions():
+    from orca_game.environment import BreathPocket, PressureDome
+    from orca_game.game import Game
+
+    valid_rect = lambda rect, _label: tuple(float(value) for value in rect)
+
+    pockets = (BreathPocket("air-shaft", 10, 20, 30, 40),)
+    assert Game._normalize_transition_breath_pockets(pockets, valid_rect) == pockets
+    with pytest.raises(ValueError, match="Invalid breathing-pocket"):
+        Game._normalize_transition_breath_pockets(
+            (pockets[0], BreathPocket("air-shaft", 50, 60, 30, 40)),
+            valid_rect,
+        )
+
+    domes = (PressureDome("safe-dome", 10, 20, 30, 40, "valve", True),)
+    assert Game._normalize_transition_pressure_domes(domes, valid_rect) == domes
+    with pytest.raises(ValueError, match="Invalid pressure dome"):
+        Game._normalize_transition_pressure_domes(
+            (PressureDome("safe-dome", 10, 20, 30, 40, "valve", object()),),
+            valid_rect,
+        )
+
+
+def test_environment_transition_commit_applies_only_prevalidated_values():
+    from types import SimpleNamespace
+    from orca_game.game import Game
+
+    surface_profile = SimpleNamespace(waterline_y=240.0)
+    surface = SimpleNamespace(profile=None, surface_y=0.0)
+    breath = SimpleNamespace(zone=None, pockets=None)
+    pressure = SimpleNamespace(zone=None, domes=None)
+    game = SimpleNamespace(surface_system=surface, breath_system=breath)
+
+    Game._commit_environment_transition(
+        game, (pressure,), surface_profile, (0.0, 240.0, 800.0, 360.0),
+        (), (0.0, 100.0, 800.0, 500.0), (),
+    )
+
+    assert surface.profile is surface_profile
+    assert surface.surface_y == 240.0
+    assert breath.zone == (0.0, 240.0, 800.0, 360.0)
+    assert breath.pockets == ()
+    assert pressure.zone == (0.0, 100.0, 800.0, 500.0)
+    assert pressure.domes == ()

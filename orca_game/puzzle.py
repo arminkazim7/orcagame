@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from .models import Player
+from .models import Platform, Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
 from .school_runtime import AuthoredSchoolRuntime, SchoolMemberRuntime
@@ -181,6 +181,12 @@ class LevelOnePuzzle:
                 player.current_flow_y = current.vy
                 player.current_surf_multiplier = current.surf_multiplier
                 return
+
+    def activate_shootable(self, device_id: str) -> bool:
+        """Activate only the authored shootable device hit by a seedshot."""
+        if device_id != "seedshot-bud":
+            return False
+        return self.activate_seedshot_bud()
 
     def activate_seedshot_bud(self) -> bool:
         if not self.states["outer-bud"]:
@@ -1563,3 +1569,25 @@ class LevelFourPuzzle:
         self.beam_segments = result["segments"]
         for receiver in result["receivers"]:
             self.states[receiver["id"]] = bool(receiver["active"])
+
+
+def create_level_one_platforms():
+    """Build Level One's authored bubble gate and seedshot shelf platforms."""
+    return (
+        Platform(1240, 48, 52, 432, False, "upper-reef-seal"),
+        Platform(680, 418, 430, 18, True, "seedshot-reef-shelf"),
+    )
+
+
+def sync_level_one_geometry(puzzle, active_platforms, closed_gate, seedshot_shelf):
+    """Synchronize Level One's authored gate and seedshot shelf platforms."""
+    has_gate = closed_gate in active_platforms
+    if puzzle.states["bubble-vent"] and has_gate:
+        active_platforms.remove(closed_gate)
+    elif not puzzle.states["bubble-vent"] and not has_gate:
+        active_platforms.append(closed_gate)
+    has_shelf = seedshot_shelf in active_platforms
+    if puzzle.states["seedshot-bud"] and not has_shelf:
+        active_platforms.append(seedshot_shelf)
+    elif not puzzle.states["seedshot-bud"] and has_shelf:
+        active_platforms.remove(seedshot_shelf)

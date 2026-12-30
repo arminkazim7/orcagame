@@ -448,7 +448,7 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
         game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0.0
     assert game.player.vy > 0.0
-    assert game.custom_pressure_networks[0][3] == pytest.approx(1.0)
+    assert game.custom_pressure_networks[0].cooldown == pytest.approx(1.0)
     assert not [issue for issue in validate_level(document) if issue.severity == "error"]
 
     document["pressure_profile"]["emitters"][0]["device_value"] = "active"
@@ -8042,3 +8042,72 @@ def test_custom_puzzle_reset_clears_smoker_hazard_runtime() -> None:
     assert puzzle.smoker_thermal_warned == set()
     assert puzzle.smoker_thermal_warning == ""
     assert puzzle.thermal_warning == ""
+
+
+
+def test_custom_pressure_emitters_sharing_device_keep_independent_activation_state() -> None:
+    from types import SimpleNamespace
+
+    game = Game(custom_level=to_campaign_level(sample_level()))
+    fired: list[str] = []
+
+    class RecordingNetwork:
+        def __init__(self, emitter_id: str) -> None:
+            self.emitter = SimpleNamespace(id=emitter_id, cooldown=1.0)
+
+        def fire(self, actors) -> None:
+            fired.append(self.emitter.id)
+
+    from orca_game.game import CustomPressureNetworkRuntime
+
+    game.custom_pressure_networks = [
+        CustomPressureNetworkRuntime("shared-controller", 1, RecordingNetwork("emitter-one")),
+        CustomPressureNetworkRuntime("shared-controller", 2, RecordingNetwork("emitter-two")),
+    ]
+    game.puzzle.states["shared-controller"] = 1
+
+    for _ in range(7):
+        game._apply_custom_pressure_fields(0.05)
+
+    assert fired == ["emitter-one"]
+    assert game.custom_pressure_network_active == {
+        "emitter-one": True,
+        "emitter-two": False,
+    }
+    assert game.custom_pressure_network_warnings == {}
+
+
+
+def test_custom_pressure_emitter_activation_waits_for_cooldown_then_fires() -> None:
+    from types import SimpleNamespace
+    from orca_game.game import CustomPressureNetworkRuntime
+
+    game = Game(custom_level=to_campaign_level(sample_level()))
+    fired: list[str] = []
+
+    class RecordingNetwork:
+        def __init__(self) -> None:
+            self.emitter = SimpleNamespace(id="queued-emitter", cooldown=1.0)
+
+        def fire(self, actors) -> None:
+            fired.append(self.emitter.id)
+
+    runtime = CustomPressureNetworkRuntime(
+        "pressure-switch", True, RecordingNetwork(), cooldown=0.5,
+    )
+    game.custom_pressure_networks = [runtime]
+    game.puzzle.states["pressure-switch"] = True
+
+    for _ in range(7):
+        game._apply_custom_pressure_fields(0.05)
+
+    assert fired == []
+    assert runtime.pending_burst is True
+    assert runtime.warning == pytest.approx(0.0)
+
+    for _ in range(5):
+        game._apply_custom_pressure_fields(0.05)
+
+    assert fired == ["queued-emitter"]
+    assert runtime.pending_burst is False
+    assert runtime.cooldown == pytest.approx(1.0)

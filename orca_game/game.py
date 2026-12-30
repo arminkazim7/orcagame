@@ -3,35 +3,49 @@
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import Any
 
 from .camera import Camera
-from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
+from .config import (
+    CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, INITIAL_INVULNERABILITY_SECONDS,
+    JOURNAL_SCAN_RADIUS, MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
+    PLAYER_DAMAGE_INVULNERABILITY_SECONDS, PLAYER_FALL_INVULNERABILITY_SECONDS,
+    PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
+    PROTECTION_INVULNERABILITY_SECONDS, RECOVERY_FREEZE_SECONDS,
+    RECOVERY_INVULNERABILITY_SECONDS, RECOVERY_LIVES, SCORE_LIFE_THRESHOLD,
+    SHOT_ENEMY_SCORE_AWARD, SIMULATION_STEP, STARTING_LIVES,
+    PARTNER_INITIAL_INVULNERABILITY_SECONDS, GROUND_Y, WINDOW_HEIGHT, WINDOW_WIDTH,
+)
 from .controls import InputState, PLAYER_TWO_DEFAULT_ACTION_BINDINGS
-from .enemies import WalkerSystem
+from .enemies import DIFFICULTY, WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
+from .puzzle import (
+    LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle,
+    sync_level_one_geometry, create_level_one_platforms,
+)
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
 from .level_nine import LevelNinePuzzle
-from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
+from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS, sync_level_ten_geometry, create_level_ten_gate_platforms
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
-from .level_fourteen import LevelFourteenPuzzle, FLOES
+from .level_fourteen import LevelFourteenPuzzle, sync_level_fourteen_geometry, create_level_fourteen_floe_platforms
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
-from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
+from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem, sync_level_nineteen_geometry, create_level_nineteen_shade_gate
 from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
+from .campaign_objectives import initial_campaign_objective, campaign_completion_message
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, nearest_stop
 from .moving_platforms import MovingPlatformSet
 from .ecosystem_fields import FieldSpec
@@ -48,7 +62,20 @@ from .journal import nearest_species
 from .sonar_radar import sonar_caption
 
 
-SCORE_LIFE_THRESHOLD = 10_000
+MAX_SCORE_INCREMENT = 1_000_000
+
+
+@dataclass
+class CustomPressureNetworkRuntime:
+    """Runtime state for one authored pressure emitter network."""
+
+    device_id: str | None
+    device_value: Any
+    network: PressureNetwork
+    cooldown: float = 0.0
+    active: bool = False
+    warning: float = 0.0
+    pending_burst: bool = False
 
 
 def _same_typed_state(actual, expected) -> bool:
@@ -148,6 +175,17 @@ def _update_level_twenty_one_puzzle(game, delta_time):
         game._set_message(game.puzzle.last_hint)
 
 
+MAX_AUDIO_EVENTS = 256
+MAX_JOURNAL_EVENTS = 128
+
+
+def _append_bounded_event(events: list, event: object, limit: int) -> None:
+    """Append a transient event while retaining only the newest entries."""
+    events.append(event)
+    if len(events) > limit:
+        del events[:-limit]
+
+
 _PUZZLE_UPDATE_ADAPTERS = {
     LevelOnePuzzle: _update_players_puzzle,
     LevelTwoPuzzle: _update_level_two_puzzle,
@@ -164,12 +202,99 @@ _PUZZLE_UPDATE_ADAPTERS = {
     TideTrialPuzzle: _update_pair_puzzle,
 }
 
+# These runtimes intentionally own their update loop and accept only dt.
+# Keeping the list explicit prevents a newly added puzzle from silently using
+# the wrong call signature.
+_PUZZLE_DEFAULT_UPDATE_TYPES = frozenset({
+    LevelSevenPuzzle,
+    LevelEightPuzzle,
+    LevelTenPuzzle,
+    LevelElevenPuzzle,
+    LevelTwelvePuzzle,
+    LevelThirteenPuzzle,
+    LevelFourteenPuzzle,
+    LevelFifteenPuzzle,
+    LevelNineteenPuzzle,
+    LevelTwentyPuzzle,
+    CustomLevelPuzzle,
+})
+
+
+def _puzzle_update_adapter(puzzle):
+    puzzle_type = type(puzzle)
+    adapter = _PUZZLE_UPDATE_ADAPTERS.get(puzzle_type)
+    if adapter is not None:
+        return adapter
+    if puzzle_type in _PUZZLE_DEFAULT_UPDATE_TYPES:
+        return _update_default_puzzle
+    raise TypeError(
+        f"Puzzle runtime {puzzle_type.__name__} has no registered update adapter."
+    )
+
 
 def _overlaps(
     ax: float, ay: float, aw: float, ah: float,
     bx: float, by: float, bw: float, bh: float,
 ) -> bool:
     return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
+
+
+def _segment_intersects_rect(
+    x1: float, y1: float, x2: float, y2: float,
+    left: float, top: float, width: float, height: float,
+) -> bool:
+    """Return whether a line segment intersects an axis-aligned rectangle."""
+    dx = x2 - x1
+    dy = y2 - y1
+    lower = 0.0
+    upper = 1.0
+    for direction, origin, minimum, maximum in (
+        (-dx, x1, left, left + width),
+        (dx, -x1, -left - width, -left),
+        (-dy, y1, top, top + height),
+        (dy, -y1, -top - height, -top),
+    ):
+        if direction == 0:
+            if origin < minimum or origin > maximum:
+                return False
+            continue
+        ratio = (minimum - origin) / direction
+        if direction < 0:
+            lower = max(lower, ratio)
+        else:
+            upper = min(upper, ratio)
+        if lower > upper:
+            return False
+    return True
+
+
+
+def _sync_level_one_geometry(game):
+    sync_level_one_geometry(
+        game.puzzle, game.active_platforms, game._closed_gate, game._seedshot_shelf,
+    )
+
+
+def _sync_level_ten_geometry(game):
+    sync_level_ten_geometry(game.puzzle, game.active_platforms, game._kelp_gate_platforms)
+
+
+def _sync_level_fourteen_geometry(game):
+    sync_level_fourteen_geometry(
+        game.puzzle, game.active_platforms, game._ice_floe_platforms,
+    )
+
+
+def _sync_level_nineteen_geometry(game):
+    sync_level_nineteen_geometry(game.puzzle, game.active_platforms, game._norns_gate)
+
+
+_PUZZLE_GEOMETRY_SYNC = {
+    LevelOnePuzzle: _sync_level_one_geometry,
+    LevelTenPuzzle: _sync_level_ten_geometry,
+    LevelFourteenPuzzle: _sync_level_fourteen_geometry,
+    LevelNineteenPuzzle: _sync_level_nineteen_geometry,
+}
 
 
 class Game:
@@ -181,6 +306,17 @@ class Game:
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
         custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
     ) -> None:
+        if difficulty not in DIFFICULTY:
+            allowed = ", ".join(sorted(DIFFICULTY))
+            raise ValueError(f"Unknown difficulty {difficulty!r}; expected one of: {allowed}.")
+        if isinstance(level_number, bool) or not isinstance(level_number, int):
+            raise ValueError("level_number must be an integer from 1 to 21.")
+        if bonus_stage is not None and (
+            isinstance(bonus_stage, bool) or not isinstance(bonus_stage, int)
+            or bonus_stage not in range(1, 9)
+        ):
+            raise ValueError("bonus_stage must be an integer from 1 to 8.")
+
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
         self.is_custom = custom_level is not None
@@ -192,16 +328,93 @@ class Game:
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
+        self._initialize_world(level_number, custom_level)
+        self.difficulty = difficulty
+        self._initialize_players_and_controls(coop)
+        self.input = InputState()
+        self.physics = SwimPhysics()
+        self._initialize_level_runtime(custom_puzzle_devices)
+        if self.is_tide_trial:
+            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
+            self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
+        self._initialize_pressure_systems()
+
+        surface_profile = self.world.surface_profile
+        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
+        self._initialize_breath_system()
+
+        self._initialize_visual_and_shade_systems()
+
+        self._initialize_boss_systems(difficulty)
+        self._initialize_camera_and_game_state()
+
+
+        self._initialize_platform_runtime()
+        self._sync_puzzle_geometry()
+
+    def _initialize_camera_and_game_state(self) -> None:
+        """Initialize the camera and transient gameplay/presentation state."""
+        self.camera = Camera(
+            viewport_width=WINDOW_WIDTH,
+            viewport_height=WINDOW_HEIGHT,
+            world_width=self.world.width,
+            world_height=self.world.height,
+        )
+        self.camera.follow(
+            self.player, self.partner,
+            look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
+            allow_above_world=self.surface_system is not None,
+        )
+
+        self.elapsed_seconds = 0.0
+        # Presentation-only audio events are transient and intentionally not saved.
+        self.audio_events: list[tuple[str, dict[str, object]]] = []
+        self.sonar_markers: list[dict[str, object]] = []
+        self.accessibility = {"sound_radar_enabled": True, "sonar_captions_enabled": True}
+        self.running = True
+        self.level_complete = False
+
+        self.lives = STARTING_LIVES
+        self.score = 0
+        self.deaths = 0
+        self.badges: set[int] = set()
+        self.collected_ids: set[str] = set()
+        self.checkpoint: tuple[float, float] | None = None
+
+        self.status_message = (
+            f"TIDE TRIAL · {self.tide_trial['title']} · {self.tide_trial['tier'].upper()}"
+            if self.is_tide_trial
+            else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
+            if self.is_bonus
+            else f"{self.custom_objective.get('title', 'Complete the custom level objective.')}. Explore the level and interact with its devices to make progress."
+            if self.is_custom
+            else initial_campaign_objective(self.puzzle)
+        )
+        self.status_remaining = 0.0
+        self.interact_was_held = False
+        self.sonar_was_held = False
+        self.journal_events: list[dict[str, str]] = []
+        self.journal_discovered: set[str] = set()
+        self.shoot_cooldown = 0.0
+        self.projectiles: list[Projectile] = []
+        self.freeze_seconds = 0.0
+        self.fall_recovery_seconds = 0.0
+        self.partner_fall_recovery_seconds = 0.0
+
+    def _initialize_world(
+        self, level_number: int, custom_level: CampaignLevel | None,
+    ) -> None:
+        """Select and prepare the authored world for the requested game mode."""
         if self.is_bonus:
-            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
-                raise NotImplementedError("Pygame supports Echo stages 1–7 and the Convergence finale")
-            self.world = create_echo_world(bonus_stage)
+            if self.bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
+                raise ValueError("bonus_stage must be an integer from 1 to 8.")
+            self.world = create_echo_world(self.bonus_stage)
             level_number = self.world.number
         elif self.is_custom:
             self.world = custom_level
         else:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
-                raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
+                raise ValueError("level_number must be an integer from 1 to 21.")
             self.world = create_campaign_level(level_number)
         if self.is_tide_trial:
             self.world = replace(
@@ -217,9 +430,11 @@ class Game:
                 collectibles=(),
                 boss_id=None,
             )
-        self.difficulty = difficulty
+
+    def _initialize_players_and_controls(self, coop: bool) -> None:
+        """Create player actors and initialize their input state."""
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
-        self.player.invulnerability_seconds = 0.9
+        self.player.invulnerability_seconds = INITIAL_INVULNERABILITY_SECONDS
         self.coop_enabled = bool(coop)
         self.partner: Player | None = None
         self.partner_input = InputState(bindings=dict(PLAYER_TWO_DEFAULT_ACTION_BINDINGS))
@@ -233,10 +448,13 @@ class Game:
         self.partner_call_pulse_was_held = False
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
-            self.partner.invulnerability_seconds = 1.1
-        self.input = InputState()
-        self.physics = SwimPhysics()
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
+            self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
+
+    def _initialize_level_runtime(
+        self, custom_puzzle_devices: tuple[dict, ...],
+    ) -> None:
+        """Create custom environment data and the mode-specific puzzle runtime."""
         self.movable_objects = self._create_custom_movable_objects()
         self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.current_zones = tuple(dict(item) for item in self.world.current_zones)
@@ -262,14 +480,102 @@ class Game:
                 predator_prey=self.world.predator_prey,
             )
         elif self.is_bonus:
-            self.puzzle = EchoPuzzle(bonus_stage)
+            self.puzzle = EchoPuzzle(self.bonus_stage)
         else:
             self.puzzle = _create_campaign_puzzle(self.world)
-        if self.is_tide_trial:
-            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
-            self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
+
+    def _initialize_visual_and_shade_systems(self) -> None:
+        """Create authored lighting and shade-trace systems for this world."""
+        self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
+        trench_lighting_profile = (
+            self.world.trench_lights
+            if not (self.is_bonus or self.is_custom or self.is_tide_trial)
+            else ()
+        )
+        self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
+        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
+        if isinstance(self.puzzle, LevelNineteenPuzzle):
+            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
+        elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
+            allowed_shade_devices = tuple(
+                str(item) for item in custom_shade.get("interactions", ())
+                if isinstance(item, str)
+            )
+            self.shades = [
+                NornsShadeSystem(allowed_shade_devices)
+                for _ in range(2 if self.partner is not None else 1)
+            ]
+        else:
+            self.shades = []
+        # Keep the original P1 attribute for callers that only need the first trace.
+        self.shade = self.shades[0] if self.shades else None
+
+
+    def _initialize_boss_systems(self, difficulty: str) -> None:
+        """Create enemy and boss runtime systems and derive the boss arena."""
+        walker_world = replace(self.world, number=min(self.bonus_stage, 7) * 3) if self.is_bonus else self.world
+        self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
+        self.bosses = BossSystem()
+        self.bonus_encounter: EchoEncounter | None = None
+        self.boss_started = False
+        self.boss_arena: tuple[float, float, float, float] | None = None
+        if self.world.boss_id or self.is_bonus:
+            boss_floor = next(
+                (
+                    platform for platform in reversed(self.world.platforms)
+                    if not platform.one_way
+                ),
+                None,
+            )
+            if boss_floor is None:
+                raise ValueError(
+                    f"Level {self.world.number} requires a solid platform "
+                    "to define its boss arena."
+                )
+            self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
+
+
+    def _initialize_platform_runtime(self) -> None:
+        """Create dynamic campaign and custom platform collections."""
+        self._closed_gate, self._seedshot_shelf = (
+            create_level_one_platforms()
+            if isinstance(self.puzzle, LevelOnePuzzle) else (None, None)
+        )
+        self._norns_gate = (
+            create_level_nineteen_shade_gate()
+            if isinstance(self.puzzle, LevelNineteenPuzzle) else None
+        )
+        self.active_platforms = list(self.world.platforms)
+        self._custom_kelp_gate_platforms = {
+            str(field["id"]): Platform(
+                float(field["gate"][0]), float(field["gate"][1]),
+                float(field["gate"][2]), float(field["gate"][3]),
+                False, f"custom-kelp-gate-{field['id']}",
+            )
+            for field in self.kelp_fields if field.get("gate") is not None
+        } if self.is_custom else {}
+        self._custom_moving_platform_platforms: dict[str, Platform] = {}
+        if self.custom_moving_platforms is not None:
+            definitions = self.custom_moving_platforms.definitions
+            for definition, platform in zip(definitions, self.custom_moving_platforms.platforms()):
+                object_id = str(definition["id"])
+                self.active_platforms.append(platform)
+                self._custom_moving_platform_platforms[object_id] = platform
+        if self.is_bonus or isinstance(self.puzzle, LevelNineteenPuzzle):
+            self.puzzle.light_obstacles = self.active_platforms
+        self._kelp_gate_platforms = (
+            create_level_ten_gate_platforms()
+            if isinstance(self.puzzle, LevelTenPuzzle) and not self.is_tide_trial else {}
+        )
+        self._ice_floe_platforms = (
+            create_level_fourteen_floe_platforms()
+            if isinstance(self.puzzle, LevelFourteenPuzzle) and not self.is_tide_trial else {}
+        )
+        self._sync_puzzle_geometry()
+
+    def _initialize_pressure_systems(self) -> None:
         pressure_profile = self.world.pressure_profile if self.is_custom else None
-        self.custom_pressure_networks: list[tuple[str | None, PressureNetwork, float]] = []
+        self.custom_pressure_networks: list[CustomPressureNetworkRuntime] = []
         self.custom_water_volumes: list[dict[str, Any]] = []
         if pressure_profile is not None:
             self.custom_water_volumes = [
@@ -332,17 +638,24 @@ class Game:
                     range=float(item["range"]), half_angle=float(item["half_angle"]),
                     strength_multiplier=float(item.get("strength_multiplier", 1.0)),
                 ) for item in relays if item.get("emitter_id") == emitter_id)
-                self.custom_pressure_networks.append((
-                    str(emitter_data["device_id"]) if emitter_data.get("device_id") is not None else None,
-                    emitter_data.get("device_value", True),
-                    PressureNetwork(emitter, linked_relays), 0.0,
+                self.custom_pressure_networks.append(CustomPressureNetworkRuntime(
+                    device_id=(
+                        str(emitter_data["device_id"])
+                        if emitter_data.get("device_id") is not None else None
+                    ),
+                    device_value=emitter_data.get("device_value", True),
+                    network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
-            self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
-            self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
+            self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
+            self.pressure_depth_partner = (
+                PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
+            )
             self.custom_pressure_fields = ()
+
+    def _initialize_breath_system(self) -> None:
         surface_profile = self.world.surface_profile
-        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
         breath_profile = self.world.breath_profile if self.is_custom else None
         if breath_profile is not None:
             pocket_records = tuple(breath_profile.get("pockets", ()))
@@ -419,145 +732,67 @@ class Game:
                 self.breath_system = None
         if self.is_tide_trial:
             self.breath_system = None
-        self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
-        trench_lighting_profile = (
-            self.world.trench_lights
-            if not (self.is_bonus or self.is_custom or self.is_tide_trial)
-            else ()
+
+    def _validate_transition_breath_geometry(self, next_zone, next_pockets) -> None:
+        """Validate the complete candidate breath profile before committing it."""
+        if self.breath_system is None or (
+            next_zone is None and next_pockets is None
+        ):
+            return
+        candidate_zone = (
+            next_zone if next_zone is not None else self.breath_system.zone
         )
-        self.trench_lighting = TrenchLightingSystem(trench_lighting_profile)
-        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
-        if level_number == 19:
-            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
-        elif isinstance(custom_shade, dict) and (custom_shade.get("interactions") or custom_shade.get("plates")):
-            allowed_shade_devices = tuple(
-                str(item) for item in custom_shade.get("interactions", ())
-                if isinstance(item, str)
+        candidate_pockets = (
+            next_pockets if next_pockets is not None else self.breath_system.pockets
+        )
+        if not 1 <= len(candidate_pockets) <= 32:
+            raise ValueError("Breath system requires between 1 and 32 pockets")
+        zx, zy, zw, zh = candidate_zone
+        for item in candidate_pockets:
+            if (
+                not isinstance(item, BreathPocket)
+                or not isinstance(item.id, str) or not item.id
+                or not all(type(value) in (int, float) and math.isfinite(value)
+                           for value in (item.x, item.y, item.width, item.height))
+                or item.width <= 0 or item.height <= 0
+                or item.x < zx or item.y < zy
+                or item.x + item.width > zx + zw
+                or item.y + item.height > zy + zh
+            ):
+                raise ValueError("Invalid breathing-pocket definition")
+
+    def _validate_transition_pressure_geometry(
+        self, pressure_systems, next_zone, next_domes,
+    ) -> None:
+        """Validate every candidate pressure profile before committing changes."""
+        if not pressure_systems or (next_zone is None and next_domes is None):
+            return
+        for system in pressure_systems:
+            candidate_zone = (
+                next_zone if next_zone is not None else system.zone
             )
-            self.shades = [
-                NornsShadeSystem(allowed_shade_devices)
-                for _ in range(2 if self.partner is not None else 1)
-            ]
-        else:
-            self.shades = []
-        # Keep the original P1 attribute for callers that only need the first trace.
-        self.shade = self.shades[0] if self.shades else None
-        # One shared encounter system owns all fifteen regular enemy types.
-        walker_world = replace(self.world, number=min(bonus_stage, 7) * 3) if self.is_bonus else self.world
-        self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
-        self.bosses = BossSystem()
-        self.bonus_encounter: EchoEncounter | None = None
-        self.boss_started = False
-        self.boss_arena: tuple[float, float, float, float] | None = None
-        if self.world.boss_id or self.is_bonus:
-            boss_floor = next(
-                platform for platform in reversed(self.world.platforms)
-                if not platform.one_way
+            candidate_domes = (
+                next_domes if next_domes is not None else system.domes
             )
-            self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
-        self.camera = Camera(
-            viewport_width=WINDOW_WIDTH,
-            viewport_height=WINDOW_HEIGHT,
-            world_width=self.world.width,
-            world_height=self.world.height,
-        )
-        self.camera.follow(
-            self.player, self.partner,
-            look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
-            allow_above_world=self.surface_system is not None,
-        )
-
-        self.elapsed_seconds = 0.0
-        # Presentation-only audio events are transient and intentionally not saved.
-        self.audio_events: list[tuple[str, dict[str, object]]] = []
-        self.sonar_markers: list[dict[str, object]] = []
-        self.accessibility = {"sound_radar_enabled": True, "sonar_captions_enabled": True}
-        self.running = True
-        self.level_complete = False
-
-        self.lives = 3
-        self.score = 0
-        self.deaths = 0
-        self.badges: set[int] = set()
-        self.collected_ids: set[str] = set()
-        self.checkpoint: tuple[float, float] | None = None
-
-        self.status_message = (
-            f"TIDE TRIAL · {self.tide_trial['title']} · {self.tide_trial['tier'].upper()}"
-            if self.is_tide_trial
-            else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
-            if self.is_bonus
-            else "Awaken all six reef devices to open the exit."
-            if level_number == 1
-            else "Follow the anemone sequence and move the pearl shell onto its plate. Optional: whistle with C to call the glowfish/crystal; use V for a harmony pulse."
-            if level_number == 2
-            else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
-            if level_number == 3
-            else "Move the iron relic into its cradle, then align all three guardian mirrors."
-            if level_number == 4
-            else "Open the reservoir and west-current valves, repel the relic, then power the archive lift."
-            if level_number == 5
-            else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
-            if level_number == 6
-            else "Use sonar to read the absorbing, hollow and stone returns; align both baffles, activate the regulator and set the final deflector."
-            if level_number == 8
-            else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
-            if level_number == 9
-            else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
-            if level_number == 10
-            else "Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command the spore sprite to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor."
-            if level_number == 11
-            else "Open the tide valve and align its light beam, restore the three spore pillars in order, then seat the seed stone. Command the kelp sprite to open the eastern current; hold and release E at either root anchor."
-            if level_number == 12
-            else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
-            if level_number == 13
-            else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
-            else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
-            else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
-            else "Open the engine intake valve, align its deflector to route light into the intake prism, then use sonar to reveal and activate the hidden echo coil. Open the pressure coil, focus the engine light coil to the engine prism, and restart the engine heart. At the throne, activate the Pressure Core Station during the Hadal Sovereign recovery window." if level_number == 18
-            else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
-            else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
-            else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart. Optional co-op cache: Player 1 holds Dawn while Player 2 holds Dusk; the solo release works when only one diver is active." if level_number == 21
-            else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
-        )
-        self.status_remaining = 0.0
-        self.interact_was_held = False
-        self.sonar_was_held = False
-        self.journal_events: list[dict[str, str]] = []
-        self.journal_discovered: set[str] = set()
-        self.shoot_cooldown = 0.0
-        self.projectiles: list[Projectile] = []
-        self.freeze_seconds = 0.0
-        self.fall_recovery_seconds = 0.0
-        self.partner_fall_recovery_seconds = 0.0
-
-        self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
-        self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
-        self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
-        self.active_platforms = list(self.world.platforms)
-        self._custom_kelp_gate_platforms = {
-            str(field["id"]): Platform(
-                float(field["gate"][0]), float(field["gate"][1]),
-                float(field["gate"][2]), float(field["gate"][3]),
-                False, f"custom-kelp-gate-{field['id']}",
-            )
-            for field in self.kelp_fields if field.get("gate") is not None
-        } if self.is_custom else {}
-        self._custom_moving_platform_platforms: dict[str, Platform] = {}
-        if self.custom_moving_platforms is not None:
-            definitions = self.custom_moving_platforms.definitions
-            for definition, platform in zip(definitions, self.custom_moving_platforms.platforms()):
-                object_id = str(definition["id"])
-                self.active_platforms.append(platform)
-                self._custom_moving_platform_platforms[object_id] = platform
-        if self.is_bonus or level_number == 19:
-            self.puzzle.light_obstacles = self.active_platforms
-        self._kelp_gate_platforms = {
-            field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
-            for field in LEVEL_TEN_FIELDS if field.gate is not None
-        } if level_number == 10 else {}
-        self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
-        self._sync_puzzle_geometry()
+            if not 1 <= len(candidate_domes) <= 12:
+                raise ValueError("Pressure system requires between 1 and 12 domes")
+            zx, zy, zw, zh = candidate_zone
+            for item in candidate_domes:
+                if (
+                    not isinstance(item, PressureDome)
+                    or not isinstance(item.id, str) or not item.id
+                    or not all(type(value) in (int, float) and math.isfinite(value)
+                               for value in (item.x, item.y, item.width, item.height))
+                    or item.width <= 0 or item.height <= 0
+                    or item.x < zx or item.y < zy
+                    or item.x + item.width > zx + zw
+                    or item.y + item.height > zy + zh
+                    or (item.device_id is not None and (
+                        not isinstance(item.device_id, str) or not item.device_id
+                        or type(item.device_value) not in (bool, int, str)
+                    ))
+                ):
+                    raise ValueError("Invalid pressure dome definition")
 
     def transition_environment(
         self,
@@ -591,35 +826,14 @@ class Game:
         next_pressure_zone = None
         next_pressure_domes = None
 
-        if waterline_y is not None:
-            if type(waterline_y) not in (int, float) or not math.isfinite(waterline_y):
-                raise ValueError("Waterline must be a finite number")
-            if self.surface_system is None:
-                raise ValueError("This level has no authored water surface")
-            if not 0 < waterline_y < self.world.height:
-                raise ValueError("Waterline must be inside the world bounds")
-            old_y = self.surface_system.surface_y
-            delta_y = float(waterline_y) - old_y
-            next_surface_profile = replace(
-                self.surface_system.profile,
-                waterline_y=float(waterline_y),
-                holes=tuple(
-                    (hole_id, x, y + delta_y, width, height)
-                    for hole_id, x, y, width, height in self.surface_system.profile.holes
-                ),
-            )
-            # The campaign Arctic breath zone and its air shafts are authored
-            # directly from the surface profile. Keep those linked by default.
-            if self.breath_system is not None and breath_zone is None and breath_pockets is None:
-                expected_zone = (0.0, old_y, float(self.world.width),
-                                 float(self.world.height - old_y))
-                if all(abs(a - b) <= 1e-6 for a, b in zip(self.breath_system.zone, expected_zone)):
-                    next_breath_zone = (0.0, float(waterline_y), float(self.world.width),
-                                        float(self.world.height - float(waterline_y)))
-                    next_breath_pockets = tuple(
-                        BreathPocket(item.id, item.x, item.y + delta_y, item.width, item.height)
-                        for item in self.breath_system.pockets
-                    )
+        (
+            next_surface_profile, linked_breath_zone, linked_breath_pockets,
+        ) = self._prepare_transition_waterline(
+            waterline_y, breath_zone, breath_pockets,
+        )
+        if linked_breath_zone is not None:
+            next_breath_zone = linked_breath_zone
+            next_breath_pockets = linked_breath_pockets
 
         if breath_zone is not None:
             if self.breath_system is None:
@@ -628,15 +842,9 @@ class Game:
         if breath_pockets is not None:
             if self.breath_system is None:
                 raise ValueError("This level has no breath system")
-            if not isinstance(breath_pockets, (tuple, list)) or not 1 <= len(breath_pockets) <= 32:
-                raise ValueError("Breath system requires between 1 and 32 pockets")
-            pocket_ids: set[str] = set()
-            for item in breath_pockets:
-                if not isinstance(item, BreathPocket) or not isinstance(item.id, str) or not item.id or item.id in pocket_ids:
-                    raise ValueError("Invalid breathing-pocket definition")
-                valid_rect((item.x, item.y, item.width, item.height), "Breath pocket")
-                pocket_ids.add(item.id)
-            next_breath_pockets = tuple(breath_pockets)
+            next_breath_pockets = self._normalize_transition_breath_pockets(
+                breath_pockets, valid_rect,
+            )
 
         pressure_systems = tuple(
             system for system in (self.pressure_depth, self.pressure_depth_partner)
@@ -651,95 +859,128 @@ class Game:
         if pressure_domes is not None:
             if not pressure_systems:
                 raise ValueError("This level has no pressure-depth system")
-            if not isinstance(pressure_domes, (tuple, list)) or not 1 <= len(pressure_domes) <= 12:
-                raise ValueError("Pressure system requires between 1 and 12 domes")
-            dome_ids: set[str] = set()
-            for item in pressure_domes:
-                if (
-                    not isinstance(item, PressureDome)
-                    or not isinstance(item.id, str) or not item.id or item.id in dome_ids
-                    or (item.device_id is not None and (
-                        not isinstance(item.device_id, str) or not item.device_id
-                        or type(item.device_value) not in (bool, int, str)
-                    ))
-                ):
-                    raise ValueError("Invalid pressure dome definition")
-                valid_rect((item.x, item.y, item.width, item.height), "Pressure dome")
-                dome_ids.add(item.id)
-            next_pressure_domes = tuple(pressure_domes)
-
-        # Validate the complete candidate profiles, including unchanged geometry.
-        # Shrinking a zone without supplying replacement pockets/domes must not
-        # leave the live system with invalid authored geometry.
-        if self.breath_system is not None and (
-            next_breath_zone is not None or next_breath_pockets is not None
-        ):
-            candidate_zone = (
-                next_breath_zone if next_breath_zone is not None else self.breath_system.zone
+            next_pressure_domes = self._normalize_transition_pressure_domes(
+                pressure_domes, valid_rect,
             )
-            candidate_pockets = (
-                next_breath_pockets if next_breath_pockets is not None else self.breath_system.pockets
+
+        self._validate_transition_breath_geometry(next_breath_zone, next_breath_pockets)
+        self._validate_transition_pressure_geometry(
+            pressure_systems, next_pressure_zone, next_pressure_domes,
+        )
+
+        self._commit_environment_transition(
+            pressure_systems, next_surface_profile, next_breath_zone,
+            next_breath_pockets, next_pressure_zone, next_pressure_domes,
+        )
+
+
+
+    def _prepare_transition_waterline(
+        self,
+        waterline_y: float | None,
+        breath_zone: tuple[float, float, float, float] | None,
+        breath_pockets: tuple[BreathPocket, ...] | None,
+    ):
+        """Validate a waterline change and derive linked surface/breath geometry."""
+        if waterline_y is None:
+            return None, None, None
+        if type(waterline_y) not in (int, float) or not math.isfinite(waterline_y):
+            raise ValueError("Waterline must be a finite number")
+        if self.surface_system is None:
+            raise ValueError("This level has no authored water surface")
+        if not 0 < waterline_y < self.world.height:
+            raise ValueError("Waterline must be inside the world bounds")
+        old_y = self.surface_system.surface_y
+        delta_y = float(waterline_y) - old_y
+        profile = replace(
+            self.surface_system.profile,
+            waterline_y=float(waterline_y),
+            holes=tuple(
+                (hole_id, x, y + delta_y, width, height)
+                for hole_id, x, y, width, height in self.surface_system.profile.holes
+            ),
+        )
+        linked_zone = None
+        linked_pockets = None
+        # The campaign Arctic breath zone and shafts follow the surface unless
+        # the caller supplies explicit breath geometry.
+        if self.breath_system is not None and breath_zone is None and breath_pockets is None:
+            expected_zone = (
+                0.0, old_y, float(self.world.width), float(self.world.height - old_y),
             )
-            if not 1 <= len(candidate_pockets) <= 32:
-                raise ValueError("Breath system requires between 1 and 32 pockets")
-            zx, zy, zw, zh = candidate_zone
-            for item in candidate_pockets:
-                if (
-                    not isinstance(item, BreathPocket)
-                    or not isinstance(item.id, str) or not item.id
-                    or not all(type(value) in (int, float) and math.isfinite(value)
-                               for value in (item.x, item.y, item.width, item.height))
-                    or item.width <= 0 or item.height <= 0
-                    or item.x < zx or item.y < zy
-                    or item.x + item.width > zx + zw
-                    or item.y + item.height > zy + zh
-                ):
-                    raise ValueError("Invalid breathing-pocket definition")
-
-        if pressure_systems and (
-            next_pressure_zone is not None or next_pressure_domes is not None
-        ):
-            for system in pressure_systems:
-                candidate_zone = (
-                    next_pressure_zone if next_pressure_zone is not None else system.zone
+            if all(abs(a - b) <= 1e-6 for a, b in zip(self.breath_system.zone, expected_zone)):
+                linked_zone = (
+                    0.0, float(waterline_y), float(self.world.width),
+                    float(self.world.height - float(waterline_y)),
                 )
-                candidate_domes = (
-                    next_pressure_domes if next_pressure_domes is not None else system.domes
+                linked_pockets = tuple(
+                    BreathPocket(item.id, item.x, item.y + delta_y, item.width, item.height)
+                    for item in self.breath_system.pockets
                 )
-                if not 1 <= len(candidate_domes) <= 12:
-                    raise ValueError("Pressure system requires between 1 and 12 domes")
-                zx, zy, zw, zh = candidate_zone
-                for item in candidate_domes:
-                    if (
-                        not isinstance(item, PressureDome)
-                        or not isinstance(item.id, str) or not item.id
-                        or not all(type(value) in (int, float) and math.isfinite(value)
-                                   for value in (item.x, item.y, item.width, item.height))
-                        or item.width <= 0 or item.height <= 0
-                        or item.x < zx or item.y < zy
-                        or item.x + item.width > zx + zw
-                        or item.y + item.height > zy + zh
-                        or (item.device_id is not None and (
-                            not isinstance(item.device_id, str) or not item.device_id
-                            or type(item.device_value) not in (bool, int, str)
-                        ))
-                    ):
-                        raise ValueError("Invalid pressure dome definition")
+        return profile, linked_zone, linked_pockets
 
-        # Commit only after every requested geometry change has validated.
-        if next_surface_profile is not None:
-            self.surface_system.profile = next_surface_profile
-            self.surface_system.surface_y = next_surface_profile.waterline_y
+    @staticmethod
+    def _normalize_transition_breath_pockets(
+        breath_pockets: tuple[BreathPocket, ...] | list[BreathPocket],
+        valid_rect,
+    ) -> tuple[BreathPocket, ...]:
+        """Validate and normalize authored breathing-pocket definitions."""
+        if not isinstance(breath_pockets, (tuple, list)) or not 1 <= len(breath_pockets) <= 32:
+            raise ValueError("Breath system requires between 1 and 32 pockets")
+        pocket_ids: set[str] = set()
+        for item in breath_pockets:
+            if not isinstance(item, BreathPocket) or not isinstance(item.id, str) or not item.id or item.id in pocket_ids:
+                raise ValueError("Invalid breathing-pocket definition")
+            valid_rect((item.x, item.y, item.width, item.height), "Breath pocket")
+            pocket_ids.add(item.id)
+        return tuple(breath_pockets)
+
+    @staticmethod
+    def _normalize_transition_pressure_domes(
+        pressure_domes: tuple[PressureDome, ...] | list[PressureDome],
+        valid_rect,
+    ) -> tuple[PressureDome, ...]:
+        """Validate and normalize authored pressure-dome definitions."""
+        if not isinstance(pressure_domes, (tuple, list)) or not 1 <= len(pressure_domes) <= 12:
+            raise ValueError("Pressure system requires between 1 and 12 domes")
+        dome_ids: set[str] = set()
+        for item in pressure_domes:
+            if (
+                not isinstance(item, PressureDome)
+                or not isinstance(item.id, str) or not item.id or item.id in dome_ids
+                or (item.device_id is not None and (
+                    not isinstance(item.device_id, str) or not item.device_id
+                    or type(item.device_value) not in (bool, int, str)
+                ))
+            ):
+                raise ValueError("Invalid pressure dome definition")
+            valid_rect((item.x, item.y, item.width, item.height), "Pressure dome")
+            dome_ids.add(item.id)
+        return tuple(pressure_domes)
+
+    def _commit_environment_transition(
+        self,
+        pressure_systems: tuple,
+        surface_profile,
+        breath_zone,
+        breath_pockets,
+        pressure_zone,
+        pressure_domes,
+    ) -> None:
+        """Apply validated environment geometry as one final commit phase."""
+        if surface_profile is not None:
+            self.surface_system.profile = surface_profile
+            self.surface_system.surface_y = surface_profile.waterline_y
         if self.breath_system is not None:
-            if next_breath_zone is not None:
-                self.breath_system.zone = next_breath_zone
-            if next_breath_pockets is not None:
-                self.breath_system.pockets = next_breath_pockets
+            if breath_zone is not None:
+                self.breath_system.zone = breath_zone
+            if breath_pockets is not None:
+                self.breath_system.pockets = breath_pockets
         for system in pressure_systems:
-            if next_pressure_zone is not None:
-                system.zone = next_pressure_zone
-            if next_pressure_domes is not None:
-                system.domes = next_pressure_domes
+            if pressure_zone is not None:
+                system.zone = pressure_zone
+            if pressure_domes is not None:
+                system.domes = pressure_domes
 
     def _create_custom_movable_objects(self) -> MovableObjectSet | None:
         """Build the generic pushable-object simulation for custom-level data."""
@@ -851,49 +1092,41 @@ class Game:
                 actor.vy *= damping
 
     def _apply_custom_pressure_fields(self, dt: float) -> None:
-        """Apply authored pressure fields and edge-triggered emitter bursts."""
+        """Apply authored pressure fields and queue emitter bursts through cooldowns."""
         if not self.custom_pressure_fields and not self.custom_pressure_networks:
             return
         actors = (self.player, self.partner) if self.partner is not None else (self.player,)
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
-        updated_networks = []
-        for entry in self.custom_pressure_networks:
-            # Older in-memory fixtures and saved adapters used
-            # (device_id, network, cooldown); the current form also carries
-            # the typed activation value. Preserve the legacy True contract.
-            if len(entry) == 3:
-                device_id, network, cooldown = entry
-                device_value = True
-            else:
-                device_id, device_value, network, cooldown = entry
-            cooldown = max(0.0, cooldown - step)
-            if device_id is None:
-                if cooldown <= 0.0:
-                    network.fire(actors)
-                    cooldown = network.emitter.cooldown
-            else:
-                active = _same_typed_state(
-                    self.puzzle.states.get(device_id), device_value,
-                )
-                was_active = self.custom_pressure_network_active.get(device_id, False)
-                if active and not was_active and cooldown <= 0.0:
-                    self.custom_pressure_network_warnings[device_id] = 0.35
-                if not active:
-                    self.custom_pressure_network_warnings.pop(device_id, None)
-                warning = self.custom_pressure_network_warnings.get(device_id, 0.0)
-                if active and warning > 0.0:
-                    warning = max(0.0, warning - step)
-                    if warning <= 1e-9:
-                        self.custom_pressure_network_warnings.pop(device_id, None)
-                        network.fire(actors)
-                        cooldown = network.emitter.cooldown
-                    else:
-                        self.custom_pressure_network_warnings[device_id] = warning
-                self.custom_pressure_network_active[device_id] = active
-            updated_networks.append((device_id, device_value, network, cooldown))
-        self.custom_pressure_networks = updated_networks
+        for runtime in self.custom_pressure_networks:
+            runtime.cooldown = max(0.0, runtime.cooldown - step)
+            if runtime.device_id is None:
+                if runtime.cooldown <= 0.0:
+                    runtime.network.fire(actors)
+                    runtime.cooldown = runtime.network.emitter.cooldown
+                continue
+
+            active = _same_typed_state(
+                self.puzzle.states.get(runtime.device_id), runtime.device_value,
+            )
+            if active and not runtime.active:
+                runtime.warning = 0.35
+                runtime.pending_burst = False
+            elif not active:
+                runtime.warning = 0.0
+                runtime.pending_burst = False
+
+            if active and runtime.warning > 0.0:
+                runtime.warning = max(0.0, runtime.warning - step)
+                if runtime.warning <= 1e-9:
+                    runtime.pending_burst = True
+
+            if active and runtime.pending_burst and runtime.cooldown <= 0.0:
+                runtime.network.fire(actors)
+                runtime.cooldown = runtime.network.emitter.cooldown
+                runtime.pending_burst = False
+            runtime.active = active
 
     def _update_custom_currents(self, player: Player) -> None:
         """Apply authored custom current zones using the campaign's centre/overlap semantics."""
@@ -1262,70 +1495,8 @@ class Game:
                 self.movable_object_stops, positions=self.movable_objects.positions,
             )
 
-    def _step(self, dt: float) -> None:
-        self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
-        self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
-        if self.partner is not None:
-            self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
-        pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        update_adapter = _PUZZLE_UPDATE_ADAPTERS.get(
-            type(self.puzzle), _update_default_puzzle,
-        )
-        update_adapter(self, dt)
-        if self.world.number == 18 or self.is_custom:
-            self.puzzle.update_boss_station(dt, self.bosses.boss)
-        pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        if not pressure_was_active and pressure_is_active:
-            burst = getattr(self.puzzle, "enemy_pressure_burst", None)
-            if burst is not None:
-                self.walkers.apply_pressure_burst(
-                    float(burst["x"]), float(burst["y"]), float(burst["radius"]),
-                    tuple(burst["direction"]),
-                    half_angle=float(burst["half_angle"]),
-                    strength=float(burst["strength"]),
-                )
-        if self.shades:
-            shade_actors = []
-            for shade in self.shades:
-                shade.update(dt, self.puzzle.interact_from_shade)
-                if shade.actor is not None:
-                    shade_actors.append(shade.actor)
-            self.puzzle.update_shade_occupancy(shade_actors)
-        if hasattr(self.puzzle, "update_diver_occupancy"):
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            self.puzzle.update_diver_occupancy(active_players, dt)
-        if self.breath_system is not None:
-            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-            for player_index, actor in enumerate(actors):
-                breath = self.breath_system.update(actor, dt, player_index)
-                if player_index == 0:
-                    # Keep the existing HUD contract while simulation is owned by
-                    # the reusable environmental system.
-                    state = self.breath_system.state_for(0)
-                    self.puzzle.air = breath["air"]
-                    self.puzzle.air_grace_remaining = state.grace_remaining
-                    self.puzzle.air_damage_remaining = state.damage_remaining
-                    self.puzzle.air_warning_shown = state.warning_shown
-                if breath["warning_started"]:
-                    self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
-                if breath["damage"]:
-                    self._take_damage("under-ice air depletion", actor)
-        if hasattr(self.puzzle, "update_companion"):
-            previous_progress = self.puzzle.progress
-            previous_hint = self.puzzle.last_hint
-            # The diver who last commanded the companion owns its follow target.
-            # Either local player can issue commands; the companion is simulated once.
-            self.puzzle.update_companion(dt, self.player)
-            if (self.is_custom or self.world.number == 12) and self.puzzle.last_hint != previous_hint:
-                self._set_message(self.puzzle.last_hint)
-            if self.puzzle.progress != previous_progress and self.puzzle.completed:
-                message = (
-                    "The custom objective is complete. Swim to the exit." if self.is_custom
-                    else "All three root gates are open. Swim to the exit." if self.world.number == 10
-                    else "The Mooncap Bloom is awake. Swim to the exit." if self.world.number == 11
-                    else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
-                )
-                self._set_message(message, 5.0)
+    def _step_custom_environment(self, dt: float) -> None:
+        """Advance authored custom and puzzle-owned environmental runtimes."""
         if self.is_custom and hasattr(self.puzzle, "update_entities_current"):
             solid_occluders = tuple(
                 (float(platform.x), float(platform.y), float(platform.width), float(platform.height))
@@ -1334,25 +1505,12 @@ class Game:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update_entities_current(dt, actors, occluders=solid_occluders)
             self.puzzle.update_predator_prey(dt, occluders=solid_occluders)
-        elif self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
+        elif not self.is_custom and callable(getattr(self.puzzle, "update_entities_current", None)):
             self.puzzle.update_entities_current(dt)
-        if self.world.number == 14:
-            old_floe_transforms = {
-                floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
-            }
-            riders = [self.player] + ([self.partner] if self.partner is not None else [])
-            riding: dict[int, tuple[str, tuple[float, float, float]]] = {}
-            for actor in riders:
-                for floe in FLOES:
-                    if self.puzzle.player_is_riding_floe(actor, floe.id):
-                        riding[id(actor)] = (floe.id, old_floe_transforms[floe.id])
-                        break
-            self.puzzle.update_floes(dt, tuple(riders))
-            for actor in riders:
-                ride = riding.get(id(actor))
-                if ride is not None:
-                    floe_id, old_transform = ride
-                    self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
+        update_floe_runtime = getattr(self.puzzle, "update_floe_runtime", None)
+        if callable(update_floe_runtime):
+            riders = (self.player, self.partner) if self.partner is not None else (self.player,)
+            update_floe_runtime(dt, riders)
         if self.custom_moving_platforms is not None:
             self._step_custom_moving_platforms(dt)
         self._sync_puzzle_geometry()
@@ -1364,12 +1522,105 @@ class Game:
         self._apply_custom_pressure_fields(dt)
         self._apply_custom_gravity_fields(dt)
 
+
+    def _step_pressure_and_enemies(self, dt: float) -> None:
+        """Advance pressure-depth and enemy collision runtimes."""
+        if self.pressure_depth is not None:
+            pressure = self.pressure_depth.update(self.player, dt, self.puzzle.states)
+            if pressure["warning_started"]:
+                self._set_message("HADAL CRUSH DEPTH — Find a powered pressure dome.")
+            if pressure["damage"]:
+                self._take_damage("depth pressure", self.player)
+            if self.pressure_depth_partner is not None and self.partner is not None:
+                partner_pressure = self.pressure_depth_partner.update(self.partner, dt, self.puzzle.states)
+                if partner_pressure["warning_started"]:
+                    self._set_message("PLAYER 2 — HADAL CRUSH DEPTH. Find a powered pressure dome.")
+                if partner_pressure["damage"]:
+                    self._take_damage("depth pressure", self.partner)
+
+        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+        for event in self.walkers.update(dt, active_players, self.active_platforms):
+            if event.kind == "stomp":
+                self._emit_audio_event("enemyDefeat")
+                awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
+                message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
+                if awards:
+                    message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
+                self._set_message(message)
+            elif event.kind == "contact":
+                self._take_damage(event.enemy.type, event.player, amount=event.damage)
+            elif event.kind == "projectile":
+                self._take_damage("enemy projectile", event.player, amount=event.damage)
+
+
+    def _step(self, dt: float) -> None:
+        self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
+        self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
+        if self.partner is not None:
+            self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
+        self._step_puzzle_runtime(dt)
+        self._step_custom_environment(dt)
         collision_actors = (
             (self.player, self.partner) if self.partner is not None else (self.player,)
         )
         previous_actor_positions = {
             id(actor): (actor.x, actor.y) for actor in collision_actors
         }
+        self._step_player_movement(dt)
+        self._step_custom_movable_objects(dt)
+        self._resolve_movable_object_collisions(previous_actor_positions)
+        self._update_custom_light_network()
+        if self.partner is not None:
+            partner_ceiling = 0.0 if self.surface_system is not None else 48.0
+            self.partner.y = max(partner_ceiling, self.partner.y)
+            if self.partner.vy < 0 and self.partner.y <= partner_ceiling:
+                self.partner.vy = 0.0
+            self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
+        if hasattr(self.puzzle, "update_environment"):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            environmental_damage = self.puzzle.update_environment(active_players, dt)
+            if isinstance(environmental_damage, (tuple, list)):
+                for actor in environmental_damage:
+                    self._take_damage("aurora frost exposure", actor)
+            elif environmental_damage:
+                self._take_damage("aurora frost exposure", self.player)
+        self.player.kelp_anchor_launch_impulse = False
+
+        # Match the source runtime's authored vertical ceiling and level bounds.
+        player_ceiling = 0.0 if self.surface_system is not None else 48.0
+        self.player.y = max(player_ceiling, self.player.y)
+        if self.player.vy < 0 and self.player.y <= player_ceiling:
+            self.player.vy = 0.0
+        self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
+
+        self._step_pressure_and_enemies(dt)
+        self._update_shooting(dt)
+        if self.partner is not None:
+            self._update_partner_shooting(dt)
+        self._update_projectiles(dt)
+        self._try_sonar()
+        self._try_calls()
+        self._try_interact()
+        if self.partner is not None:
+            self._try_partner_sonar()
+            self._try_calls(self.partner, self.partner_input, actor_index=1)
+            self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
+            self.partner_interact_was_held = self.partner_input.is_down("interact")
+        if self.shades:
+            self.shades[0].record(dt, self.player)
+            if self.partner is not None:
+                self.shades[1].record(dt, self.partner)
+        self._step_boss_runtime(dt)
+        self.projectiles = [item for item in self.projectiles if item.alive]
+        self._apply_hazards()
+        self._apply_light_hazards()
+        self._check_void_fall(self.player)
+        if self.partner is not None:
+            self._check_void_fall(self.partner)
+        self._collect_items()
+        self._check_exit()
+
+    def _step_player_movement(self, dt: float) -> None:
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
             player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
@@ -1409,75 +1660,68 @@ class Game:
             self.player.vy = 0.0
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
-        self._step_custom_movable_objects(dt)
-        self._resolve_movable_object_collisions(previous_actor_positions)
-        self._update_custom_light_network()
-        if self.partner is not None:
-            partner_ceiling = 0.0 if self.surface_system is not None else 48.0
-            self.partner.y = max(partner_ceiling, self.partner.y)
-            if self.partner.vy < 0 and self.partner.y <= partner_ceiling:
-                self.partner.vy = 0.0
-            self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
-        if hasattr(self.puzzle, "update_environment"):
-            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-            environmental_damage = self.puzzle.update_environment(active_players, dt)
-            if isinstance(environmental_damage, (tuple, list)):
-                for actor in environmental_damage:
-                    self._take_damage("aurora frost exposure", actor)
-            elif environmental_damage:
-                self._take_damage("aurora frost exposure", self.player)
-        self.player.kelp_anchor_launch_impulse = False
 
-        # Match the source runtime's authored vertical ceiling and level bounds.
-        player_ceiling = 0.0 if self.surface_system is not None else 48.0
-        self.player.y = max(player_ceiling, self.player.y)
-        if self.player.vy < 0 and self.player.y <= player_ceiling:
-            self.player.vy = 0.0
-        self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
-
-        if self.pressure_depth is not None:
-            pressure = self.pressure_depth.update(self.player, dt, self.puzzle.states)
-            if pressure["warning_started"]:
-                self._set_message("HADAL CRUSH DEPTH — Find a powered pressure dome.")
-            if pressure["damage"]:
-                self._take_damage("depth pressure", self.player)
-            if self.pressure_depth_partner is not None and self.partner is not None:
-                partner_pressure = self.pressure_depth_partner.update(self.partner, dt, self.puzzle.states)
-                if partner_pressure["warning_started"]:
-                    self._set_message("PLAYER 2 — HADAL CRUSH DEPTH. Find a powered pressure dome.")
-                if partner_pressure["damage"]:
-                    self._take_damage("depth pressure", self.partner)
-
-        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
-        for event in self.walkers.update(dt, active_players, self.active_platforms):
-            if event.kind == "stomp":
-                self._emit_audio_event("enemyDefeat")
-                awards = self.add_score(250)
-                message = f"{event.enemy.type.title()} defeated by a stomp. +250 points."
-                if awards:
-                    message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
-                self._set_message(message)
-            elif event.kind == "contact":
-                self._take_damage(event.enemy.type, event.player, amount=event.damage)
-            elif event.kind == "projectile":
-                self._take_damage("enemy projectile", event.player, amount=event.damage)
-
-        self._update_shooting(dt)
-        if self.partner is not None:
-            self._update_partner_shooting(dt)
-        self._update_projectiles(dt)
-        self._try_sonar()
-        self._try_calls()
-        self._try_interact()
-        if self.partner is not None:
-            self._try_partner_sonar()
-            self._try_calls(self.partner, self.partner_input, actor_index=1)
-            self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
-            self.partner_interact_was_held = self.partner_input.is_down("interact")
+    def _step_puzzle_runtime(self, dt: float) -> None:
+        """Advance puzzle, shade, breathing, and companion runtime state."""
+        pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
+        update_adapter = _puzzle_update_adapter(self.puzzle)
+        update_adapter(self, dt)
+        update_boss_station = getattr(self.puzzle, "update_boss_station", None)
+        if callable(update_boss_station):
+            update_boss_station(dt, self.bosses.boss)
+        pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
+        if not pressure_was_active and pressure_is_active:
+            burst = getattr(self.puzzle, "enemy_pressure_burst", None)
+            if burst is not None:
+                self.walkers.apply_pressure_burst(
+                    float(burst["x"]), float(burst["y"]), float(burst["radius"]),
+                    tuple(burst["direction"]),
+                    half_angle=float(burst["half_angle"]),
+                    strength=float(burst["strength"]),
+                )
         if self.shades:
-            self.shades[0].record(dt, self.player)
-            if self.partner is not None:
-                self.shades[1].record(dt, self.partner)
+            shade_actors = []
+            for shade in self.shades:
+                shade.update(dt, self.puzzle.interact_from_shade)
+                if shade.actor is not None:
+                    shade_actors.append(shade.actor)
+            self.puzzle.update_shade_occupancy(shade_actors)
+        if hasattr(self.puzzle, "update_diver_occupancy"):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_diver_occupancy(active_players, dt)
+        if self.breath_system is not None:
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            for player_index, actor in enumerate(actors):
+                breath = self.breath_system.update(actor, dt, player_index)
+                if breath["warning_started"]:
+                    self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
+                if breath["damage"]:
+                    self._take_damage("under-ice air depletion", actor)
+        if hasattr(self.puzzle, "update_companion"):
+            previous_progress = self.puzzle.progress
+            previous_hint = self.puzzle.last_hint
+            # The diver who last commanded the companion owns its follow target.
+            # Either local player can issue commands; the companion is simulated once.
+            self.puzzle.update_companion(dt, self.player)
+            if (
+                (self.is_custom or getattr(self.puzzle, "show_companion_update_hints", False))
+                and self.puzzle.last_hint != previous_hint
+            ):
+                self._set_message(self.puzzle.last_hint)
+            if self.puzzle.progress != previous_progress and self.puzzle.completed:
+                message = (
+                    "The custom objective is complete. Swim to the exit."
+                    if self.is_custom
+                    else getattr(
+                        self.puzzle,
+                        "companion_completion_message",
+                        "The companion objective is complete. Swim to the exit.",
+                    )
+                )
+                self._set_message(message, 5.0)
+
+    def _step_boss_runtime(self, dt: float) -> None:
+        """Advance the active boss encounter and dispatch its gameplay events."""
         self._start_boss_if_ready()
         if self.is_bonus:
             if self.bonus_encounter is not None:
@@ -1517,21 +1761,19 @@ class Game:
             elif event == "defeated":
                 self._emit_audio_event("bossDefeated")
                 self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
-        self.projectiles = [item for item in self.projectiles if item.alive]
-        self._apply_hazards()
-        self._apply_light_hazards()
-        self._check_void_fall(self.player)
-        if self.partner is not None:
-            self._check_void_fall(self.partner)
-        self._collect_items()
-        self._check_exit()
+    
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
-        self.audio_events.append((name, details))
+        _append_bounded_event(self.audio_events, (name, details), MAX_AUDIO_EVENTS)
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
         self.status_message = message
         self.status_remaining = duration
+
+    def _set_exit_hint(self, message: str) -> None:
+        """Show an exit hint without replacing an active gameplay message."""
+        if self.status_remaining <= 0 or self.status_message == message:
+            self._set_message(message)
 
     def add_score(self, points: int | float) -> tuple[int, ...]:
         """Add shared run score and grant one life per crossed 10,000-point mark.
@@ -1540,27 +1782,41 @@ class Game:
         separately. Restored pre-feature snapshots therefore never replay a
         milestone that lies at or below their saved score.
         """
-        try:
-            amount = float(points)
-        except (TypeError, ValueError, OverflowError) as error:
-            raise ValueError("Score must be a finite non-negative number.") from error
-        if isinstance(points, bool) or not math.isfinite(amount) or amount < 0:
-            raise ValueError("Score must be a finite non-negative number.")
+        if (
+            isinstance(points, bool)
+            or not isinstance(points, (int, float))
+            or not math.isfinite(points)
+            or points < 0
+            or points > MAX_SCORE_INCREMENT
+        ):
+            raise ValueError(
+                f"Score must be a finite non-negative number no greater than "
+                f"{MAX_SCORE_INCREMENT}."
+            )
 
-        added = math.floor(amount)
+        added = math.floor(points)
         previous_score = self.score
         self.score += added
-        milestone = (previous_score // SCORE_LIFE_THRESHOLD + 1) * SCORE_LIFE_THRESHOLD
-        awards: list[int] = []
-        while milestone <= self.score:
-            self.lives = min(99, self.lives + 1)
-            awards.append(milestone)
-            self._emit_audio_event("bonusLife", source="score-milestone", threshold=milestone)
-            milestone += SCORE_LIFE_THRESHOLD
-        return tuple(awards)
+        first_milestone = previous_score // SCORE_LIFE_THRESHOLD + 1
+        milestone_count = (
+            self.score // SCORE_LIFE_THRESHOLD
+            - previous_score // SCORE_LIFE_THRESHOLD
+        )
+        awards = tuple(
+            milestone_number * SCORE_LIFE_THRESHOLD
+            for milestone_number in range(
+                first_milestone, first_milestone + milestone_count,
+            )
+        )
+        self.lives = min(MAX_LIVES, self.lives + milestone_count)
+        for milestone in awards:
+            self._emit_audio_event(
+                "bonusLife", source="score-milestone", threshold=milestone,
+            )
+        return awards
 
     def _sync_puzzle_geometry(self) -> None:
-        if self.is_bonus:
+        if self.is_bonus or self.is_tide_trial:
             return
         if self.is_custom:
             for field_id, platform in self._custom_kelp_gate_platforms.items():
@@ -1571,60 +1827,11 @@ class Game:
                 elif not blocked and present:
                     self.active_platforms.remove(platform)
             return
-        if self.world.number == 14:
-            for floe in FLOES:
-                old_platform = self._ice_floe_platforms[floe.id]
-                if old_platform in self.active_platforms:
-                    self.active_platforms.remove(old_platform)
-                x, y, angle = self.puzzle.floe_transform(floe.id)
-                surface_x = x - math.sin(angle) * floe.height / 2
-                surface_y = y + math.cos(angle) * floe.height / 2
-                platform = Platform(
-                    surface_x - floe.width / 2,
-                    surface_y,
-                    floe.width,
-                    16,
-                    True,
-                    "platform-" + floe.id,
-                    angle=angle,
-                )
-                self._ice_floe_platforms[floe.id] = platform
-                self.active_platforms.append(platform)
-            return
-        if self.world.number == 19:
-            gate_present = self._norns_gate in self.active_platforms
-            gate_blocked = not self.puzzle.states["shade-memory-plate"]
-            if gate_blocked and not gate_present:
-                self.active_platforms.append(self._norns_gate)
-            elif not gate_blocked and gate_present:
-                self.active_platforms.remove(self._norns_gate)
-            return
-        if self.world.number == 10:
-            for field_id, platform in self._kelp_gate_platforms.items():
-                blocked = self.puzzle.gate_blocked(field_id)
-                present = platform in self.active_platforms
-                if blocked and not present:
-                    self.active_platforms.append(platform)
-                elif not blocked and present:
-                    self.active_platforms.remove(platform)
-            return
-        if self.world.number != 1:
-            return
-        has_gate = self._closed_gate in self.active_platforms
-        if self.puzzle.states["bubble-vent"] and has_gate:
-            self.active_platforms.remove(self._closed_gate)
-        elif not self.puzzle.states["bubble-vent"] and not has_gate:
-            self.active_platforms.append(self._closed_gate)
-
-        has_shelf = self._seedshot_shelf in self.active_platforms
-        if self.puzzle.states["seedshot-bud"] and not has_shelf:
-            self.active_platforms.append(self._seedshot_shelf)
-        elif not self.puzzle.states["seedshot-bud"] and has_shelf:
-            self.active_platforms.remove(self._seedshot_shelf)
+        geometry_sync = _PUZZLE_GEOMETRY_SYNC.get(type(self.puzzle))
+        if geometry_sync is not None:
+            geometry_sync(self)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
-        if self.is_tide_trial or (self.world.number != 2 and not self.is_custom):
-            return
         player = player or self.player
         controls = controls or self.input
         is_partner = actor_index == 1
@@ -1634,44 +1841,48 @@ class Game:
         whistle_previous = self.partner_call_whistle_was_held if is_partner else self.call_whistle_was_held
         pulse_previous = self.partner_call_pulse_was_held if is_partner else self.call_pulse_was_held
         contact_previous = self.partner_call_contact_was_held if is_partner else self.call_contact_was_held
-        if whistle_held and not whistle_previous:
+        emit_call = getattr(self.puzzle, "emit_call", None)
+
+        def send_call(call: str, fallback_message: str) -> bool:
             previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "whistle", actor_index):
-                self._emit_audio_event("call", call="whistle")
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Whistle call sent."
-                )
-        if pulse_held and not pulse_previous:
-            previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "pulse", actor_index):
+            # Call audio and the generic pulse response are player actions in
+            # every mode. Puzzle-specific listeners opt in through emit_call.
+            if callable(emit_call) and not emit_call(player, call, actor_index):
+                return False
+            if call == "pulse":
                 self.walkers.apply_call_pulse(player.center_x, player.center_y)
-                self._emit_audio_event("call", call="pulse")
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
-                )
-        if contact_held and not contact_previous:
-            previous_hint = self.puzzle.last_hint
-            if self.puzzle.emit_call(player, "contact", actor_index):
-                self._emit_audio_event(
-                    "call", call="contact",
-                    source_x=player.center_x, listener_x=player.center_x, pan_range=900.0,
-                )
+            if call == "contact":
                 other_player = self.player if is_partner else self.partner
                 if other_player is not None and math.hypot(
                     other_player.center_x - player.center_x,
                     other_player.center_y - player.center_y,
-                ) <= 900.0:
+                ) <= CONTACT_CALL_RANGE:
                     record_response = getattr(self.puzzle, "record_contact_response", None)
                     if callable(record_response):
                         record_response(other_player, 1 - actor_index)
                     self._emit_audio_event(
                         "call", call="contact", pitch=0.92,
                         source_x=player.center_x, listener_x=other_player.center_x,
-                        pan_range=900.0,
+                        pan_range=CONTACT_CALL_RANGE,
                     )
-                self._set_message(
-                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Contact call sent."
+            if call == "contact":
+                self._emit_audio_event(
+                    "call", call=call,
+                    source_x=player.center_x, listener_x=player.center_x,
+                    pan_range=CONTACT_CALL_RANGE,
                 )
+            else:
+                self._emit_audio_event("call", call=call)
+            hint = self.puzzle.last_hint
+            self._set_message(hint if callable(emit_call) and hint != previous_hint else fallback_message)
+            return True
+
+        if whistle_held and not whistle_previous:
+            send_call("whistle", "Whistle call sent.")
+        if pulse_held and not pulse_previous:
+            send_call("pulse", "Harmony pulse sent.")
+        if contact_held and not contact_previous:
+            send_call("contact", "Contact call sent.")
         if is_partner:
             self.partner_call_whistle_was_held = whistle_held
             self.partner_call_pulse_was_held = pulse_held
@@ -1681,30 +1892,38 @@ class Game:
             self.call_pulse_was_held = pulse_held
             self.call_contact_was_held = contact_held
 
+    def _pulse_sonar(self, actor: Player, player_index: int) -> None:
+        """Apply the same puzzle, radar, caption and journal sonar path to either diver."""
+        self._emit_audio_event("sonar", **({"intensity": 0.72} if player_index else {}))
+        hint = "Partner sonar pulse emitted." if player_index else "Sonar pulse emitted."
+        if hasattr(self.puzzle, "sonar"):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                self.puzzle.sonar(actor, player_index=player_index)
+            else:
+                self.puzzle.sonar(actor)
+            hint = self.puzzle.last_hint or hint
+
+        returns = self._capture_sonar_returns(actor)
+        captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
+        self._record_journal_scan(actor)
+        if captions_enabled and returns:
+            captions = [
+                sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
+                for item in returns[:3]
+            ]
+            if len(returns) > 3:
+                captions.append(f"{len(returns) - 3} more sonar returns")
+            self._set_message("   ·   ".join(captions), 3.2)
+        else:
+            fallback = "Partner sonar pulse emitted." if player_index else "Sonar pulse emitted."
+            self._set_message(
+                hint if self.accessibility.get("sonar_hints", True) else fallback
+            )
+
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held:
-            self._emit_audio_event("sonar")
-            hint = "Sonar pulse emitted."
-            if hasattr(self.puzzle, "sonar"):
-                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                    self.puzzle.sonar(self.player, player_index=0)
-                else:
-                    self.puzzle.sonar(self.player)
-                hint = self.puzzle.last_hint or hint
-            returns = self._capture_sonar_returns(self.player)
-            captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
-            self._record_journal_scan(self.player)
-            if captions_enabled and returns:
-                captions = [
-                    sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
-                    for item in returns[:3]
-                ]
-                if len(returns) > 3:
-                    captions.append(f"{len(returns) - 3} more sonar returns")
-                self._set_message("   ·   ".join(captions), 3.2)
-            else:
-                self._set_message(hint if self.accessibility.get("sonar_hints", True) else "Sonar pulse emitted.")
+            self._pulse_sonar(self.player, 0)
         self.sonar_was_held = held
 
     def _capture_sonar_returns(self, actor: Player) -> list[dict[str, object]]:
@@ -1752,13 +1971,17 @@ class Game:
         active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
         guardians = (active_boss,) if active_boss is not None else ()
         origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
-        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0, ambient=self.world.decorations)
+        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=JOURNAL_SCAN_RADIUS, ambient=self.world.decorations)
         if result is None:
             return
         species, _distance = result
         if species[0] not in self.journal_discovered:
             self.journal_discovered.add(species[0])
-            self.journal_events.append({"id": species[0], "name": species[1], "kind": species[3]})
+            _append_bounded_event(
+                self.journal_events,
+                {"id": species[0], "name": species[1], "kind": species[3]},
+                MAX_JOURNAL_EVENTS,
+            )
             self._set_message(f"Journal entry recorded: {species[1]}.")
 
 
@@ -1768,7 +1991,8 @@ class Game:
         if not self.puzzle.completed and not (self.is_custom and self.custom_objective.get("type") == "defeat_boss"):
             return
         arena_x, _, _, _ = self.boss_arena
-        if self.player.x + self.player.width < arena_x:
+        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+        if not any(player.x + player.width >= arena_x for player in active_players):
             return
         if self.is_bonus:
             self.bonus_encounter = EchoEncounter(self.bonus_stage, self.boss_arena, self.difficulty)
@@ -1777,7 +2001,7 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
-        if self.world.number == 18:
+        if isinstance(self.puzzle, LevelEighteenPuzzle):
             self.puzzle.update_boss_station(0.0, self.bosses.boss)
         active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
         self._emit_audio_event("bossStarted", boss_id=active_boss_id)
@@ -1819,40 +2043,13 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
+                    f"{self.tide_trial['title']} complete. Swim to the exit."
+                    if self.is_tide_trial
+                    else f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
                     if self.is_bonus
-                    else "The reef gate is awake. Swim to the exit."
-                    if self.world.number == 1
-                    else "The garden lantern is lit. Swim to the exit."
-                    if self.world.number == 2
-                    else "The three reef hearts are restored. Enter the Coral Warden arena."
-                    if self.world.number == 3
-                    else "The three guardian mirrors are aligned. Swim to the vault exit."
-                    if self.world.number == 4
-                    else "The archive lift is powered. Swim to the exit."
-                    if self.world.number == 5
-                    else "The Colossus Sanctuary is powered. Swim to the guardian arena."
-                    if self.world.number == 6
-                    else "The rift gate is stabilized. Swim to the exit."
-                    if self.world.number == 8
-                    else "The rift anchors are stabilized. Enter the Abyss Emperor arena."
-                    if self.world.number == 9
-                    else "All three root gates are open. Swim to the exit."
-                    if self.world.number == 10
-                    else "The Mooncap Bloom is awake. Swim to the exit."
-                    if self.world.number == 11
-                    else "The Kelp Cathedral is restored. Swim to the Kelp Guardian." if self.world.number == 12
-                    else "The Frozen Labyrinth's aurora route is lit. Swim to the exit." if self.world.number == 13
-                    else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
-                    else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
-                    else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
-                    else "The Abyssal Engine is restarted. Enter the Pressure Throne and expose the Hadal Sovereign." if self.world.number == 18
-                    else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
-                    else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
-                    else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "The custom objective is complete. Swim to the exit."
                     if self.is_custom
-                    else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
+                    else campaign_completion_message(self.puzzle)
                 )
                 self._set_message(message, 5.0)
         if not is_partner:
@@ -1863,16 +2060,7 @@ class Game:
             return
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held:
-            self._emit_audio_event("sonar", intensity=0.72)
-            hint = "Partner sonar pulse emitted."
-            if hasattr(self.puzzle, "sonar"):
-                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                    self.puzzle.sonar(self.partner, player_index=1)
-                else:
-                    self.puzzle.sonar(self.partner)
-                hint = self.puzzle.last_hint or hint
-            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
-            self._record_journal_scan(self.partner)
+            self._pulse_sonar(self.partner, 1)
         self.partner_sonar_was_held = held
 
     def _fire(self, player: Player) -> None:
@@ -1880,10 +2068,10 @@ class Game:
         self._emit_audio_event("shoot")
         x = player.x + player.width + 2 if player.facing > 0 else player.x - 10
         y = player.y + player.height * 0.48
-        velocity_x = 560 * player.facing
+        velocity_x = PROJECTILE_SPEED * player.facing
         if player.double_shot:
-            self.projectiles.append(Projectile(x, y - 3, velocity_x, -65))
-            self.projectiles.append(Projectile(x, y + 3, velocity_x, 65))
+            self.projectiles.append(Projectile(x, y - 3, velocity_x, -PROJECTILE_SPREAD_SPEED))
+            self.projectiles.append(Projectile(x, y + 3, velocity_x, PROJECTILE_SPREAD_SPEED))
         else:
             self.projectiles.append(Projectile(x, y, velocity_x))
 
@@ -1893,7 +2081,7 @@ class Game:
         """Apply the same input edge, cooldown and firing path to either diver."""
         if not controls.is_down("shoot") or getattr(self, cooldown_attribute) > 0:
             return
-        setattr(self, cooldown_attribute, 0.22)
+        setattr(self, cooldown_attribute, PLAYER_SHOT_COOLDOWN_SECONDS)
         self._fire(player)
 
     def _update_partner_shooting(self, dt: float) -> None:
@@ -1933,10 +2121,11 @@ class Game:
             )
             if device:
                 self._emit_audio_event("seedshotGrow")
-                if self.puzzle.activate_seedshot_bud():
-                    self._set_message(self.puzzle.last_hint)
-                elif self.puzzle.last_hint:
-                    self._set_message(self.puzzle.last_hint)
+                activate = getattr(self.puzzle, "activate_shootable", None)
+                if callable(activate):
+                    activate(device.id)
+                    if self.puzzle.last_hint:
+                        self._set_message(self.puzzle.last_hint)
                 projectile.alive = False
                 continue
 
@@ -1947,7 +2136,7 @@ class Game:
                 projectile.alive = False
                 if defeated:
                     self._emit_audio_event("enemyDefeat")
-                    awards = self.add_score(250)
+                    awards = self.add_score(SHOT_ENEMY_SCORE_AWARD)
                     message = "Enemy defeated. +250 points."
                     if awards:
                         message += " Extra life earned at " + ", ".join(f"{mark:,}" for mark in awards) + " points."
@@ -1962,7 +2151,7 @@ class Game:
                 continue
             collector = next((
                 player for player in players
-                if _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, 30, 30)
+                if _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, PICKUP_COLLISION_SIZE, PICKUP_COLLISION_SIZE)
             ), None)
             if collector is None:
                 continue
@@ -1974,7 +2163,7 @@ class Game:
                 self._apply_power_up(item.power_up or "", collector)
             elif item.kind == "life":
                 self._emit_audio_event("bonusLife")
-                self.lives = min(99, self.lives + 1)
+                self.lives = min(MAX_LIVES, self.lives + 1)
                 self._set_message("Bonus life collected.")
             elif item.kind == "checkpoint":
                 self._emit_audio_event("checkpoint")
@@ -1984,7 +2173,7 @@ class Game:
                 self.badges.add(self.world.number)
                 self._set_message(f"{self.world.world_name} badge collected.")
             elif item.kind == "pearl":
-                self.add_score(500)
+                self.add_score(PEARL_SCORE_AWARD)
                 self._set_message("Pearl clam collected. +500 points!")
 
     def _set_size(self, scale: float) -> None:
@@ -2034,13 +2223,13 @@ class Game:
 
         if player.protection_hits > 0:
             player.protection_hits -= 1
-            player.invulnerability_seconds = 0.65
+            player.invulnerability_seconds = PROTECTION_INVULNERABILITY_SECONDS
             if player.protection_hits == 0 and player.active_power_up == "bubble-shell":
                 player.active_power_up = None
             self._set_message("Bubble protection absorbed the hit.")
             return False
 
-        player.invulnerability_seconds = 1.1
+        player.invulnerability_seconds = PLAYER_DAMAGE_INVULNERABILITY_SECONDS
         player.vy = -230.0
         player.vx = -player.facing * 110.0
         damage = max(1, int(amount))
@@ -2063,11 +2252,11 @@ class Game:
                 x1, y1 = segment["from"]
                 x2, y2 = segment["to"]
                 padding = max(0.0, float(segment.get("width", 0.0))) / 2
-                left = min(x1, x2) - padding
-                top = min(y1, y2) - padding
-                width = abs(x2 - x1) + padding * 2
-                height = abs(y2 - y1) + padding * 2
-                if _overlaps(player.x, player.y, player.width, player.height, left, top, width, height):
+                if _segment_intersects_rect(
+                    x1, y1, x2, y2,
+                    player.x - padding, player.y - padding,
+                    player.width + padding * 2, player.height + padding * 2,
+                ):
                     self._take_damage(f"{segment.get('source', 'light beam')} hazard", player)
                     break
 
@@ -2137,10 +2326,10 @@ class Game:
 
     def _recover_at_checkpoint(self) -> None:
         self.deaths += 1
-        self.lives = 3
+        self.lives = RECOVERY_LIVES
         self._clear_power_up()
         destination = self.checkpoint or self.world.start
-        self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        self._respawn(destination, invulnerability=RECOVERY_INVULNERABILITY_SECONDS, freeze=RECOVERY_FREEZE_SECONDS)
         if self.is_custom and self.custom_moving_platforms is not None:
             self.custom_moving_platforms.reset()
         if self.partner is not None:
@@ -2148,7 +2337,7 @@ class Game:
             self._place_at_supported_spawn(
                 self.partner, (partner_x, destination[1]),
             )
-            self.partner.invulnerability_seconds = 1.5
+            self.partner.invulnerability_seconds = RECOVERY_INVULNERABILITY_SECONDS
             self.partner.protection_hits = 0
             self.partner.active_power_up = None
             self.partner.size_scale = 1.0
@@ -2176,7 +2365,7 @@ class Game:
         player = player or self.player
         is_partner = player is self.partner
         cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds
-        if player.y <= GROUND_Y + 120 or cooldown > 0:
+        if player.y <= GROUND_Y + FALL_RECOVERY_MARGIN or cooldown > 0:
             return
 
         if self.surface_system is not None:
@@ -2190,9 +2379,9 @@ class Game:
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
-            self.partner_fall_recovery_seconds = 0.6
+            self.partner_fall_recovery_seconds = RECOVERY_FREEZE_SECONDS
         else:
-            self.fall_recovery_seconds = 0.6
+            self.fall_recovery_seconds = RECOVERY_FREEZE_SECONDS
         if self.lives <= 0:
             self._recover_at_checkpoint()
             return
@@ -2208,14 +2397,14 @@ class Game:
             player.x, player.y = other_player.x, other_player.y
             player.vx = player.vy = 0.0
             player.grounded = True
-            player.invulnerability_seconds = 1.1
-            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
+            self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         elif not is_partner:
-            self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
+            self._respawn(self.world.start, invulnerability=PLAYER_FALL_INVULNERABILITY_SECONDS, freeze=RECOVERY_FREEZE_SECONDS)
         else:
             self._place_at_supported_spawn(player, self.world.start)
-            player.invulnerability_seconds = 1.1
-            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+            player.invulnerability_seconds = PLAYER_FALL_INVULNERABILITY_SECONDS
+            self.freeze_seconds = max(self.freeze_seconds, RECOVERY_FREEZE_SECONDS)
         self._set_message(
             f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
         )
@@ -2230,18 +2419,18 @@ class Game:
         inside = [_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players]
         if not all(inside):
             if any(inside):
-                self._set_message("Both divers must reach the exit to finish together.")
+                self._set_exit_hint("Both divers must reach the exit to finish together.")
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
-            self._set_message(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
+            self._set_exit_hint(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
             return
         if self.is_bonus:
             if self.bonus_encounter is None or not self.bonus_encounter.defeated:
-                self._set_message("The Echo guardian must be defeated before leaving the arena.")
+                self._set_exit_hint("The Echo guardian must be defeated before leaving the arena.")
                 return
         elif self.world.boss_id and not self.bosses.defeated:
-            self._set_message("The guardian must be defeated before leaving the arena.")
+            self._set_exit_hint("The guardian must be defeated before leaving the arena.")
             return
         self.level_complete = True
         if self.is_bonus:

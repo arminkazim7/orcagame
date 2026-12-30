@@ -68,9 +68,9 @@ def build_hud_chips(game: object) -> tuple[tuple[str, str, str], ...]:
     if not getattr(game, "is_bonus", False) and not getattr(game, "is_tide_trial", False):
         chips.append(("✪", f"{len(getattr(game, 'badges', ()))}/21", "Badges"))
 
-    if game.world.number == 13 and hasattr(game.puzzle, "air"):
-        chips.append(("air", f"{round(game.puzzle.air)}%", "Air"))
-        if game.partner is not None and game.breath_system is not None:
+    if game.world.number == 13 and game.breath_system is not None:
+        chips.append(("air", f"{round(game.breath_system.state_for(0).air)}%", "Air"))
+        if game.partner is not None:
             chips.append(("air", f"P2 {round(game.breath_system.state_for(1).air)}%", "Partner air"))
 
     if game.pressure_depth is not None:

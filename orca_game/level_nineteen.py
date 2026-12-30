@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-from .models import Player
+from .models import Platform, Player
 from .puzzle import PuzzleDevice
 from .environment import LightPropagationSystem
 
@@ -539,3 +539,20 @@ class LevelNineteenPuzzle:
             receiver["id"] == "fjord-prism" and receiver["active"]
             for receiver in result["receivers"]
         )
+
+
+def sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform):
+    """Synchronize the optional Norn's Shade cache gate."""
+    gate_present = gate_platform in active_platforms
+    gate_blocked = not puzzle.states["shade-memory-plate"]
+    if gate_blocked and not gate_present:
+        active_platforms.append(gate_platform)
+    elif not gate_blocked and gate_present:
+        active_platforms.remove(gate_platform)
+
+
+def create_level_nineteen_shade_gate():
+    """Build the optional Norn's Shade cache gate."""
+    from .models import Platform
+
+    return Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
