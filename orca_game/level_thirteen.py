@@ -210,20 +210,3 @@ class LevelThirteenPuzzle:
     def update(self, dt: float) -> None:
         self._refresh_light_network()
 
-
-        self.air = max(0.0, self.air - self.air_drain_per_second * elapsed)
-        if self.air > 0.0:
-            self.air_grace_remaining = self.air_grace_seconds
-            self.air_damage_remaining = self.air_damage_interval_seconds
-            if self.air > self.air_warning_at:
-                self.air_warning_shown = False
-            return False
-
-        if self.air_grace_remaining > 0.0:
-            self.air_grace_remaining = max(0.0, self.air_grace_remaining - elapsed)
-            return False
-        self.air_damage_remaining -= elapsed
-        if self.air_damage_remaining <= 0.0:
-            self.air_damage_remaining = self.air_damage_interval_seconds
-            return True
-        return False
