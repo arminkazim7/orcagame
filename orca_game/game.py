@@ -697,6 +697,67 @@ class Game:
         if self.is_tide_trial:
             self.breath_system = None
 
+    def _validate_transition_breath_geometry(self, next_zone, next_pockets) -> None:
+        """Validate the complete candidate breath profile before committing it."""
+        if self.breath_system is None or (
+            next_zone is None and next_pockets is None
+        ):
+            return
+        candidate_zone = (
+            next_zone if next_zone is not None else self.breath_system.zone
+        )
+        candidate_pockets = (
+            next_pockets if next_pockets is not None else self.breath_system.pockets
+        )
+        if not 1 <= len(candidate_pockets) <= 32:
+            raise ValueError("Breath system requires between 1 and 32 pockets")
+        zx, zy, zw, zh = candidate_zone
+        for item in candidate_pockets:
+            if (
+                not isinstance(item, BreathPocket)
+                or not isinstance(item.id, str) or not item.id
+                or not all(type(value) in (int, float) and math.isfinite(value)
+                           for value in (item.x, item.y, item.width, item.height))
+                or item.width <= 0 or item.height <= 0
+                or item.x < zx or item.y < zy
+                or item.x + item.width > zx + zw
+                or item.y + item.height > zy + zh
+            ):
+                raise ValueError("Invalid breathing-pocket definition")
+
+    def _validate_transition_pressure_geometry(
+        self, pressure_systems, next_zone, next_domes,
+    ) -> None:
+        """Validate every candidate pressure profile before committing changes."""
+        if not pressure_systems or (next_zone is None and next_domes is None):
+            return
+        for system in pressure_systems:
+            candidate_zone = (
+                next_zone if next_zone is not None else system.zone
+            )
+            candidate_domes = (
+                next_domes if next_domes is not None else system.domes
+            )
+            if not 1 <= len(candidate_domes) <= 12:
+                raise ValueError("Pressure system requires between 1 and 12 domes")
+            zx, zy, zw, zh = candidate_zone
+            for item in candidate_domes:
+                if (
+                    not isinstance(item, PressureDome)
+                    or not isinstance(item.id, str) or not item.id
+                    or not all(type(value) in (int, float) and math.isfinite(value)
+                               for value in (item.x, item.y, item.width, item.height))
+                    or item.width <= 0 or item.height <= 0
+                    or item.x < zx or item.y < zy
+                    or item.x + item.width > zx + zw
+                    or item.y + item.height > zy + zh
+                    or (item.device_id is not None and (
+                        not isinstance(item.device_id, str) or not item.device_id
+                        or type(item.device_value) not in (bool, int, str)
+                    ))
+                ):
+                    raise ValueError("Invalid pressure dome definition")
+
     def transition_environment(
         self,
         *,
@@ -806,63 +867,10 @@ class Game:
                 dome_ids.add(item.id)
             next_pressure_domes = tuple(pressure_domes)
 
-        # Validate the complete candidate profiles, including unchanged geometry.
-        # Shrinking a zone without supplying replacement pockets/domes must not
-        # leave the live system with invalid authored geometry.
-        if self.breath_system is not None and (
-            next_breath_zone is not None or next_breath_pockets is not None
-        ):
-            candidate_zone = (
-                next_breath_zone if next_breath_zone is not None else self.breath_system.zone
-            )
-            candidate_pockets = (
-                next_breath_pockets if next_breath_pockets is not None else self.breath_system.pockets
-            )
-            if not 1 <= len(candidate_pockets) <= 32:
-                raise ValueError("Breath system requires between 1 and 32 pockets")
-            zx, zy, zw, zh = candidate_zone
-            for item in candidate_pockets:
-                if (
-                    not isinstance(item, BreathPocket)
-                    or not isinstance(item.id, str) or not item.id
-                    or not all(type(value) in (int, float) and math.isfinite(value)
-                               for value in (item.x, item.y, item.width, item.height))
-                    or item.width <= 0 or item.height <= 0
-                    or item.x < zx or item.y < zy
-                    or item.x + item.width > zx + zw
-                    or item.y + item.height > zy + zh
-                ):
-                    raise ValueError("Invalid breathing-pocket definition")
-
-        if pressure_systems and (
-            next_pressure_zone is not None or next_pressure_domes is not None
-        ):
-            for system in pressure_systems:
-                candidate_zone = (
-                    next_pressure_zone if next_pressure_zone is not None else system.zone
-                )
-                candidate_domes = (
-                    next_pressure_domes if next_pressure_domes is not None else system.domes
-                )
-                if not 1 <= len(candidate_domes) <= 12:
-                    raise ValueError("Pressure system requires between 1 and 12 domes")
-                zx, zy, zw, zh = candidate_zone
-                for item in candidate_domes:
-                    if (
-                        not isinstance(item, PressureDome)
-                        or not isinstance(item.id, str) or not item.id
-                        or not all(type(value) in (int, float) and math.isfinite(value)
-                                   for value in (item.x, item.y, item.width, item.height))
-                        or item.width <= 0 or item.height <= 0
-                        or item.x < zx or item.y < zy
-                        or item.x + item.width > zx + zw
-                        or item.y + item.height > zy + zh
-                        or (item.device_id is not None and (
-                            not isinstance(item.device_id, str) or not item.device_id
-                            or type(item.device_value) not in (bool, int, str)
-                        ))
-                    ):
-                        raise ValueError("Invalid pressure dome definition")
+        self._validate_transition_breath_geometry(next_breath_zone, next_breath_pockets)
+        self._validate_transition_pressure_geometry(
+            pressure_systems, next_pressure_zone, next_pressure_domes,
+        )
 
         # Commit only after every requested geometry change has validated.
         if next_surface_profile is not None:
