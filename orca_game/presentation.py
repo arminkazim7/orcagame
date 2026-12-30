@@ -1073,13 +1073,14 @@ class Presentation:
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)
             centred("Choose a guardian or the final boss to challenge directly", 112, small, muted)
+            boss_font = pygame.font.Font(None, max(16, round(font.get_height() * 0.82)))
             for index, (boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
-                y = 126 + index * 25
+                y = 136 + index * 23
                 selected = index == self.boss_index
                 world_label = "FINAL" if level == 24 else f"WORLD {(level + 2) // 3}"
                 defeated = boss_id in self.defeated_bosses
                 status = "  ·  DEFEATED" if defeated else ""
-                label = font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
+                label = boss_font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
                 screen.blit(label, (width // 2 - label.get_width() // 2, y))
             centred("← / → SELECT   ENTER FIGHT   ESC BACK", height - 46, small, muted)
         elif self.mode == "custom_levels":
