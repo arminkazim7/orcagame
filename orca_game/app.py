@@ -229,6 +229,82 @@ def _routes_gameplay_keydown(event, previous_mode: str, current_mode: str, game)
 MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
 
+class AppController:
+    """Own custom-run lifecycle transitions independently of the SDL loop.
+
+    The desktop bootstrap still owns frame timing and presentation. This first
+    controller boundary centralizes the stateful custom-run transitions so they
+    can be exercised with fake stores and a real Presentation.
+    """
+
+    def __init__(self, presentation, resume_store, custom_levels_directory):
+        self.presentation = presentation
+        self.resume_store = resume_store
+        self.custom_levels_directory = Path(custom_levels_directory)
+        self.game: Game | None = None
+        self.custom_mode = False
+        self.custom_resume_store = None
+        self.resume_snapshot = None
+        self.resume_save_elapsed = 0.0
+
+    def start_custom_run(self, requested_path: str, game: Game | None, resume_snapshot=None):
+        """Validate and enter a custom run, preserving the campaign checkpoint."""
+        self.resume_snapshot = resume_snapshot
+        try:
+            candidate_game = create_custom_level_game(requested_path)
+            candidate_store = CustomResumeDataStore(
+                candidate_game.custom_resume_path, candidate_game.custom_resume_id
+            )
+            custom_snapshot = candidate_store.load()
+            if custom_snapshot is not None:
+                restore_custom_game(
+                    candidate_game, custom_snapshot, candidate_game.custom_resume_id
+                )
+                self.presentation.save_notice = "Custom level progress restored."
+            elif candidate_store.last_error:
+                self.presentation.save_notice = (
+                    "Custom resume unavailable: " + candidate_store.last_error
+                )
+            _apply_presentation_profile(candidate_game, self.presentation)
+            if (not self.custom_mode and game is not None
+                    and _save_campaign_resume(self.resume_store, game, self.custom_mode)):
+                self.resume_snapshot = snapshot_game(game)
+                self.presentation.resume_available = True
+            if game is not None:
+                game.stop()
+            self.game = candidate_game
+            self.custom_resume_store = candidate_store
+            self.custom_mode = True
+            self.resume_save_elapsed = 0.0
+            self.presentation.mode = "playing"
+            self.presentation.custom_run_active = True
+            self.presentation._last_deaths = candidate_game.deaths
+            return candidate_game
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            self.presentation.save_notice = "Could not start custom level: " + str(error)
+            for entry in self.presentation.custom_level_entries:
+                if entry.get("path") == requested_path:
+                    entry["valid"] = False
+                    entry["status"] = "Invalid"
+                    entry["detail"] = str(error)
+                    break
+            return None
+
+    def leave_custom_run(self, game: Game | None) -> None:
+        """Persist the custom checkpoint and release its isolated runtime."""
+        if game is not None and not game.level_complete:
+            _save_custom_resume(self.custom_resume_store, game)
+        self.custom_mode = False
+        self.custom_resume_store = None
+        self.presentation.custom_run_active = False
+        if game is not None:
+            game.stop()
+        self.game = None
+        self.presentation.set_custom_level_entries(
+            scan_custom_levels(self.custom_levels_directory)
+        )
+
+
 async def main(level_path: str | None = None) -> None:
     pygame.init()
     try:
@@ -286,6 +362,12 @@ async def main(level_path: str | None = None) -> None:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
+    controller = AppController(presentation, resume_store, custom_levels_directory)
+    controller.game = game
+    controller.custom_mode = custom_mode
+    controller.custom_resume_store = custom_resume_store
+    controller.resume_snapshot = resume_snapshot
+    controller.resume_save_elapsed = resume_save_elapsed
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
@@ -493,54 +575,19 @@ async def main(level_path: str | None = None) -> None:
             if presentation.pending_custom_level_path is not None:
                 requested_path = presentation.pending_custom_level_path
                 presentation.pending_custom_level_path = None
-                try:
-                    candidate_game = create_custom_level_game(requested_path)
-                    candidate_resume_store = CustomResumeDataStore(
-                        candidate_game.custom_resume_path, candidate_game.custom_resume_id
-                    )
-                    custom_snapshot = candidate_resume_store.load()
-                    if custom_snapshot is not None:
-                        restore_custom_game(
-                            candidate_game, custom_snapshot, candidate_game.custom_resume_id
-                        )
-                        presentation.save_notice = "Custom level progress restored."
-                    elif candidate_resume_store.last_error:
-                        presentation.save_notice = (
-                            "Custom resume unavailable: " + candidate_resume_store.last_error
-                        )
-                    _apply_presentation_profile(candidate_game, presentation)
-                    if (not custom_mode and game is not None
-                            and _save_campaign_resume(resume_store, game, custom_mode)):
-                        resume_snapshot = snapshot_game(game)
-                        presentation.resume_available = True
-                    if game is not None:
-                        game.stop()
-                    game = candidate_game
-                    custom_resume_store = candidate_resume_store
-                    presentation.mode = "playing"
-                    presentation.custom_run_active = True
-                    presentation._last_deaths = game.deaths
-                    custom_mode = True
-                    resume_save_elapsed = 0.0
-                except (OSError, ValueError, TypeError, KeyError) as error:
-                    presentation.save_notice = "Could not start custom level: " + str(error)
-                    for entry in presentation.custom_level_entries:
-                        if entry.get("path") == requested_path:
-                            entry["valid"] = False
-                            entry["status"] = "Invalid"
-                            entry["detail"] = str(error)
-                            break
+                game = controller.start_custom_run(requested_path, game, resume_snapshot)
+                if game is not None:
+                    custom_mode = controller.custom_mode
+                    custom_resume_store = controller.custom_resume_store
+                    resume_snapshot = controller.resume_snapshot
+                    resume_save_elapsed = controller.resume_save_elapsed
 
             if custom_mode and presentation.mode == "custom_levels":
-                if game is not None and not game.level_complete:
-                    _save_custom_resume(custom_resume_store, game)
-                custom_mode = False
-                custom_resume_store = None
-                presentation.custom_run_active = False
-                if game is not None:
-                    game.stop()
-                game = None
-                presentation.set_custom_level_entries(scan_custom_levels(custom_levels_directory))
+                controller.leave_custom_run(game)
+                custom_mode = controller.custom_mode
+                custom_resume_store = controller.custom_resume_store
+                game = controller.game
+
 
             if game is not None:
                 _configure_game_bindings(game, presentation.control_bindings)
