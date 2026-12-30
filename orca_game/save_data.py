@@ -57,8 +57,8 @@ TRAIL_STYLES = {"none", "bubbles", "stardust", "coral"}
 VICTORY_EFFECTS = {"aurora", "burst", "bubbles"}
 PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
 DEFAULT_CONTROL_BINDINGS = {
-    "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b"},
-    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal", "call_whistle": "keypad multiply", "call_pulse": "keypad add", "call_contact": "keypad subtract"},
+    "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b", "shade_record": "r", "shade_play": "t"},
+    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "enter", "interact": "keypad 0", "sonar": "keypad decimal", "call_whistle": "keypad multiply", "call_pulse": "keypad add", "call_contact": "keypad subtract", "shade_record": "keypad divide", "shade_play": "keypad 5"},
 }
 LEGACY_DEFAULT_PLAYER2_BINDINGS = {
     "left": "left", "right": "right", "up": "up", "down": "down",
