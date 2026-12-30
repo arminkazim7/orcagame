@@ -35,8 +35,29 @@ TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
 VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 
+# (sprite/variant ID, display name, campaign arena level, mechanics ID)
+BOSS_MODE_ENTRIES = (
+    ("coral-warden", "Coral Warden", 3, "coral-warden"),
+    ("coral-warden-ascendant", "Coral Warden · Ascendant", 3, "coral-warden"),
+    ("ruin-colossus", "Ruin Colossus", 6, "ruin-colossus"),
+    ("ruin-colossus-echo", "Ruin Colossus · Echo", 6, "ruin-colossus"),
+    ("abyss-emperor", "Abyss Emperor", 9, "abyss-emperor"),
+    ("abyss-emperor-void", "Abyss Emperor · Void", 9, "abyss-emperor"),
+    ("kelp-guardian", "Kelp Guardian", 12, "kelp-guardian"),
+    ("kelp-guardian-thorn", "Kelp Guardian · Thorn", 12, "kelp-guardian"),
+    ("ice-leviathan", "Ice Leviathan", 15, "ice-leviathan"),
+    ("ice-leviathan-whiteout", "Ice Leviathan · Whiteout", 15, "ice-leviathan"),
+    ("hadal-sovereign", "Hadal Sovereign", 18, "hadal-sovereign"),
+    ("hadal-sovereign-pressure", "Hadal Sovereign · Pressure", 18, "hadal-sovereign"),
+    ("frost-jotunn", "Frost Jötunn", 21, "frost-jotunn"),
+    ("frost-jotunn-ragnarok", "Frost Jötunn · Ragnarok", 21, "frost-jotunn"),
+    ("primordial-convergence", "Primordial Convergence · Final Boss", 24, None),
+)
+
+
 TITLE_ITEMS = (
     ("play", "Expedition World Map", "ENTER"),
+    ("boss_mode", "Boss Mode", "F"),
     ("custom_levels", "Custom Levels", "U"),
     ("resume", "Resume Last Run", "R"),
     ("journal", "Expedition Journal", "J"),
@@ -46,7 +67,7 @@ TITLE_ITEMS = (
     ("tides", "Daily Tide Trials", "T"),
 )
 TITLE_HOTKEYS = {
-    "custom_levels": pygame.K_u, "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
+    "boss_mode": pygame.K_f, "custom_levels": pygame.K_u, "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
 }
 
 
@@ -61,6 +82,8 @@ class Presentation:
         self.title_index_selected = 0
         self.world_index = 0
         self.stage_index = 0
+        self.boss_index = 0
+        self.defeated_bosses: set[str] = set()
         self.selected_level = 1
         self.pending_intro_level: int | None = None
         self.custom_level_entries: list[dict] = []
@@ -163,8 +186,8 @@ class Presentation:
         self.badges.update(range(1, 22))
         self.save_notice = "GTA6 CHEAT ENABLED — all campaign and bonus content unlocked."
 
-    def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
-        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+    def begin(self, *, level: int | None = None, bonus: int | None = None, boss_id: str | None = None, boss_sprite_id: str | None = None) -> Game:
+        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, boss_id=boss_id, boss_sprite_id=boss_sprite_id, coop=self.options["local_coop"])
         if not game.is_bonus and not game.is_tide_trial:
             # The gameplay HUD reads Game.badges; seed it with the profile-wide
             # campaign collection so its total matches the Badge Collection page.
@@ -220,6 +243,7 @@ class Presentation:
             "cheat_unlocked": self.cheat_unlocked,
             "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
+            "defeated_bosses": sorted(self.defeated_bosses),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
         }
@@ -258,11 +282,22 @@ class Presentation:
         self.orcalord_notice_pending = False
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
+        self.defeated_bosses = set(data.get("defeated_bosses", []))
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
 
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
+            return
+        if getattr(game, "is_boss_mode", False):
+            if game.level_complete:
+                boss_id = getattr(game, "boss_mode_id", None)
+                if isinstance(boss_id, str) and boss_id:
+                    self.defeated_bosses.add(boss_id)
+                self.mode = "victory"
+            elif game.deaths > self._last_deaths:
+                self._last_deaths = game.deaths
+                self.mode = "recovery"
             return
         self.badges.update(
             badge for badge in getattr(game, "badges", set())
@@ -508,6 +543,18 @@ class Presentation:
                     for action, hotkey in TITLE_HOTKEYS.items():
                         if key == hotkey:
                             self._activate_title_action(action)
+            elif self.mode == "boss_select":
+                if key in (pygame.K_LEFT, pygame.K_a, pygame.K_UP, pygame.K_w):
+                    self.boss_index = (self.boss_index - 1) % len(BOSS_MODE_ENTRIES)
+                elif key in (pygame.K_RIGHT, pygame.K_d, pygame.K_DOWN, pygame.K_s):
+                    self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                    if boss_id == "primordial-convergence":
+                        return self.begin(bonus=8, boss_sprite_id=boss_id)
+                    return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "worlds":
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.world_index = (self.world_index - 1) % len(WORLDS)
@@ -638,7 +685,13 @@ class Presentation:
                 elif key == pygame.K_m:
                     self.mode = "custom_levels" if self.custom_run_active else "title"
             elif self.mode == "victory":
-                if self.custom_run_active and key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE, pygame.K_m):
+                if game is not None and getattr(game, "is_boss_mode", False):
+                    if key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
+                        self.mode = "boss_select"
+                    elif key in (pygame.K_m, pygame.K_ESCAPE):
+                        self.mode = "title"
+                elif self.custom_run_active and key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE, pygame.K_m):
                     self.mode = "custom_levels"
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     if game is not None and getattr(game, "is_tide_trial", False):
@@ -743,6 +796,18 @@ class Presentation:
         elif self.mode == "badges":
             if y > WINDOW_HEIGHT - 58:
                 self.mode = "title"
+        elif self.mode == "boss_select":
+            if y > WINDOW_HEIGHT - 62:
+                self.mode = "title"
+            elif y < 112:
+                self.boss_index = (self.boss_index - 1) % len(BOSS_MODE_ENTRIES)
+            elif y > 350:
+                self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
+            else:
+                boss_id, _name, level, mechanics_id = BOSS_MODE_ENTRIES[self.boss_index]
+                if boss_id == "primordial-convergence":
+                    return self.begin(bonus=8, boss_sprite_id=boss_id)
+                return self.begin(level=level, boss_id=mechanics_id, boss_sprite_id=boss_id)
         elif self.mode == "custom_levels":
             row_index = (y - 112) // 48
             start = min(max(0, self.custom_level_index - 6), max(0, len(self.custom_level_entries) - 7))
@@ -809,7 +874,13 @@ class Presentation:
                 name = self.option_names[self.option_index][0]
                 self.options[name] = not self.options[name]
         elif self.mode == "victory":
-            if self.custom_run_active:
+            if game is not None and getattr(game, "is_boss_mode", False):
+                if y > 390:
+                    self.mode = "title"
+                elif y > 320:
+                    self.boss_index = (self.boss_index + 1) % len(BOSS_MODE_ENTRIES)
+                    self.mode = "boss_select"
+            elif self.custom_run_active:
                 self.mode = "custom_levels"
             elif y > 390:
                 self.mode = "title"
@@ -999,6 +1070,19 @@ class Presentation:
 
         if self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
+        elif self.mode == "boss_select":
+            centred("BOSS MODE", 55, title_font, accent)
+            centred("Choose a guardian or the final boss to challenge directly", 112, small, muted)
+            boss_font = pygame.font.Font(None, max(16, round(font.get_height() * 0.82)))
+            for index, (boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
+                y = 136 + index * 23
+                selected = index == self.boss_index
+                world_label = "FINAL" if level == 24 else f"WORLD {(level + 2) // 3}"
+                defeated = boss_id in self.defeated_bosses
+                status = "  ·  DEFEATED" if defeated else ""
+                label = boss_font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
+                screen.blit(label, (width // 2 - label.get_width() // 2, y))
+            centred("← / → SELECT   ENTER FIGHT   ESC BACK", height - 46, small, muted)
         elif self.mode == "custom_levels":
             self._draw_custom_levels(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "briefing":
@@ -1138,8 +1222,12 @@ class Presentation:
                 trial = game.tide_trial
                 centred(f"Tide Trial {trial['tier'].upper()} · {trial['realm']['name']}", 310, small, muted)
                 centred("Share code: " + trial["share_code"], 338, small, accent)
-            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 375, font, accent)
-            centred("M  ·  MAIN MENU", 405, small)
+            if game is not None and getattr(game, "is_boss_mode", False):
+                centred("ENTER  ·  NEXT BOSS", 375, font, accent)
+                centred("M / ESC  ·  MAIN MENU", 405, small)
+            else:
+                centred("ENTER  ·  NEXT STAGE / REALM SELECT", 375, font, accent)
+                centred("M  ·  MAIN MENU", 405, small)
         if self.mode == "victory" and not self.options["reduced_motion"]:
             self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
@@ -1162,6 +1250,9 @@ class Presentation:
     def _activate_title_action(self, action: str) -> None:
         if action == "play":
             self.mode = "atlas"
+        elif action == "boss_mode":
+            self.boss_index = 0
+            self.mode = "boss_select"
         elif action == "custom_levels":
             self.open_custom_levels("title")
         elif action == "resume":

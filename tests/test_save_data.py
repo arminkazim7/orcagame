@@ -652,3 +652,20 @@ def test_tide_records_accept_real_leap_day():
         "2024-02-29:hard": {"best_time_ms": 1200, "clears": 1},
     }
     assert validate_save(data) == (True, [])
+
+
+
+def test_defeated_bosses_are_validated_and_legacy_current_saves_default_empty():
+    from orca_game.save_data import default_save, migrate_save, validate_save
+
+    saved = default_save()
+    assert saved["defeated_bosses"] == []
+    saved["defeated_bosses"] = ["coral-warden", "primordial-convergence"]
+    assert validate_save(saved) == (True, [])
+
+    saved["defeated_bosses"] = ["not-a-boss"]
+    assert validate_save(saved)[0] is False
+
+    legacy_current = default_save()
+    legacy_current.pop("defeated_bosses")
+    assert migrate_save(legacy_current)["defeated_bosses"] == []
