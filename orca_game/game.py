@@ -77,6 +77,7 @@ class CustomPressureNetworkRuntime:
     active: bool = False
     warning: float = 0.0
     pending_burst: bool = False
+    just_fired: bool = False
 
 
 def _same_typed_state(actual, expected) -> bool:
@@ -1130,12 +1131,26 @@ class Game:
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
-        for runtime in self.custom_pressure_networks:
-            runtime.cooldown = max(0.0, runtime.cooldown - step)
+        for index, runtime in enumerate(self.custom_pressure_networks):
+            # Accept the original tuple representation for callers/tests that
+            # construct the runtime without going through Game initialization.
+            if isinstance(runtime, tuple) and len(runtime) == 3:
+                device_id, network, cooldown = runtime
+                runtime = CustomPressureNetworkRuntime(
+                    str(device_id), True, network, cooldown=float(cooldown),
+                )
+                self.custom_pressure_networks[index] = runtime
+
+            if runtime.just_fired:
+                runtime.just_fired = False
+            else:
+                runtime.cooldown = max(0.0, runtime.cooldown - step)
+
             if runtime.device_id is None:
                 if runtime.cooldown <= 0.0:
                     runtime.network.fire(actors)
                     runtime.cooldown = runtime.network.emitter.cooldown
+                    runtime.just_fired = True
                 continue
 
             active = _same_typed_state(
@@ -1157,6 +1172,15 @@ class Game:
                 runtime.network.fire(actors)
                 runtime.cooldown = runtime.network.emitter.cooldown
                 runtime.pending_burst = False
+                runtime.just_fired = True
+
+            emitter_id = getattr(runtime.network.emitter, "id", None)
+            state_key = str(emitter_id or runtime.device_id)
+            self.custom_pressure_network_active[state_key] = active
+            if runtime.warning > 0.0:
+                self.custom_pressure_network_warnings[state_key] = runtime.warning
+            else:
+                self.custom_pressure_network_warnings.pop(state_key, None)
             runtime.active = active
 
     def _update_custom_currents(self, player: Player) -> None:
