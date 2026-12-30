@@ -247,6 +247,78 @@ class AppController:
         self.resume_snapshot = None
         self.resume_save_elapsed = 0.0
 
+    def apply_import(self, source: str, game: Game | None, resume_snapshot, save_store):
+        """Validate and atomically apply a portable save to campaign state."""
+        if self.custom_mode:
+            self.presentation.save_notice = "Save import is unavailable during a custom level."
+            return game, resume_snapshot
+        try:
+            progress, imported_resume, source_kind = parse_portable_save(source)
+            conversion_note = None
+            if source_kind.startswith("JavaScript"):
+                from .javascript_live_import import convert_javascript_live_save
+                imported_resume, conversion_note = convert_javascript_live_save(source, progress)
+
+            imported_game = (
+                _build_campaign_game(imported_resume)
+                if imported_resume is not None else None
+            )
+            clear_resume = source_kind == "Pygame transfer" and imported_resume is None
+            if not _commit_campaign_import_stores(
+                save_store, self.resume_store, progress, imported_resume,
+                clear_resume=clear_resume, custom_mode=self.custom_mode,
+            ):
+                self.presentation.save_notice = "Save import is unavailable during a custom level."
+                return game, resume_snapshot
+            self.presentation.restore_progress(progress)
+            if clear_resume:
+                resume_snapshot = None
+                self.presentation.resume_available = False
+            elif imported_resume is not None:
+                if game is not None:
+                    game.stop()
+                game = imported_game
+                _apply_presentation_profile(game, self.presentation)
+                self.presentation.mode = "playing"
+                self.presentation._last_deaths = game.deaths
+                resume_snapshot = None
+                self.presentation.resume_available = False
+            self.game = game
+            self.resume_snapshot = resume_snapshot
+            self.presentation.save_notice = conversion_note or "Save imported."
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            self.presentation.save_notice = "Import failed: " + str(error)
+        except Exception:
+            LOGGER.exception("Unexpected error while importing a portable save")
+            self.presentation.save_notice = "Import failed: an unexpected error occurred. See the application log."
+        return game, resume_snapshot
+
+    def export_save(self, game: Game | None, resume_snapshot) -> None:
+        """Build and export a portable campaign save."""
+        try:
+            active_resume = (
+                snapshot_game(game)
+                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
+                else resume_snapshot
+            )
+            payload = create_portable_save(self.presentation.export_progress(), active_resume)
+            serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            if len(serialized.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
+                raise ValueError("Portable save exceeds the 1 MB transfer limit.")
+            if is_browser():
+                filename = download_browser_text(serialized)
+                self.presentation.save_notice = "Save exported: " + filename
+            else:
+                path = pick_desktop_export_path()
+                if path is not None:
+                    write_desktop_export(path, serialized)
+                    self.presentation.save_notice = "Save exported: " + path.name
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            self.presentation.save_notice = "Export failed: " + str(error)
+        except Exception:
+            LOGGER.exception("Unexpected error while exporting a portable save")
+            self.presentation.save_notice = "Export failed: an unexpected error occurred. See the application log."
+
     def start_custom_run(self, requested_path: str, game: Game | None, resume_snapshot=None):
         """Validate and enter a custom run, preserving the campaign checkpoint."""
         self.resume_snapshot = resume_snapshot
@@ -385,83 +457,11 @@ async def main(level_path: str | None = None) -> None:
     browser_import_pending = False
     pending_import_source: str | None = None
 
-    def apply_import(source: str) -> None:
-        nonlocal resume_snapshot, game
-        if custom_mode:
-            presentation.save_notice = "Save import is unavailable during a custom level."
-            return
-        try:
-            progress, imported_resume, source_kind = parse_portable_save(source)
-            conversion_note = None
-            if source_kind.startswith("JavaScript"):
-                from .javascript_live_import import convert_javascript_live_save
-                imported_resume, conversion_note = convert_javascript_live_save(source, progress)
-
-            # Validate the converted run completely before committing either store.
-            # Build first, but defer presentation side effects until both stores commit.
-            imported_game = (
-                _build_campaign_game(imported_resume)
-                if imported_resume is not None else None
-            )
-
-            clear_resume = source_kind == "Pygame transfer" and imported_resume is None
-            if not _commit_campaign_import_stores(
-                save_store, resume_store, progress, imported_resume,
-                clear_resume=clear_resume, custom_mode=custom_mode,
-            ):
-                presentation.save_notice = "Save import is unavailable during a custom level."
-                return
-            presentation.restore_progress(progress)
-            if clear_resume:
-                resume_snapshot = None
-                presentation.resume_available = False
-            elif imported_resume is not None:
-                if game is not None:
-                    game.stop()
-                game = imported_game
-                _apply_presentation_profile(game, presentation)
-                presentation.mode = "playing"
-                presentation._last_deaths = game.deaths
-                resume_snapshot = None
-                presentation.resume_available = False
-
-            presentation.save_notice = conversion_note or "Save imported."
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            presentation.save_notice = "Import failed: " + str(error)
-        except Exception:
-            LOGGER.exception("Unexpected error while importing a portable save")
-            presentation.save_notice = "Import failed: an unexpected error occurred. See the application log."
-
     def request_import_confirmation(source: str) -> None:
         nonlocal pending_import_source
         pending_import_source = source
         presentation.mode = "import_confirm"
         presentation.save_notice = ""
-
-    def export_save() -> None:
-        try:
-            active_resume = (
-                snapshot_game(game)
-                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
-                else resume_snapshot
-            )
-            payload = create_portable_save(presentation.export_progress(), active_resume)
-            serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-            if len(serialized.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
-                raise ValueError("Portable save exceeds the 1 MB transfer limit.")
-            if is_browser():
-                filename = download_browser_text(serialized)
-                presentation.save_notice = "Save exported: " + filename
-            else:
-                path = pick_desktop_export_path()
-                if path is not None:
-                    write_desktop_export(path, serialized)
-                    presentation.save_notice = "Save exported: " + path.name
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            presentation.save_notice = "Export failed: " + str(error)
-        except Exception:
-            LOGGER.exception("Unexpected error while exporting a portable save")
-            presentation.save_notice = "Export failed: an unexpected error occurred. See the application log."
 
     def on_browser_upload(event) -> None:
         nonlocal browser_import_pending
@@ -506,7 +506,7 @@ async def main(level_path: str | None = None) -> None:
                     pending_import_source = None
                     presentation.mode = "title"
                     if source is not None:
-                        apply_import(source)
+                        game, resume_snapshot = controller.apply_import(source, game, resume_snapshot, save_store)
                 continue
 
             if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
@@ -514,7 +514,7 @@ async def main(level_path: str | None = None) -> None:
                     if custom_mode:
                         presentation.save_notice = "Custom runs cannot be exported as campaign resume saves."
                     else:
-                        export_save()
+                        controller.export_save(game, resume_snapshot)
                     continue
                 if event.key == pygame.K_i:
                     if custom_mode:
