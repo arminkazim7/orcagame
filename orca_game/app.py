@@ -524,9 +524,10 @@ async def main(level_path: str | None = None) -> None:
                 presentation.observe(game)
                 resume_save_elapsed += dt
                 if game.level_complete:
-                    resume_store.clear()
-                    resume_snapshot = None
-                    presentation.resume_available = False
+                    if not getattr(game, "is_boss_mode", False):
+                        resume_store.clear()
+                        resume_snapshot = None
+                        presentation.resume_available = False
                 elif resume_save_elapsed >= 1.0:
                     _save_campaign_resume(resume_store, game, custom_mode)
                     resume_save_elapsed = 0.0
