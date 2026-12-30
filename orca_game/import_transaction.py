@@ -51,6 +51,9 @@ def commit_import_stores(
         if resume_store.last_error:
             raise OSError("Cannot safely import because the existing resume could not be read: " + resume_store.last_error)
 
+    # Preserve the last known on-disk/browser documents before either store changes.
+    backup_import_stores(save_store, resume_store)
+
     try:
         # Write the sidecar first. SaveDataStore writes its profile atomically,
         # so a profile failure can be rolled back to the prior resume snapshot.
