@@ -404,163 +404,12 @@ class Game:
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
-        pressure_profile = self.world.pressure_profile if self.is_custom else None
-        self.custom_pressure_networks: list[CustomPressureNetworkRuntime] = []
-        self.custom_water_volumes: list[dict[str, Any]] = []
-        if pressure_profile is not None:
-            self.custom_water_volumes = [
-                {**dict(item), "surface_y": float(item.get("surface_y", item.get("y", 0.0)))}
-                for item in pressure_profile.get("water_volumes", ())
-            ]
-        self.custom_pressure_network_active: dict[str, bool] = {}
-        self.custom_pressure_network_warnings: dict[str, float] = {}
-        if pressure_profile is not None:
-            if "zone" in pressure_profile:
-                pressure_domes = tuple(PressureDome(
-                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
-                    width=float(item["w"]), height=float(item["h"]),
-                    device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
-                    device_value=item.get("device_value", True),
-                ) for item in pressure_profile.get("domes", ()))
-                pressure_kwargs = {
-                    "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
-                    "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
-                    "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
-                    "warning_at": float(pressure_profile.get("warning_at", 60.0)),
-                    "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
-                    "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
-                }
-                self.pressure_depth = GenericPressureDepthSystem(
-                    zone=tuple(float(value) for value in pressure_profile["zone"]),
-                    domes=pressure_domes, **pressure_kwargs,
-                )
-                self.pressure_depth_partner = (
-                    GenericPressureDepthSystem(
-                        zone=tuple(float(value) for value in pressure_profile["zone"]),
-                        domes=pressure_domes, **pressure_kwargs,
-                    ) if self.partner is not None else None
-                )
-            else:
-                self.pressure_depth = None
-                self.pressure_depth_partner = None
-            self.custom_pressure_fields = tuple(DirectionalPressureField(
-                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
-                width=float(item["w"]), height=float(item["h"]),
-                vx=float(item["vx"]), vy=float(item["vy"]),
-                strength=float(item.get("strength", 1.0)),
-                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
-                device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
-            ) for item in pressure_profile.get("fields", ()))
-            emitters = pressure_profile.get("emitters", ())
-            relays = pressure_profile.get("relays", ())
-            for emitter_data in emitters:
-                emitter_id = str(emitter_data["id"])
-                emitter = PressureEmitter(
-                    id=emitter_id, x=float(emitter_data["x"]), y=float(emitter_data["y"]),
-                    direction=tuple(float(value) for value in emitter_data["direction"]),
-                    range=float(emitter_data["range"]), half_angle=float(emitter_data["half_angle"]),
-                    strength=float(emitter_data["strength"]),
-                    cooldown=float(emitter_data.get("cooldown", 0.0)),
-                )
-                linked_relays = tuple(PressureRelay(
-                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
-                    direction=tuple(float(value) for value in item["direction"]),
-                    range=float(item["range"]), half_angle=float(item["half_angle"]),
-                    strength_multiplier=float(item.get("strength_multiplier", 1.0)),
-                ) for item in relays if item.get("emitter_id") == emitter_id)
-                self.custom_pressure_networks.append(CustomPressureNetworkRuntime(
-                    device_id=(
-                        str(emitter_data["device_id"])
-                        if emitter_data.get("device_id") is not None else None
-                    ),
-                    device_value=emitter_data.get("device_value", True),
-                    network=PressureNetwork(emitter, linked_relays),
-                ))
-        else:
-            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
-            self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
-            self.pressure_depth_partner = (
-                PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
-            )
-            self.custom_pressure_fields = ()
+        self._initialize_pressure_systems()
+
         surface_profile = self.world.surface_profile
         self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
-        breath_profile = self.world.breath_profile if self.is_custom else None
-        if breath_profile is not None:
-            pocket_records = tuple(breath_profile.get("pockets", ()))
-            # When a breath pocket is also an authored surface opening, use
-            # the opening's stable ID in the runtime. Keep the editable
-            # breath-profile records untouched for source snapshot parity.
-            surface_hole_ids = {}
-            if surface_profile is not None:
-                surface_hole_ids = {
-                    (float(x), float(y), float(width), float(height)): str(hole_id)
-                    for hole_id, x, y, width, height in surface_profile.holes
-                }
-            # Campaign levels that also author an ice/water surface use
-            # that surface's waterline as the runtime breath-zone boundary.
-            # Keep the exported breath_profile zone intact as source snapshot
-            # data; this adapts only the running campaign-equivalent system.
-            breath_zone = tuple(float(value) for value in breath_profile["zone"])
-            if surface_profile is not None:
-                waterline = float(surface_profile.waterline_y)
-                breath_zone = (
-                    0.0, waterline, float(self.world.width),
-                    max(0.0, float(self.world.height) - waterline),
-                )
-            # Authored openings may straddle the waterline. Expand the zone
-            # upward to include their full rectangles before validating them.
-            if pocket_records:
-                # Include complete authored pockets without widening a custom
-                # hazard zone to the entire world. Preserve its horizontal
-                # bounds and lower edge while extending only its top edge.
-                zone_left, zone_y, zone_width, zone_height = breath_zone
-                zone_top = min(zone_y, *(float(item["y"]) for item in pocket_records))
-                zone_bottom = zone_y + zone_height
-                breath_zone = (
-                    zone_left, zone_top, zone_width,
-                    max(0.0, zone_bottom - zone_top),
-                )
-            self.breath_system = BreathSystem(
-                zone=breath_zone,
-                pockets=tuple(BreathPocket(
-                    surface_hole_ids.get(
-                        (float(item["x"]), float(item["y"]), float(item["w"]), float(item["h"])),
-                        str(item["id"]),
-                    ),
-                    float(item["x"]), float(item["y"]),
-                    float(item["w"]), float(item["h"]),
-                ) for item in pocket_records),
-                max_air=float(breath_profile.get("max_air", 100.0)),
-                drain_per_second=float(breath_profile.get("drain_per_second", 4.0)),
-                refill_per_second=float(breath_profile.get("refill_per_second", 40.0)),
-                warning_at=float(breath_profile.get("warning_at", 30.0)),
-                grace_seconds=float(breath_profile.get("grace_seconds", 5.0)),
-                damage_interval_seconds=float(breath_profile.get("damage_interval_seconds", 2.5)),
-            )
-        else:
-            surface_holes = surface_profile.holes if surface_profile is not None else ()
-            if surface_holes:
-                # A custom opening can overlap the waterline; include the
-                # complete opening in the validated survival-zone bounds.
-                surface_zone_top = min(
-                    float(surface_profile.waterline_y),
-                    *(float(hole[2]) for hole in surface_holes),
-                )
-                self.breath_system = BreathSystem(
-                    zone=(
-                        0.0, surface_zone_top, float(self.world.width),
-                        max(0.0, float(self.world.height) - surface_zone_top),
-                    ),
-                    pockets=tuple(
-                        BreathPocket(hole_id, x, y, width, height)
-                        for hole_id, x, y, width, height in surface_holes
-                    ),
-                )
-            else:
-                self.breath_system = None
-        if self.is_tide_trial:
-            self.breath_system = None
+        self._initialize_breath_system()
+
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         trench_lighting_profile = (
             self.world.trench_lights
@@ -687,6 +536,166 @@ class Game:
             if isinstance(self.puzzle, LevelFourteenPuzzle) and not self.is_tide_trial else {}
         )
         self._sync_puzzle_geometry()
+
+    def _initialize_pressure_systems(self) -> None:
+        pressure_profile = self.world.pressure_profile if self.is_custom else None
+        self.custom_pressure_networks: list[CustomPressureNetworkRuntime] = []
+        self.custom_water_volumes: list[dict[str, Any]] = []
+        if pressure_profile is not None:
+            self.custom_water_volumes = [
+                {**dict(item), "surface_y": float(item.get("surface_y", item.get("y", 0.0)))}
+                for item in pressure_profile.get("water_volumes", ())
+            ]
+        self.custom_pressure_network_active: dict[str, bool] = {}
+        self.custom_pressure_network_warnings: dict[str, float] = {}
+        if pressure_profile is not None:
+            if "zone" in pressure_profile:
+                pressure_domes = tuple(PressureDome(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    width=float(item["w"]), height=float(item["h"]),
+                    device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                    device_value=item.get("device_value", True),
+                ) for item in pressure_profile.get("domes", ()))
+                pressure_kwargs = {
+                    "max_exposure": float(pressure_profile.get("max_exposure", 100.0)),
+                    "exposure_per_second": float(pressure_profile.get("exposure_per_second", 16.0)),
+                    "recovery_per_second": float(pressure_profile.get("recovery_per_second", 32.0)),
+                    "warning_at": float(pressure_profile.get("warning_at", 60.0)),
+                    "grace_seconds": float(pressure_profile.get("grace_seconds", 5.0)),
+                    "damage_interval_seconds": float(pressure_profile.get("damage_interval_seconds", 2.5)),
+                }
+                self.pressure_depth = GenericPressureDepthSystem(
+                    zone=tuple(float(value) for value in pressure_profile["zone"]),
+                    domes=pressure_domes, **pressure_kwargs,
+                )
+                self.pressure_depth_partner = (
+                    GenericPressureDepthSystem(
+                        zone=tuple(float(value) for value in pressure_profile["zone"]),
+                        domes=pressure_domes, **pressure_kwargs,
+                    ) if self.partner is not None else None
+                )
+            else:
+                self.pressure_depth = None
+                self.pressure_depth_partner = None
+            self.custom_pressure_fields = tuple(DirectionalPressureField(
+                id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                width=float(item["w"]), height=float(item["h"]),
+                vx=float(item["vx"]), vy=float(item["vy"]),
+                strength=float(item.get("strength", 1.0)),
+                device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
+                device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
+            ) for item in pressure_profile.get("fields", ()))
+            emitters = pressure_profile.get("emitters", ())
+            relays = pressure_profile.get("relays", ())
+            for emitter_data in emitters:
+                emitter_id = str(emitter_data["id"])
+                emitter = PressureEmitter(
+                    id=emitter_id, x=float(emitter_data["x"]), y=float(emitter_data["y"]),
+                    direction=tuple(float(value) for value in emitter_data["direction"]),
+                    range=float(emitter_data["range"]), half_angle=float(emitter_data["half_angle"]),
+                    strength=float(emitter_data["strength"]),
+                    cooldown=float(emitter_data.get("cooldown", 0.0)),
+                )
+                linked_relays = tuple(PressureRelay(
+                    id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+                    direction=tuple(float(value) for value in item["direction"]),
+                    range=float(item["range"]), half_angle=float(item["half_angle"]),
+                    strength_multiplier=float(item.get("strength_multiplier", 1.0)),
+                ) for item in relays if item.get("emitter_id") == emitter_id)
+                self.custom_pressure_networks.append(CustomPressureNetworkRuntime(
+                    device_id=(
+                        str(emitter_data["device_id"])
+                        if emitter_data.get("device_id") is not None else None
+                    ),
+                    device_value=emitter_data.get("device_value", True),
+                    network=PressureNetwork(emitter, linked_relays),
+                ))
+        else:
+            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
+            self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
+            self.pressure_depth_partner = (
+                PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
+            )
+            self.custom_pressure_fields = ()
+
+    def _initialize_breath_system(self) -> None:
+        surface_profile = self.world.surface_profile
+        breath_profile = self.world.breath_profile if self.is_custom else None
+        if breath_profile is not None:
+            pocket_records = tuple(breath_profile.get("pockets", ()))
+            # When a breath pocket is also an authored surface opening, use
+            # the opening's stable ID in the runtime. Keep the editable
+            # breath-profile records untouched for source snapshot parity.
+            surface_hole_ids = {}
+            if surface_profile is not None:
+                surface_hole_ids = {
+                    (float(x), float(y), float(width), float(height)): str(hole_id)
+                    for hole_id, x, y, width, height in surface_profile.holes
+                }
+            # Campaign levels that also author an ice/water surface use
+            # that surface's waterline as the runtime breath-zone boundary.
+            # Keep the exported breath_profile zone intact as source snapshot
+            # data; this adapts only the running campaign-equivalent system.
+            breath_zone = tuple(float(value) for value in breath_profile["zone"])
+            if surface_profile is not None:
+                waterline = float(surface_profile.waterline_y)
+                breath_zone = (
+                    0.0, waterline, float(self.world.width),
+                    max(0.0, float(self.world.height) - waterline),
+                )
+            # Authored openings may straddle the waterline. Expand the zone
+            # upward to include their full rectangles before validating them.
+            if pocket_records:
+                # Include complete authored pockets without widening a custom
+                # hazard zone to the entire world. Preserve its horizontal
+                # bounds and lower edge while extending only its top edge.
+                zone_left, zone_y, zone_width, zone_height = breath_zone
+                zone_top = min(zone_y, *(float(item["y"]) for item in pocket_records))
+                zone_bottom = zone_y + zone_height
+                breath_zone = (
+                    zone_left, zone_top, zone_width,
+                    max(0.0, zone_bottom - zone_top),
+                )
+            self.breath_system = BreathSystem(
+                zone=breath_zone,
+                pockets=tuple(BreathPocket(
+                    surface_hole_ids.get(
+                        (float(item["x"]), float(item["y"]), float(item["w"]), float(item["h"])),
+                        str(item["id"]),
+                    ),
+                    float(item["x"]), float(item["y"]),
+                    float(item["w"]), float(item["h"]),
+                ) for item in pocket_records),
+                max_air=float(breath_profile.get("max_air", 100.0)),
+                drain_per_second=float(breath_profile.get("drain_per_second", 4.0)),
+                refill_per_second=float(breath_profile.get("refill_per_second", 40.0)),
+                warning_at=float(breath_profile.get("warning_at", 30.0)),
+                grace_seconds=float(breath_profile.get("grace_seconds", 5.0)),
+                damage_interval_seconds=float(breath_profile.get("damage_interval_seconds", 2.5)),
+            )
+        else:
+            surface_holes = surface_profile.holes if surface_profile is not None else ()
+            if surface_holes:
+                # A custom opening can overlap the waterline; include the
+                # complete opening in the validated survival-zone bounds.
+                surface_zone_top = min(
+                    float(surface_profile.waterline_y),
+                    *(float(hole[2]) for hole in surface_holes),
+                )
+                self.breath_system = BreathSystem(
+                    zone=(
+                        0.0, surface_zone_top, float(self.world.width),
+                        max(0.0, float(self.world.height) - surface_zone_top),
+                    ),
+                    pockets=tuple(
+                        BreathPocket(hole_id, x, y, width, height)
+                        for hole_id, x, y, width, height in surface_holes
+                    ),
+                )
+            else:
+                self.breath_system = None
+        if self.is_tide_trial:
+            self.breath_system = None
 
     def transition_environment(
         self,
