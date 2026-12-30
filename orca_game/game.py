@@ -302,7 +302,7 @@ class Game:
 
     def __init__(
         self, level_number: int = 1, difficulty: str = "easy", *,
-        bonus_stage: int | None = None, boss_id: str | None = None, coop: bool = False,
+        bonus_stage: int | None = None, boss_id: str | None = None, boss_sprite_id: str | None = None, coop: bool = False,
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
         custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
     ) -> None:
@@ -327,7 +327,7 @@ class Game:
             level_number = 0
         self.is_bonus = bonus_stage is not None
         self.is_boss_mode = boss_id is not None
-        self.boss_mode_id = boss_id
+        self.boss_mode_id = boss_sprite_id or boss_id
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
         self._initialize_world(level_number, custom_level)
@@ -367,6 +367,10 @@ class Game:
                 self.partner.vx = self.partner.vy = 0.0
             self.walkers.enemies.clear()
             self.bosses.spawn(boss_id, self.difficulty, self.boss_arena)
+            if boss_sprite_id is not None:
+                # Keep the authored campaign mechanics/arena while rendering the
+                # selected ascendant/echo/void sprite variant.
+                self.bosses.boss.id = boss_sprite_id
             self.boss_started = True
             self._set_message(f"{self.bosses.boss.name} awaits. Defeat the guardian!", 5.0)
 
