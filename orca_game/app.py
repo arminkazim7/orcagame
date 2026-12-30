@@ -12,7 +12,10 @@ from pathlib import Path
 import pygame
 
 from .audio import AudioManager, is_christmas_music_date
-from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
+from .config import (
+    AUTOSAVE_INTERVAL_SECONDS, MAX_FRAME_DELTA_SECONDS, TARGET_FPS,
+    WINDOW_HEIGHT, WINDOW_WIDTH,
+)
 from .display_scale import map_event, present
 from .game import Game
 from .custom_level import LevelFileError, load_level_with_source, to_campaign_level, validate_level
@@ -199,6 +202,20 @@ def _development_shortcut_target(event, *, custom_mode: bool, enabled: bool):
     return None
 
 
+def _narration_signature(presentation: Presentation, game: Game | None) -> tuple:
+    """Cheaply identify UI/game state changes before building spoken text."""
+    return (
+        presentation.mode, presentation.save_notice, presentation.profile_name,
+        presentation.profile_title, presentation.selected_level,
+        presentation.custom_level_index, presentation.orcalord_notice_pending,
+        presentation.options.get("screen_reader", False),
+        getattr(game, "status_message", ""),
+        getattr(game, "score", None), getattr(game, "deaths", None),
+        getattr(game, "level_complete", None),
+        getattr(game, "world", None).number if game is not None else None,
+    )
+
+
 def _routes_gameplay_keydown(event, previous_mode: str, current_mode: str, game) -> bool:
     """Only deliver key presses that began while an active game was already running."""
     return (
@@ -272,6 +289,7 @@ async def main(level_path: str | None = None) -> None:
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
+    last_narration_signature = None
     narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
     if narrator_failure_reported:
         presentation.save_notice = (
@@ -551,7 +569,7 @@ async def main(level_path: str | None = None) -> None:
         audio.set_sound_enabled(presentation.options["sound_enabled"])
         audio.set_paused(presentation.mode not in ("playing", "victory"))
 
-        dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
+        dt = min(clock.tick(TARGET_FPS) / 1000.0, MAX_FRAME_DELTA_SECONDS)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
         if game is not None and presentation.mode in ("playing", "victory"):
@@ -565,7 +583,7 @@ async def main(level_path: str | None = None) -> None:
                     presentation.save_notice = "Custom level complete · no campaign progress was changed"
                 else:
                     resume_save_elapsed += dt
-                    if resume_save_elapsed >= 1.0:
+                    if resume_save_elapsed >= AUTOSAVE_INTERVAL_SECONDS:
                         if not _save_custom_resume(custom_resume_store, game):
                             if custom_resume_store is not None and custom_resume_store.last_error:
                                 presentation.save_notice = (
@@ -599,12 +617,16 @@ async def main(level_path: str | None = None) -> None:
             )
             narrator_failure_reported = True
         if presentation.options["screen_reader"] and narrator.available:
-            announcement = presentation.narration_text(game)
-            if announcement != last_announcement:
-                narrator.speak(announcement)
-                last_announcement = announcement
+            signature = _narration_signature(presentation, game)
+            if signature != last_narration_signature:
+                announcement = presentation.narration_text(game)
+                if announcement != last_announcement:
+                    narrator.speak(announcement)
+                    last_announcement = announcement
+                last_narration_signature = signature
         elif not presentation.options["screen_reader"]:
             last_announcement = ""
+            last_narration_signature = None
         present(window, screen)
         pygame.display.flip()
         await asyncio.sleep(0)

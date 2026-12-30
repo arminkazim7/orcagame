@@ -9,6 +9,7 @@ from typing import Any
 from .camera import Camera
 from .config import (
     CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, INITIAL_INVULNERABILITY_SECONDS,
+    MAX_FRAME_DELTA_SECONDS,
     JOURNAL_SCAN_RADIUS, MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
     PLAYER_DAMAGE_INVULNERABILITY_SECONDS, PLAYER_FALL_INVULNERABILITY_SECONDS,
     PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
@@ -1424,7 +1425,7 @@ class Game:
         if not self.running or self.level_complete:
             return
 
-        dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
+        dt = max(0.0, min(float(delta_time), MAX_FRAME_DELTA_SECONDS))
         self.elapsed_seconds += dt
         self.sonar_markers = [
             {**marker, "remaining": float(marker["remaining"]) - dt}
