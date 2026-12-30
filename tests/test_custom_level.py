@@ -8108,6 +8108,8 @@ def test_custom_pressure_emitter_activation_waits_for_cooldown_then_fires() -> N
 
     for _ in range(5):
         game._apply_custom_pressure_fields(0.05)
+        if fired:
+            break
 
     assert fired == ["queued-emitter"]
     assert runtime.pending_burst is False

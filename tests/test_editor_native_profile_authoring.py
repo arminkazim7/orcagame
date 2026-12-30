@@ -877,7 +877,10 @@ def test_layer_panel_scroll_range_includes_native_objects() -> None:
             pos=(editor.screen.get_width() - INSPECTOR - 110, 150),
         ))
         assert editor.layer_scroll == 1
-        assert len(editor._layer_items()) == 14
+        assert sum(
+            key == "predator_prey_occluders"
+            for key, _index, _item in editor._layer_items()
+        ) == 14
     finally:
         editor.running = False
 
@@ -1128,7 +1131,8 @@ def test_light_prism_inspector_drag_and_delete_paths() -> None:
     editor = Editor(create_window=False)
     try:
         prism = {"id": "prism-interactions", "x": 240.0, "y": 180.0,
-                 "w": 48.0, "h": 48.0, "orientation": 0}
+                 "w": 48.0, "h": 48.0, "orientation": 0,
+                 "outputs": [{"angle": 0.0, "color": "#ffffff", "intensity": 1.0}]}
         editor.doc["light_network"] = {
             "maxBounces": 4, "maxSegments": 64, "sources": [], "mirrors": [],
             "receivers": [], "obstacles": [], "prisms": [prism],

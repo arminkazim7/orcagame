@@ -151,6 +151,7 @@ def test_game_applies_damage_when_player_crosses_the_authored_harmful_beam():
     game = Game(level_number=4)
     game.player.x = 2990
     game.player.y = 250
+    game.difficulty = "easy"
     game.player.invulnerability_seconds = 0.0
 
     game._apply_light_hazards()

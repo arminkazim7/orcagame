@@ -187,7 +187,8 @@ def test_level_two_authored_school_route_crosses_creature_plate_without_player_p
     for device_id in ("blue-anemone", "crosscurrent-anemone", "hollow-anemone"):
         puzzle.states[device_id] = True
     # shell-plate is derived from the movable pearl shell on each update.
-    puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
+    shell_plate = next(device for device in puzzle.devices if device.id == "shell-plate")
+    puzzle.shell_positions["garden-shell-weight"].update({"x": shell_plate.x, "y": shell_plate.y})
 
     for _ in range(240):
         puzzle.update(0.1)
@@ -563,6 +564,7 @@ def test_level_two_school_geometry_follows_the_authored_device_table():
                       "hollow-anemone"):
         puzzle.states[device_id] = True
     puzzle.school_x, puzzle.school_y = 520.0, 100.0
+    puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
 
     # The next route step is the lantern, but the unclaimed creature plate
     # takes priority. The school is already at its authored position.

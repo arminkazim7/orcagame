@@ -138,18 +138,18 @@ def _restore_campaign_resume(snapshot: dict, presentation: Presentation) -> Game
     return game
 
 
+def _function_key_code(number: int) -> int:
+    """Return SDL's keycode for F1–F21, including the F13 scancode gap."""
+    existing = getattr(pygame, f"K_F{number}", None)
+    if existing is not None:
+        return int(existing)
+    scancode = 57 + number if number <= 12 else 91 + number
+    return (1 << 30) | scancode
+
+
 LEVEL_KEYS = {
-    pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
-    pygame.K_F4: 4, pygame.K_F5: 5, pygame.K_F6: 6,
-    pygame.K_F7: 7, pygame.K_F8: 8, pygame.K_F9: 9,
-    pygame.K_F10: 10, pygame.K_F11: 11, pygame.K_F12: 12,
-    pygame.K_F13: 13, pygame.K_F14: 14, pygame.K_F15: 15,
-    **({pygame.K_F16: 16} if hasattr(pygame, "K_F16") else {}),
-    **({pygame.K_F17: 17} if hasattr(pygame, "K_F17") else {}),
-    **({pygame.K_F18: 18} if hasattr(pygame, "K_F18") else {}),
-    **({pygame.K_F19: 19} if hasattr(pygame, "K_F19") else {}),
-    **({pygame.K_F20: 20} if hasattr(pygame, "K_F20") else {}),
-    **({pygame.K_F21: 21} if hasattr(pygame, "K_F21") else {}),
+    _function_key_code(number): number
+    for number in range(1, 22)
 }
 ECHO_KEYS = {
     pygame.K_b: 1, pygame.K_n: 2, pygame.K_m: 3,
@@ -178,7 +178,7 @@ def solo_character_shortcut(event, game: Game) -> str | None:
     index = event.key - pygame.K_1
     if not 0 <= index < len(CHARACTERS):
         return None
-    if game.input.accepts_key(pygame.key.name(event.key)):
+    if pygame.key.name(event.key).casefold() in game.input.bindings.values():
         return None
     return CHARACTERS[index]
 
