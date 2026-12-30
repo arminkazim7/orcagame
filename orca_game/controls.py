@@ -58,9 +58,12 @@ class InputState:
     bindings: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_ACTION_BINDINGS))
 
     def configure_bindings(self, bindings: dict[str, str]) -> None:
-        if set(bindings) != set(DEFAULT_ACTION_BINDINGS):
-            raise ValueError("Bindings must define every supported action.")
-        normalized = {action: normalize_key_name(key) for action, key in bindings.items()}
+        if not isinstance(bindings, dict) or not set(bindings).issubset(DEFAULT_ACTION_BINDINGS):
+            raise ValueError("Bindings may only define supported actions.")
+        normalized = {
+            action: normalize_key_name(bindings.get(action, default))
+            for action, default in DEFAULT_ACTION_BINDINGS.items()
+        }
         if any(not key for key in normalized.values()) or len(set(normalized.values())) != len(normalized):
             raise ValueError("Each action must have a distinct, non-empty key.")
         if normalized != self.bindings:
