@@ -257,3 +257,75 @@ def test_controller_custom_autosave_uses_configured_interval(monkeypatch, tmp_pa
 
     assert saves == ["save"]
     assert controller.resume_save_elapsed == 0.0
+
+
+
+def test_controller_routes_shade_shortcut_through_event_handler(monkeypatch, tmp_path):
+    import pygame
+    import orca_game.app as app
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    game = SimpleNamespace(
+        partner=None,
+        input=SimpleNamespace(bindings={}),
+        partner_input=SimpleNamespace(accepts_key=lambda _key: False),
+        handle_shade_key=lambda key: key == "r",
+    )
+    game.input.release_key = lambda _key: None
+    game.partner_input.release_key = lambda _key: None
+    monkeypatch.setattr(app, "_configure_game_bindings", lambda *_args: None)
+
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r, mod=0)
+    result, resume = controller.handle_event(event, game, None, FakeStore())
+
+    assert result is game
+    assert resume is None
+
+
+def test_controller_routes_character_shortcut_through_event_handler(monkeypatch, tmp_path):
+    import pygame
+    import orca_game.app as app
+    from orca_game.presentation import CHARACTERS
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    game = SimpleNamespace(
+        partner=None,
+        input=SimpleNamespace(bindings={}),
+        selected=None,
+        select_character=lambda character: setattr(game, "selected", character),
+    )
+    monkeypatch.setattr(app, "_configure_game_bindings", lambda *_args: None)
+
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1, mod=0)
+    result, resume = controller.handle_event(event, game, None, FakeStore())
+
+    assert result is game
+    assert resume is None
+    assert game.selected == CHARACTERS[0]
+
+
+def test_controller_queues_only_valid_browser_upload_text(tmp_path):
+    presentation = Presentation()
+    controller = AppController(presentation, FakeStore(), tmp_path)
+    controller.browser_import_pending = True
+
+    controller.receive_browser_upload(SimpleNamespace(
+        mimetype="application/json", text='{"format":"orca"}',
+    ))
+
+    assert controller.browser_import_pending is False
+    assert controller.pending_import_source == '{"format":"orca"}'
+    assert presentation.mode == "import_confirm"
+
+    controller.browser_import_pending = True
+    controller.receive_browser_upload(SimpleNamespace(
+        mimetype="image/png", text="not json",
+    ))
+
+    assert controller.browser_import_pending is False
+    assert controller.pending_import_source == '{"format":"orca"}'
+    assert "choose a JSON" in presentation.save_notice
