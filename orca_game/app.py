@@ -319,6 +319,42 @@ class AppController:
             LOGGER.exception("Unexpected error while exporting a portable save")
             self.presentation.save_notice = "Export failed: an unexpected error occurred. See the application log."
 
+    def update_frame(self, game: Game | None, dt: float, save_store) -> None:
+        """Advance campaign/custom autosave state after the active game update."""
+        if game is None or self.presentation.mode != "playing":
+            return
+        if self.custom_mode:
+            if game.level_complete:
+                if self.custom_resume_store is not None:
+                    self.custom_resume_store.clear()
+                self.presentation.mode = "victory"
+                self.presentation.save_notice = (
+                    "Custom level complete · no campaign progress was changed"
+                )
+            else:
+                self.resume_save_elapsed += dt
+                if self.resume_save_elapsed >= AUTOSAVE_INTERVAL_SECONDS:
+                    if not _save_custom_resume(self.custom_resume_store, game):
+                        if self.custom_resume_store is not None and self.custom_resume_store.last_error:
+                            self.presentation.save_notice = (
+                                "Custom resume warning: " + self.custom_resume_store.last_error
+                            )
+                    self.resume_save_elapsed = 0.0
+            return
+
+        self.presentation.observe(game)
+        self.resume_save_elapsed += dt
+        if game.level_complete:
+            if not getattr(game, "is_boss_mode", False):
+                self.resume_store.clear()
+                self.resume_snapshot = None
+                self.presentation.resume_available = False
+        elif self.resume_save_elapsed >= AUTOSAVE_INTERVAL_SECONDS:
+            _save_campaign_resume(self.resume_store, game, self.custom_mode)
+            self.resume_save_elapsed = 0.0
+        if save_store.last_error:
+            self.presentation.save_notice = "Save warning: " + save_store.last_error
+
     def start_custom_run(self, requested_path: str, game: Game | None, resume_snapshot=None):
         """Validate and enter a custom run, preserving the campaign checkpoint."""
         self.resume_snapshot = resume_snapshot
@@ -368,6 +404,7 @@ class AppController:
             _save_custom_resume(self.custom_resume_store, game)
         self.custom_mode = False
         self.custom_resume_store = None
+        self.resume_save_elapsed = 0.0
         self.presentation.custom_run_active = False
         if game is not None:
             game.stop()
@@ -433,13 +470,11 @@ async def main(level_path: str | None = None) -> None:
     if resume_store.last_error:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
-    resume_save_elapsed = 0.0
     controller = AppController(presentation, resume_store, custom_levels_directory)
     controller.game = game
     controller.custom_mode = custom_mode
     controller.custom_resume_store = custom_resume_store
     controller.resume_snapshot = resume_snapshot
-    controller.resume_save_elapsed = resume_save_elapsed
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
@@ -580,7 +615,6 @@ async def main(level_path: str | None = None) -> None:
                     custom_mode = controller.custom_mode
                     custom_resume_store = controller.custom_resume_store
                     resume_snapshot = controller.resume_snapshot
-                    resume_save_elapsed = controller.resume_save_elapsed
 
             if custom_mode and presentation.mode == "custom_levels":
                 controller.leave_custom_run(game)
@@ -630,34 +664,8 @@ async def main(level_path: str | None = None) -> None:
         if game is not None and presentation.mode in ("playing", "victory"):
             audio.update(dt, game)
         if game is not None and presentation.mode == "playing":
-            if custom_mode:
-                if game.level_complete:
-                    if custom_resume_store is not None:
-                        custom_resume_store.clear()
-                    presentation.mode = "victory"
-                    presentation.save_notice = "Custom level complete · no campaign progress was changed"
-                else:
-                    resume_save_elapsed += dt
-                    if resume_save_elapsed >= AUTOSAVE_INTERVAL_SECONDS:
-                        if not _save_custom_resume(custom_resume_store, game):
-                            if custom_resume_store is not None and custom_resume_store.last_error:
-                                presentation.save_notice = (
-                                    "Custom resume warning: " + custom_resume_store.last_error
-                                )
-                        resume_save_elapsed = 0.0
-            else:
-                presentation.observe(game)
-                resume_save_elapsed += dt
-                if game.level_complete:
-                    if not getattr(game, "is_boss_mode", False):
-                        resume_store.clear()
-                        resume_snapshot = None
-                        presentation.resume_available = False
-                elif resume_save_elapsed >= 1.0:
-                    _save_campaign_resume(resume_store, game, custom_mode)
-                    resume_save_elapsed = 0.0
-                if save_store.last_error:
-                    presentation.save_notice = "Save warning: " + save_store.last_error
+        controller.update_frame(game, dt, save_store)
+        resume_snapshot = controller.resume_snapshot
         if game is not None and presentation.mode not in MENU_MODES:
             renderer.draw(screen, game)
         else:
