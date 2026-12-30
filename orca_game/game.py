@@ -1484,45 +1484,7 @@ class Game:
         previous_actor_positions = {
             id(actor): (actor.x, actor.y) for actor in collision_actors
         }
-        if self.freeze_seconds <= 0:
-            was_surfing = self.player.is_surfing_current
-            player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
-            if player_airborne:
-                self.surface_system.update_airborne(self.player, dt, 0)
-            else:
-                previous_top = self.player.y
-                previous_bottom = self.player.y + self.player.height
-                self.physics.update(self.player, dt, self.input, self.active_platforms)
-                if self.surface_system:
-                    self.surface_system.update_after_swim(
-                        self.player, self.input, dt, 0, previous_bottom, previous_top=previous_top
-                    )
-            if not was_surfing and self.player.is_surfing_current:
-                self._emit_audio_event("currentSurf")
-            if self.partner is not None:
-                partner_was_surfing = self.partner.is_surfing_current
-                if callable(update_currents):
-                    update_currents(self.partner)
-                self._update_custom_currents(self.partner)
-                partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
-                if partner_airborne:
-                    self.surface_system.update_airborne(self.partner, dt, 1)
-                else:
-                    previous_partner_top = self.partner.y
-                    previous_partner_bottom = self.partner.y + self.partner.height
-                    self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
-                    if self.surface_system:
-                        self.surface_system.update_after_swim(
-                            self.partner, self.partner_input, dt, 1, previous_partner_bottom,
-                            previous_top=previous_partner_top,
-                        )
-                if not partner_was_surfing and self.partner.is_surfing_current:
-                    self._emit_audio_event("currentSurf")
-        else:
-            self.player.vx = 0.0
-            self.player.vy = 0.0
-            if self.partner is not None:
-                self.partner.vx = self.partner.vy = 0.0
+        self._step_player_movement(dt)
         self._step_custom_movable_objects(dt)
         self._resolve_movable_object_collisions(previous_actor_positions)
         self._update_custom_light_network()
@@ -1639,6 +1601,47 @@ class Game:
             self._check_void_fall(self.partner)
         self._collect_items()
         self._check_exit()
+
+    def _step_player_movement(self, dt: float) -> None:
+        if self.freeze_seconds <= 0:
+            was_surfing = self.player.is_surfing_current
+            player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
+            if player_airborne:
+                self.surface_system.update_airborne(self.player, dt, 0)
+            else:
+                previous_top = self.player.y
+                previous_bottom = self.player.y + self.player.height
+                self.physics.update(self.player, dt, self.input, self.active_platforms)
+                if self.surface_system:
+                    self.surface_system.update_after_swim(
+                        self.player, self.input, dt, 0, previous_bottom, previous_top=previous_top
+                    )
+            if not was_surfing and self.player.is_surfing_current:
+                self._emit_audio_event("currentSurf")
+            if self.partner is not None:
+                partner_was_surfing = self.partner.is_surfing_current
+                if callable(update_currents):
+                    update_currents(self.partner)
+                self._update_custom_currents(self.partner)
+                partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
+                if partner_airborne:
+                    self.surface_system.update_airborne(self.partner, dt, 1)
+                else:
+                    previous_partner_top = self.partner.y
+                    previous_partner_bottom = self.partner.y + self.partner.height
+                    self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                    if self.surface_system:
+                        self.surface_system.update_after_swim(
+                            self.partner, self.partner_input, dt, 1, previous_partner_bottom,
+                            previous_top=previous_partner_top,
+                        )
+                if not partner_was_surfing and self.partner.is_surfing_current:
+                    self._emit_audio_event("currentSurf")
+        else:
+            self.player.vx = 0.0
+            self.player.vy = 0.0
+            if self.partner is not None:
+                self.partner.vx = self.partner.vy = 0.0
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
         _append_bounded_event(self.audio_events, (name, details), MAX_AUDIO_EVENTS)
