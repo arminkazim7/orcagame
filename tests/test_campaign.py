@@ -906,3 +906,49 @@ def test_campaign_completion_messages_are_dispatched_by_puzzle_runtime():
         puzzle = factory(create_campaign_level(level_number))
         assert campaign_completion_message(puzzle)
     assert campaign_completion_message(_CAMPAIGN_PUZZLE_FACTORIES[1](create_campaign_level(1))) == "The reef gate is awake. Swim to the exit."
+
+
+def test_environment_transition_helpers_validate_authored_regions():
+    from orca_game.environment import BreathPocket, PressureDome
+    from orca_game.game import Game
+
+    valid_rect = lambda rect, _label: tuple(float(value) for value in rect)
+
+    pockets = (BreathPocket("air-shaft", 10, 20, 30, 40),)
+    assert Game._normalize_transition_breath_pockets(pockets, valid_rect) == pockets
+    with pytest.raises(ValueError, match="Invalid breathing-pocket"):
+        Game._normalize_transition_breath_pockets(
+            (pockets[0], BreathPocket("air-shaft", 50, 60, 30, 40)),
+            valid_rect,
+        )
+
+    domes = (PressureDome("safe-dome", 10, 20, 30, 40, "valve", True),)
+    assert Game._normalize_transition_pressure_domes(domes, valid_rect) == domes
+    with pytest.raises(ValueError, match="Invalid pressure dome"):
+        Game._normalize_transition_pressure_domes(
+            (PressureDome("safe-dome", 10, 20, 30, 40, "valve", object()),),
+            valid_rect,
+        )
+
+
+def test_environment_transition_commit_applies_only_prevalidated_values():
+    from types import SimpleNamespace
+    from orca_game.game import Game
+
+    surface_profile = SimpleNamespace(waterline_y=240.0)
+    surface = SimpleNamespace(profile=None, surface_y=0.0)
+    breath = SimpleNamespace(zone=None, pockets=None)
+    pressure = SimpleNamespace(zone=None, domes=None)
+    game = SimpleNamespace(surface_system=surface, breath_system=breath)
+
+    Game._commit_environment_transition(
+        game, (pressure,), surface_profile, (0.0, 240.0, 800.0, 360.0),
+        (), (0.0, 100.0, 800.0, 500.0), (),
+    )
+
+    assert surface.profile is surface_profile
+    assert surface.surface_y == 240.0
+    assert breath.zone == (0.0, 240.0, 800.0, 360.0)
+    assert breath.pockets == ()
+    assert pressure.zone == (0.0, 100.0, 800.0, 500.0)
+    assert pressure.domes == ()
