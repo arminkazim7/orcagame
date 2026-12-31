@@ -374,7 +374,7 @@ def _render_world_map(
         screen.blit(image, (x, legend_y))
         x += image.get_width() + 18
 
-    selected_world = WORLDS[(selected - 1) // CAMPAIGN_LEVELS_PER_WORLD][0]
+    selected_world = WORLDS[campaign_world_index(selected)][0]
     footer = heading_font.render(
         f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     U: CUSTOMS     ESC: MENU",
         True, gold)
