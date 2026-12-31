@@ -31,3 +31,5 @@ jobs:
         run: python -m compileall -q main.py orca_game tests
       - name: Run Pygame port tests
         run: python -m pytest
+      - name: Benchmark cached campaign atlas
+        run: python tools/benchmark_world_map.py
