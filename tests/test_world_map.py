@@ -81,7 +81,7 @@ def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
     assert contains_colour(hard_point, (255, 196, 48))
 
 
-def test_atlas_renders_accessible_modes_without_relying_on_motion():
+def test_atlas_renders_high_contrast_mode_at_common_sizes():
     pygame.font.init()
     for size in ((640, 480), (960, 540), (1280, 720)):
         surface = pygame.Surface(size)
