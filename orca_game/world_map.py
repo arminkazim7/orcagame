@@ -89,14 +89,26 @@ def node_metrics(size: tuple[int, int]) -> tuple[int, int, tuple[tuple[int, int]
     """Return shared marker radius, hit radius and positions for a rendered size."""
     rect = _map_rect(size)
     radius = max(13, min(21, round(min(size) * 0.024)))
-    hit_radius = radius + 9
+    hit_radius = max(18, min(27, round(min(size) * 0.031))) + 9
     positions = tuple(level_position(level, rect) for level in range(1, 22))
     return radius, hit_radius, positions
 
 
+def atlas_font_sizes(height: int, *, large_text: bool = False) -> tuple[int, int, int, int, int]:
+    """Return title, heading, body, small and micro sizes with accessible minimums."""
+    scale = 1.15 if large_text else 1.0
+    return (
+        max(28, min(46, round(height * 0.073 * scale))),
+        max(17, min(25, round(height * 0.038 * scale))),
+        max(15, min(20, round(height * 0.029 * scale))),
+        max(14, min(18, round(height * 0.026 * scale))),
+        max(12, min(15, round(height * 0.022 * scale))),
+    )
+
+
 def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
-    selected: int = 1, *, high_contrast: bool = False,
+    selected: int = 1, *, high_contrast: bool = False, large_text: bool = False,
     orcalord_unlocked: bool = False, all_unlocked: bool = False,
     easy_completed: set[int] | list[int] | tuple[int, ...] = (),
     hard_completed: set[int] | list[int] | tuple[int, ...] = (),
@@ -113,11 +125,12 @@ def draw_world_map(
     hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= 21))
     explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= 21))
     key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), high_contrast,
-           completed_key, easy_key, hard_key, explorer_key, orcalord_unlocked, all_unlocked)
+           completed_key, easy_key, hard_key, explorer_key, high_contrast, large_text,
+           orcalord_unlocked, all_unlocked)
     if key != _MAP_CACHE_KEY or _MAP_CACHE_SURFACE is None:
         cached = screen.copy()
         _render_world_map(
-            cached, completed_key, 0, high_contrast=high_contrast,
+            cached, completed_key, 0, high_contrast=high_contrast, large_text=large_text,
             orcalord_unlocked=orcalord_unlocked, all_unlocked=all_unlocked,
             easy_completed=easy_key, hard_completed=hard_key,
             explorer_completed=explorer_key,
@@ -135,7 +148,7 @@ def draw_world_map(
 
 def _render_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
-    selected: int = 0, *, high_contrast: bool = False,
+    selected: int = 0, *, high_contrast: bool = False, large_text: bool = False,
     orcalord_unlocked: bool = False, all_unlocked: bool = False,
     easy_completed: set[int] | list[int] | tuple[int, ...] = (),
     hard_completed: set[int] | list[int] | tuple[int, ...] = (),
@@ -153,11 +166,14 @@ def _render_world_map(
     available = set(unlocked_campaign_levels(valid, all_unlocked=all_unlocked))
     rect = _map_rect((width, height))
     scale = min(width, height)
-    title_font = pygame.font.Font(None, max(28, min(46, round(height * 0.073))))
-    heading_font = pygame.font.Font(None, max(17, min(25, round(height * 0.038))))
-    body_font = pygame.font.Font(None, max(15, min(20, round(height * 0.029))))
-    tiny_font = pygame.font.Font(None, max(14, min(18, round(height * 0.026))))
-    micro_font = pygame.font.Font(None, max(12, min(15, round(height * 0.022))))
+    title_size, heading_size, body_size, tiny_size, micro_size = atlas_font_sizes(
+        height, large_text=large_text,
+    )
+    title_font = pygame.font.Font(None, title_size)
+    heading_font = pygame.font.Font(None, heading_size)
+    body_font = pygame.font.Font(None, body_size)
+    tiny_font = pygame.font.Font(None, tiny_size)
+    micro_font = pygame.font.Font(None, micro_size)
 
     ink = (235, 250, 250) if high_contrast else (216, 241, 245)
     muted = (205, 225, 232) if high_contrast else (139, 190, 204)
@@ -193,17 +209,18 @@ def _render_world_map(
     # Main chart plate with inset frame.
     pygame.draw.rect(screen, (1, 13, 27), rect.inflate(10, 10), border_radius=18)
     pygame.draw.rect(screen, panel, rect, border_radius=15)
-    pygame.draw.rect(screen, panel_edge, rect, 2, border_radius=15)
+    pygame.draw.rect(screen, panel_edge, rect, 3 if high_contrast else 2, border_radius=15)
     inner = rect.inflate(-8, -8)
     pygame.draw.rect(screen, (7, 44, 62), inner, 1, border_radius=12)
 
     # Fine chart grid and realm bands.
     grid = (19, 75, 91) if not high_contrast else (53, 105, 117)
     step = max(24, round(scale * 0.055))
+    grid_width = 2 if high_contrast else 1
     for x in range(rect.left + 12, rect.right - 8, step):
-        pygame.draw.line(screen, grid, (x, rect.top + 5), (x, rect.bottom - 5), 1)
+        pygame.draw.line(screen, grid, (x, rect.top + 5), (x, rect.bottom - 5), grid_width)
     for y in range(rect.top + 8, rect.bottom - 5, step):
-        pygame.draw.line(screen, grid, (rect.left + 5, y), (rect.right - 5, y), 1)
+        pygame.draw.line(screen, grid, (rect.left + 5, y), (rect.right - 5, y), grid_width)
 
     points = [level_position(level, rect) for level in range(1, 22)]
     for index, (name, first, last, accent, shadow, glyph) in enumerate(WORLDS):
@@ -214,10 +231,10 @@ def _render_world_map(
         band = pygame.Rect(rect.left + 7, row_top, rect.width - 14, row_bottom - row_top)
         band_colour = _mix(panel, shadow, 0.34)
         pygame.draw.rect(screen, band_colour, band, border_radius=12)
-        pygame.draw.rect(screen, _mix(shadow, accent, 0.55), band, 1, border_radius=12)
+        pygame.draw.rect(screen, _mix(shadow, accent, 0.55), band, 2 if high_contrast else 1, border_radius=12)
         # A soft accent rail visually separates the seven regions.
         pygame.draw.line(screen, accent, (band.left + 5, band.top + 5),
-                         (band.left + 5, band.bottom - 5), 3)
+                         (band.left + 5, band.bottom - 5), 4 if high_contrast else 3)
         tag = pygame.Rect(band.left + 12, band.top + 4, max(112, round(rect.width * 0.18)),
                           max(24, round(rect.height * 0.052)))
         pygame.draw.rect(screen, (2, 28, 45), tag, border_radius=6)
@@ -261,7 +278,7 @@ def _render_world_map(
             pygame.draw.circle(screen, shadow, point, node_radius + 3)
             pygame.draw.circle(screen, fill, point, node_radius)
             pygame.draw.circle(screen, edge, point, 2)
-            pygame.draw.circle(screen, edge, point, node_radius, 2)
+            pygame.draw.circle(screen, edge, point, node_radius, 3 if high_contrast else 2)
             if level in hard_valid:
                 pygame.draw.circle(screen, (255, 255, 220), (point[0] - node_radius // 2, point[1] - node_radius // 2), 3)
                 pygame.draw.circle(screen, (255, 255, 220), (point[0] + node_radius // 2, point[1] + node_radius // 2), 2)
