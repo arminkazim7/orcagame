@@ -24,8 +24,8 @@ BOSS_SPRITE_IDS = BOSS_IDS + ECHO_BOSS_IDS + (CONVERGENCE_BOSS_ID,)
 COLUMNS = 4
 ROWS = 6
 FRAME_SIZE = 512
-# The Ascendant PNG is a 6×6 export; the other uploaded PNG atlases use 4×6.
-PNG_COLUMNS = {"coral-warden-ascendant": 6}
+# These Echo PNG atlases are 6×6 exports; other uploaded PNG atlases use 4×6.
+PNG_COLUMNS = {"coral-warden-ascendant": 6, "ruin-colossus-echo": 6}
 STATE_ROWS = {
     "idle": 0,
     "move": 1,
