@@ -15,7 +15,7 @@ from .boss_sprites import BossSpriteSheets
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
-from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_WORLD, CAMPAIGN_WORLDS
+from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS, campaign_world_index
 from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
 from .journal import SPECIES_CATALOG, REALM_REWARDS, realm_progress, sanitize_species_ids
 from .level_introductions import LEVEL_INTRODUCTIONS
@@ -934,7 +934,7 @@ class Presentation:
             if self.save_notice:
                 return f"Expedition Atlas. {self.save_notice}"
             level = self.selected_level
-            world_index = (level - 1) // CAMPAIGN_LEVELS_PER_WORLD
+            world_index = campaign_world_index(level)
             world_name, first, last = WORLDS[world_index]
             available = set(unlocked_campaign_levels(
                 self.completed_levels, all_unlocked=self.cheat_unlocked,
@@ -1084,7 +1084,7 @@ class Presentation:
             for index, (boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
                 y = 136 + index * 23
                 selected = index == self.boss_index
-                world_label = "FINAL" if level == 24 else f"WORLD {(level + CAMPAIGN_LEVELS_PER_WORLD - 1) // CAMPAIGN_LEVELS_PER_WORLD}"
+                world_label = "FINAL" if level == 24 else f"WORLD {campaign_world_index(level) + 1}"
                 defeated = boss_id in self.defeated_bosses
                 status = "  ·  DEFEATED" if defeated else ""
                 label = boss_font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
@@ -1480,7 +1480,7 @@ class Presentation:
                 ((107, 232, 223), (18, 63, 96)),
                 ((217, 244, 255), (69, 109, 145)),
             )
-            badge_accent, badge_shadow = badge_palettes[(level - 1) // CAMPAIGN_LEVELS_PER_WORLD]
+            badge_accent, badge_shadow = badge_palettes[campaign_world_index(level)]
             if not unlocked:
                 badge_accent = tuple(round(channel * 0.43 + 48 * 0.57) for channel in badge_accent)
                 badge_shadow = (20, 38, 52)
