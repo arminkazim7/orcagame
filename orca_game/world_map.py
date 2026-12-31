@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import pygame
 
-from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS_PER_WORLD, CAMPAIGN_WORLDS
+from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_WORLDS, campaign_world_index
 
 _WORLD_VISUALS = (
     ((255, 181, 107), (113, 62, 75), "✿"),
@@ -41,10 +41,13 @@ def _map_rect(size: tuple[int, int]) -> pygame.Rect:
 
 
 def level_position(level: int, rect: pygame.Rect) -> tuple[int, int]:
-    world_index = (level - 1) // CAMPAIGN_LEVELS_PER_WORLD
-    stage_index = (level - 1) % CAMPAIGN_LEVELS_PER_WORLD
-    x = rect.x + round(rect.width * (0.285 + stage_index * 0.22))
-    y = rect.y + round(rect.height * (0.075 + world_index * 0.139))
+    world_index = campaign_world_index(level)
+    _world_id, _name, first, last = CAMPAIGN_WORLDS[world_index]
+    stage_index = level - first
+    stage_span = max(1, last - first)
+    world_span = max(1, len(CAMPAIGN_WORLDS) - 1)
+    x = rect.x + round(rect.width * (0.285 + stage_index / stage_span * 0.44))
+    y = rect.y + round(rect.height * (0.075 + world_index / world_span * 0.834))
     return x, y
 
 
@@ -152,7 +155,7 @@ def draw_world_map(
         amount = y / max(1, height - 1)
         colour = _mix((9, 69, 84), (2, 18, 36), amount)
         pygame.draw.line(screen, colour, (0, y), (width, y))
-    selected_world = WORLDS[(selected - 1) // CAMPAIGN_LEVELS_PER_WORLD][0]
+    selected_world = WORLDS[campaign_world_index(selected)][0]
     _title_size, heading_size, _body_size, tiny_size, _micro_size = atlas_font_sizes(
         height, large_text=large_text,
     )
@@ -275,7 +278,7 @@ def _render_world_map(
               (tag.centerx, tag.centery - 5))
         _text(screen, tiny_font, name.upper(), ink, (tag.centerx, tag.centery + 6))
 
-    # Route underlay and luminous segmented current, joining all 21 levels.
+    # Route underlay and luminous segmented current, joining every campaign level.
     for first, second in zip(points, points[1:]):
         pygame.draw.line(screen, (1, 15, 28), first, second, max(7, round(scale * 0.010)))
         _dashed_line(screen, (75, 174, 174), first, second,
