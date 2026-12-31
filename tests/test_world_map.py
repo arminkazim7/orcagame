@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS
+from orca_game.campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS, campaign_world_index
 from orca_game.world_map import MAP_RECT, WORLDS, atlas_font_sizes, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
 
 
@@ -155,3 +155,10 @@ def test_map_tracks_the_canonical_campaign_catalogue():
     )
     assert CAMPAIGN_LEVEL_COUNT == CAMPAIGN_WORLDS[-1][3]
     assert unlocked_campaign_levels(set(CAMPAIGN_LEVELS)) == list(CAMPAIGN_LEVELS)
+
+
+
+def test_campaign_world_lookup_uses_authored_level_ranges():
+    for index, (_world_id, _name, first, last) in enumerate(CAMPAIGN_WORLDS):
+        assert campaign_world_index(first) == index
+        assert campaign_world_index(last) == index
