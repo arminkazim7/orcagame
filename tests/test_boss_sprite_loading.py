@@ -71,3 +71,38 @@ def test_png_boss_sheet_is_preferred_and_sliced_into_24_frames(tmp_path, pygame_
     assert len(sheets._frames["coral-warden"]) == 6
     assert all(len(row) == 4 for row in sheets._frames["coral-warden"])
     assert sheets._frames["coral-warden"][5][3].get_at((0, 0)) == (130, 100, 180, 255)
+
+def test_coral_warden_ascendant_png_uses_its_six_by_six_template(pygame_surface):
+    sheets = BossSpriteSheets()
+    boss_id = "coral-warden-ascendant"
+
+    assert sheets.ready(boss_id), sheets.error_for(boss_id)
+    assert len(sheets._frames[boss_id]) == 6
+    assert all(len(row) == 6 for row in sheets._frames[boss_id])
+    # The source atlas is 2048×3072: six columns yield 341/342px cells,
+    # not four 512px-wide crops that combine neighboring characters.
+    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {341, 342}
+    assert all(frame.get_height() == 512 for row in sheets._frames[boss_id] for frame in row)
+
+
+def test_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface):
+    asset_dir = tmp_path / "coral-warden-ascendant"
+    asset_dir.mkdir()
+    sheet = pygame.Surface((2048, 3072), pygame.SRCALPHA)
+    for row in range(6):
+        for column in range(6):
+            left = column * 2048 // 6
+            right = (column + 1) * 2048 // 6
+            top = row * 3072 // 6
+            bottom = (row + 1) * 3072 // 6
+            sheet.fill((20 + row * 20, 30 + column * 30, 180, 255),
+                       (left, top, right - left, bottom - top))
+    pygame.image.save(sheet, asset_dir / "Coral Warden Boss Sprite Sheet.png")
+
+    sheets = BossSpriteSheets(asset_root=tmp_path)
+    assert sheets.ready("coral-warden-ascendant"), sheets.error_for("coral-warden-ascendant")
+    assert len(sheets._frames["coral-warden-ascendant"][0]) == 6
+    for column in range(6):
+        frame = sheets._frames["coral-warden-ascendant"][0][column]
+        assert frame.get_at((0, 0)) == (20, 30 + column * 30, 180, 255)
+

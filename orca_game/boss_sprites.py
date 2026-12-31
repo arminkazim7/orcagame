@@ -24,6 +24,8 @@ BOSS_SPRITE_IDS = BOSS_IDS + ECHO_BOSS_IDS + (CONVERGENCE_BOSS_ID,)
 COLUMNS = 4
 ROWS = 6
 FRAME_SIZE = 512
+# The Ascendant PNG is a 6×6 export; the other uploaded PNG atlases use 4×6.
+PNG_COLUMNS = {"coral-warden-ascendant": 6}
 STATE_ROWS = {
     "idle": 0,
     "move": 1,
@@ -75,6 +77,7 @@ class BossSpriteSheets:
         self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
         self.errors: dict[str, str] = {}
         self._scaled: dict[tuple[str, int, int, int, bool], pygame.Surface] = {}
+        self._columns: dict[str, int] = {}
 
     def _load(self, boss_id: str) -> bool:
         if boss_id in self._frames:
@@ -105,19 +108,26 @@ class BossSpriteSheets:
                 if pygame.display.get_init() and pygame.display.get_surface() is not None:
                     sheet = sheet.convert_alpha()
                 sheet_width, sheet_height = sheet.get_size()
-                if sheet_width % COLUMNS or sheet_height % ROWS:
+                columns = PNG_COLUMNS.get(boss_id, COLUMNS)
+                if sheet_width < columns or sheet_height < ROWS:
                     raise ValueError(
-                        f"PNG dimensions {sheet_width}x{sheet_height} are not divisible "
-                        f"by the {COLUMNS}x{ROWS} animation grid"
+                        f"PNG dimensions {sheet_width}x{sheet_height} are too small "
+                        f"for the {columns}x{ROWS} animation grid"
                     )
-                frame_width = sheet_width // COLUMNS
-                frame_height = sheet_height // ROWS
+                # Use proportional cell boundaries so grids such as this
+                # 2048px-wide, six-column atlas (341/342px cells) retain every
+                # pixel instead of forcing an incorrect four-column crop.
                 frames = [
                     sheet.subsurface(
-                        (column * frame_width, row * frame_height, frame_width, frame_height)
+                        (
+                            column * sheet_width // columns,
+                            row * sheet_height // ROWS,
+                            (column + 1) * sheet_width // columns - column * sheet_width // columns,
+                            (row + 1) * sheet_height // ROWS - row * sheet_height // ROWS,
+                        )
                     ).copy()
                     for row in range(ROWS)
-                    for column in range(COLUMNS)
+                    for column in range(columns)
                 ]
             else:
                 frames = load_svg_sprite_frames(
@@ -126,13 +136,15 @@ class BossSpriteSheets:
                     rows=ROWS,
                     frame_size=(FRAME_SIZE, FRAME_SIZE),
                 )
+            columns = PNG_COLUMNS.get(boss_id, COLUMNS) if path.suffix.lower() == ".png" else COLUMNS
             self._frames[boss_id] = tuple(
                 tuple(
-                    frames[row * COLUMNS + column]
-                    for column in range(COLUMNS)
+                    frames[row * columns + column]
+                    for column in range(columns)
                 )
                 for row in range(ROWS)
             )
+            self._columns[boss_id] = columns
             return True
         except (OSError, pygame.error, ValueError) as error:
             self.errors[boss_id] = f"Could not load {boss_id} sprites from {path}: {error}"
@@ -157,7 +169,7 @@ class BossSpriteSheets:
         state, state_time = choose_boss_animation(boss)
         row = STATE_ROWS[state]
         fps = {"idle": 6, "move": 7, "telegraph": 8, "attack": 10, "hurt": 24, "defeat": 3}[state]
-        column = int(max(0.0, state_time) * fps) % COLUMNS
+        column = int(max(0.0, state_time) * fps) % self._columns[boss.id]
         size = max(1, round(max(boss.w, boss.h) * 1.6))
         flipped = (boss.direction if hasattr(boss, "direction") else boss.dir) < 0
         key = (boss.id, row, column, size, flipped)
