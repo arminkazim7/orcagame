@@ -1,7 +1,10 @@
 """Measure steady-state cached campaign-atlas draw time.
 
 Run from the repository root with:
-    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python tools/benchmark_world_map.py
+    python3 -m tools.benchmark_world_map
+
+For headless environments (for example, CI), set SDL's dummy drivers:
+    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 -m tools.benchmark_world_map
 """
 from __future__ import annotations
 
