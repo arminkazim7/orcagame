@@ -45,13 +45,13 @@ def hit_test_world_map(
     completed: set[int] | list[int] | tuple[int, ...], *, all_unlocked: bool = False,
 ) -> int | None:
     rect = _map_rect(size)
-    radius = max(18, min(27, round(min(size) * 0.031)))
-    available = set(unlocked_campaign_levels(completed, all_unlocked=all_unlocked))
-    for level in range(1, 22):
-        px, py = level_position(level, rect)
-        if level in available and (pos[0] - px) ** 2 + (pos[1] - py) ** 2 <= (radius + 9) ** 2:
-            return level
-    return None
+    _radius, hit_radius, positions = node_metrics(size)
+    candidates = []
+    for level, (px, py) in enumerate(positions, start=1):
+        distance_squared = (pos[0] - px) ** 2 + (pos[1] - py) ** 2
+        if distance_squared <= hit_radius ** 2:
+            candidates.append((distance_squared, level))
+    return min(candidates)[1] if candidates else None
 
 
 def _mix(a: tuple[int, int, int], b: tuple[int, int, int], amount: float) -> tuple[int, int, int]:
@@ -81,15 +81,67 @@ def _dashed_line(surface: pygame.Surface, colour: tuple[int, int, int],
         offset += dash + gap
 
 
+_MAP_CACHE_KEY: tuple | None = None
+_MAP_CACHE_SURFACE: pygame.Surface | None = None
+
+
+def node_metrics(size: tuple[int, int]) -> tuple[int, int, tuple[tuple[int, int], ...]]:
+    """Return shared marker radius, hit radius and positions for a rendered size."""
+    rect = _map_rect(size)
+    radius = max(13, min(21, round(min(size) * 0.024)))
+    hit_radius = radius + 9
+    positions = tuple(level_position(level, rect) for level in range(1, 22))
+    return radius, hit_radius, positions
+
+
 def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
-    selected: int = 1, *, high_contrast: bool = False, reduced_motion: bool = False,
+    selected: int = 1, *, high_contrast: bool = False,
     orcalord_unlocked: bool = False, all_unlocked: bool = False,
     easy_completed: set[int] | list[int] | tuple[int, ...] = (),
     hard_completed: set[int] | list[int] | tuple[int, ...] = (),
     explorer_completed: set[int] | list[int] | tuple[int, ...] = (),
 ) -> None:
-    """Draw the campaign atlas with difficulty-specific completion colours."""
+    """Blit cached atlas layers and draw only the changing selection marker."""
+    global _MAP_CACHE_KEY, _MAP_CACHE_SURFACE
+    width, height = screen.get_size()
+    if width < 1 or height < 1:
+        return
+    selected = max(1, min(21, int(selected)))
+    completed_key = tuple(sorted(n for n in completed if type(n) is int and 1 <= n <= 21))
+    easy_key = tuple(sorted(n for n in easy_completed if type(n) is int and 1 <= n <= 21))
+    hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= 21))
+    explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= 21))
+    key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), high_contrast,
+           completed_key, easy_key, hard_key, explorer_key, orcalord_unlocked, all_unlocked)
+    if key != _MAP_CACHE_KEY or _MAP_CACHE_SURFACE is None:
+        cached = screen.copy()
+        _render_world_map(
+            cached, completed_key, 0, high_contrast=high_contrast,
+            orcalord_unlocked=orcalord_unlocked, all_unlocked=all_unlocked,
+            easy_completed=easy_key, hard_completed=hard_key,
+            explorer_completed=explorer_key,
+        )
+        _MAP_CACHE_KEY = key
+        _MAP_CACHE_SURFACE = cached
+    screen.blit(_MAP_CACHE_SURFACE, (0, 0))
+    radius, _hit_radius, positions = node_metrics((width, height))
+    point = positions[selected - 1]
+    gold = (255, 239, 157) if high_contrast else (242, 205, 112)
+    pygame.draw.circle(screen, (255, 255, 255), point, radius + 7, 2 if high_contrast else 1)
+    pygame.draw.circle(screen, gold, point, radius + 5, 3 if high_contrast else 2)
+    pygame.draw.circle(screen, gold, (point[0], point[1] - radius - 9), 4 if high_contrast else 3)
+
+
+def _render_world_map(
+    screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
+    selected: int = 0, *, high_contrast: bool = False,
+    orcalord_unlocked: bool = False, all_unlocked: bool = False,
+    easy_completed: set[int] | list[int] | tuple[int, ...] = (),
+    hard_completed: set[int] | list[int] | tuple[int, ...] = (),
+    explorer_completed: set[int] | list[int] | tuple[int, ...] = (),
+) -> None:
+    """Render the static atlas layers for the current completion/accessibility state."""
     width, height = screen.get_size()
     if width < 1 or height < 1:
         return
@@ -104,8 +156,8 @@ def draw_world_map(
     title_font = pygame.font.Font(None, max(28, min(46, round(height * 0.073))))
     heading_font = pygame.font.Font(None, max(17, min(25, round(height * 0.038))))
     body_font = pygame.font.Font(None, max(15, min(20, round(height * 0.029))))
-    tiny_font = pygame.font.Font(None, max(12, min(16, round(height * 0.022))))
-    micro_font = pygame.font.Font(None, max(10, min(13, round(height * 0.018))))
+    tiny_font = pygame.font.Font(None, max(14, min(18, round(height * 0.026))))
+    micro_font = pygame.font.Font(None, max(12, min(15, round(height * 0.022))))
 
     ink = (235, 250, 250) if high_contrast else (216, 241, 245)
     muted = (205, 225, 232) if high_contrast else (139, 190, 204)
@@ -182,7 +234,7 @@ def draw_world_map(
                      max(4, round(scale * 0.008)))
 
     # Realm markers and the guardian seal at each world's end.
-    node_radius = max(13, min(21, round(scale * 0.024)))
+    node_radius, _hit_radius, _positions = node_metrics((width, height))
     for index, (name, first, last, accent, shadow, glyph) in enumerate(WORLDS):
         for level in range(first, last + 1):
             point = points[level - 1]
@@ -215,10 +267,6 @@ def draw_world_map(
                 pygame.draw.circle(screen, (255, 255, 220), (point[0] + node_radius // 2, point[1] + node_radius // 2), 2)
             _text(screen, body_font, f"{level:02d}",
                   (8, 33, 46) if is_clear or is_ready else (214, 230, 235), point)
-            if level == selected:
-                pygame.draw.circle(screen, (255, 255, 255), point, node_radius + 7, 1)
-                pygame.draw.circle(screen, gold, point, node_radius + 5, 2)
-                pygame.draw.circle(screen, gold, (point[0], point[1] - node_radius - 9), 3)
             # Tiny status tab below each marker keeps state readable without clutter.
             status_colour = (255, 239, 157) if level in hard_valid else (255, 221, 110) if level in easy_valid else (139, 235, 171) if level in explorer_valid else (155, 231, 239) if is_ready else muted
             _text(screen, micro_font, status, status_colour,
