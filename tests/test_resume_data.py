@@ -753,19 +753,24 @@ def test_level_two_campaign_ecosystem_resume_rejects_unknown_controller_creature
     assert not validate_resume(invalid_object)[0]
 
 
-def test_level_two_predator_prey_checkpoint_is_fully_validated_before_restore():
+def test_level_two_without_authored_predator_prey_rejects_injected_checkpoint():
     import pytest
+    from orca_game.puzzle import LevelTwoPuzzle
 
     snapshot = snapshot_game(Game(2))
-    predator_state = snapshot["ecosystem_resume"]["predator_prey"]
-    predator_state["hunt_states"] = {"missing-predator": {}}
+    assert "predator_prey" not in snapshot["ecosystem_resume"]
 
-    valid, reason = validate_resume(snapshot)
+    unsupported = copy.deepcopy(snapshot)
+    predator_state = LevelTwoPuzzle().snapshot_predator_prey()
+    predator_state["hunt_states"] = {"missing-predator": {}}
+    unsupported["ecosystem_resume"]["predator_prey"] = predator_state
+
+    valid, reason = validate_resume(unsupported)
     assert not valid
-    assert "predator-prey" in reason
+    assert "no predator-prey runtime" in reason
 
     target = Game(2)
     target.player.x = 1234.5
     with pytest.raises(ValueError, match="predator-prey"):
-        restore_game(target, snapshot)
+        restore_game(target, unsupported)
     assert target.player.x == 1234.5
