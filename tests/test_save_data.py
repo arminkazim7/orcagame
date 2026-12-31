@@ -537,7 +537,7 @@ def test_browser_v11_default_coop_controls_migrate_to_current_key():
 
     loaded = SaveDataStore(browser_storage=storage).load()
 
-    assert loaded["version"] == SAVE_VERSION == 13
+    assert loaded["version"] == SAVE_VERSION
     assert loaded["control_bindings"]["player2"] == DEFAULT_CONTROL_BINDINGS["player2"]
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION

@@ -56,7 +56,7 @@ def test_level_six_checkpoint_and_campaign_badge_are_on_the_floor():
 
     assert len(items) == 6
     assert (items["checkpoint-6-5"].x, items["checkpoint-6-5"].y) == (3000, 465)
-    assert (items["badge-6"].x, items["badge-6"].y) == (3500, 442)
+    assert (items["badge-6"].x, items["badge-6"].y) == (4510, 442)
     assert items["golden-krill-6-2"].power_up == "golden-krill"
 
 

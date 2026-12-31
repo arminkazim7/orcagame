@@ -82,7 +82,48 @@ class LevelThirteenPuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.beam_segments: list[dict[str, object]] = []
+        self.air = self.max_air
+        self.air_grace_remaining = self.air_grace_seconds
+        self.air_damage_remaining = self.air_damage_interval_seconds
         self._refresh_light_network()
+
+    def update_breath(self, player: Player, delta_time: float) -> bool:
+        """Advance the under-ice air budget; return True when a damage pulse is due."""
+        dt = float(delta_time)
+        if not math.isfinite(dt):
+            raise ValueError("Breath delta must be finite")
+        dt = max(0.0, dt)
+
+        in_breathing_hole = any(
+            player.x < x + width
+            and player.x + player.width > x
+            and player.y < y + height
+            and player.y + player.height > y
+            for x, y, width, height in BREATH_HOLES
+        )
+        if in_breathing_hole:
+            self.air = min(self.max_air, self.air + self.air_refill_per_second * dt)
+            self.air_grace_remaining = self.air_grace_seconds
+            self.air_damage_remaining = self.air_damage_interval_seconds
+            return False
+
+        air_before_drain = self.air
+        self.air = max(0.0, self.air - self.air_drain_per_second * dt)
+        if self.air > 0.0:
+            self.air_grace_remaining = self.air_grace_seconds
+            self.air_damage_remaining = self.air_damage_interval_seconds
+        elif air_before_drain > 0.0:
+            # Start grace when the tank empties; do not spend it in that tick.
+            self.air_grace_remaining = self.air_grace_seconds
+            self.air_damage_remaining = self.air_damage_interval_seconds
+        elif self.air_grace_remaining > 0.0:
+            self.air_grace_remaining = max(0.0, self.air_grace_remaining - dt)
+        else:
+            self.air_damage_remaining -= dt
+            if self.air_damage_remaining <= 1e-9:
+                self.air_damage_remaining = self.air_damage_interval_seconds
+                return True
+        return False
 
     @property
     def completed(self) -> bool:
