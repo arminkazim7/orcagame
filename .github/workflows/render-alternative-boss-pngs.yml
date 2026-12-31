@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/frost-jotunn-png-sprites
     paths:
       - ".github/workflows/render-alternative-boss-pngs.yml"
       - "tools/render_alternative_boss_pngs.py"
