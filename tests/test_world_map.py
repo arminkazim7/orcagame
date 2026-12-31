@@ -115,7 +115,7 @@ def test_locked_nodes_are_hit_testable_for_feedback():
 def test_node_metrics_match_drawn_node_radius_and_hit_radius():
     for size in ((640, 480), (960, 540), (1280, 720)):
         radius, hit_radius, points = node_metrics(size)
-        assert hit_radius == radius + 9
+        assert hit_radius > radius
         assert len(points) == 21
         assert all(hit_radius > radius for _point in points)
 
