@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass, replace
 
 from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
+from .campaign import CAMPAIGN_WORLDS
 from .models import Platform
 from .surface import SurfaceProfile, arctic_surface_profile
 
@@ -1775,13 +1776,8 @@ _WORLD_FLORA = {
 
 
 _WORLD_LEVEL_ORDER = {
-    "coral-coast": (1, 2, 3),
-    "sunken-ruins": (4, 5, 6),
-    "deep-sea-trench": (7, 8, 9),
-    "kelp-forest": (10, 11, 12),
-    "arctic-ice-shelf": (13, 14, 15),
-    "hadal-depths": (16, 17, 18),
-    "nordic-realms": (19, 20, 21),
+    world_id: tuple(range(first, last + 1))
+    for world_id, _name, first, last in CAMPAIGN_WORLDS
 }
 
 def _flora_species_for_level(level: CampaignLevel) -> tuple[str, str, int]:
