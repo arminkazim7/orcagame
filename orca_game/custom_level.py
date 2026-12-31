@@ -4963,8 +4963,8 @@ def loads_level(text: str) -> dict[str, Any]:
     return data
 
 
-def load_level(path: str | Path) -> dict[str, Any]:
-    """Read a bounded UTF-8 level file and normalize optional collections."""
+def load_level_with_source(path: str | Path) -> tuple[dict[str, Any], bytes]:
+    """Read a level once and return its normalized document with the exact source bytes."""
     source = Path(path)
     try:
         with source.open("rb") as stream:
@@ -4979,7 +4979,13 @@ def load_level(path: str | Path) -> dict[str, Any]:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise LevelFileError(f"Level file is not valid UTF-8: {exc}") from exc
-    return normalize_document(loads_level(text))
+    return normalize_document(loads_level(text)), raw
+
+
+def load_level(path: str | Path) -> dict[str, Any]:
+    """Read a bounded UTF-8 level file and normalize optional collections."""
+    document, _ = load_level_with_source(path)
+    return document
 
 
 def dumps_level(data: Mapping[str, Any]) -> str:

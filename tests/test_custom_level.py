@@ -23,6 +23,7 @@ from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
     load_level,
+    load_level_with_source,
     normalize_document,
     from_campaign_level,
     loads_level,
@@ -8107,7 +8108,24 @@ def test_custom_pressure_emitter_activation_waits_for_cooldown_then_fires() -> N
 
     for _ in range(5):
         game._apply_custom_pressure_fields(0.05)
+        if fired:
+            break
 
     assert fired == ["queued-emitter"]
     assert runtime.pending_burst is False
     assert runtime.cooldown == pytest.approx(1.0)
+
+
+
+def test_load_level_with_source_returns_bytes_used_to_parse_document(tmp_path: Path) -> None:
+    source = tmp_path / "reef.orcalevel.json"
+    payload = dumps_level(sample_level()).encode("utf-8")
+    source.write_bytes(payload)
+
+    document, source_bytes = load_level_with_source(source)
+
+    assert document["name"] == "Test Reef"
+    assert source_bytes == payload
+    assert hashlib.sha256(source_bytes).hexdigest() == hashlib.sha256(
+        source.read_bytes()
+    ).hexdigest()

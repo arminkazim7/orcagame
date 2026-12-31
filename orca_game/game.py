@@ -9,6 +9,7 @@ from typing import Any
 from .camera import Camera
 from .config import (
     CONTACT_CALL_RANGE, FALL_RECOVERY_MARGIN, INITIAL_INVULNERABILITY_SECONDS,
+    MAX_FRAME_DELTA_SECONDS,
     JOURNAL_SCAN_RADIUS, MAX_LIVES, PEARL_SCORE_AWARD, PICKUP_COLLISION_SIZE,
     PLAYER_DAMAGE_INVULNERABILITY_SECONDS, PLAYER_FALL_INVULNERABILITY_SECONDS,
     PLAYER_SHOT_COOLDOWN_SECONDS, PROJECTILE_SPREAD_SPEED, PROJECTILE_SPEED,
@@ -76,6 +77,7 @@ class CustomPressureNetworkRuntime:
     active: bool = False
     warning: float = 0.0
     pending_burst: bool = False
+    just_fired: bool = False
 
 
 def _same_typed_state(actual, expected) -> bool:
@@ -85,7 +87,10 @@ def _same_typed_state(actual, expected) -> bool:
 
 
 def _create_level_two_puzzle(world):
-    return LevelTwoPuzzle(predator_prey=world.predator_prey)
+    return LevelTwoPuzzle(
+        predator_prey=world.predator_prey,
+        include_default_predator_prey=False,
+    )
 
 
 _CAMPAIGN_PUZZLE_FACTORIES = {
@@ -248,17 +253,17 @@ def _segment_intersects_rect(
     dy = y2 - y1
     lower = 0.0
     upper = 1.0
-    for direction, origin, minimum, maximum in (
-        (-dx, x1, left, left + width),
-        (dx, -x1, -left - width, -left),
-        (-dy, y1, top, top + height),
-        (dy, -y1, -top - height, -top),
+    for direction, distance in (
+        (-dx, x1 - left),
+        (dx, left + width - x1),
+        (-dy, y1 - top),
+        (dy, top + height - y1),
     ):
         if direction == 0:
-            if origin < minimum or origin > maximum:
+            if distance < 0:
                 return False
             continue
-        ratio = (minimum - origin) / direction
+        ratio = distance / direction
         if direction < 0:
             lower = max(lower, ratio)
         else:
@@ -478,7 +483,7 @@ class Game:
         self.partner_call_pulse_was_held = False
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
             self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
 
     def _initialize_level_runtime(
@@ -677,7 +682,7 @@ class Game:
                     network=PressureNetwork(emitter, linked_relays),
                 ))
         else:
-            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle)
+            is_level_eighteen = isinstance(self.puzzle, LevelEighteenPuzzle) and not self.is_tide_trial
             self.pressure_depth = PressureDepthSystem() if is_level_eighteen else None
             self.pressure_depth_partner = (
                 PressureDepthSystem() if is_level_eighteen and self.partner is not None else None
@@ -685,7 +690,7 @@ class Game:
             self.custom_pressure_fields = ()
 
     def _initialize_breath_system(self) -> None:
-        surface_profile = self.world.surface_profile
+        surface_profile = None if self.is_tide_trial else self.world.surface_profile
         breath_profile = self.world.breath_profile if self.is_custom else None
         if breath_profile is not None:
             pocket_records = tuple(breath_profile.get("pockets", ()))
@@ -1129,12 +1134,26 @@ class Game:
         if self.custom_pressure_fields:
             apply_pressure_fields(self.custom_pressure_fields, self.puzzle.states, actors, dt)
         step = max(0.0, float(dt))
-        for runtime in self.custom_pressure_networks:
-            runtime.cooldown = max(0.0, runtime.cooldown - step)
+        for index, runtime in enumerate(self.custom_pressure_networks):
+            # Accept the original tuple representation for callers/tests that
+            # construct the runtime without going through Game initialization.
+            if isinstance(runtime, tuple) and len(runtime) == 3:
+                device_id, network, cooldown = runtime
+                runtime = CustomPressureNetworkRuntime(
+                    str(device_id), True, network, cooldown=float(cooldown),
+                )
+                self.custom_pressure_networks[index] = runtime
+
+            if runtime.just_fired:
+                runtime.just_fired = False
+            else:
+                runtime.cooldown = max(0.0, runtime.cooldown - step)
+
             if runtime.device_id is None:
                 if runtime.cooldown <= 0.0:
                     runtime.network.fire(actors)
                     runtime.cooldown = runtime.network.emitter.cooldown
+                    runtime.just_fired = True
                 continue
 
             active = _same_typed_state(
@@ -1150,12 +1169,22 @@ class Game:
             if active and runtime.warning > 0.0:
                 runtime.warning = max(0.0, runtime.warning - step)
                 if runtime.warning <= 1e-9:
+                    runtime.warning = 0.0
                     runtime.pending_burst = True
 
             if active and runtime.pending_burst and runtime.cooldown <= 0.0:
                 runtime.network.fire(actors)
                 runtime.cooldown = runtime.network.emitter.cooldown
                 runtime.pending_burst = False
+                runtime.just_fired = True
+
+            emitter_id = getattr(runtime.network.emitter, "id", None)
+            state_key = str(emitter_id or runtime.device_id)
+            self.custom_pressure_network_active[state_key] = active
+            if runtime.warning > 0.0:
+                self.custom_pressure_network_warnings[state_key] = runtime.warning
+            else:
+                self.custom_pressure_network_warnings.pop(state_key, None)
             runtime.active = active
 
     def _update_custom_currents(self, player: Player) -> None:
@@ -1351,23 +1380,25 @@ class Game:
         self.movable_object_stops = current_stops
 
     def handle_shade_key(self, key_name: str) -> bool:
-        """Dispatch the JavaScript default Norn's Shade keys for either diver."""
+        """Dispatch remapped Norn's Shade actions for either diver."""
         if not self.shades:
             return False
         key = str(key_name).strip().lower()
-        if key == "r":
+        player_one_action = self.input.action_for_key(key)
+        if player_one_action == "shade_record":
             self.toggle_shade_recording(0)
             return True
-        if key == "t":
+        if player_one_action == "shade_play":
             self.play_shade(0)
             return True
-        if key in ("keypad /", "keypad divide", "kp /"):
-            if self.partner is not None:
-                self.toggle_shade_recording(1)
+        if self.partner is None:
+            return False
+        player_two_action = self.partner_input.action_for_key(key)
+        if player_two_action == "shade_record":
+            self.toggle_shade_recording(1)
             return True
-        if key in ("keypad 5", "kp 5"):
-            if self.partner is not None:
-                self.play_shade(1)
+        if player_two_action == "shade_play":
+            self.play_shade(1)
             return True
         return False
 
@@ -1385,13 +1416,13 @@ class Game:
             recorded = shade.stop_recording()
             self._set_message(
                 f"Norn's Shade {player_index + 1} trace saved. "
-                f"Press {'T' if player_index == 0 else 'Keypad 5'} to replay."
+                f"Press {self.input.bindings['shade_play'] if player_index == 0 else self.partner_input.bindings['shade_play']} to replay."
                 if recorded else "Trace too short — record a longer route."
             )
             return recorded
         started = shade.start_recording(actor)
         if started:
-            control = "R" if player_index == 0 else "Keypad /"
+            control = self.input.bindings["shade_record"] if player_index == 0 else self.partner_input.bindings["shade_record"]
             self._set_message(
                 f"Recording Norn's Shade {player_index + 1}. Press {control} again to stop; "
                 "interact with the memory sigil during the route."
@@ -1405,7 +1436,7 @@ class Game:
         if player_index == 1 and self.partner is None:
             return False
         started = self.shades[player_index].start_playback()
-        control = "T" if player_index == 0 else "Keypad 5"
+        control = self.input.bindings["shade_play"] if player_index == 0 else self.partner_input.bindings["shade_play"]
         self._set_message(
             f"Norn's Shade {player_index + 1} is replaying."
             if started else f"Record and stop a route before replaying Norn's Shade {player_index + 1} ({control})."
@@ -1424,7 +1455,7 @@ class Game:
         if not self.running or self.level_complete:
             return
 
-        dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
+        dt = max(0.0, min(float(delta_time), MAX_FRAME_DELTA_SECONDS))
         self.elapsed_seconds += dt
         self.sonar_markers = [
             {**marker, "remaining": float(marker["remaining"]) - dt}
@@ -1651,6 +1682,7 @@ class Game:
         self._check_exit()
 
     def _step_player_movement(self, dt: float) -> None:
+        update_currents = getattr(self.puzzle, "update_currents", None)
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
             player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
@@ -1869,6 +1901,8 @@ class Game:
             geometry_sync(self)
 
     def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
+        if self.is_tide_trial:
+            return
         player = player or self.player
         controls = controls or self.input
         is_partner = actor_index == 1
@@ -1904,7 +1938,7 @@ class Game:
                     )
             if call == "contact":
                 self._emit_audio_event(
-                    "call", call=call,
+                    "call", call=call, pitch=0.92 if self.partner is not None else 1.0,
                     source_x=player.center_x, listener_x=player.center_x,
                     pan_range=CONTACT_CALL_RANGE,
                 )

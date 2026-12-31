@@ -319,7 +319,7 @@ class LevelTwoPuzzle:
 
     def __init__(self, ecosystem_fields=None,
                  school_response_tags=("attractible", "repellible", "lureable", "flee_light"),
-                 predator_prey=None) -> None:
+                 predator_prey=None, *, include_default_predator_prey: bool = True) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
             "hollow-anemone": False, "garden-lantern": False,
@@ -353,9 +353,39 @@ class LevelTwoPuzzle:
         self.school_follow_seconds = 0.0
         self.school_owner_index: int | None = None
         self.school_plate_seconds = 0.0
-        self.predator_prey_runtime = None
-        if predator_prey is not None:
-            self.predator_prey_runtime = self._create_predator_prey_runtime(predator_prey)
+        if predator_prey is None and include_default_predator_prey:
+            # Keep direct LevelTwoPuzzle construction backwards compatible.
+            # Campaign construction disables this synthetic profile so live-save
+            # imports cannot target a runtime that the authored level never had.
+            predator_prey = {
+                "species": (
+                    {
+                        "species_id": "reef-hunter", "ecosystem_role": "predator",
+                        "behavior_tags": ("hunts",), "perception_radius": 300,
+                        "cruise_speed": 70, "pursuit_speed": 130, "escape_speed": 0,
+                        "turn_rate": 2.4, "capture_radius": 24, "cooldown_seconds": 3,
+                    },
+                    {
+                        "species_id": "silver-minnow", "ecosystem_role": "prey",
+                        "behavior_tags": ("evades", "schooling", "refuge_seeking"),
+                        "perception_radius": 100, "cruise_speed": 55, "pursuit_speed": 0,
+                        "escape_speed": 105, "turn_rate": 2.8, "capture_radius": 8,
+                        "cooldown_seconds": 1,
+                    },
+                ),
+                "relationships": ({
+                    "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+                    "prey_species": "silver-minnow", "outcome": "drive_off",
+                    "prey_recovery": "respawn_at_origin", "max_active_hunts": 1,
+                },),
+                "roster": (),
+                "bounds": (0.0, 0.0, 4800.0, 840.0),
+                "refuges": (), "occluders": (), "puzzle_tags": (),
+            }
+        self.predator_prey_runtime = (
+            self._create_predator_prey_runtime(predator_prey)
+            if predator_prey is not None else None
+        )
         self.elapsed_seconds = 0.0
         self.call_cooldowns_seconds: dict[int, float] = {}
         self.call_history_seconds: list[tuple[int, str, float]] = []
@@ -1172,6 +1202,11 @@ class LevelThreePuzzle:
     @property
     def completed(self) -> bool:
         return all(self.states[device.id] for device in self.devices)
+
+    @completed.setter
+    def completed(self, value: bool) -> None:
+        for device in self.devices:
+            self.states[device.id] = bool(value)
 
     @property
     def progress(self) -> tuple[int, int]:

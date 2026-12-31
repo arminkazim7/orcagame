@@ -1,4 +1,4 @@
-"""Frozen Labyrinth optical puzzle and under-ice air system for campaign level 13.
+"""Frozen Labyrinth optical puzzle for campaign level 13.
 
 Puzzle device positions, light sources, mirror normals, prism outputs, receiver
 locations and objective requirements are transcribed from puzzle-data.js.
@@ -22,14 +22,6 @@ LEVEL_THIRTEEN_REQUIRED = (
     ("aurora-prism", True),
 )
 
-BREATH_HOLES = (
-    (385.0, 70.0, 190.0, 180.0),
-    (1415.0, 70.0, 190.0, 180.0),
-    (2485.0, 70.0, 190.0, 180.0),
-    (3595.0, 70.0, 190.0, 180.0),
-    (4375.0, 70.0, 190.0, 180.0),
-)
-
 @dataclass(frozen=True, slots=True)
 class IceMirror:
     device_id: str
@@ -46,17 +38,10 @@ MIRRORS = (
 )
 
 class LevelThirteenPuzzle:
-    """Three reflected light paths, two-way shore refraction and air-pocket survival."""
+    """Three reflected light paths, two-way shore refraction and receiver logic."""
 
     interaction_radius = 112.0
     sonar_range = 900.0
-    max_air = 100.0
-    air_drain_per_second = 4.0
-    air_refill_per_second = 40.0
-    air_warning_at = 30.0
-    air_grace_seconds = 5.0
-    air_damage_interval_seconds = 2.5
-
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
             "shore-mirror": 0,
@@ -82,10 +67,6 @@ class LevelThirteenPuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.beam_segments: list[dict[str, object]] = []
-        self.air = self.max_air
-        self.air_grace_remaining = self.air_grace_seconds
-        self.air_damage_remaining = self.air_damage_interval_seconds
-        self.air_warning_shown = False
         self._refresh_light_network()
 
     @property
@@ -214,36 +195,3 @@ class LevelThirteenPuzzle:
     def update(self, dt: float) -> None:
         self._refresh_light_network()
 
-    @staticmethod
-    def _inside(rect: tuple[float, float, float, float], player: Player) -> bool:
-        x, y, width, height = rect
-        return player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y
-
-    def update_breath(self, player: Player, dt: float) -> bool:
-        """Return True when the player is due an under-ice air-depletion damage tick."""
-        elapsed = max(0.0, dt)
-        in_air_pocket = any(self._inside(hole, player) for hole in BREATH_HOLES)
-        if in_air_pocket:
-            self.air = min(self.max_air, self.air + self.air_refill_per_second * elapsed)
-            self.air_grace_remaining = self.air_grace_seconds
-            self.air_damage_remaining = self.air_damage_interval_seconds
-            if self.air > self.air_warning_at:
-                self.air_warning_shown = False
-            return False
-
-        self.air = max(0.0, self.air - self.air_drain_per_second * elapsed)
-        if self.air > 0.0:
-            self.air_grace_remaining = self.air_grace_seconds
-            self.air_damage_remaining = self.air_damage_interval_seconds
-            if self.air > self.air_warning_at:
-                self.air_warning_shown = False
-            return False
-
-        if self.air_grace_remaining > 0.0:
-            self.air_grace_remaining = max(0.0, self.air_grace_remaining - elapsed)
-            return False
-        self.air_damage_remaining -= elapsed
-        if self.air_damage_remaining <= 0.0:
-            self.air_damage_remaining = self.air_damage_interval_seconds
-            return True
-        return False

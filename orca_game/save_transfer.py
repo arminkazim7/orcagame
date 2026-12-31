@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -32,6 +34,31 @@ def download_browser_text(text: str, filename: str = "orca-adventure-save.json")
     from platform import window
     window.MM.download(filename)
     return filename
+
+
+def write_desktop_export(path: str | Path, text: str) -> None:
+    """Atomically replace a desktop export without truncating an existing save."""
+    destination = Path(path)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=destination.parent,
+            prefix=f".{destination.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary_path = Path(stream.name)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_path, destination)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def pick_desktop_import_text() -> str | None:

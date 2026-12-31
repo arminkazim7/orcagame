@@ -8,6 +8,7 @@ on:
       - ".github/workflows/render-alternative-boss-pngs.yml"
       - "tools/render_alternative_boss_pngs.py"
       - "assets/bosses/*/sheet.svg"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Install SVG renderer
         run: python -m pip install cairosvg
-      - name: Render alternate boss sheets
+      - name: Render and verify alternate boss sheets
         run: python tools/render_alternative_boss_pngs.py
       - name: Commit PNG sprite sheets
         run: |

@@ -180,6 +180,172 @@ No test file was read for this module, so none of the findings below depends on 
 
 
 
-> Follow-up after GAM-002: Tide Trial isolation is being hardened independently of the broader puzzle-runtime protocol refactor. The remaining GAM-001 work is still open.
+
 
 <!-- review:orca_game/game.py:end -->
+
+<!-- review:orca_game/app.py:begin -->
+## `orca_game/app.py`
+
+Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_controls.py`, `tests/test_app_resume.py`, `tests/test_dev_shortcuts.py`, `main.py (entry point)`. Findings: 17.
+
+**Strengths**
+- Development stage shortcuts are opt-in through `ORCAGAME_ENABLE_DEV_SHORTCUTS`, disabled in the browser and in custom runs, and covered by four tests.
+- A key press that starts a game from a menu cannot leak into that game (`_routes_gameplay_keydown`), with a regression test.
+- Portable-save import builds and validates the whole restored game before either store is written, and custom runs are kept away from the campaign stores by small, testable helpers.
+- Custom-level resume is bound to a SHA-256 of the file bytes, so editing the level invalidates old run state.
+- Focus loss releases every held key, display scaling maps events to the logical canvas, and the loop yields with `await asyncio.sleep(0)` so it works in the browser.
+- Missing mixer, speech and file-picker support degrade to a visible notice instead of a crash.
+
+`tests/test_import_transaction.py` and `tests/test_custom_level_presentation.py` were not read; the import and custom-level findings below may be partly covered there.
+
+**Findings** (tick the box in the same pull request that fixes it)
+
+- [x] **APP-001** · Medium · Resolved: application orchestration is owned by `AppController`
+  - Evidence: `AppController.handle_event` now owns import confirmation, browser upload handling, shortcut routing, presentation event dispatch, custom-level transitions and input routing. `AppController.update` owns the injected clock/audio frame update and autosave progression; `AppController.draw` owns scene rendering and narration. The controller accepts the resume store and injectable file-picker functions, while the save store, audio manager and clock are passed at the relevant operation boundary. `main()` is now a bootstrap/event-pump/shutdown function with no `nonlocal` state.
+  - Impact: The critical state transitions and per-frame orchestration can be exercised independently of the SDL application bootstrap.
+  - Fix: Extracted event, update and draw responsibilities into `AppController`; retained the SDL lifecycle and window presentation in `main()`.
+  - Done when: Existing controller tests cover custom-run entry/exit, valid and failing imports, and campaign/custom autosave intervals; new controller-event tests exercise shade and character shortcuts and injected file picking. The controller also has a dedicated frame-update test for clock clamping, audio and autosave dispatch.
+  - Verify: `grep -c "nonlocal" orca_game/app.py` returns 0; `main()` is 117 lines.
+  - Related: `orca_game/presentation.py`, `tests/test_app_controller.py`, `tests/test_import_transaction.py`
+
+- [x] **APP-002** · Medium · Confirmed in the code read: Campaign progress is checked for saving after every pygame event
+  - Evidence: `_save_campaign_progress(save_store, presentation, custom_mode)` runs at the end of the body of `for event in pygame.event.get()` and then again every frame while playing. It calls `presentation.export_progress()` and `save_if_changed`, which build and compare the progress document each time.
+  - Impact: Mouse-motion and touch events can arrive hundreds of times per second, so the app rebuilds and compares the progress document that often, wasting CPU on the main thread (and in the browser build).
+  - Fix: Check once per frame, or only when the presentation reports a change (a dirty flag set by profile, options, badges and level completion), and keep the existing change comparison as the final guard.
+  - Done when: A test counts `export_progress` calls for 500 mouse-motion events and expects at most one per frame.
+  - Verify: `grep -n "_save_campaign_progress" orca_game/app.py`
+  - Related: `orca_game/save_data.py`, `orca_game/presentation.py`
+
+- [x] **APP-003** · Medium · Resolved: portable-save import confirms before replacing progress and backs up existing stores
+  - Evidence: Ctrl+I is handled in every mode. `apply_import` commits both stores, stops the current game and replaces it with the imported run. The stores are written by `commit_import_stores`; the app asks no question and makes no backup.
+  - Impact: An accidental Ctrl+I followed by a file choice overwrites the profile, badges, options and the run in progress. The previous resume slot is overwritten by the import.
+  - Fix: Ask for confirmation when a run is active or progress exists, and keep a one-step backup of both stores before the commit (unless the stores already do).
+  - Done when: A test shows that an import over existing progress needs a confirmation step and that a backup exists after a commit.
+  - Verify: `grep -n "backup\|\.bak" orca_game/save_data.py orca_game/resume_data.py orca_game/import_transaction.py`
+  - Related: `orca_game/import_transaction.py`, `orca_game/save_data.py`, `orca_game/resume_data.py`
+
+- [x] **APP-004** · Medium · Confirmed in the code read: Shade actions were not included in the remappable control schema
+  - Evidence: Shade actions now use the same per-player configurable bindings as other gameplay actions, and the raw-key pre-handler has been removed.
+  - Impact: Players could not remap shade recording or playback independently, and raw shortcuts could consume keys assigned to other actions. Documentation can only describe one of them.
+  - Fix: Added `shade_record` and `shade_play` to both players' control maps, routed both through `Game.handle_shade_key`, removed the raw app-level keycode handler, and migrated v14 saves to the expanded control schema.
+  - Done when: Changing shade bindings in the controls screen changes the actions received in gameplay, and the duplicate raw-key shade handler is absent from `app.py`.
+  - Verify: `grep -n "def handle_shade_key" -A 25 orca_game/game.py; grep -n "K_KP1\|K_KP2\|toggle_shade_recording" orca_game/app.py`
+  - Related: `orca_game/game.py`, `orca_game/controls.py`
+
+- [x] **APP-005** · Low · Confirmed in the code read: Hard-coded character hotkeys 1 to 4 during solo play
+  - Evidence: With no partner, `K_1` to `K_4` call `game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])` and `continue` before bindings are consulted.
+  - Impact: Players who bind a digit key cannot use it in solo play, a stray key switches the character mid-run, the tuple duplicates the character catalogue and ignores the unfinished-Fox question (see CFG-005 in the Lead Architect findings, if present).
+  - Fix: Derive the list from the character catalogue, skip the shortcut when the key is bound, or move character switching to a menu.
+  - Done when: A test shows that a bound digit key reaches the game and that adding a character to the catalogue extends the shortcut automatically.
+  - Verify: `grep -n "select_character" orca_game/app.py orca_game/game.py`
+  - Related: `orca_game/controls.py`, `orca_game/models.py`
+
+- [x] **APP-006** · Low · Confirmed in the code read: `--level` argument parsing is duplicated in `main.py` and `app.py`
+  - Evidence: Both `main.py` and the `__main__` block of `app.py` search `sys.argv` for `--level`, with the same usage message. The block in `app.py` runs only for `python -m orca_game.app`.
+  - Impact: A change to the command line (for example a second option) must be made in two places, and nothing tests either parser.
+  - Fix: Put one `parse_arguments(argv)` helper in `app.py`, call it from both entry points, and test the missing-path case.
+  - Done when: A test checks that `--level` with no path raises `SystemExit` with the usage text, and both entry points use the same helper.
+  - Verify: `grep -n "\-\-level" main.py orca_game/app.py`
+  - Related: `main.py`
+
+- [x] **APP-007** · Medium · Needs verification: Startup exception handling may miss `LevelFileError`
+  - Evidence: `main()` catches `(OSError, ValueError, TypeError, KeyError)` around `create_custom_level_game`, which raises `LevelFileError`. Whether `LevelFileError` derives from one of these is not visible in this file.
+  - Impact: If it does not, an invalid level passed with `--level` ends in a raw traceback instead of "Could not start custom level", and the same applies to the in-app launch path.
+  - Fix: Catch `LevelFileError` explicitly (or make it derive from `ValueError`), and test the error path for the command line and the menu.
+  - Done when: A test passes a malformed level file and expects a clean `SystemExit` message and a notice in the menu path.
+  - Verify: `grep -n "class LevelFileError" orca_game/custom_level.py`
+  - Related: `orca_game/custom_level.py`
+
+- [x] **APP-008** · Low · Confirmed in the code read: The level file is read twice, so the resume ID can describe different bytes
+  - Evidence: `create_custom_level_game` calls `load_level(path)` and then `hashlib.sha256(Path(path).read_bytes())`.
+  - Impact: If the file changes between the two reads (an editor saving), the game runs the old content under the new content's resume ID, which defeats the stale-state protection.
+  - Fix: Read the bytes once, hash those bytes and parse the document from the same bytes.
+  - Done when: `load_level` accepts bytes (or the hash is returned with the document), and a test shows the ID matches the parsed content.
+  - Verify: `grep -n "read_bytes\|def load_level" orca_game/app.py orca_game/custom_level.py`
+  - Related: `orca_game/custom_level.py`, `orca_game/resume_data.py`
+
+- [x] **APP-009** · Low · Confirmed in the code read: Desktop export writes the chosen file directly
+  - Evidence: `export_save` calls `path.write_text(serialized, encoding="utf-8", newline="\n")` on the user-chosen path. The picker dialog also blocks the loop while it is open.
+  - Impact: An interrupted write (crash, full disk) leaves a truncated save at the path the player chose, possibly replacing a good older export.
+  - Fix: Write to a temporary file in the same folder and `os.replace` it into place.
+  - Done when: A test simulates a failure during the write and confirms the original file is unchanged.
+  - Verify: `grep -n "write_text" orca_game/app.py orca_game/save_transfer.py`
+  - Related: `orca_game/save_transfer.py`
+
+- [x] **APP-010** · Low · Confirmed in the code read: Timing and message literals are scattered through the loop
+  - Evidence: The 1.0 s autosave interval appears in two branches, the frame clamp `1.0 / 15.0` duplicates the clamp in `Game.update`, and notice strings are inline.
+  - Impact: Tuning or translating requires edits in several places, and the two clamps can drift apart.
+  - Fix: Name the constants in `config.py` (`AUTOSAVE_INTERVAL`, `MAX_FRAME_DELTA`) and share one clamp helper.
+  - Done when: No literal timing numbers remain in the loop, and the clamp is defined once.
+  - Verify: `grep -n "1.0 / 15\|>= 1.0" orca_game/app.py orca_game/game.py`
+  - Related: `orca_game/config.py`, `orca_game/game.py`
+
+- [x] **APP-011** · Low · Confirmed in the code read: Control bindings are reapplied to both inputs for every event, twice
+  - Evidence: `game.input.configure_bindings(...)` and `game.partner_input.configure_bindings(...)` run at the start of each event iteration and again right after `presentation.handle_event`.
+  - Impact: Pure repeated work for every event, and it hides the real signal of when bindings change.
+  - Fix: Apply bindings once per frame or when the presentation reports that bindings changed.
+  - Done when: A test shows that `configure_bindings` is called when bindings change and not per event.
+  - Verify: `grep -n "configure_bindings" orca_game/app.py`
+  - Related: `orca_game/controls.py`
+
+- [x] **APP-012** · Low · Confirmed in the code read: Narration text is rebuilt every frame while the screen reader is on
+  - Evidence: `presentation.narration_text(game)` is called each frame and compared with the last string.
+  - Impact: Wasted work every frame for a value that rarely changes, plus allocations on the browser build.
+  - Fix: Compare a cheap state signature (mode, selection, message id) first and build the text only when it changes.
+  - Done when: A test shows that `narration_text` is not called again while the signature is unchanged.
+  - Verify: `grep -n "narration_text" orca_game/app.py orca_game/presentation.py`
+  - Related: `orca_game/narration.py`
+
+- [x] **APP-013** · Info · Confirmed in the code read: Thin coverage in the app tests that were read
+  - Evidence: `test_function_keys_select_first_seven_playable_levels` checks only F1 to F7 although `LEVEL_KEYS` maps up to 21 (with `hasattr` guards for F16 to F21). The Echo shortcut is tested only for `K_b`, and the pre-handler shortcuts (shade, character, Ctrl+E, Ctrl+I) are not tested.
+  - Impact: A wrong entry in `LEVEL_KEYS` or `ECHO_KEYS` for any other stage would pass.
+  - Fix: Parametrize the tests over every entry of both tables and over the guarded F-keys.
+  - Done when: Each key in `LEVEL_KEYS` and `ECHO_KEYS` has an assertion.
+  - Verify: `grep -n "LEVEL_KEYS\|ECHO_KEYS" tests/*.py`
+  - Related: `tests/test_app_controls.py`, `tests/test_dev_shortcuts.py`
+
+- [x] **APP-014** · Low · Needs verification: A key bound for both players only reaches Player 2
+  - Evidence: In the routed branch the partner input is tested first (`game.partner_input.accepts_key`), and Player 1 only gets the key if the partner does not accept it.
+  - Impact: If the controls table allows the same key for both players, Player 1 silently loses that action in co-op.
+  - Fix: Confirm that the controls reject duplicate keys across players, or deliver the key to both inputs.
+  - Done when: A test binds a key for both players and the expected behaviour (rejection, or both receive it) holds.
+  - Verify: `grep -n "duplicate\|conflict" orca_game/controls.py`
+  - Related: `orca_game/controls.py`
+
+- [x] **APP-015** · Low · Confirmed in the code read: `apply_import` builds a full game before checking custom mode, and swallows all exceptions
+  - Evidence: `_build_campaign_game` runs before `_commit_campaign_import_stores` reports that imports are unavailable during a custom run. Both `apply_import` and `export_save` catch `Exception` and show only the message.
+  - Impact: Wasted work in the custom-run case, and programming errors (for example `AttributeError`) become a one-line notice with no traceback in any log.
+  - Fix: Test `custom_mode` first, catch the specific expected errors for the notice and log unexpected ones with `logging.exception`.
+  - Done when: A custom run rejects an import before building anything, and an unexpected exception is logged.
+  - Verify: `grep -n "except Exception" orca_game/app.py`
+
+- [x] **APP-016** · Low · Needs verification: The campaign stage shortcut ignores the return value of `request_campaign_level`
+  - Evidence: For `("echo", n)` the code assigns `game = presentation.begin(bonus=stage)`, but for `("campaign", n)` it calls `presentation.request_campaign_level(stage)` and discards the result, then continues.
+  - Impact: If the call returns a new `Game` (as `begin` does), the campaign shortcut starts nothing; if it only queues a briefing, that behaviour is undocumented in this file.
+  - Fix: Check `request_campaign_level`; assign or document the result, and test that F-key shortcuts start the requested level.
+  - Done when: A test presses a stage shortcut and observes the requested level (or its briefing).
+  - Verify: `grep -n "def request_campaign_level" -A 20 orca_game/presentation.py`
+  - Related: `orca_game/presentation.py`
+
+- [x] **APP-017** · Info · Confirmed in the code read: Switching to a custom level discards the campaign game without a final save
+  - Evidence: On a pending custom level, `game.stop()` runs and `game` is replaced. The campaign resume snapshot is saved only by the one-second autosave and at exit.
+  - Impact: Up to one second of campaign progress can be lost when moving from a campaign run to a custom level.
+  - Fix: Call `_save_campaign_resume(resume_store, game, custom_mode)` before replacing the game.
+  - Done when: A test shows the resume slot matches the game at the moment of the switch.
+  - Verify: `grep -n "pending_custom_level_path" orca_game/app.py`
+  - Related: `orca_game/resume_data.py`
+
+<!-- review:orca_game/app.py:end -->
+
+> APP-003 resolution: PR #634 adds one-step backups for the profile and resume stores, and PR #635 adds an explicit confirmation step for desktop and browser imports. Both are merged into `main`; the import transaction retains rollback behavior on write failure.
+
+
+> Follow-up after APP-001–APP-017 review: APP-002 now exports campaign progress once per frame rather than once per pygame event; APP-007 was verified as already handled because `LevelFileError` derives from `ValueError`; APP-008 now parses and hashes the same bounded source-byte read; APP-009 writes desktop exports to a same-directory temporary file and atomically replaces the destination; APP-011 now compares normalized bindings and only reconfigures player inputs when a mapping changes; APP-014 was verified because control capture rejects duplicate keys across players; APP-016 was verified because `request_campaign_level` deliberately queues the briefing and returns no Game; APP-017 snapshots campaign resume state before entering a custom run. Regression coverage was added for source-byte identity and atomic export failure handling.
+
+
+
+> Follow-up after APP-002–APP-017: APP-005 now derives solo character shortcuts from the supported character catalogue and yields to configured digit bindings; APP-006 shares one `--level` parser between both entry points; APP-013 now asserts every level and Echo shortcut mapping; APP-015 rejects imports before conversion/game construction during custom runs and logs unexpected import/export exceptions.
+
+
+> Follow-up: APP-010 now uses shared `MAX_FRAME_DELTA_SECONDS` and `AUTOSAVE_INTERVAL_SECONDS` constants in the app loop and gameplay update. APP-012 now computes a lightweight narration signature and only rebuilds spoken text when relevant UI/game state changes.

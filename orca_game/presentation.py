@@ -58,9 +58,8 @@ BOSS_MODE_ENTRIES = (
 TITLE_ITEMS = (
     ("play", "Expedition World Map", "ENTER"),
     ("boss_mode", "Boss Mode", "F"),
-    ("custom_levels", "Custom Levels", "U"),
-    ("resume", "Resume Last Run", "R"),
     ("journal", "Expedition Journal", "J"),
+    ("resume", "Resume Last Run", "R"),
     ("badges", "Badge Collection", "B"),
     ("character", "Character & Profile", "C"),
     ("options", "Accessibility, Co-op & Options", "O"),
@@ -431,7 +430,7 @@ class Presentation:
                     other_player = "player2" if player == "player1" else "player1"
                     action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
                     key_name = pygame.key.name(key).lower()
-                    reserved = {"escape", "p", "o", "r", "t", "1", "2", "3", "4"}
+                    reserved = {"escape", "p", "o", "1", "2", "3", "4"}
                     reserved.update(f"f{number}" for number in range(1, 22))
                     if key_name in reserved:
                         self.save_notice = f"{key_name.upper()} is reserved by a game or menu shortcut."
@@ -1068,7 +1067,13 @@ class Presentation:
                     points = [(cx - half, cy - half), (cx, cy + half), (cx + half, cy - half)]
                 pygame.draw.lines(screen, colour, False, points, max(2, icon_size // 7))
 
-        if self.mode == "title":
+        if self.mode == "import_confirm":
+            centred("REPLACE EXISTING SAVE DATA?", 150, title_font, accent)
+            centred("Importing replaces your current profile and resume slot.", 235, font)
+            centred("A backup will be kept before the import is committed.", 285, small, muted)
+            centred("ENTER / Y  CONFIRM IMPORT", 370, font, accent)
+            centred("ESC / N  CANCEL", 420, font, primary)
+        elif self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "boss_select":
             centred("BOSS MODE", 55, title_font, accent)

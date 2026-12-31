@@ -89,32 +89,11 @@ print(json.dumps(result, sort_keys=True, separators=(",", ":")))
 def test_game_level_number_branches_are_fully_audited() -> None:
     """Pin the complete set of number comparisons; a new branch requires an explicit audit."""
     game_source = (Path(__file__).resolve().parents[1] / "orca_game" / "game.py").read_text()
-    actual = {}
-    for owner, number in re.findall(
-        r"\b(level_number|self\.world\.number)\s*==\s*(\d+)", game_source
-    ):
-        key = f"{owner}=={number}"
-        actual[key] = actual.get(key, 0) + 1
-    expected = {
-        "level_number==1": 2, "level_number==2": 2, "level_number==3": 2,
-        "level_number==4": 2, "level_number==5": 2, "level_number==6": 2,
-        "level_number==7": 1, "level_number==8": 2, "level_number==9": 2,
-        "level_number==10": 2, "level_number==11": 2, "level_number==12": 2,
-        "level_number==13": 2, "level_number==14": 2, "level_number==15": 2,
-        "level_number==16": 2, "level_number==17": 2, "level_number==18": 4,
-        "level_number==19": 4, "level_number==20": 2, "level_number==21": 2,
-        "self.world.number==1": 1, "self.world.number==2": 2,
-        "self.world.number==3": 1, "self.world.number==4": 2,
-        "self.world.number==5": 2, "self.world.number==6": 2,
-        "self.world.number==8": 1, "self.world.number==9": 2,
-        "self.world.number==10": 3, "self.world.number==11": 3,
-        "self.world.number==12": 2, "self.world.number==13": 1,
-        "self.world.number==14": 3, "self.world.number==15": 1,
-        "self.world.number==16": 2, "self.world.number==17": 3,
-        "self.world.number==18": 3, "self.world.number==19": 2,
-        "self.world.number==20": 1, "self.world.number==21": 1,
+    factory_block = game_source.split("_CAMPAIGN_PUZZLE_FACTORIES = {", 1)[1].split("}", 1)[0]
+    factory_levels = {
+        int(value) for value in re.findall(r"^\s+(\d+):", factory_block, re.MULTILINE)
     }
-    assert actual == expected
+    assert factory_levels == set(range(1, 22))
 
     package_root = Path(__file__).resolve().parents[1] / "orca_game"
     audited_sites = {}
@@ -126,14 +105,15 @@ def test_game_level_number_branches_are_fully_audited() -> None:
         )
         if matches:
             audited_sites[path.relative_to(package_root).as_posix()] = len(matches)
-    # Reviewed 2026-12-20. Custom levels use number 0, so every `== N` below is False for them.
-    #   game.py / enemies.py : runtime branches audited earlier (enemies.py handles 0 explicitly).
-    #   hud.py (13), renderer.py (18 x3), resume_data.py (19): campaign-only visuals/snapshots, skipped for 0.
+    # Reviewed 2026-12-31. Custom levels use number 0, so every `== N` below is False for them.
+    #   game.py centralizes campaign selection and has no direct numeric equality branches.
+    #   enemies.py (1): explicit number-zero custom-level handling.
+    #   hud.py (1), renderer.py (3), resume_data.py (2): campaign-only visuals/snapshots, skipped for 0.
     #   custom_level.py (53): all inside _campaign_puzzle_snapshot, which runs at import time on the AUTHORED level number.
     #   javascript_live_import.py (4): campaign-only adapters for Level 2/10/11 school and companion cursors and Level 17 phase; custom number 0 never matches.
     # Adding a new site must be reviewed the same way and recorded here.
     assert audited_sites == {
-        "game.py": 83, "enemies.py": 1, "hud.py": 1, "renderer.py": 3,
+        "enemies.py": 1, "hud.py": 1, "renderer.py": 3,
         "resume_data.py": 2, "custom_level.py": 53, "javascript_live_import.py": 4,
     }
 
