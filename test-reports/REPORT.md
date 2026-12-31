@@ -1,18 +1,18 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-31T19:19:04+00:00
-- Commit: `fe65b6161b584ae73e1e7ee15e4f06d4afa3c39d` (`main`)
-- Commit subject: Merge pull request #648 from arminkazim7/fix/level-13-breath-holes
-- Total: 2006  ·  passed 1997  ·  failed 0  ·  errors 0  ·  skipped 9
+- Generated: 2026-12-31T19:37:59+00:00
+- Commit: `47dcbe0d930062d942c241f98e0ddc9ef055f75d` (`main`)
+- Commit subject: Merge pull request #651 from arminkazim7/ci/benchmark-world-map-cache
+- Total: 2013  ·  passed 2004  ·  failed 0  ·  errors 0  ·  skipped 9
 - Result: **PASS**
 
 ## Slowest tests
 
-- 4.56s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
-- 2.35s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
-- 1.64s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
-- 1.64s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
-- 1.03s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
+- 4.41s  tests.test_rendering_parity :: test_friendly_ambient_creatures_render_in_all_seven_worlds
+- 1.53s  tests.test_editor_smoke :: test_real_editor_and_custom_runtime_smoke[campaign]
+- 1.50s  tests.test_wp7_engine_hardening :: test_campaign_spawn_snapshot_matches_pre_editor_commit
+- 1.36s  tests.test_custom_level :: test_every_editor_palette_item_has_a_procedural_icon
+- 0.98s  tests.test_editor_smoke :: test_editor_document_fuzz_is_readable_and_never_crashes
 
 ## Skipped (9)
 
