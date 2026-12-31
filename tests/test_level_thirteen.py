@@ -4,7 +4,6 @@ import pygame
 
 from orca_game.game import Game
 from orca_game.level_thirteen import (
-    BREATH_HOLES,
     LEVEL_THIRTEEN_REQUIRED,
     LevelThirteenPuzzle,
 )
@@ -65,23 +64,30 @@ def test_blue_and_aurora_mirrors_obey_the_authored_receiver_dependencies():
 
 
 def test_under_ice_air_drains_refills_and_applies_grace_before_damage():
-    puzzle = LevelThirteenPuzzle()
+    game = Game(13)
+    breath_system = game.breath_system
+    assert breath_system is not None
     submerged = at(100, 400)
-    breathing_hole = at(480, 160)
+    first_pocket = breath_system.pockets[0]
+    breathing_hole = at(
+        first_pocket.x + first_pocket.width / 2,
+        first_pocket.y + first_pocket.height / 2,
+    )
 
-    assert puzzle.update_breath(submerged, 10.0) is False
-    assert puzzle.air == 60.0
-    assert puzzle.update_breath(breathing_hole, 1.0) is False
-    assert puzzle.air == 100.0
+    assert breath_system.update(submerged, 10.0, 0)["damage"] is False
+    assert breath_system.state_for(0).air == 60.0
+    assert breath_system.update(breathing_hole, 1.0, 0)["damage"] is False
+    assert breath_system.state_for(0).air == 100.0
 
-    puzzle.air = 0.0
-    puzzle.air_grace_remaining = 0.1
-    puzzle.air_damage_remaining = 0.1
-    assert puzzle.update_breath(submerged, 0.1) is False
-    assert puzzle.update_breath(submerged, 0.2) is True
-    assert puzzle.update_breath(breathing_hole, 0.1) is False
-    assert puzzle.air == 4.0
-    assert puzzle.air_grace_remaining == puzzle.air_grace_seconds
+    state = breath_system.state_for(0)
+    state.air = 0.0
+    state.grace_remaining = 0.1
+    state.damage_remaining = 0.1
+    assert breath_system.update(submerged, 0.1, 0)["damage"] is False
+    assert breath_system.update(submerged, 0.2, 0)["damage"] is True
+    assert breath_system.update(breathing_hole, 0.1, 0)["damage"] is False
+    assert state.air == 4.0
+    assert state.grace_remaining == breath_system.grace_seconds
 
 
 def test_level_thirteen_authored_layout_runtime_and_f13_shortcut():
