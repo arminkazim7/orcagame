@@ -104,7 +104,7 @@ def node_metrics(size: tuple[int, int]) -> tuple[int, int, tuple[tuple[int, int]
 
 def atlas_font_sizes(height: int, *, large_text: bool = False) -> tuple[int, int, int, int, int]:
     """Return title, heading, body, small and micro sizes with accessible minimums."""
-    scale = 1.15 if large_text else 1.0
+    scale = 1.35 if large_text else 1.0
     return (
         max(28, min(46, round(height * 0.073 * scale))),
         max(17, min(25, round(height * 0.038 * scale))),
