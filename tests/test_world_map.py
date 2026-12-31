@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
+from orca_game.world_map import MAP_RECT, atlas_font_sizes, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -10,7 +10,7 @@ def test_campaign_unlocks_follow_completed_progression():
     assert unlocked_campaign_levels(set(range(1, 22))) == list(range(1, 22))
 
 
-def test_map_hit_testing_only_selects_unlocked_nodes():
+def test_map_hit_testing_includes_locked_nodes_for_feedback():
     size = (1000, 700)
     rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
                        round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
@@ -127,13 +127,20 @@ def test_repeated_atlas_draw_uses_cached_pixels_and_selection_overlay():
     first = surface.copy()
     draw_world_map(surface, {1, 2, 3}, selected=2)
     second = surface.copy()
-    assert first.get_at(level_position(1, pygame.Rect(52, 103, 854, 324))) != second.get_at(level_position(2, pygame.Rect(52, 103, 854, 324)))
+    assert pygame.image.tostring(first, "RGB") != pygame.image.tostring(second, "RGB")
     draw_world_map(surface, {1, 2, 3}, selected=2)
     assert pygame.image.tostring(surface, "RGB") == pygame.image.tostring(second, "RGB")
 
 
-def test_atlas_font_minimums_are_legible_at_default_window_height():
+def test_atlas_font_minimums_and_large_text_are_applied():
+    regular = atlas_font_sizes(480)
+    large = atlas_font_sizes(480, large_text=True)
+    assert regular[3] >= 14
+    assert regular[4] >= 12
+    assert large[3] > regular[3]
+    assert large[4] > regular[4]
+
     pygame.font.init()
     surface = pygame.Surface((960, 540))
-    draw_world_map(surface, set(), selected=1)
+    draw_world_map(surface, set(), selected=1, large_text=True)
     assert surface.get_size() == (960, 540)
