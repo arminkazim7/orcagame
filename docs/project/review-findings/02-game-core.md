@@ -366,7 +366,7 @@ Verified by running the real code with `pygame-ce` 2.5.9 on the latest head (ful
 
 **Findings** (tick the box in the same pull request that fixes it)
 
-- [ ] **WMP-001** · Medium · Confirmed in the code read: Hit-testing returns the first matching level, not the nearest, and the hit circles overlap
+- [x] **WMP-001** · Medium · Confirmed in the code read: Hit-testing returns the first matching level, not the nearest, and the hit circles overlap
   - Evidence: `hit_test_world_map` loops over levels 1 to 21 and returns the first whose circle (radius `max(18, min(27, round(min(size) * 0.031))) + 9`) contains the point. Adjacent realms are only `0.139 * map height` apart, which is 40 px at 640 x 480 and 45 px at 960 x 540, so the 27 px circles overlap. Measured with the real function: at 640 x 480, 18 pixels inside drawn nodes select the wrong level and 13% of the selection ring (13 of 100 sample pixels) selects the wrong level; at 960 x 540 the ring is wrong 1.5% of the time; at 1280 x 720 it is exact. The existing tests only click exact node centres.
   - Impact: At the default and small window sizes (including phones), a click just above a node can select the realm above it. The ring around the selected node is the area players naturally click.
   - Fix: Collect every candidate within the hit radius and return the one with the smallest distance to its centre (ties by level number).
@@ -395,7 +395,7 @@ print(round((time.perf_counter()-t)*10,2),'ms/frame')
 EOF`
   - Related: `orca_game/presentation.py`
 
-- [ ] **WMP-003** · Low · Confirmed in the code read: `reduced_motion` is accepted and never used
+- [x] **WMP-003** · Low · Confirmed in the code read: `reduced_motion` is accepted and never used
   - Evidence: `draw_world_map(..., reduced_motion=False, ...)` has no reference to the parameter in its body, and `presentation.py` passes `self.options["reduced_motion"]` to it. The test `test_atlas_renders_accessible_modes_without_relying_on_motion` passes the flag but asserts nothing about motion.
   - Impact: The option appears to do something on this screen but cannot. The next person who adds an animation may assume the flag is already honoured.
   - Fix: Remove the parameter (and update the caller and test), or implement the contract: any future animation reads it, with a test that two frames differ only when it is false.
@@ -403,7 +403,7 @@ EOF`
   - Verify: `grep -n "reduced_motion" orca_game/world_map.py orca_game/presentation.py`
   - Related: `tests/test_world_map.py`
 
-- [ ] **WMP-004** · Low · Confirmed in the code read: Node geometry is computed separately for drawing and for hit-testing
+- [x] **WMP-004** · Low · Confirmed in the code read: Node geometry is computed separately for drawing and for hit-testing
   - Evidence: Drawing uses `node_radius = max(13, min(21, round(scale * 0.024)))`, and `hit_test_world_map` uses `0.031`, `18`, `27` and `+ 9` independently. `presentation.py` calls the hit test with the constants `(WINDOW_WIDTH, WINDOW_HEIGHT)` while drawing uses `screen.get_size()`.
   - Impact: Changing a node size in one place silently moves the click target away from what is drawn, and the two sizes can diverge if the logical canvas ever differs from the window constants. Only exact-centre clicks are tested.
   - Fix: Add one `node_metrics(size)` helper returning the node radius, hit radius and positions, use it in both functions, and have the presentation pass the surface size that was drawn.
@@ -411,7 +411,7 @@ EOF`
   - Verify: `grep -n "0.024\|0.031\|WINDOW_WIDTH" orca_game/world_map.py orca_game/presentation.py | head`
   - Related: `orca_game/presentation.py`, `orca_game/display_scale.py`
 
-- [ ] **WMP-005** · Low · Confirmed in the code read: The campaign shape (21 levels, 3 per realm) is repeated as literals
+- [x] **WMP-005** · Low · Confirmed in the code read: The campaign shape (21 levels, 3 per realm) is repeated as literals
   - Evidence: `world_map.py` has a `WORLDS` table with level ranges, names and colours, plus `range(1, 22)`, `min(21, ...)`, `(level - 1) // 3` and `/ 21`. `presentation.py` repeats `range(1, 22)` for the Orcalord unlock and the level state text.
   - Impact: Adding a level or a realm needs edits in several files, and the map would silently draw the wrong grid.
   - Fix: Define the campaign structure once (the config or a small `campaign.py`) and derive the map table, the unlock rules and the Orcalord condition from it.
@@ -419,7 +419,7 @@ EOF`
   - Verify: `grep -n "21\|// 3\|range(1, 22)" orca_game/world_map.py orca_game/presentation.py | head -20`
   - Related: `orca_game/config.py`, `orca_game/world.py`
 
-- [ ] **WMP-006** · Info · Confirmed in the code read: Clicking a locked level gives no feedback
+- [x] **WMP-006** · Info · Confirmed in the code read: Clicking a locked level gives no feedback
   - Evidence: `hit_test_world_map` returns `None` for locked levels. `presentation.py` then falls through to the footer-button check, which also does nothing for a point on a node.
   - Impact: A player who taps a locked level sees no response and cannot tell whether the click registered. The keyboard path shows "locked" through narration text.
   - Fix: Return the locked level (or a result object with a `locked` flag) so the presentation can show a short "Locked: clear the previous realm" notice and announce it to screen readers.
@@ -427,7 +427,7 @@ EOF`
   - Verify: `sed -n 814,822p orca_game/presentation.py`
   - Related: `orca_game/presentation.py`
 
-- [ ] **WMP-007** · Low · Confirmed in the code read: Map labels use very small text, and high contrast changes only a few colours
+- [x] **WMP-007** · Low · Confirmed in the code read: Map labels use very small text, and high contrast changes only a few colours
   - Evidence: At 540 px height `micro_font` is 10 px (`max(10, min(13, round(height * 0.018)))`) and `tiny_font` is 12 px; node status labels, realm tags and the legend use these. The high-contrast option only swaps a handful of colours.
   - Impact: Status labels and tags are hard to read for low-vision players, and the option does not enlarge them.
   - Fix: Raise the minimum sizes (for example 12 and 14 px), scale labels with the accessibility text-size option if one exists, and make high contrast also raise stroke widths and text contrast.
