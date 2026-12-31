@@ -55,7 +55,6 @@ def hit_test_world_map(
     pos: tuple[int, int], size: tuple[int, int],
     completed: set[int] | list[int] | tuple[int, ...], *, all_unlocked: bool = False,
 ) -> int | None:
-    rect = _map_rect(size)
     _radius, hit_radius, positions = node_metrics(size)
     candidates = []
     for level, (px, py) in enumerate(positions, start=1):
@@ -135,7 +134,7 @@ def draw_world_map(
     easy_key = tuple(sorted(n for n in easy_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
     hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
     explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
-    key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), high_contrast,
+    key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), screen.get_flags(), high_contrast,
            completed_key, easy_key, hard_key, explorer_key, large_text,
            orcalord_unlocked, all_unlocked)
     if key != _MAP_CACHE_KEY or _MAP_CACHE_SURFACE is None:
