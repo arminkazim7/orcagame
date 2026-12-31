@@ -125,7 +125,7 @@ def draw_world_map(
     hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= 21))
     explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= 21))
     key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), high_contrast,
-           completed_key, easy_key, hard_key, explorer_key, high_contrast, large_text,
+           completed_key, easy_key, hard_key, explorer_key, large_text,
            orcalord_unlocked, all_unlocked)
     if key != _MAP_CACHE_KEY or _MAP_CACHE_SURFACE is None:
         cached = screen.copy()
@@ -138,6 +138,30 @@ def draw_world_map(
         _MAP_CACHE_KEY = key
         _MAP_CACHE_SURFACE = cached
     screen.blit(_MAP_CACHE_SURFACE, (0, 0))
+    # The footer's selected-level label changes independently of the atlas art.
+    footer_top = max(0, height - 48)
+    for y in range(footer_top, height):
+        amount = y / max(1, height - 1)
+        colour = _mix((9, 69, 84), (2, 18, 36), amount)
+        pygame.draw.line(screen, colour, (0, y), (width, y))
+    selected_world = WORLDS[(selected - 1) // 3][0]
+    _title_size, heading_size, _body_size, tiny_size, _micro_size = atlas_font_sizes(
+        height, large_text=large_text,
+    )
+    footer_font = pygame.font.Font(None, heading_size)
+    footer = footer_font.render(
+        f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     U: CUSTOMS     ESC: MENU",
+        True, (255, 239, 157) if high_contrast else (242, 205, 112),
+    )
+    footer_rect = footer.get_rect(center=(width // 2, height - max(16, round(height * 0.035))))
+    if footer_rect.width > width - 16:
+        footer_font = pygame.font.Font(None, tiny_size)
+        footer = footer_font.render(
+            f"LEVEL {selected:02d} · {selected_world}   ENTER DIVE   ← / → SELECT   J JOURNAL   U CUSTOMS   ESC MENU",
+            True, (255, 239, 157) if high_contrast else (242, 205, 112),
+        )
+        footer_rect = footer.get_rect(center=(width // 2, height - 14))
+    screen.blit(footer, footer_rect)
     radius, _hit_radius, positions = node_metrics((width, height))
     point = positions[selected - 1]
     gold = (255, 239, 157) if high_contrast else (242, 205, 112)
