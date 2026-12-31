@@ -1,6 +1,7 @@
 import pygame
 
-from orca_game.world_map import MAP_RECT, atlas_font_sizes, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
+from orca_game.campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS
+from orca_game.world_map import MAP_RECT, WORLDS, atlas_font_sizes, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -144,3 +145,13 @@ def test_atlas_font_minimums_and_large_text_are_applied():
     surface = pygame.Surface((960, 540))
     draw_world_map(surface, set(), selected=1, large_text=True)
     assert surface.get_size() == (960, 540)
+
+
+
+def test_map_tracks_the_canonical_campaign_catalogue():
+    assert len(WORLDS) == len(CAMPAIGN_WORLDS)
+    assert tuple((name, first, last) for name, first, last, *_ in WORLDS) == tuple(
+        (name, first, last) for _world_id, name, first, last in CAMPAIGN_WORLDS
+    )
+    assert CAMPAIGN_LEVEL_COUNT == CAMPAIGN_WORLDS[-1][3]
+    assert unlocked_campaign_levels(set(CAMPAIGN_LEVELS)) == list(CAMPAIGN_LEVELS)
