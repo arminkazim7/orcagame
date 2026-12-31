@@ -654,7 +654,7 @@ def test_coop_partner_can_start_boss_encounter_without_player_one_crossing() -> 
 
     assert game.boss_started is True
     assert game.bosses.boss is not None
-    assert game.partner.character_type == "raccoon"
+    assert game.partner.character_type == "octopus"
 
 
 

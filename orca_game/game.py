@@ -483,7 +483,7 @@ class Game:
         self.partner_call_pulse_was_held = False
         self.partner_call_contact_was_held = False
         if self.coop_enabled:
-            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="octopus")
             self.partner.invulnerability_seconds = PARTNER_INITIAL_INVULNERABILITY_SECONDS
 
     def _initialize_level_runtime(
