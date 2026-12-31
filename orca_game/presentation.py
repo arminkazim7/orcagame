@@ -938,6 +938,8 @@ class Presentation:
             title, world, story = LEVEL_INTRODUCTIONS[self.pending_intro_level - 1]
             return f"Level {self.pending_intro_level}. {title}. {world}. {story} Press Enter to begin or Escape to return to the atlas."
         if self.mode == "atlas":
+            if self.save_notice:
+                return f"Expedition Atlas. {self.save_notice}"
             level = self.selected_level
             world_index = (level - 1) // 3
             world_name, first, last = WORLDS[world_index]
@@ -1099,7 +1101,7 @@ class Presentation:
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
-            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked, easy_completed=self.easy_completed_levels, hard_completed=self.hard_completed_levels, explorer_completed=self.explorer_completed_levels)
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, large_text=self.options["large_text"], orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked, easy_completed=self.easy_completed_levels, hard_completed=self.hard_completed_levels, explorer_completed=self.explorer_completed_levels)
             if self.save_notice:
                 notice_font = pygame.font.Font(None, 20 if high else 18)
                 notice = notice_font.render(self.save_notice[:72], True, (255, 190, 130))
