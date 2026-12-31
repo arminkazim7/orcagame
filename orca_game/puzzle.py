@@ -319,7 +319,7 @@ class LevelTwoPuzzle:
 
     def __init__(self, ecosystem_fields=None,
                  school_response_tags=("attractible", "repellible", "lureable", "flee_light"),
-                 predator_prey=None) -> None:
+                 predator_prey=None, *, include_default_predator_prey: bool = True) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
             "hollow-anemone": False, "garden-lantern": False,
@@ -353,9 +353,10 @@ class LevelTwoPuzzle:
         self.school_follow_seconds = 0.0
         self.school_owner_index: int | None = None
         self.school_plate_seconds = 0.0
-        if predator_prey is None:
-            # Keep Level 2's versioned ecosystem checkpoint present even when
-            # a particular authored campaign revision has no active hunters.
+        if predator_prey is None and include_default_predator_prey:
+            # Keep direct LevelTwoPuzzle construction backwards compatible.
+            # Campaign construction disables this synthetic profile so live-save
+            # imports cannot target a runtime that the authored level never had.
             predator_prey = {
                 "species": (
                     {
@@ -381,7 +382,10 @@ class LevelTwoPuzzle:
                 "bounds": (0.0, 0.0, 4800.0, 840.0),
                 "refuges": (), "occluders": (), "puzzle_tags": (),
             }
-        self.predator_prey_runtime = self._create_predator_prey_runtime(predator_prey)
+        self.predator_prey_runtime = (
+            self._create_predator_prey_runtime(predator_prey)
+            if predator_prey is not None else None
+        )
         self.elapsed_seconds = 0.0
         self.call_cooldowns_seconds: dict[int, float] = {}
         self.call_history_seconds: list[tuple[int, str, float]] = []

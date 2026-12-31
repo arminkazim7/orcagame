@@ -87,7 +87,10 @@ def _same_typed_state(actual, expected) -> bool:
 
 
 def _create_level_two_puzzle(world):
-    return LevelTwoPuzzle(predator_prey=world.predator_prey)
+    return LevelTwoPuzzle(
+        predator_prey=world.predator_prey,
+        include_default_predator_prey=False,
+    )
 
 
 _CAMPAIGN_PUZZLE_FACTORIES = {
@@ -1166,6 +1169,7 @@ class Game:
             if active and runtime.warning > 0.0:
                 runtime.warning = max(0.0, runtime.warning - step)
                 if runtime.warning <= 1e-9:
+                    runtime.warning = 0.0
                     runtime.pending_burst = True
 
             if active and runtime.pending_burst and runtime.cooldown <= 0.0:

@@ -1733,9 +1733,16 @@ class EditorInspectorMixin:
     def _layer_items(self) -> list[tuple[str, int, dict]]:
         """Return every drawable canvas object, not just legacy base-level items."""
         items: list[tuple[str, int, dict]] = []
+        seen: set[tuple[str, int]] = set()
 
         def include(key: str, index: int, obj: object) -> None:
-            if isinstance(obj, dict) and self.object_bounds(key, index) is not None:
+            identity = (key, index)
+            if (
+                identity not in seen
+                and isinstance(obj, dict)
+                and self.object_bounds(key, index) is not None
+            ):
+                seen.add(identity)
                 items.append((key, index, obj))
 
         collection_keys = (
