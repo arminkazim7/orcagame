@@ -15,19 +15,12 @@ from .boss_sprites import BossSpriteSheets
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
+from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_WORLD, CAMPAIGN_WORLDS
 from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
 from .journal import SPECIES_CATALOG, REALM_REWARDS, realm_progress, sanitize_species_ids
 from .level_introductions import LEVEL_INTRODUCTIONS
 
-WORLDS = (
-    ("Coral Coast", 1, 3),
-    ("Sunken Ruins", 4, 6),
-    ("Deep Sea Trench", 7, 9),
-    ("Kelp Forest", 10, 12),
-    ("Arctic Ice Shelf", 13, 15),
-    ("Hadal Depths", 16, 18),
-    ("Nordic Realms", 19, 21),
-)
+WORLDS = tuple((name, first, last) for _world_id, name, first, last in CAMPAIGN_WORLDS)
 CHARACTERS = tuple(SUPPORTED_CHARACTERS)
 PROFILE_PALETTES = ("classic", "arctic", "coral", "kelp", "twilight")
 PROFILE_TITLES = ("Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion")
@@ -178,12 +171,12 @@ class Presentation:
     @property
     def bonus_unlocked(self) -> bool:
         """Echo content unlocks only after all 21 campaign badges are collected."""
-        return set(range(1, 22)).issubset(self.badges)
+        return set(CAMPAIGN_LEVELS).issubset(self.badges)
 
     def _apply_gta6_cheat(self) -> None:
         """Grant access without fabricating campaign clears or Hard completions."""
         self.cheat_unlocked = True
-        self.badges.update(range(1, 22))
+        self.badges.update(CAMPAIGN_LEVELS)
         self.save_notice = "GTA6 CHEAT ENABLED — all campaign and bonus content unlocked."
 
     def begin(self, *, level: int | None = None, bonus: int | None = None, boss_id: str | None = None, boss_sprite_id: str | None = None) -> Game:
@@ -272,7 +265,7 @@ class Presentation:
         self.badges = set(data.get("badges", []))
         self.hard_completed_levels = set(data.get("hard_completed_levels", []))
         self.explorer_completed_levels = set(data.get("explorer_completed_levels", []))
-        self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(range(1, 22))
+        self.orcalord_unlocked = bool(data.get("orcalord_unlocked", False)) or self.hard_completed_levels == set(CAMPAIGN_LEVELS)
         self.cheat_unlocked = data.get("cheat_unlocked", False) is True
         # Older saves may contain the GTA6 profile name without the persisted
         # cheat flag. The name itself is the unlock code, so always re-derive
@@ -301,7 +294,7 @@ class Presentation:
             return
         self.badges.update(
             badge for badge in getattr(game, "badges", set())
-            if type(badge) is int and 1 <= badge <= 21
+            if type(badge) is int and 1 <= badge <= CAMPAIGN_LEVEL_COUNT
         )
         for event in getattr(game, "journal_events", []):
             self.journal_species.add(event["id"])
@@ -339,7 +332,7 @@ class Presentation:
                         and (type(elapsed) is int or math.isfinite(elapsed))):
                     best_time = record["best_time"]
                     record["best_time"] = elapsed if best_time is None else min(best_time, elapsed)
-            if not self.orcalord_unlocked and self.hard_completed_levels == set(range(1, 22)):
+            if not self.orcalord_unlocked and self.hard_completed_levels == set(CAMPAIGN_LEVELS):
                 self.orcalord_unlocked = True
                 self.orcalord_notice_pending = True
                 self.save_notice = "ORCALORD ACCESS UNLOCKED — all 21 levels cleared on Hard."
@@ -432,7 +425,7 @@ class Presentation:
                     action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
                     key_name = pygame.key.name(key).lower()
                     reserved = {"escape", "p", "o", "1", "2", "3", "4"}
-                    reserved.update(f"f{number}" for number in range(1, 22))
+                    reserved.update(f"f{number}" for number in CAMPAIGN_LEVELS)
                     if key_name in reserved:
                         self.save_notice = f"{key_name.upper()} is reserved by a game or menu shortcut."
                     elif key_name in self.control_bindings[other_player].values():
@@ -696,7 +689,7 @@ class Presentation:
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     if game is not None and getattr(game, "is_tide_trial", False):
                         self.mode = "tides"
-                    elif game is not None and not game.is_bonus and game.world.number < 21:
+                    elif game is not None and not game.is_bonus and game.world.number < CAMPAIGN_LEVEL_COUNT:
                         self.request_campaign_level(game.world.number + 1)
                     elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
@@ -892,7 +885,7 @@ class Presentation:
             elif y > 320:
                 if game is not None and getattr(game, "is_tide_trial", False):
                     self.mode = "tides"
-                elif game is not None and not game.is_bonus and game.world.number < 21:
+                elif game is not None and not game.is_bonus and game.world.number < CAMPAIGN_LEVEL_COUNT:
                     self.request_campaign_level(game.world.number + 1)
                     return None
                 elif game is not None and game.is_bonus and game.bonus_stage <= 7:
@@ -932,7 +925,7 @@ class Presentation:
             detail = str(entry.get("detail") or "")
             return f"Custom Levels. Entry {self.custom_level_index + 1} of {len(self.custom_level_entries)}. {entry.get('name', 'Untitled')}, by {entry.get('author') or 'Unknown author'}. {state}. {detail}. Use up and down to select, Enter to play a valid level, Escape to return."
         if self.mode == "badges":
-            earned = len(self.badges.intersection(range(1, 22)))
+            earned = len(self.badges.intersection(CAMPAIGN_LEVELS))
             return f"Badge Collection. {earned} of 21 campaign badges earned. Each badge is awarded by completing its campaign level. Press Escape to return to the title screen."
         if self.mode == "briefing" and self.pending_intro_level is not None:
             title, world, story = LEVEL_INTRODUCTIONS[self.pending_intro_level - 1]
@@ -941,7 +934,7 @@ class Presentation:
             if self.save_notice:
                 return f"Expedition Atlas. {self.save_notice}"
             level = self.selected_level
-            world_index = (level - 1) // 3
+            world_index = (level - 1) // CAMPAIGN_LEVELS_PER_WORLD
             world_name, first, last = WORLDS[world_index]
             available = set(unlocked_campaign_levels(
                 self.completed_levels, all_unlocked=self.cheat_unlocked,
@@ -1090,7 +1083,7 @@ class Presentation:
             for index, (boss_id, name, level, _mechanics_id) in enumerate(BOSS_MODE_ENTRIES):
                 y = 136 + index * 23
                 selected = index == self.boss_index
-                world_label = "FINAL" if level == 24 else f"WORLD {(level + 2) // 3}"
+                world_label = "FINAL" if level == 24 else f"WORLD {(level + CAMPAIGN_LEVELS_PER_WORLD - 1) // CAMPAIGN_LEVELS_PER_WORLD}"
                 defeated = boss_id in self.defeated_bosses
                 status = "  ·  DEFEATED" if defeated else ""
                 label = boss_font.render(f"{'▶ ' if selected else '  '}{name}  ·  {world_label}{status}", True, (110, 225, 180) if defeated else (accent if selected else primary))
@@ -1453,7 +1446,7 @@ class Presentation:
             image = chosen_font.render(value, True, colour)
             screen.blit(image, (width // 2 - image.get_width() // 2, y))
 
-        earned = self.badges.intersection(range(1, 22))
+        earned = self.badges.intersection(CAMPAIGN_LEVELS)
         centred("BADGE COLLECTION", 25, title_font, accent)
         centred(f"{len(earned)} OF 21 CAMPAIGN BADGES EARNED", 78, small, muted)
 
@@ -1486,7 +1479,7 @@ class Presentation:
                 ((107, 232, 223), (18, 63, 96)),
                 ((217, 244, 255), (69, 109, 145)),
             )
-            badge_accent, badge_shadow = badge_palettes[(level - 1) // 3]
+            badge_accent, badge_shadow = badge_palettes[(level - 1) // CAMPAIGN_LEVELS_PER_WORLD]
             if not unlocked:
                 badge_accent = tuple(round(channel * 0.43 + 48 * 0.57) for channel in badge_accent)
                 badge_shadow = (20, 38, 52)
