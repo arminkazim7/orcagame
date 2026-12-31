@@ -17,3 +17,14 @@ CAMPAIGN_WORLDS = (
 CAMPAIGN_LEVELS_PER_WORLD = max(last - first + 1 for _, _, first, last in CAMPAIGN_WORLDS)
 CAMPAIGN_LEVEL_COUNT = max(last for _, _, _, last in CAMPAIGN_WORLDS)
 CAMPAIGN_LEVELS = tuple(range(1, CAMPAIGN_LEVEL_COUNT + 1))
+
+
+
+def campaign_world_index(level: int) -> int:
+    """Return the catalogue index for a campaign level."""
+    if type(level) is not int:
+        raise ValueError(f"Campaign level must be an integer, got {level!r}")
+    for index, (_world_id, _name, first, last) in enumerate(CAMPAIGN_WORLDS):
+        if first <= level <= last:
+            return index
+    raise ValueError(f"Campaign level is outside the catalogue: {level!r}")
