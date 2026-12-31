@@ -22,6 +22,17 @@ LEVEL_THIRTEEN_REQUIRED = (
     ("aurora-prism", True),
 )
 
+# Authored under-ice breathing holes. These rectangles share stable source
+# geometry with the Arctic surface openings and are exported by the campaign
+# importer as the Level 13 breath profile.
+BREATH_HOLES = (
+    (385.0, 70.0, 190.0, 180.0),
+    (1415.0, 70.0, 190.0, 180.0),
+    (2485.0, 70.0, 190.0, 180.0),
+    (3595.0, 70.0, 190.0, 180.0),
+    (4375.0, 70.0, 190.0, 180.0),
+)
+
 @dataclass(frozen=True, slots=True)
 class IceMirror:
     device_id: str
@@ -42,6 +53,13 @@ class LevelThirteenPuzzle:
 
     interaction_radius = 112.0
     sonar_range = 900.0
+    max_air = 100.0
+    air_drain_per_second = 4.0
+    air_refill_per_second = 40.0
+    air_warning_at = 30.0
+    air_grace_seconds = 5.0
+    air_damage_interval_seconds = 2.5
+
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
             "shore-mirror": 0,

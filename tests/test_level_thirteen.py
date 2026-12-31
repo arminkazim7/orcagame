@@ -4,6 +4,7 @@ import pygame
 
 from orca_game.game import Game
 from orca_game.level_thirteen import (
+    BREATH_HOLES,
     LEVEL_THIRTEEN_REQUIRED,
     LevelThirteenPuzzle,
 )
