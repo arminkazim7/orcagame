@@ -106,3 +106,38 @@ def test_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface)
         frame = sheets._frames["coral-warden-ascendant"][0][column]
         assert frame.get_at((0, 0)) == (20, 30 + column * 30, 180, 255)
 
+
+
+def test_ruin_colossus_echo_png_uses_its_six_by_six_template(pygame_surface):
+    sheets = BossSpriteSheets()
+    boss_id = "ruin-colossus-echo"
+
+    assert sheets.ready(boss_id), sheets.error_for(boss_id)
+    assert len(sheets._frames[boss_id]) == 6
+    assert all(len(row) == 6 for row in sheets._frames[boss_id])
+    # The source atlas is 2048×1536: six columns produce 341/342px
+    # cells and six rows produce 256px-tall frames.
+    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {341, 342}
+    assert all(frame.get_height() == 256 for row in sheets._frames[boss_id] for frame in row)
+
+
+def test_ruin_colossus_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface):
+    asset_dir = tmp_path / "ruin-colossus-echo"
+    asset_dir.mkdir()
+    sheet = pygame.Surface((2048, 1536), pygame.SRCALPHA)
+    for row in range(6):
+        for column in range(6):
+            left = column * 2048 // 6
+            right = (column + 1) * 2048 // 6
+            top = row * 1536 // 6
+            bottom = (row + 1) * 1536 // 6
+            sheet.fill((20 + row * 20, 30 + column * 30, 180, 255),
+                       (left, top, right - left, bottom - top))
+    pygame.image.save(sheet, asset_dir / "Pixel-Art Stone Golem Animation Sheet.png")
+
+    sheets = BossSpriteSheets(asset_root=tmp_path)
+    assert sheets.ready("ruin-colossus-echo"), sheets.error_for("ruin-colossus-echo")
+    assert len(sheets._frames["ruin-colossus-echo"][0]) == 6
+    for column in range(6):
+        frame = sheets._frames["ruin-colossus-echo"][0][column]
+        assert frame.get_at((0, 0)) == (20, 30 + column * 30, 180, 255)
