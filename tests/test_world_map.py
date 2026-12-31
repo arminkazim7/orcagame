@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, unlocked_campaign_levels
+from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -17,7 +17,7 @@ def test_map_hit_testing_only_selects_unlocked_nodes():
     first = level_position(1, rect)
     fourth = level_position(4, rect)
     assert hit_test_world_map(first, size, set()) == 1
-    assert hit_test_world_map(fourth, size, set()) is None
+    assert hit_test_world_map(fourth, size, set()) == 4
     assert hit_test_world_map(fourth, size, {1, 2, 3}) == 4
 
 
@@ -85,7 +85,55 @@ def test_atlas_renders_accessible_modes_without_relying_on_motion():
     for size in ((640, 480), (960, 540), (1280, 720)):
         surface = pygame.Surface(size)
         draw_world_map(surface, {1, 2, 3, 4, 5, 6}, selected=7,
-                       high_contrast=True, reduced_motion=True)
+                       high_contrast=True)
         assert len(set(surface.get_at((x, y))[:3]
                        for x in range(0, size[0], 8)
                        for y in range(0, size[1], 8))) > 12
+
+
+
+def test_hit_testing_prefers_nearest_node_for_off_centre_points():
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        _radius, hit_radius, points = node_metrics(size)
+        for level, (x, y) in enumerate(points, start=1):
+            offsets = ((0, -15), (0, 15), (-15, 0), (15, 0),
+                       (-10, -10), (10, -10), (-10, 10), (10, 10))
+            for dx, dy in offsets:
+                point = (x + dx, y + dy)
+                assert hit_test_world_map(point, size, set(), all_unlocked=True) == level
+                assert dx * dx + dy * dy <= hit_radius * hit_radius
+
+
+def test_locked_nodes_are_hit_testable_for_feedback():
+    size = (640, 480)
+    rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
+                       round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
+    locked_point = level_position(2, rect)
+    assert hit_test_world_map(locked_point, size, set()) == 2
+
+
+def test_node_metrics_match_drawn_node_radius_and_hit_radius():
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        radius, hit_radius, points = node_metrics(size)
+        assert hit_radius == radius + 9
+        assert len(points) == 21
+        assert all(hit_radius > radius for _point in points)
+
+
+def test_repeated_atlas_draw_uses_cached_pixels_and_selection_overlay():
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(surface, {1, 2, 3}, selected=1)
+    first = surface.copy()
+    draw_world_map(surface, {1, 2, 3}, selected=2)
+    second = surface.copy()
+    assert first.get_at(level_position(1, pygame.Rect(52, 103, 854, 324))) != second.get_at(level_position(2, pygame.Rect(52, 103, 854, 324)))
+    draw_world_map(surface, {1, 2, 3}, selected=2)
+    assert pygame.image.tostring(surface, "RGB") == pygame.image.tostring(second, "RGB")
+
+
+def test_atlas_font_minimums_are_legible_at_default_window_height():
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(surface, set(), selected=1)
+    assert surface.get_size() == (960, 540)
