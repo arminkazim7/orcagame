@@ -38,7 +38,7 @@ MIRRORS = (
 )
 
 class LevelThirteenPuzzle:
-    """Three reflected light paths, two-way shore refraction and air-pocket survival."""
+    """Three reflected light paths, two-way shore refraction and receiver logic."""
 
     interaction_radius = 112.0
     sonar_range = 900.0
