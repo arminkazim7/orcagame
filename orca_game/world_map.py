@@ -4,14 +4,21 @@ from __future__ import annotations
 import math
 import pygame
 
-WORLDS = (
-    ("Coral Coast", 1, 3, (255, 181, 107), (113, 62, 75), "✿"),
-    ("Sunken Ruins", 4, 6, (114, 230, 200), (20, 91, 98), "❧"),
-    ("Deep Sea Trench", 7, 9, (184, 165, 255), (67, 60, 123), "❄"),
-    ("Kelp Forest", 10, 12, (155, 231, 212), (36, 93, 88), "⌘"),
-    ("Arctic Ice Shelf", 13, 15, (213, 241, 255), (49, 95, 134), "◉"),
-    ("Hadal Depths", 16, 18, (107, 232, 223), (18, 63, 96), "✧"),
-    ("Nordic Realms", 19, 21, (227, 211, 162), (98, 83, 62), "ᚱ"),
+from .campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS_PER_WORLD, CAMPAIGN_WORLDS
+
+_WORLD_VISUALS = (
+    ((255, 181, 107), (113, 62, 75), "✿"),
+    ((114, 230, 200), (20, 91, 98), "❧"),
+    ((184, 165, 255), (67, 60, 123), "❄"),
+    ((155, 231, 212), (36, 93, 88), "⌘"),
+    ((213, 241, 255), (49, 95, 134), "◉"),
+    ((107, 232, 223), (18, 63, 96), "✧"),
+    ((227, 211, 162), (98, 83, 62), "ᚱ"),
+)
+WORLDS = tuple(
+    (name, first, last, accent, shadow, glyph)
+    for (_world_id, name, first, last), (accent, shadow, glyph)
+    in zip(CAMPAIGN_WORLDS, _WORLD_VISUALS)
 )
 MAP_RECT = (0.055, 0.19, 0.89, 0.60)
 
@@ -21,9 +28,9 @@ def unlocked_campaign_levels(
 ) -> list[int]:
     """Return available stages without treating cheat access as completed clears."""
     if all_unlocked:
-        return list(range(1, 22))
-    valid = {level for level in completed if type(level) is int and 1 <= level <= 21}
-    return list(range(1, min(21, max(valid, default=0) + 1) + 1))
+        return list(range(1, CAMPAIGN_LEVEL_COUNT + 1))
+    valid = {level for level in completed if type(level) is int and 1 <= level <= CAMPAIGN_LEVEL_COUNT}
+    return list(range(1, min(CAMPAIGN_LEVEL_COUNT, max(valid, default=0) + 1) + 1))
 
 
 def _map_rect(size: tuple[int, int]) -> pygame.Rect:
@@ -33,8 +40,8 @@ def _map_rect(size: tuple[int, int]) -> pygame.Rect:
 
 
 def level_position(level: int, rect: pygame.Rect) -> tuple[int, int]:
-    world_index = (level - 1) // 3
-    stage_index = (level - 1) % 3
+    world_index = (level - 1) // CAMPAIGN_LEVELS_PER_WORLD
+    stage_index = (level - 1) % CAMPAIGN_LEVELS_PER_WORLD
     x = rect.x + round(rect.width * (0.285 + stage_index * 0.22))
     y = rect.y + round(rect.height * (0.075 + world_index * 0.139))
     return x, y
@@ -90,7 +97,7 @@ def node_metrics(size: tuple[int, int]) -> tuple[int, int, tuple[tuple[int, int]
     rect = _map_rect(size)
     radius = max(13, min(21, round(min(size) * 0.024)))
     hit_radius = max(18, min(27, round(min(size) * 0.031))) + 9
-    positions = tuple(level_position(level, rect) for level in range(1, 22))
+    positions = tuple(level_position(level, rect) for level in range(1, CAMPAIGN_LEVEL_COUNT + 1))
     return radius, hit_radius, positions
 
 
@@ -119,11 +126,11 @@ def draw_world_map(
     width, height = screen.get_size()
     if width < 1 or height < 1:
         return
-    selected = max(1, min(21, int(selected)))
-    completed_key = tuple(sorted(n for n in completed if type(n) is int and 1 <= n <= 21))
-    easy_key = tuple(sorted(n for n in easy_completed if type(n) is int and 1 <= n <= 21))
-    hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= 21))
-    explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= 21))
+    selected = max(1, min(CAMPAIGN_LEVEL_COUNT, int(selected)))
+    completed_key = tuple(sorted(n for n in completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
+    easy_key = tuple(sorted(n for n in easy_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
+    hard_key = tuple(sorted(n for n in hard_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
+    explorer_key = tuple(sorted(n for n in explorer_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT))
     key = (screen.get_size(), screen.get_bitsize(), screen.get_masks(), high_contrast,
            completed_key, easy_key, hard_key, explorer_key, large_text,
            orcalord_unlocked, all_unlocked)
@@ -144,7 +151,7 @@ def draw_world_map(
         amount = y / max(1, height - 1)
         colour = _mix((9, 69, 84), (2, 18, 36), amount)
         pygame.draw.line(screen, colour, (0, y), (width, y))
-    selected_world = WORLDS[(selected - 1) // 3][0]
+    selected_world = WORLDS[(selected - 1) // CAMPAIGN_LEVELS_PER_WORLD][0]
     _title_size, heading_size, _body_size, tiny_size, _micro_size = atlas_font_sizes(
         height, large_text=large_text,
     )
@@ -182,11 +189,11 @@ def _render_world_map(
     width, height = screen.get_size()
     if width < 1 or height < 1:
         return
-    selected = max(1, min(21, int(selected)))
-    valid = {n for n in completed if type(n) is int and 1 <= n <= 21}
-    easy_valid = {n for n in easy_completed if type(n) is int and 1 <= n <= 21}
-    hard_valid = {n for n in hard_completed if type(n) is int and 1 <= n <= 21}
-    explorer_valid = {n for n in explorer_completed if type(n) is int and 1 <= n <= 21}
+    selected = max(1, min(CAMPAIGN_LEVEL_COUNT, int(selected)))
+    valid = {n for n in completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT}
+    easy_valid = {n for n in easy_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT}
+    hard_valid = {n for n in hard_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT}
+    explorer_valid = {n for n in explorer_completed if type(n) is int and 1 <= n <= CAMPAIGN_LEVEL_COUNT}
     available = set(unlocked_campaign_levels(valid, all_unlocked=all_unlocked))
     rect = _map_rect((width, height))
     scale = min(width, height)
@@ -246,7 +253,7 @@ def _render_world_map(
     for y in range(rect.top + 8, rect.bottom - 5, step):
         pygame.draw.line(screen, grid, (rect.left + 5, y), (rect.right - 5, y), grid_width)
 
-    points = [level_position(level, rect) for level in range(1, 22)]
+    points = [level_position(level, rect) for level in range(1, CAMPAIGN_LEVEL_COUNT + 1)]
     for index, (name, first, last, accent, shadow, glyph) in enumerate(WORLDS):
         y = points[first - 1][1]
         next_y = points[last - 1][1]
@@ -344,12 +351,12 @@ def _render_world_map(
     # Compact progress strip below the chart.
     cleared = len(valid)
     bar = pygame.Rect(rect.left + 8, rect.bottom + 12, round(rect.width * 0.42), 6)
-    progress_width = round(bar.width * cleared / 21)
+    progress_width = round(bar.width * cleared / CAMPAIGN_LEVEL_COUNT)
     pygame.draw.rect(screen, (15, 54, 68), bar, border_radius=3)
     if progress_width:
         pygame.draw.rect(screen, (72, 196, 184), pygame.Rect(bar.x, bar.y, min(bar.width, progress_width), bar.height),
                          border_radius=3)
-    _text(screen, tiny_font, f"{cleared:02d} / 21 LEVELS CLEARED", ink,
+    _text(screen, tiny_font, f"{cleared:02d} / {CAMPAIGN_LEVEL_COUNT} LEVELS CLEARED", ink,
           (bar.right + 76, bar.centery))
 
     legend_y = rect.bottom + max(20, round(height * 0.047))
@@ -363,7 +370,7 @@ def _render_world_map(
         screen.blit(image, (x, legend_y))
         x += image.get_width() + 18
 
-    selected_world = WORLDS[(selected - 1) // 3][0]
+    selected_world = WORLDS[(selected - 1) // CAMPAIGN_LEVELS_PER_WORLD][0]
     footer = heading_font.render(
         f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     U: CUSTOMS     ESC: MENU",
         True, gold)
