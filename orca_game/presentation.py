@@ -107,6 +107,7 @@ class Presentation:
         self.journal_scroll = 0
         self.records: dict[str, dict[str, int | float | None]] = {}
         self.save_notice = ""
+        self._last_draw_size = (WINDOW_WIDTH, WINDOW_HEIGHT)
         self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
@@ -813,11 +814,16 @@ class Presentation:
             if 0 <= row_index < min(7, len(self.custom_level_entries)):
                 self.custom_level_index = start + int(row_index)
         elif self.mode == "atlas":
-            selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels, all_unlocked=self.cheat_unlocked)
+            selected = hit_test_world_map(pos, self._last_draw_size, self.completed_levels, all_unlocked=self.cheat_unlocked)
             if selected is not None:
+                unlocked = unlocked_campaign_levels(self.completed_levels, all_unlocked=self.cheat_unlocked)
+                if selected not in unlocked:
+                    self.save_notice = "Locked: clear the previous realm to unlock this level."
+                    return None
                 # A pointer click selects; Enter/Space is the explicit dive action.
                 # This mirrors the keyboard flow and gives screen-reader users time
                 # to hear the newly selected level before launching its briefing.
+                self.save_notice = ""
                 self.selected_level = selected
                 return None
             if y > (WINDOW_WIDTH, WINDOW_HEIGHT)[1] - 58:
@@ -1093,7 +1099,11 @@ class Presentation:
         elif self.mode == "briefing":
             self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
-            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"], orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked, easy_completed=self.easy_completed_levels, hard_completed=self.hard_completed_levels, explorer_completed=self.explorer_completed_levels)
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, orcalord_unlocked=self.orcalord_unlocked, all_unlocked=self.cheat_unlocked, easy_completed=self.easy_completed_levels, hard_completed=self.hard_completed_levels, explorer_completed=self.explorer_completed_levels)
+            if self.save_notice:
+                notice_font = pygame.font.Font(None, 20 if high else 18)
+                notice = notice_font.render(self.save_notice[:72], True, (255, 190, 130))
+                screen.blit(notice, notice.get_rect(center=(width // 2, height - 58)))
         elif self.mode == "journal":
             self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "badges":
