@@ -21,6 +21,7 @@ WORLDS = tuple(
     in zip(CAMPAIGN_WORLDS, _WORLD_VISUALS)
 )
 MAP_RECT = (0.055, 0.19, 0.89, 0.60)
+MAX_NODE_RADIUS = 21
 
 
 def unlocked_campaign_levels(
@@ -95,7 +96,7 @@ _MAP_CACHE_SURFACE: pygame.Surface | None = None
 def node_metrics(size: tuple[int, int]) -> tuple[int, int, tuple[tuple[int, int], ...]]:
     """Return shared marker radius, hit radius and positions for a rendered size."""
     rect = _map_rect(size)
-    radius = max(13, min(21, round(min(size) * 0.024)))
+    radius = max(13, min(MAX_NODE_RADIUS, round(min(size) * 0.024)))
     hit_radius = max(18, min(27, round(min(size) * 0.031))) + 9
     positions = tuple(level_position(level, rect) for level in range(1, CAMPAIGN_LEVEL_COUNT + 1))
     return radius, hit_radius, positions
