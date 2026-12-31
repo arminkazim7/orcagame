@@ -1011,6 +1011,7 @@ class Presentation:
         return self.mode.replace("_", " ").title()
 
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
+        self._last_draw_size = screen.get_size()
         if self.mode == "playing":
             if self.options["touch_controls"]:
                 self.draw_touch_controls(screen)
