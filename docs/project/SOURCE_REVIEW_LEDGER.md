@@ -184,3 +184,33 @@ PR #557 was closed without merge after branch divergence; its moving-platform im
 | #658 | `boss_sprites.py` | Makes PNG discovery deterministic: canonical `sheet.png`, one unambiguous PNG, actionable failure for multiple candidates, then SVG fallback. |
  
 These notes record merged implementation and review state, not independent test execution or desktop/browser acceptance.
+
+
+## Full merged-fix audit index (2026-12-18–2027-01-01)
+
+This index supplements the module rows above. It records the merged changes reviewed for requirements reconciliation; it does not mark untouched modules as fully reviewed and does not imply tests passed.
+
+| PR range | Main contracts / modules | Requirements reconciliation |
+|---|---|---|
+| #455–#456 | `javascript_live_import.py`, Echo puzzle clocks, enemy/boss projectiles, serializers | Validated Echo 3/6 phase cursor restoration; preserve hostile projectile source identity and conservative legacy fallback. |
+| #457–#464 | `hud.py`, `environment.py`, rendering, presentation, editor/browser loop, CI | Next-life HUD meter; trench lighting; enemy/guardian and presentation regression guards; repeatable desktop/browser acceptance; Pygbag packaging job; browser editor route and cooperative yielding. |
+| #465–#467, #471 | `game.py`, `environment.py`, save migration, editor acceptance | Test-report-driven environment/save corrections; all 21 campaign levels receive editor import/validate/round-trip/runtime smoke coverage. |
+| #468–#480 | `editor/`, `level_six.py`, collision, campaign content | Browser editor launch, Level 6 boss weak-point feedback and arena route, movable-object swept collision, editor native-profile selection, profile restore cheat handling and authored Sunken Ruins ambience/content. |
+| #481–#547 | Campaign content, Explorer, Tide-memory, world map, custom puzzle/device state, co-op and input | Review PR descriptions and parity records for authored flora/fish, peaceful Explorer mode, Tide-memory pools, difficulty-specific map clears/save v14, strict typed custom device gates, co-op input lifecycle, puzzle restart/checkpoint recovery and editor authoring. |
+| #548–#560 | `game.py`, `custom_level.py`, `custom_puzzle.py`, `moving_platforms.py`, `save_data.py`, `world.py` | Typed state equality, co-op/input cleanup, checkpoint resets, Tide Trial real-date validation and pickup hazard-band placement; PR #557 was superseded by #558. |
+| #561 | Project requirements, review ledger, parity runbook, README | Consolidates the #548–#560 runtime/validation contracts; PR #557 explicitly recorded as closed without merge. |
+| #562–#565 | `audio.py`, `world.py`, `renderer.py`, documentation index | Seasonal local-date soundtrack; pickup hazard reference correction; font cache; docs index and requirement/ledger synchronization. |
+| #566–#573 | `boss_sprites.py`, custom runtime, audio/editor, `editor/` | Seven campaign guardian PNG coverage; atlas grid corrections and compatibility fixes; music selection without initialized mixer; unique tide-pool IDs, precise dragging and complete Tab traversal. |
+| #574–#579 | `world.py`, campaign catalogue, pickup geometry | Explicit level builder registry, campaign validation, floor IDs, Level 6 intentional geometry divergence, nested mutability contract and floor helper tuple compatibility. |
+| #580–#611 | `game.py`, puzzle runtimes, boss arenas, calls, pressure emitters, review findings | Game constructor/score/message/beam/seedshot/sonar/co-op contracts; Tide Trial isolation; puzzle capability/registry dispatch replaces numeric level branches; GAM-001 closed in #611. |
+| #612–#623 | `game.py`, environmental transitions | Extract pressure/breath setup, movement/boss/puzzle/custom-environment/pressure phases, validation/commit helpers and runtime initialization; preserve simulation order; GAM-014 method-size finding closed in #623. |
+| #624–#629 | Boss Mode, save data, boss assets and workflows | Standalone Boss Mode, 15 standard/alternate/Convergence entries, independent defeated-state persistence, repeatable alternate-boss PNG rasterization and validation workflow. |
+| #630–#644 | `app.py`, `AppController`, save transfer, controls, narration | App save/import/export/shortcut/timing/narration contracts; save backups/confirmation; staged AppController extraction completed in #643; APP-001/APP-003 resolved and review index synchronized. |
+| #645–#648 | `game.py`, `puzzle.py`, `level_thirteen.py`, editor/tests | Report-driven regression corrections; shared breath ownership; restored five Level 13 breathing holes and authored tuning. |
+| #649–#653 | `campaign.py`, `world_map.py`, CI benchmark | Canonical catalogue, shared draw/hit geometry, nearest-node selection, cache/accessibility/locked feedback and <3 ms/frame CI benchmark gate; WMP-002 remains pending until measured. |
+| #654–#658 | `boss_sprites.py`, boss assets | Correct 6×6 atlases, aspect-preserving previews/drawing, all-seven Echo visible-draw tests and deterministic PNG discovery. |
+| #659 | Requirements and agent guidance | First synchronization of recent requirements; this audit expands it to the full two-week window. |
+
+### Review boundary
+
+The source review ledger remains a module-by-module reading plan. This PR records the merged change inventory and the requirements implied by those changes; it does not change `pending` modules to `reviewed` without a source-and-test review. In particular, editor internals, level runtimes and remaining partial game/world modules still require their normal first-pending-row review.

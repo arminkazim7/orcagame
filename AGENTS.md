@@ -154,3 +154,17 @@ At the end of a task, use `docs/project/architecture/handoffs/AGENT_HANDOFF_TEMP
 ## Acceptance boundaries
 
 Automated tests, desktop visual/play acceptance and Pygbag/browser runtime acceptance are separate gates. Do not mark browser-only or manual gameplay items complete until observed in the relevant build. Release documentation must list known limitations and unverified checks plainly.
+
+
+## Recent merged contracts to preserve
+
+- Live-save imports must validate Echo phase cursors and hostile projectile owner IDs before mutating runtime state. Never guess ambiguous legacy projectile ownership. Validate Level 2 predator/prey checkpoints against a fresh authored runtime; do not synthesize an ecosystem for campaign saves that have no authored profile.
+- Custom puzzle device comparisons are type-strict as well as value-strict: `True` is not integer `1`. Pressure emitter timers and queued bursts are per-emitter, deterministic, and cancelled when their controlling device becomes inactive.
+- Tide Trials are a separate mode, not a campaign level with a reused number. Do not construct campaign-only systems from realm-number checks; use exact puzzle types or explicit capabilities. Unknown puzzle update contracts should fail clearly.
+- Preserve simulation call order when extracting `Game` phases. Validate environment-transition candidates fully before committing mutations.
+- Co-op behavior must account for both divers: release both input states and touch/mouse holds on menu transitions, prevent menu key leakage, preserve partner interaction edges, and route shared sonar/audio/HUD feedback to both players.
+- Boss Mode progression is separate from campaign progression. Validate defeated IDs against the registered standard/alternate/Convergence roster; never turn a standalone boss victory into a campaign clear, badge or resume snapshot.
+- The canonical campaign catalogue is the source for regular world/level identity. Level 6's expanded arena is an explicit Pygame divergence, not a reason to alter the archived base catalogue.
+- Keep authored Level 13 breathing holes and use the shared `BreathSystem`; do not introduce a second puzzle-owned air state.
+- Editor/browser contracts include single-click tide-pool placement, unique IDs, unsnapped drag deltas, complete keyboard traversal and a cooperative async browser editor loop.
+- Treat automated tests, Pygbag packaging, real browser interaction, desktop play, visual parity, accessibility and performance profiling as separate acceptance gates. Record only checks actually run on the exact candidate commit.
