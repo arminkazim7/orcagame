@@ -347,6 +347,7 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
                 or action.get("type") not in ("interact", "push")
                 or type(action.get("deviceId")) is not str
                 or (action["type"] == "interact" and set(action) != {"type", "deviceId"})
+                or action["deviceId"] not in expected_ids
                 or (action["type"] == "push" and (
                     set(action) != {"type", "deviceId", "targetState"}
                     or action["deviceId"] != "echo-core"
@@ -354,6 +355,18 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
                 ))
             ):
                 return False, "Tide Trial solver proof contains an invalid action."
+        solver_state = _initial_solver_state(trial["tier"])
+        for action in solution["actions"]:
+            solver_state = _solver_step(trial["tier"], solver_state, action)
+            if solver_state is None:
+                return False, "Tide Trial solver proof contains an impossible action."
+        goal = (
+            (trial["tier"] == "easy" and solver_state == (True, True))
+            or (trial["tier"] == "medium" and solver_state[:3] == (True, True, True))
+            or (trial["tier"] == "hard" and solver_state == (2, True, True, True, True))
+        )
+        if not goal:
+            return False, "Tide Trial solver proof does not reach the objective."
     return True, ""
 
 
@@ -435,6 +448,8 @@ def solve_tide_trial(trial, max_states=50000, max_depth=16):
         for action in candidates:
             next_state = _solver_step(tier, state, action)
             if next_state is not None and next_state not in visited:
+                if len(visited) >= max_states:
+                    raise ValueError("Tide Trial solver exhausted its bounded search")
                 visited.add(next_state)
                 queue.append((next_state, actions + [action]))
     raise ValueError("Tide Trial solver exhausted its bounded search")
@@ -442,9 +457,11 @@ def solve_tide_trial(trial, max_states=50000, max_depth=16):
 
 def replay_tide_trial_solution(trial, actions, world_width=960):
     """Replay the abstract plan in a fresh game puzzle instance."""
-    if not isinstance(actions, (list, tuple)) or len(actions) > 16:
+    if not isinstance(actions, (list, tuple)):
         raise ValueError("Tide Trial replay requires a bounded action sequence.")
     puzzle = TideTrialPuzzle(trial, world_width)
+    if len(actions) > SOLUTION_BOUNDS[trial["tier"]][1]:
+        raise ValueError("Tide Trial replay exceeds the tier action bound.")
     for action in actions:
         if action["deviceId"] not in puzzle.required_ids:
             raise ValueError("Tide Trial replay references an unknown device.")
