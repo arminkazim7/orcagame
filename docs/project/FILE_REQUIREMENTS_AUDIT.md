@@ -505,3 +505,20 @@ Reviewed tests/test_wp7_engine_hardening.py, tests/test_save_data.py, tests/test
 - **Predator/prey runtime:** the reviewed 44-test suite covers directed relationship authorization, stable exclusive hunt ownership, protected/inactive/claimed/occluded prey exclusion, geometry and time-step fail-closed behavior, bounded pursuit/evasion/refuge, telegraph/capture idempotence, lifecycle recovery grace, atomic roster commits, event-ledger bounds, ecosystem field response, and checkpoint round trips/atomic rejection. Runtime construction bounds roster/rectangle counts, validates actor identity/type/coordinates, recovery targets and speed, and snapshots are tied to the authored profile. The focused pass did not re-read every assertion in this 1,229-line module or every branch of the adapter.
 - **Coverage qualification:** these are source/assertion reviews, not executed tests. The CI workflow specifies compileall, editor package import, full pytest with dummy SDL drivers, and a separate Pygbag build; a successful CI run is not evidence of interactive browser acceptance. No test, compile, Pygbag build, desktop session, or browser session was run during this audit.
 - **Remaining validation boundary:** full manual gameplay playthroughs, native desktop and real browser interaction, visual acceptance across target devices, real browser storage/upload failure paths, filesystem permission/disk-full failures, and exhaustive malformed-data combinations remain unverified. The assertion-level review is broad but still focused; it is not a claim that every assertion in all 101 test modules and every source line has been independently inspected.
+
+
+## Local requirement ownership map
+
+The file inventory below remains the repository-wide traceability index. Day-to-day requirements are also placed beside their owning areas:
+
+- Core runtime: [`orca_game/REQUIREMENTS.md`](../../orca_game/REQUIREMENTS.md)
+- Persistence and imports: [`orca_game/PERSISTENCE_REQUIREMENTS.md`](../../orca_game/PERSISTENCE_REQUIREMENTS.md)
+- Editor: [`orca_game/editor/AGENTS.md`](../../orca_game/editor/AGENTS.md)
+- Echo/Convergence: [`orca_game/bonus/AGENTS.md`](../../orca_game/bonus/AGENTS.md)
+- Tests: [`tests/REQUIREMENTS.md`](../../tests/REQUIREMENTS.md)
+- Assets: [`assets/REQUIREMENTS.md`](../../assets/REQUIREMENTS.md)
+- Tools: [`tools/REQUIREMENTS.md`](../../tools/REQUIREMENTS.md)
+- CI workflows: [` .github/REQUIREMENTS.md`](../../.github/REQUIREMENTS.md)
+- Documentation, examples and repository metadata: [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md)
+
+These maps carry the per-file contracts from this register into the owning area. The maps are not proof that all source lines, test assertions, binary assets or runtime behaviors have been independently validated.
