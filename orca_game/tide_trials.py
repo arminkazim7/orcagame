@@ -226,8 +226,14 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     """Generate a deterministic arena, validate it, solve it, and replay the proof."""
     if type(tier) is not str or tier not in TIERS:
         raise ValueError("Tide Trials tier must be easy, medium or hard")
-    normalized = _valid_date(datetime.now(timezone.utc).date().isoformat() if trial_date is None else trial_date) if seed is None else None
-    daily_seed = _hash_seed(normalized) if seed is None else seed
+    if seed is None:
+        normalized = _valid_date(datetime.now(timezone.utc).date().isoformat() if trial_date is None else trial_date)
+        daily_seed = _hash_seed(normalized)
+    else:
+        daily_seed = seed
+        normalized = _valid_date(trial_date) if trial_date is not None else None
+        if normalized is not None and _hash_seed(normalized) != daily_seed:
+            raise ValueError("Tide Trials date and explicit seed must identify the same daily challenge.")
     if type(daily_seed) is not int or not 0 <= daily_seed <= 0xFFFFFFFF:
         raise ValueError("Tide Trials seed must be an unsigned 32-bit integer")
     rng = _random(_hash_seed(f"{daily_seed}:{tier}"))
@@ -261,8 +267,17 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
 
 def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     """Validate metadata, template references, objective order and arena geometry."""
-    if not isinstance(trial, dict) or type(trial.get("tier")) is not str or trial.get("tier") not in TIERS:
-        return False, "Unknown Tide Trial tier."
+    required_fields = {
+        "id", "date", "seed", "tier", "realm", "variant", "title", "template_id",
+        "puzzle", "layout", "devices", "sequence", "share_code", "shareCode",
+    }
+    if (
+        not isinstance(trial, dict)
+        or not required_fields.issubset(trial)
+        or not set(trial).issubset(required_fields | {"solution"})
+        or type(trial.get("tier")) is not str or trial.get("tier") not in TIERS
+    ):
+        return False, "Unknown Tide Trial tier or metadata schema."
     if not isinstance(trial.get("realm"), dict) or trial["realm"].get("id") not in {item["id"] for item in REALMS}:
         return False, "Trial realm is not supported."
     if type(trial.get("seed")) is not int or not 0 <= trial["seed"] <= 0xFFFFFFFF:
@@ -289,6 +304,8 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     puzzle, layout = trial.get("puzzle"), trial.get("layout")
     if not isinstance(puzzle, dict) or puzzle.get("id") != trial.get("template_id"):
         return False, "Trial puzzle template is missing or inconsistent."
+    if trial.get("title") != puzzle.get("title"):
+        return False, "Trial title does not match the authored puzzle template."
     if puzzle.get("realmId") != trial["realm"]["id"]:
         return False, "Trial puzzle realm does not match challenge metadata."
     if puzzle != _build_puzzle(trial["tier"], trial["realm"], trial["variant"]):
@@ -311,6 +328,32 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     display_devices = trial.get("devices")
     if not isinstance(display_devices, list) or display_devices != _display_devices(puzzle):
         return False, "Display devices do not match the puzzle template or normalized geometry."
+    if "solution" in trial:
+        solution = trial["solution"]
+        minimum, maximum = SOLUTION_BOUNDS[trial["tier"]]
+        if (
+            not isinstance(solution, dict) or set(solution) != {"verified", "replayed", "actions", "length"}
+            or type(solution["verified"]) is not bool or solution["verified"] is not True
+            or type(solution["replayed"]) is not bool or solution["replayed"] is not True
+            or not isinstance(solution["actions"], list)
+            or type(solution["length"]) is not int
+            or solution["length"] != len(solution["actions"])
+            or not minimum <= solution["length"] <= maximum
+        ):
+            return False, "Tide Trial solver proof metadata is invalid."
+        for action in solution["actions"]:
+            if (
+                not isinstance(action, dict)
+                or action.get("type") not in ("interact", "push")
+                or type(action.get("deviceId")) is not str
+                or (action["type"] == "interact" and set(action) != {"type", "deviceId"})
+                or (action["type"] == "push" and (
+                    set(action) != {"type", "deviceId", "targetState"}
+                    or action["deviceId"] != "echo-core"
+                    or type(action["targetState"]) is not int or action["targetState"] not in (1, 2)
+                ))
+            ):
+                return False, "Tide Trial solver proof contains an invalid action."
     return True, ""
 
 
@@ -403,6 +446,8 @@ def replay_tide_trial_solution(trial, actions, world_width=960):
         raise ValueError("Tide Trial replay requires a bounded action sequence.")
     puzzle = TideTrialPuzzle(trial, world_width)
     for action in actions:
+        if action["deviceId"] not in puzzle.required_ids:
+            raise ValueError("Tide Trial replay references an unknown device.")
         if (
             not isinstance(action, dict)
             or action.get("type") not in ("interact", "push")
@@ -541,6 +586,7 @@ class TideTrialPuzzle:
                     for key in ("x", "y", "width", "height"))
                 or getattr(actor, "width", 0) <= 0 or getattr(actor, "height", 0) <= 0
                 or any(not _finite_number(getattr(actor, key, 0.0)) for key in ("vx", "vy"))
+                or (hasattr(actor, "alive") and type(actor.alive) is not bool)
             ):
                 raise ValueError("Tide Trial swimmer has invalid geometry or velocity.")
         core = next((item for item in self.devices if item.pushable), None)
