@@ -2,7 +2,7 @@
 
 Date: 2027-01-01  
 Base reviewed: `main`  
-Scope: tracked Python runtime/entry-point/tool files (99 files), plus test and non-Python implementation entry points. This is a traceability inventory, not a declaration that every behavior has been independently proven correct. Each row states the minimum behavioral requirement that must govern the file. Detailed numeric/authored contracts remain in `MODULE_REQUIREMENTS.md`, `PARITY_AND_ACCEPTANCE.md`, and level design docs.
+Scope: tracked Python runtime/entry-point/tool/review files (100 files), 101 Python test files, and non-Python tracked artifacts. This register is being expanded from a path inventory into a content-verified audit. This is a traceability inventory, not a declaration that every behavior has been independently proven correct. Each row states the minimum behavioral requirement that must govern the file. Detailed numeric/authored contracts remain in `MODULE_REQUIREMENTS.md`, `PARITY_AND_ACCEPTANCE.md`, and level design docs.
 
 ## Status legend
 
@@ -21,6 +21,7 @@ Scope: tracked Python runtime/entry-point/tool files (99 files), plus test and n
 | `orca_game/editor/__init__.py` | Keep editor package import lightweight and side-effect free. | Requirement added here; import smoke check. |
 | `orca_game/editor/__main__.py` | Delegate module execution to the editor entry point without duplicating bootstrap behavior. | Requirement added here; desktop editor launch acceptance. |
 | `tools/benchmark_world_map.py` | Measure cached world-map steady-state rendering under documented SDL dummy settings and report reproducible timing; benchmark is evidence, not a functional test. | Requirement added here; WMP-002 pending measured run. |
+| `review_004_orca_game_world_map.py` | Reproducibly generate/update the world-map review findings and ledger link; dry-run must not write, and generated checklists must preserve completed items. | Requirement added here; script-specific dry-run/write behavior still needs execution verification. |
 | `tools/integrate_boss_sprite.py` | Legacy Coral Warden-only installer: accept the documented 4×6, 1024×1536 atlas and install it as `assets/bosses/coral-warden/sheet.png`; reject other dimensions. It is not a generic installer for the newer 6×6 Echo atlases, which use their own asset registration/rasterization path. | Source inspected; fixed 4×6 scope confirmed. Keep the tool-specific contract separate from runtime per-boss atlas metadata. |
 | `tools/render_alternative_boss_pngs.py` | Rasterize registered alternate-boss SVG atlases deterministically to expected PNG assets while preserving source grid dimensions and repeatability. | Requirement added here; workflow/tool acceptance. |
 | `tools/test_report.py` | Parse test reports defensively, distinguish failures/skips/missing data and never treat stale archived reports as the current test baseline. | Requirement added here; report parser tests. |
