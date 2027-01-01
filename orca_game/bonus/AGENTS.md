@@ -45,3 +45,13 @@ python -m pytest -q tests/test_bonus.py
 ```
 
 The automated suite checks all seven Echo level records, required-device references, boss-rule updates and phase behavior, difficulty scaling, and the final Convergence puzzle/guardian. It does not claim visual or gameplay acceptance in the Pygame app.
+
+
+## Additional verified Echo runtime requirements (2027-01-01)
+
+- Seven Echo stages and Convergence remain a separate bonus grouping; never assign regular campaign identity or campaign badge/progression side effects.
+- Each Echo guardian retains its distinct rule engine, phase/window state, attack cadence and HUD caption. Convergence is a distinct finale identity combining the seven signature motifs.
+- Bonus builders return fresh mutable level data; shared authored templates must not be mutated by construction or a prior run.
+- Encounter state used for resume/import is JSON-compatible and validated against registered guardian/stage identity before restoration. Invalid phase cursors, timing ranges or cross-guardian state fail closed before live mutation.
+- Runtime adapters preserve projectile ownership, collision routing to either diver, stage-specific puzzle requirements and deterministic update order. Echo sprite identity remains distinct from base combat-mechanics identity.
+- Focused tests do not establish full browser playthrough, animation quality, visual parity or manual co-op acceptance; record these separately.
