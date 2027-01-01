@@ -554,9 +554,20 @@ def test_level_nineteen_rejects_typed_state_aliases_and_recovers_invalid_orienta
     puzzle.update_environment(gravity_player, 0.5)
     assert gravity_player.vx > before
 
+    from orca_game.level_nineteen import (
+        create_level_nineteen_shade_gate,
+        sync_level_nineteen_geometry,
+    )
     puzzle.states["shade-memory-plate"] = 1
+    gate_platform = create_level_nineteen_shade_gate()
+    active_platforms = [gate_platform]
+    sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform)
+    assert gate_platform in active_platforms
     puzzle.interact(at(1570, 330))
     assert puzzle.states["shade-secret-switch"] is False
+    puzzle.states["shade-memory-plate"] = True
+    sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform)
+    assert gate_platform not in active_platforms
 
 
 def test_norns_shade_rejects_unapproved_allowlists_and_invalid_actor_geometry():
@@ -578,6 +589,7 @@ def test_norns_shade_rejects_unapproved_allowlists_and_invalid_actor_geometry():
     shade = NornsShadeSystem()
     player = at(1120, 245)
     assert shade.start_recording(player)
+    assert shade.record_interaction(["shade-memory-sigil"]) is False
     player.x = float("nan")
     assert shade.record(0.05, player) is False
     assert len(shade.frames) == 1
