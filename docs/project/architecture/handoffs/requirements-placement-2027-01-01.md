@@ -1,0 +1,14 @@
+# Agent handoff — repository-wide local requirements placement
+
+- **Agent / module:** Repository requirements placement across core runtime, persistence, editor, bonus, tests, assets, tools, CI and documentation.
+- **Source files created or modified:** Added `orca_game/REQUIREMENTS.md`, `tests/REQUIREMENTS.md`, `assets/REQUIREMENTS.md`, `tools/REQUIREMENTS.md`, `.github/REQUIREMENTS.md`, and `docs/REQUIREMENTS.md`; updated root `AGENTS.md`, `orca_game/editor/AGENTS.md`, `orca_game/bonus/AGENTS.md`, `docs/project/MODULE_REQUIREMENTS.md`, and `docs/project/FILE_REQUIREMENTS_AUDIT.md`.
+- **Public API:** No Python API or runtime behavior changes.
+- **Dependencies:** GitHub repository contents API only; no dependencies added.
+- **State fields read or mutated:** None.
+- **Setup and usage:** Follow the owning package requirements map. Core runtime module details are in `orca_game/REQUIREMENTS.md`; persistence is in `orca_game/PERSISTENCE_REQUIREMENTS.md`; editor and bonus requirements are in their local `AGENTS.md`; tests, assets, tools, workflows and docs each have a local `REQUIREMENTS.md`.
+- **Test command:** Documentation-only change; applicable repository commands remain `python -m compileall -q main.py orca_game tests` and `python -m pytest`.
+- **Tests actually executed:** None. Changes were made through the repository contents API; no local checkout or runtime execution was available.
+- **Passed / failed / not run:** No tests, compile check, Pygbag build, desktop session, browser session, binary asset decoding or visual acceptance run.
+- **Requirement status:** The existing file-level audit rows were copied into owning-area maps: 67 core `orca_game` files, 25 editor files, 5 bonus files, 103 test files, 46 asset files, 4 tool files, 5 CI workflow files and 43 repository/documentation/configuration/example/report files. The root and package guidance now state the ownership rule and the central audit links back to local maps.
+- **Known issues and limitations:** This is a placement and traceability change, not proof that each contract is complete, source lines or test assertions are exhaustive, every binary asset has been inspected, or runtime acceptance has passed. Some local maps deliberately retain conservative requirement descriptions from the prior audit inventory. The boss PNG generator/workflow overwrite risk remains a separate source-review finding requiring a code fix and regression test. Documentation duplication between the central module specification and package map should be kept synchronized until the central document is eventually reduced to an index.
+- **Integration notes / initialization order:** Documentation only; no integration changes.
