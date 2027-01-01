@@ -122,7 +122,7 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
             preferred = _finite_non_negative(preferred, "preferred_distance")
         field_tags = data.get("field_response_tags", ())
         if (not isinstance(field_tags, (list, tuple, set, frozenset)) or
-                any(tag not in RESPONSE_TAGS for tag in field_tags) or
+                any(not _non_empty(tag) or tag not in RESPONSE_TAGS for tag in field_tags) or
                 len(set(field_tags)) != len(field_tags) or
                 ("field_immune" in field_tags and len(field_tags) > 1)):
             raise ValueError("field_response_tags must contain unique compatible ecosystem field tags")
@@ -262,8 +262,13 @@ def select_prey_target(
     for rect in walls:
         if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
             raise ValueError("occluders must be finite [x, y, width, height] rectangles")
+    if active_hunts_by_relationship is not None and not isinstance(active_hunts_by_relationship, Mapping):
+        raise ValueError("active hunt counts must be a mapping")
     active_counts = active_hunts_by_relationship or {}
-    claimed = set(claimed_prey_ids)
+    claimed_ids = tuple(claimed_prey_ids)
+    if any(not _non_empty(item) for item in claimed_ids):
+        raise ValueError("claimed prey IDs must be non-empty strings")
+    claimed = set(claimed_ids)
     active_tags = tuple(active_puzzle_tags)
     if any(not _non_empty(tag) for tag in active_tags):
         raise ValueError("active_puzzle_tags must contain non-empty strings")
@@ -289,7 +294,7 @@ def select_prey_target(
                     prey.get("active") is not True or prey.get("protected") is True or
                     prey.get("huntable") is False or
                     (prey.get("lifecycle_state") is not None and
-                     prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}) or
+                     not isinstance(prey.get("lifecycle_state"), str) or not isinstance(prey.get("lifecycle_state"), str) or not isinstance(prey.get("lifecycle_state"), str) or prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}) or
                     prey.get("id") in claimed):
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
@@ -598,6 +603,8 @@ def step_predator_prey_frame(
             species_id = predator.get("species_id")
             predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
     walls = tuple(tuple(rect) for rect in occluders)
+    if any(not _non_empty(tag) for tag in active_puzzle_tags):
+        raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
     valid_existing = []
     for item in existing_assignments:
