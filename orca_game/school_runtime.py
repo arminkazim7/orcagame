@@ -261,6 +261,7 @@ class SchoolMemberRuntime:
         """Assign members to deterministic safe points and renew the scatter hold."""
         planned = plan_school_scatter_destinations(
             members=self.members, safe_points=self.safe_points, threat=threat,
+            obstacles=obstacles,
         )
         self.destinations = {
             item["member_id"]: {"id": item["destination_id"], "x": item["x"], "y": item["y"]}
