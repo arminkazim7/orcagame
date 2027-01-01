@@ -36,6 +36,13 @@ STATE_ROWS = {
 }
 
 
+def _fit_frame(frame: pygame.Surface, max_size: int) -> tuple[int, int]:
+    """Return dimensions that fit within a square without distorting the artwork."""
+    width, height = frame.get_size()
+    scale = max_size / max(width, height)
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
 def choose_boss_animation(boss: Boss) -> tuple[str, float]:
     """Return the source animation row and its state-local animation time."""
     if boss.defeated:
@@ -69,6 +76,7 @@ def choose_boss_state(boss: Boss) -> str:
     """Return only the animation name for callers that do not need local time."""
     return choose_boss_animation(boss)[0]
 
+
 class BossSpriteSheets:
     """Lazy-loaded original boss art with cached frame scaling and direction flips."""
 
@@ -76,7 +84,7 @@ class BossSpriteSheets:
         self.asset_root = asset_root or Path(__file__).resolve().parents[1] / "assets" / "bosses"
         self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
         self.errors: dict[str, str] = {}
-        self._scaled: dict[tuple[str, int, int, int, bool], pygame.Surface] = {}
+        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
         self._columns: dict[str, int] = {}
 
     def _load(self, boss_id: str) -> bool:
@@ -159,8 +167,10 @@ class BossSpriteSheets:
 
     def preview(self, boss_id: str, size: int = 40) -> pygame.Surface | None:
         """Return the authored idle frame for the editor palette."""
-        if not self._load(boss_id): return None
-        return pygame.transform.smoothscale(self._frames[boss_id][0][0], (size, size))
+        if not self._load(boss_id):
+            return None
+        frame = self._frames[boss_id][0][0]
+        return pygame.transform.smoothscale(frame, _fit_frame(frame, size))
 
     def draw(self, target: pygame.Surface, boss: Boss, camera_x: float, camera_y: float) -> bool:
         if not self._load(boss.id):
@@ -171,12 +181,14 @@ class BossSpriteSheets:
         fps = {"idle": 6, "move": 7, "telegraph": 8, "attack": 10, "hurt": 24, "defeat": 3}[state]
         column = int(max(0.0, state_time) * fps) % self._columns[boss.id]
         size = max(1, round(max(boss.w, boss.h) * 1.6))
+        source_frame = self._frames[boss.id][row][column]
+        frame_width, frame_height = _fit_frame(source_frame, size)
         flipped = (boss.direction if hasattr(boss, "direction") else boss.dir) < 0
-        key = (boss.id, row, column, size, flipped)
+        key = (boss.id, row, column, frame_width, frame_height, flipped)
 
         frame = self._scaled.get(key)
         if frame is None:
-            frame = pygame.transform.smoothscale(self._frames[boss.id][row][column], (size, size))
+            frame = pygame.transform.smoothscale(source_frame, (frame_width, frame_height))
             if flipped:
                 frame = pygame.transform.flip(frame, True, False)
             self._scaled[key] = frame
@@ -190,5 +202,8 @@ class BossSpriteSheets:
             frame_to_draw = visible_frame
         else:
             frame_to_draw = frame
-        target.blit(frame_to_draw, (round(centre_x - size / 2), round(centre_y - size / 2)))
+        target.blit(
+            frame_to_draw,
+            (round(centre_x - frame_width / 2), round(centre_y - frame_height / 2)),
+        )
         return True
