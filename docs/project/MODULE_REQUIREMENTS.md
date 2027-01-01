@@ -245,3 +245,45 @@ The following contracts capture merged PRs #562–#564. These notes describe cod
 - Cache Pygame font instances by pixel size and reuse them for repeated HUD and boss-status drawing.
 - Keep font sizes and rendered text behavior unchanged. The cache reduces repeated font-object construction; it does not by itself establish a measurable frame-time improvement.
 - Tests and Windows runtime profiling were not run as part of the implementation. Broader renderer review and platform performance acceptance remain pending.
+
+
+## Merged runtime, world-map and boss-art requirements (2026-12-30–2027-01-01)
+
+The following requirements capture the merged fixes in PRs #642–#658. They describe the current implementation contract and regression coverage; they do not imply that tests or manual acceptance were executed during those changes.
+
+### Application orchestration — `orca_game/app.py`
+- `AppController` owns application event routing, custom-level transitions, import confirmation and application state transitions through `handle_event`; per-frame simulation/audio/autosave work through `update`; and scene rendering plus change-driven narration through `draw`.
+- SDL initialization, window creation, event polling and final display presentation remain in the async `main()` bootstrap. `main()` must remain a thin bootstrap/event-pump/shutdown boundary and must not regain orchestration-wide `nonlocal` state.
+- File-picker behavior is injectable through the controller's `file_picker` mapping so desktop/browser import and export paths can be tested without invoking native dialogs.
+- Import must require explicit confirmation before replacing progress or an active run. The existing profile and resume stores must be backed up before commit; a failed multi-store commit must roll back and leave the existing stores intact.
+- Preserve campaign/custom-run isolation, campaign resume timing, audio lifecycle, input-release semantics, shortcut routing and narration behavior when changing controller orchestration.
+- Regression tests must exercise custom-run entry/exit, valid and failed imports, import confirmation, injected file picking, event/shortcut routing, frame delta clamping, audio dispatch and autosave progression.
+
+### Campaign catalogue and atlas — `orca_game/campaign.py`, `world_map.py`, `presentation.py`
+- `CAMPAIGN_WORLDS` is the canonical seven-world catalogue, with stable world IDs, display names and inclusive level ranges. Derive world labels, level count/ranges, atlas layout, unlock checks and final-campaign conditions from this catalogue; do not duplicate 21-level or three-level-per-world assumptions as independent literals.
+- Atlas positions, node radii, hit radii and rendered dimensions must come from shared geometry metrics. Drawing and pointer hit-testing must use the same rendered surface dimensions and geometry helper.
+- When hit regions overlap, select the nearest eligible node centre; break exact distance ties deterministically by level number. Locked levels must not become selectable.
+- Cache static atlas layers using a key that includes every input affecting rendered output. Dynamic selection/footer notices remain outside cached layers.
+- Locked-node feedback is atlas-scoped, keyboard and pointer behavior must agree, and narration must describe the selected level and access state without fabricating campaign clears when cheat access is enabled.
+- Preserve high-contrast and large-text behavior; reduced-motion mode remains static. Add tests for nearest-node selection, multiple logical/render sizes, cache invalidation/steady-state behavior, accessibility modes, locked-level feedback and canonical-catalogue derivation.
+- The CI workflow runs the cached-atlas benchmark with `python -m tools.benchmark_world_map`; headless invocation uses SDL dummy video/audio drivers. A benchmark result is performance evidence only and does not replace functional or visual acceptance.
+
+### Level 13 breath and puzzle lifecycle
+- The five authored Level 13 breathing-hole rectangles remain part of the level's stable geometry and must be preserved through refactors.
+- Breath capacity, drain/refill rates, warning threshold, grace interval and damage cadence remain explicit requirements; the air lifecycle is owned by the shared `BreathSystem`, not duplicated as a second puzzle-local breath implementation.
+- Level 13 puzzle state remains responsible for optical-device state and receiver dependencies. Its reset/reconstruction must not create duplicate predator/prey actors or duplicate breath state.
+- Regression tests must cover breathing-hole geometry, drain/refill, grace-before-damage, recovery and the shared production breath update path.
+
+### Boss sprite atlases — `orca_game/boss_sprites.py`
+- The seven campaign and seven Echo guardians must be rasterized and visibly drawable through their runtime paths. Keep each boss's authored state-to-row mapping, facing behavior, animation columns and atlas dimensions aligned with the actual asset.
+- Coral Warden Ascendant and Ruin Colossus Echo use six-column by six-row PNG atlases. Slice with proportional cell boundaries so non-divisible widths retain every source pixel (341/342-pixel columns); do not assume every PNG uses the default four-column grid.
+- Preserve source-frame aspect ratio in both editor previews and in-game drawing. Fit within the existing maximum square size, centre the resulting rectangle on the boss centre, and include both scaled width and height in the cache key.
+- Atlas discovery order is: canonical `sheet.png`; otherwise the only PNG candidate if exactly one exists; otherwise fail with an actionable ambiguity error when multiple noncanonical PNG candidates exist; otherwise fall back to `sheet.svg`. Never silently choose an arbitrary PNG from multiple candidates. Asset authors should name the intended atlas `sheet.png` when a directory contains multiple PNGs.
+- Regression tests must cover six-column slicing, independent cell boundaries, non-square preview/draw proportions, ambiguous PNG discovery and visible drawing for all seven campaign plus all seven Echo guardians at desktop and browser logical sizes.
+- Automated rasterization/draw tests do not establish animation-quality or real-browser acceptance; record those separately.
+
+### Test-report and baseline maintenance
+- Test fixtures must match the authored runtime defaults and ownership model. In particular, do not instantiate a second default predator/prey population when the campaign world already owns the Level 2 runtime.
+- The default co-op partner remains the authored raccoon character; test expectations must follow the runtime contract rather than a transient local change.
+- Custom editor layer enumeration must include each collection item once, keyed by its collection name and source index.
+- Pressure warning timers must settle at exact zero before scheduling their pending burst, avoiding tiny positive/negative floating-point residue at the transition.

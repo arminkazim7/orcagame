@@ -33,9 +33,9 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 | Module | Lines | Status | Notes |
 |---|---|---|---|
 | `orca_game/game.py` | 2234 | partial | 2026-12-21: frame loop, init, damage, score, respawn, exit, shooting, sonar, calls, campaign puzzle factory and class-keyed update adapters reviewed; `transition_environment` atomic geometry validation and strict custom current/gravity state gates reviewed; custom movable-object checkpoint positions and atomic bounds validation reviewed; merged follow-ups #548–#556 and #558 cover strict movable gates, typed water/pressure controls, co-op anchor input edges, smoker/walker reset and moving-platform/water reset; other custom environment helpers, boss start, interact and geometry sync pending |
-| `orca_game/app.py` | 543 | partial | 2026-12-21: entry, save rules, loop and gameplay keydown routing reviewed; PR #551 prevents menu-origin keydowns from leaking into a newly started game; other presentation/menu paths pending |
+| `orca_game/app.py` | 543 | partial | 2026-12-30: PR #643 extracts event/update/draw orchestration into `AppController`, injects file pickers and leaves SDL lifecycle in bootstrap; APP-001 resolved. Remaining controller/runtime and browser acceptance review pending |
 | `orca_game/hud.py` | 93 | reviewed | 2026-12-21 |
-| `orca_game/world_map.py` | 287 | partial | 2026-12-21: unlock and hit-test logic reviewed; drawing pending |
+| `orca_game/world_map.py` | 287 | partial | 2026-12-31: PRs #649–#653 centralize campaign identity, share draw/hit-test geometry, choose nearest overlapping hit target, cache atlas layers, add accessibility/locked-click feedback and CI steady-state benchmark; review findings recorded/resolved, further runtime/visual review pending |
 | `orca_game/level_introductions.py` | 29 | reviewed | 2026-12-21 |
 | `orca_game/sonar_radar.py` | 69 | reviewed | 2026-12-21 |
 | `orca_game/puzzle.py` | 1555 | partial | 2026-12-21: Levels 1-4 contracts reviewed; Level 4 delegates optics to the shared bounded tracer; Level 2 geometry and bounded predator/prey event-ledger handoff reviewed; remaining puzzle/runtime wiring pending |
@@ -56,7 +56,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 | `orca_game/level_ten.py` | 269 | pending | |
 | `orca_game/level_eleven.py` | 431 | pending | |
 | `orca_game/level_twelve.py` | 336 | pending | |
-| `orca_game/level_thirteen.py` | 249 | pending | |
+| `orca_game/level_thirteen.py` | 249 | partial | 2026-12-31: PRs #645–#648 restore authored breathing-hole geometry and keep Level 13 breath lifecycle in shared `BreathSystem`; optical puzzle remains separate; full level runtime review pending |
 | `orca_game/level_fourteen.py` | 392 | pending | |
 | `orca_game/level_fifteen.py` | 269 | pending | |
 | `orca_game/level_sixteen.py` | 799 | partial | 2026-12-21: pressure emitter and Game enemy-knockback adapter reviewed; remaining runtime pending |
@@ -101,7 +101,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 | `orca_game/audio.py` | 746 | partial | 2026-12-28: PR #562 reviews seasonal music selection and campaign/boss music override behavior; local-calendar window is December 24–31 inclusive; remaining audio lifecycle and platform acceptance review pending | |
 | `orca_game/sprites.py` | 154 | pending | |
 | `orca_game/enemy_sprites.py` | 255 | pending | |
-| `orca_game/boss_sprites.py` | 180 | pending | |
+| `orca_game/boss_sprites.py` | 180 | partial | 2027-01-01: PRs #654–#658 add per-atlas six-column metadata for Ascendant and Ruin Colossus Echo, aspect-preserving previews/draws, all-seven Echo draw coverage and explicit ambiguous-PNG rejection; remaining animation/browser visual acceptance pending |
 | `orca_game/sprite_manifest.py` | 101 | pending | |
 | `orca_game/svg_spritesheet.py` | 143 | pending | |
 
@@ -168,3 +168,19 @@ PR #557 was closed without merge after branch divergence; its moving-platform im
 | #562 | `audio.py`, `app.py`, audio tests | Adds an original seasonal soundtrack selected for the inclusive local-calendar window December 24–31 and preserved across campaign/boss track selection. Date-boundary and override regression tests were added; not run during implementation. |
 | #563 | `world.py` | Corrects the candidate platform reference used in pickup hazard-height checks; the prior `support` name was assigned only after candidate selection. Existing campaign tests cover hazards inside/outside the pickup band; not run during implementation. |
 | #564 | `renderer.py` | Caches Pygame fonts by pixel size for HUD and boss-status drawing. Tests and Windows performance profiling were not run; measured impact remains unknown. |
+
+
+## Merged follow-up review notes (2026-12-30–2027-01-01)
+
+| PR | Modules / contract | Review note |
+|---:|---|---|
+| #642 | `app.py`, portable-save review | Updates APP-003 to resolved based on the merged confirmation and backup/rollback work in PRs #634–#635. |
+| #643 | `app.py`, `AppController` | Extracts event routing, frame update/audio/autosave and drawing/narration from the SDL bootstrap; injects file-picker operations and adds controller-focused tests. APP-001 is resolved. |
+| #645–#646 | `custom_level.py`, `game.py`, `puzzle.py`, `level_thirteen.py`, editor layer ordering and tests | Corrects stale test-report regressions: deduplicates editor layer enumeration, prevents duplicate default Level 2 predator/prey setup, preserves the raccoon co-op default, and separates Level 13 optical puzzle logic from shared breath ownership. |
+| #648 | `level_thirteen.py`, `breath.py` integration | Restores all five authored Level 13 breathing holes and the breath tuning contract after the preceding test-regression correction. |
+| #649–#653 | `campaign.py`, `world_map.py`, `presentation.py`, CI benchmark | Introduces canonical world/level catalogue; derives atlas and unlock geometry; uses shared rendered geometry, nearest-node hit testing, atlas notices and cached layers; adds accessibility/hit/cache tests and a CI steady-state benchmark. Review index and benchmark invocation docs are corrected. |
+| #654–#655 | `boss_sprites.py` | Adds six-column atlas metadata and proportional slicing for Coral Warden Ascendant and Ruin Colossus Echo. |
+| #657 | `boss_sprites.py`, Echo encounters | Preserves non-square source-frame proportions in previews and drawing, centres fitted frames and adds runtime draw coverage for all seven Echo guardians plus aspect-ratio regressions. |
+| #658 | `boss_sprites.py` | Makes PNG discovery deterministic: canonical `sheet.png`, one unambiguous PNG, actionable failure for multiple candidates, then SVG fallback. |
+ 
+These notes record merged implementation and review state, not independent test execution or desktop/browser acceptance.
