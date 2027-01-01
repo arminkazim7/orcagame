@@ -522,3 +522,11 @@ The file inventory below remains the repository-wide traceability index. Day-to-
 - Documentation, examples and repository metadata: [`docs/REQUIREMENTS.md`](../REQUIREMENTS.md)
 
 These maps carry the per-file contracts from this register into the owning area. The maps are not proof that all source lines, test assertions, binary assets or runtime behaviors have been independently validated.
+
+
+## Follow-up file additions and corrected ownership
+
+- Added `tests/test_render_alternative_boss_pngs.py` to assert per-variant atlas authority, protection of custom 6×6 PNGs, SVG dimension rejection, and generated PNG alpha validation. Its local contract is in `tests/REQUIREMENTS.md`.
+- Updated `tools/render_alternative_boss_pngs.py` to encode the seven variants' exact dimensions, grid widths and SVG-authority flags. The two custom 6×6 PNGs are verified and preserved; only five 4×6 SVG-authoritative variants are rendered. Its local contract is in `tools/REQUIREMENTS.md`.
+- Updated `assets/REQUIREMENTS.md` with the exact seven-variant atlas source, dimensions and grid table, and `.github/REQUIREMENTS.md` with the workflow enforcement contract.
+- Validation boundary: regression tests were authored but not executed in this session. PNG header/alpha checks do not replace full image decoding or visual acceptance.
