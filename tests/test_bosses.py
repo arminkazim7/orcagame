@@ -438,3 +438,14 @@ def test_boss_resume_round_trip_preserves_phase_dash_projectiles_and_rng():
     assert restored.validate_resume_state(snapshot)
     restored.restore_resume_state(snapshot)
     assert restored.resume_state() == snapshot
+
+
+def test_boss_resume_rejects_projectiles_without_an_active_boss():
+    system = BossSystem()
+    snapshot = system.resume_state()
+    snapshot["projectiles"] = [{
+        "x": 100.0, "y": 100.0, "vx": 0.0, "vy": 0.0,
+        "damage": 1, "gravity": 0.0, "colour": [255, 0, 0],
+        "radius": 7.0, "ttl": 2.0, "alive": True,
+    }]
+    assert not system.validate_resume_state(snapshot)
