@@ -267,3 +267,15 @@ def test_level_seventeen_resume_preserves_core_position_and_phase_only():
     malformed = copy.deepcopy(snapshot)
     malformed["puzzle_state"]["states"]["smoker-burst-valve"] = 1
     assert validate_resume(malformed)[0] is False
+
+    legacy = copy.deepcopy(snapshot)
+    del legacy["puzzle_resume"]
+    legacy["puzzle_state"]["elapsed_phase_seconds"] = 3.0
+    legacy["puzzle_state"]["phase_active"] = False
+    legacy["puzzle_state"]["core_vx"] = 100.0
+    legacy_restored = Game(level_number=17)
+    restore_game(legacy_restored, legacy)
+    assert (legacy_restored.puzzle.core.x, legacy_restored.puzzle.core.y) == (2500.0, 345.0)
+    assert legacy_restored.puzzle.elapsed_phase_seconds == 0.0
+    assert legacy_restored.puzzle.phase_active is True
+    assert (legacy_restored.puzzle.core_vx, legacy_restored.puzzle.core_vy) == (0.0, 0.0)
