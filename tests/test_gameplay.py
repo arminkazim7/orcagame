@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-GAME-001, OG-GAME-002, OG-GAME-004, OG-GAME-005, OG-GAME-006, OG-GAME-007."""
+"""Requirements referenced by this module: OG-GAME-001, OG-GAME-002, OG-GAME-004, OG-GAME-005, OG-GAME-006, OG-GAME-007, OG-GAME-008."""
 
 import pytest
 
