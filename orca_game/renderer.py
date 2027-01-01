@@ -50,6 +50,29 @@ def _level_twenty_device_state(world_number: int, device_id: str, value: object)
     return value
 
 
+def _level_twenty_device_state(world_number: int, device_id: str, value: object) -> object:
+    """Normalize Level 20 authored states without bool/int aliasing."""
+    if world_number != 20:
+        return value
+    boolean_ids = {
+        "west-root-plate", "east-root-plate", "root-current-valve",
+        "hidden-root-rune-a", "hidden-root-rune-b", "world-root-prism",
+    }
+    integer_ranges = {
+        "west-root-weight": range(2),
+        "east-root-weight": range(2),
+        "yggdrasil-gravity-anchor": range(3),
+        "yggdrasil-repel-anchor": range(3),
+        "world-tree-mirror": range(4),
+    }
+    if device_id in boolean_ids:
+        return value is True
+    allowed = integer_ranges.get(device_id)
+    if allowed is not None:
+        return value if type(value) is int and value in allowed else 0
+    return value
+
+
 def _hex_colour(value: str) -> tuple[int, int, int]:
     text = value.lstrip("#")
     return tuple(int(text[index:index + 2], 16) for index in (0, 2, 4))
