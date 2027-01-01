@@ -102,7 +102,7 @@ At this ledger snapshot, the implementation review counts are 43 pending, 8 part
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/renderer.py` | 2861 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths. 2027-01-01: Level 19 gravity overlay now checks exact integer polarity and boolean tide-rune state; regression added. Broader draw-path and frame-time review remains pending | |
+| `orca_game/renderer.py` | 2908 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths. 2027-01-01: Level 19 gravity overlay and Level 20 device-state normalization now enforce exact typed state before drawing. Focused regressions added; broader draw-path and frame-time review remains pending | |
 | `orca_game/presentation.py` | 1587 | pending | |
 | `orca_game/audio.py` | 746 | partial | 2026-12-28: PR #562 reviews seasonal music selection and campaign/boss music override behavior; local-calendar window is December 24–31 inclusive; remaining audio lifecycle and platform acceptance review pending | |
 | `orca_game/sprites.py` | 154 | pending | |
