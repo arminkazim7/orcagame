@@ -1,3 +1,5 @@
+"""Assertions for campaign atlas geometry, availability and rendering. Requirements: OG-WORLD-MAP-001."""
+
 import pygame
 
 from orca_game.campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS, campaign_world_index
