@@ -27,7 +27,9 @@ class PredatorPreyRuntime:
     """Bounded, deterministic runtime for an explicitly authored creature roster."""
 
     def __init__(self, definition: Mapping[str, Any]) -> None:
-        if not isinstance(definition, Mapping) or definition.get("schema_version") != 1:
+        if (not isinstance(definition, Mapping)
+                or type(definition.get("schema_version")) is not int
+                or definition.get("schema_version") != 1):
             raise ValueError("predator_prey requires schema_version 1")
         self.definition = copy.deepcopy(dict(definition))
         raw_bounds = definition.get("bounds")
@@ -86,11 +88,16 @@ class PredatorPreyRuntime:
             actor.setdefault("protected", False)
             actor.setdefault("huntable", True)
             actor.setdefault("lifecycle_state", "active")
-            if actor["lifecycle_state"] not in {
+            if (
+                any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
+                    for key in ("vx", "vy", "heading"))
+                or type(actor["lifecycle_state"]) is not str
+                or actor["lifecycle_state"] not in {
                 "active", "fleeing", "in-refuge", "consumed", "scattered",
                 "displaced", "recovering", "returned",
-            }:
-                raise ValueError("predator_prey roster contains an invalid lifecycle_state")
+                }
+            ):
+                raise ValueError("predator_prey roster contains invalid motion or lifecycle state")
             self.roster.append(actor)
         self.refuges = self._rectangles(definition.get("refuges", ()), "refuges")
         self.occluders = self._rectangles(definition.get("occluders", ()), "occluders")
@@ -184,7 +191,9 @@ class PredatorPreyRuntime:
 
     def restore_state(self, snapshot: Mapping[str, Any]) -> None:
         """Restore a checkpoint atomically, rejecting stale or malformed actors."""
-        if (not isinstance(snapshot, Mapping) or type(snapshot.get("schema_version")) is not int
+        if (not isinstance(snapshot, Mapping)
+                or set(snapshot) != {"schema_version", "roster", "assignments", "hunt_states", "processed_event_ids", "tick_id"}
+                or type(snapshot.get("schema_version")) is not int
                 or snapshot.get("schema_version") != 1):
             raise ValueError("predator/prey snapshot requires schema_version 1")
         roster = snapshot.get("roster")
@@ -257,17 +266,26 @@ class PredatorPreyRuntime:
             })
 
         hunt_states = snapshot.get("hunt_states")
-        if (
-            not isinstance(hunt_states, Mapping)
-            or len(hunt_states) > len(restored)
-            or any(
+        if not isinstance(hunt_states, Mapping) or len(hunt_states) > len(restored):
+            raise ValueError("predator/prey snapshot hunt states are invalid")
+        for predator_id, state in hunt_states.items():
+            if (
                 predator_id not in actor_by_id
                 or self.species_registry[actor_by_id[predator_id]["species_id"]].ecosystem_role != "predator"
                 or not isinstance(state, Mapping)
-                for predator_id, state in hunt_states.items()
-            )
-        ):
-            raise ValueError("predator/prey snapshot hunt states are invalid")
+                or type(state.get("state")) is not str
+                or state["state"] not in {"alert", "pursuit", "capture", "cooldown"}
+                or any(
+                    key in state and (
+                        type(state[key]) not in (int, float)
+                        or not math.isfinite(state[key]) or state[key] < 0
+                    )
+                    for key in ("cooldown_remaining", "telegraph_remaining", "unreachable_for")
+                )
+                or any(key in state and type(state[key]) is not bool
+                       for key in ("telegraph", "capture_ready"))
+            ):
+                raise ValueError("predator/prey snapshot hunt states are invalid")
         event_ids = snapshot.get("processed_event_ids")
         if (
             not isinstance(event_ids, list) or len(event_ids) > 512
@@ -299,11 +317,17 @@ class PredatorPreyRuntime:
         occluders=(),
     ) -> tuple[dict[str, Any], ...]:
         """Advance one bounded transaction and return committed lifecycle outcomes."""
-        dt = max(0.0, min(float(delta_time), 0.25))
+        if (
+            type(delta_time) not in (int, float)
+            or not math.isfinite(delta_time) or delta_time < 0
+            or not isinstance(states, Mapping)
+            or not isinstance(ecosystem_fields, (list, tuple)) or len(ecosystem_fields) > 64
+            or not isinstance(occluders, (list, tuple)) or len(occluders) > 32
+        ):
+            raise ValueError("predator_prey update requires finite non-negative delta and bounded typed inputs")
+        dt = min(float(delta_time), 0.25)
         if dt <= 0.0:
             return ()
-        if not isinstance(states, Mapping):
-            raise ValueError("predator_prey requires the current puzzle state mapping")
         predators = [
             actor for actor in self.roster
             if actor["active"]
@@ -315,7 +339,7 @@ class PredatorPreyRuntime:
         ]
         active_tags = tuple(tag for tag in self.puzzle_tags if states.get(tag) is True)
         walls = list(self.occluders)
-        walls.extend(tuple(rect) for rect in occluders)
+        walls.extend(self._rectangles(occluders, "runtime occluders"))
         source_states: dict[str, Any] = {}
         for field in ecosystem_fields:
             source_id = getattr(field, "source_id", None)
