@@ -101,7 +101,7 @@ def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=
 
 def create_level(number: int) -> dict:
     """createLevel() for the campaign levels that feed the bonus stages (3, 6, ..., 21)."""
-    if number not in SOURCE_LEVELS:
+    if type(number) is not int or number not in SOURCE_LEVELS:
         raise ValueError(f"Only levels {sorted(SOURCE_LEVELS)} are bundled as bonus sources, got {number}")
     authored = copy.deepcopy(SOURCE_LEVELS[number])
     world_index = (number - 1) // 3
@@ -146,13 +146,13 @@ def create_level(number: int) -> dict:
         "bioluminescence": _bioluminescence(number),
         "boss": {"world": world_index + 1, "id": world["bossId"],
                  "arena": {"x": boss_floor["x"], "y": GROUND_Y, "w": boss_floor["w"], "h": 210}},
-        "background": world["palette"], "theme": WORLD_THEMES[world["id"]],
+        "background": world["palette"], "theme": copy.deepcopy(WORLD_THEMES[world["id"]]),
     }
 
 
 def create_bonus_level(index: int) -> dict:
     """Bonus stage 1-7 ("Echo" levels): campaign level index*3 with its own puzzle, boss and look."""
-    if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= TOTAL_BONUS_STAGES:
+    if type(index) is not int or not 1 <= index <= TOTAL_BONUS_STAGES:
         raise ValueError("Bonus stage must be between 1 and 7")
     source = create_level(index * 3)
     # Backdrops contain nested palette/theme dictionaries; each returned stage owns them.
