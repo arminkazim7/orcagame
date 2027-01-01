@@ -233,7 +233,7 @@ class LevelFourteenPuzzle:
             "east-current-valve": ("east-mooring", "Guide the eastern floe into its mooring before opening the final crossing current."),
         }
         requirement = requirements.get(device_id)
-        if requirement and not self.states[requirement[0]]:
+        if requirement and not self._matches_state(self.states[requirement[0]], True):
             return requirement[1]
         return None
 
@@ -244,7 +244,7 @@ class LevelFourteenPuzzle:
                 continue
             if device.id.endswith("-floe") and self._matches_state(self.states[device.id], 1):
                 continue
-            if device.id.endswith("-current-valve") and self.states[device.id]:
+            if device.id.endswith("-current-valve") and self._matches_state(self.states[device.id], True):
                 continue
             if device.id == "refraction-mirror" and self._matches_state(self.states[device.id], 1):
                 continue
