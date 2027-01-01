@@ -261,8 +261,13 @@ class PredatorPreyRuntime:
                 raise ValueError("predator/prey snapshot contains invalid hunt ownership")
             relationship = next(item for item in self.relationships if item.id == relationship_id)
             if (
-                relationship.predator_species != predator["species_id"]
+                relationship.enabled is not True
+                or relationship.predator_species != predator["species_id"]
                 or relationship.prey_species != prey["species_id"]
+                or prey["active"] is not True
+                or prey.get("protected") is True
+                or prey.get("huntable") is False
+                or prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}
             ):
                 raise ValueError("predator/prey snapshot ownership conflicts with its relationship")
             used_predators.add(predator_id)
