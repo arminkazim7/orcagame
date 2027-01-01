@@ -158,3 +158,48 @@ def test_level_twelve_layout_runtime_boss_and_f12_selection():
     assert isinstance(game.puzzle, LevelTwelvePuzzle)
     assert game.boss_arena == (3070, 480, 1730, 210)
     assert LEVEL_KEYS[pygame.K_F12] == 12
+
+
+def test_required_states_and_light_current_gates_do_not_alias_boolean_and_integer_values():
+    puzzle = LevelTwelvePuzzle()
+    expected = {
+        "tide-valve": True,
+        "tide-deflector": 1,
+        "tide-receiver": True,
+        "spore-pillar-a": True,
+        "spore-pillar-b": True,
+        "spore-pillar-c": True,
+        "root-seed-stone": 1,
+        "root-cradle": True,
+    }
+    puzzle.states.update(expected)
+    puzzle.sequence_progress = 3
+    puzzle.update(0.0)
+    assert puzzle.completed
+    assert puzzle.progress == (8, 8)
+
+    puzzle.states["tide-deflector"] = True
+    puzzle.update(0.0)
+    assert not puzzle.completed
+    assert puzzle.progress == (7, 8)
+    assert puzzle.states["tide-receiver"] is False
+    assert len(puzzle.beam_segments) == 1
+    deflector = puzzle.nearest(at(1010, 330))
+    assert deflector is not None and deflector.id == "tide-deflector"
+    puzzle.interact(at(1010, 330))
+    assert "invalid saved orientation" in puzzle.last_hint.lower()
+
+    puzzle.states.update(expected)
+    puzzle.states["root-seed-stone"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (7, 8)
+    assert puzzle.seed_stone_position == (3190.0, 350.0)
+    assert puzzle.nearest(at(3190, 350)).id == "root-seed-stone"
+
+    puzzle.states.update(expected)
+    puzzle.states["tide-valve"] = 1
+    puzzle.update(0.0)
+    assert puzzle.states["tide-receiver"] is False
+    player = at(1000, 350)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0.0
