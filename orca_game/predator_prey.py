@@ -994,13 +994,7 @@ def plan_school_scatter_destinations(*, members, safe_points, threat, obstacles=
     usable_points = [
         point for point in safe_points
         if not any(_point_in_rect(point, rect) for rect in obstacles)
-        and all(
-            not _segment_intersects_rect(member, point, rect)
-            for member in members for rect in obstacles
-        )
     ]
-    if len(usable_points) < len(members):
-        raise ValueError("school requires enough unobstructed safe points for every member")
     ordered_members = sorted(members, key=lambda member: member["id"])
     ordered_points = sorted(
         usable_points,
@@ -1009,10 +1003,51 @@ def plan_school_scatter_destinations(*, members, safe_points, threat, obstacles=
             point["id"],
         ),
     )
+    # Reachability is member-specific: a wall may separate two valid safe
+    # points while leaving each member a clear route to its own side. Resolve
+    # the resulting bipartite graph deterministically rather than globally
+    # discarding every point that any member cannot reach.
+    reachable = {
+        member["id"]: tuple(
+            point for point in ordered_points
+            if not any(_segment_intersects_rect(member, point, rect) for rect in obstacles)
+        )
+        for member in ordered_members
+    }
+    point_owner = {}
+
+    def assign(member_id, seen_points):
+        options = reachable[member_id]
+        # Preserve the straightforward stable ordering whenever an unused
+        # destination is available; only reroute an earlier member when needed
+        # to complete a full matching.
+        for point in options:
+            point_id = point["id"]
+            if point_id not in point_owner and point_id not in seen_points:
+                point_owner[point_id] = member_id
+                return True
+        for point in options:
+            point_id = point["id"]
+            if point_id in seen_points:
+                continue
+            seen_points.add(point_id)
+            previous = point_owner.get(point_id)
+            if previous is not None and assign(previous, seen_points):
+                point_owner[point_id] = member_id
+                return True
+        return False
+
+    for member in ordered_members:
+        if not assign(member["id"], set()):
+            raise ValueError("school requires enough unobstructed safe points for every member")
+
+    assigned = {member_id: point_id for point_id, member_id in point_owner.items()}
+    points_by_id = {point["id"]: point for point in ordered_points}
     return [
-        {"member_id": member["id"], "destination_id": ordered_points[index]["id"],
-         "x": ordered_points[index]["x"], "y": ordered_points[index]["y"]}
-        for index, member in enumerate(ordered_members)
+        {"member_id": member["id"], "destination_id": assigned[member["id"]],
+         "x": points_by_id[assigned[member["id"]]]["x"],
+         "y": points_by_id[assigned[member["id"]]]["y"]}
+        for member in ordered_members
     ]
 
 

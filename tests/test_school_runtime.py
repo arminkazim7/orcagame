@@ -176,3 +176,26 @@ def test_scatter_rejects_too_few_unobstructed_destinations_atomically():
             obstacles=((0, 0, 100, 100),),
         )
     assert school.snapshot() == before
+
+
+def test_scatter_routes_are_matched_per_member_across_separating_obstacles():
+    from orca_game.predator_prey import plan_school_scatter_destinations
+
+    members = [
+        {"id": "left-fish", "x": 1, "y": 1},
+        {"id": "right-fish", "x": 9, "y": 9},
+    ]
+    safe_points = [
+        {"id": "left-safe", "x": 2, "y": 2},
+        {"id": "right-safe", "x": 8, "y": 8},
+    ]
+    result = plan_school_scatter_destinations(
+        members=members,
+        safe_points=safe_points,
+        threat={"x": 0, "y": 0},
+        obstacles=((5, 0, 1, 10),),
+    )
+    assert [(item["member_id"], item["destination_id"]) for item in result] == [
+        ("left-fish", "left-safe"),
+        ("right-fish", "right-safe"),
+    ]
