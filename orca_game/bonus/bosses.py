@@ -654,6 +654,13 @@ def _records_valid(records: Any, required: set[str], optional: set[str] = frozen
 def create_bonus_state(rule: str, arena: dict) -> dict:
     if type(rule) is not str or rule not in RULES:
         raise ValueError(f'Unknown bonus boss rule "{rule}"')
+    if (
+        not isinstance(arena, dict)
+        or not {"x", "y", "w", "h"}.issubset(arena)
+        or any(not _finite_number(arena[key]) for key in ("x", "y", "w", "h"))
+        or arena["w"] <= 0 or arena["h"] <= 0
+    ):
+        raise ValueError("Bonus rule arena must contain finite coordinates and positive dimensions.")
     return RULES[rule].init(arena)
 
 
@@ -921,7 +928,9 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
         ):
             raise ValueError("Bonus boss player projectile has invalid geometry or damage.")
     if (
-        any(not _finite_number(getattr(boss, key, None))
+        not isinstance(getattr(boss, "defn", None), dict)
+        or not isinstance(getattr(boss, "arena", None), dict)
+        or any(not _finite_number(getattr(boss, key, None))
             for key in ("x", "y", "w", "h", "health", "max_health", "vx", "vy",
                         "attack_timer", "defeat_timer", "hit_flash"))
         or boss.w <= 0 or boss.h <= 0 or boss.max_health <= 0
