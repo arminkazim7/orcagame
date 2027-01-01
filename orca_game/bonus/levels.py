@@ -65,6 +65,8 @@ def _bioluminescence(number: int):
 def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=0,
                 enemy_spawn=False, avoid_hazards=False):
     """Port of nearestFloor(): the closest standable x on any platform, honouring clearances."""
+    if not isinstance(platforms, (list, tuple)) or not platforms:
+        raise ValueError("Floor placement requires at least one solid platform.")
     inset = 20 if enemy_spawn else 12
     trailing = 50 if enemy_spawn else 42
     candidates = []
@@ -86,12 +88,16 @@ def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=
     for platform in platforms:
         min_x = platform["x"] + inset
         max_x = platform["x"] + platform["w"] - trailing
+        if max_x < min_x:
+            continue
         add(platform, max(min_x, min(max_x, authored_x)))
         x = min_x
         while x <= max_x:
             add(platform, x)
             x += 20
 
+    if not candidates:
+        raise ValueError("No solid platform is wide enough for safe floor placement.")
     safe = [c for c in candidates
             if c["clearance"] >= min_device_clearance and (not avoid_hazards or c["hazardClearance"] >= 0)]
     pool = safe or candidates
