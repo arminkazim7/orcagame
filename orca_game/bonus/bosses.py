@@ -408,6 +408,7 @@ def _pressure_update(boss, dt, api):
             boss.vx = s["dir"] * speed
             boss.dash_state = {"phase": "dashing", "timer": max(0.5, distance / speed)}
             s["mode"], s["drop"], s["mines"] = "dash", 0, []
+            s["order"], s["det"], s["detT"] = [], 0, 0
     elif mode == "dash":
         s["drop"] -= dt
         if s["drop"] <= 0 and len(s["mines"]) < 20:
@@ -754,8 +755,12 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
             len(state["mines"]) > 20 or len(state["order"]) > 20
             or type(state["dir"]) is not int or state["dir"] not in (-1, 1)
             or type(state["det"]) is not int or not 0 <= state["det"] <= 20
-            or any(type(index) is not int or not 0 <= index < len(state["mines"])
-                   for index in state["order"])
+            or any(type(index) is not int or not 0 <= index < 20 for index in state["order"])
+            or len(set(state["order"])) != len(state["order"])
+            or (state["mode"] == "wake" and any(index >= len(state["mines"]) for index in state["order"]))
+            or (state["mode"] == "dash" and state["order"])
+            or (state["mode"] == "spent" and (state["mines"] or state["det"] != len(state["order"])))
+            or state["det"] > len(state["order"])
             or any(not all(_finite_number(mine[key]) for key in ("x", "y"))
                    or ("gone" in mine and type(mine["gone"]) is not bool) for mine in state["mines"])
         ):
