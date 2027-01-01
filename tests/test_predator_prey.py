@@ -11,7 +11,7 @@ from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
     step_predator_prey_frame, commit_predator_prey_frame, step_prey_lifecycle_recovery,
-    step_prey_recovery_grace,
+    step_prey_recovery_grace, resolve_hunt_outcome,
 )
 
 
@@ -793,6 +793,59 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
             species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
         )
 
+
+
+def test_capture_respects_remain_absent_policy_and_rejects_malformed_enum_values():
+    registry = species()
+    relationship = replace(relationships(registry)[0], prey_recovery="remain_absent")
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 120, 100)
+    outcome = resolve_hunt_outcome(
+        event_id="test:1:hunter-1:minnow-1",
+        relationship={
+            "id": relationship.id, "predator_species": relationship.predator_species,
+            "prey_species": relationship.prey_species, "enabled": True,
+            "outcome": relationship.outcome, "prey_recovery": relationship.prey_recovery,
+        },
+        predator=predator, prey=prey,
+        ownership={"predator_id": predator["id"], "relationship_id": relationship.id,
+                   "target_id": prey["id"]},
+        hunt_state="capture",
+    )
+    assert outcome["prey_transition"]["active"] is False
+    assert outcome["prey_transition"]["recovery_policy"] == "remain_absent"
+
+    malformed_species = {
+        "species_id": "bad", "ecosystem_role": [], "behavior_tags": (),
+        "perception_radius": 1, "cruise_speed": 1, "pursuit_speed": 1,
+        "escape_speed": 1, "turn_rate": 1, "capture_radius": 1, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="ecosystem_role"):
+        create_species_registry((malformed_species,))
+    with pytest.raises(ValueError, match="valid outcome"):
+        create_hunt_relationships(({
+            "id": "bad", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": [],
+            "prey_recovery": "remain_absent",
+        },), registry)
+
+
+def test_frame_commit_rejects_incomplete_or_non_finite_movement_proposals():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 120, 100)
+    frame = {"assignments": (), "encounters": ({
+        "ownership": {"predator_id": predator["id"], "relationship_id": relationship.id,
+                      "target_id": prey["id"]},
+        "hunt": {"capture_ready": False},
+        "predator_movement": {"x": 101, "y": 100, "vx": 1, "vy": 0},
+    },)}
+    with pytest.raises(ValueError, match="finite x, y, vx, vy and heading"):
+        commit_predator_prey_frame(
+            frame=frame, roster=(predator, prey), relationships=(relationship,),
+            species_registry=registry, event_prefix="test", tick_id=1,
+        )
 
 
 def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_absent_inactive():
