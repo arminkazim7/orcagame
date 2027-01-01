@@ -954,7 +954,7 @@ class WalkerSystem:
             or type(radius) not in (int, float) or not all(
                 math.isfinite(value) for value in (x, y, radius)
             )
-            or radius < 0 or type(damage) is not int or damage < 0
+            or radius < 0 or radius > 64 or type(damage) is not int or damage < 0 or damage > 100
         ):
             return False, False
         for enemy in self.enemies:
@@ -1112,13 +1112,7 @@ class WalkerSystem:
                 return False
             if any(type(enemy[k]) is not int or (k == "hp" and enemy[k] < 0) for k in integer_enemy):
                 return False
-            if (
-                enemy["width"] <= 0 or enemy["height"] <= 0
-                or enemy["width"] > 128 or enemy["height"] > 128
-                or enemy["speed"] < 0 or enemy["speed"] > 500
-                or enemy["patrol_max"] <= enemy["patrol_min"]
-                or enemy.get("pressureStunMs", 0) < 0
-            ):
+            if any(not isinstance(enemy[k], str) for k in string_enemy):
                 return False
             state_allowlists = {
                 "biteState": {"patrol", "bite"},
@@ -1131,9 +1125,18 @@ class WalkerSystem:
                 return False
             if any(type(enemy[k]) is not bool for k in boolean_enemy):
                 return False
-            if any(not isinstance(enemy[k], str) for k in string_enemy):
+            if any(
+                type(enemy[k]) not in (int, float) or not math.isfinite(enemy[k])
+                for k in numeric_enemy if k in enemy
+            ):
                 return False
-            if any(type(enemy[k]) not in (int, float) or not math.isfinite(enemy[k]) for k in numeric_enemy if k in enemy):
+            if (
+                enemy["width"] <= 0 or enemy["height"] <= 0
+                or enemy["width"] > 128 or enemy["height"] > 128
+                or enemy["speed"] < 0 or enemy["speed"] > 500
+                or enemy["patrol_max"] <= enemy["patrol_min"]
+                or enemy.get("pressureStunMs", 0) < 0
+            ):
                 return False
             if enemy["shardTimer"] is not None and (
                 type(enemy["shardTimer"]) not in (int, float) or not math.isfinite(enemy["shardTimer"])
