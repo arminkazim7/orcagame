@@ -104,3 +104,14 @@ def test_custom_six_by_six_metadata_matches_both_preserved_png_sizes():
     assert renderer_module.VARIANTS["ruin-colossus-echo"] == (
         2048, 1536, 6, False
     )
+
+
+def test_custom_variant_rejects_ambiguous_descriptive_pngs(tmp_path):
+    variant = "coral-warden-ascendant"
+    folder = tmp_path / "assets" / "bosses" / variant
+    _write_svg(folder, 2048, 3072)
+    (folder / "export-a.png").write_bytes(_png_header(2048, 3072))
+    (folder / "export-b.png").write_bytes(_png_header(2048, 3072))
+
+    with pytest.raises(ValueError, match="Ambiguous custom PNG atlases"):
+        renderer_module.render_variant(tmp_path, variant, lambda **kwargs: None)
