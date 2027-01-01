@@ -497,17 +497,17 @@ These limitations are intentional and visible in the design. Do not describe the
 #### Level 18 — Abyssal Engine
 **Role:** Master pressure routing, sonar and current deflection; culminate in the Hadal Sovereign encounter.
 
-**Objective:** Restart the three engine rings and confront the guardian of the Hadal Engine.
+**Objective:** Route the intake, wake the hidden echo receiver, power the pressure coil, align the engine light coil and restart the abyssal engine before confronting the Hadal Sovereign.
 
-**Spatial composition:** Engine Crown displays three dark ring indicators; Intake Ring routes a current through two valves; Echo Ring has two sonar-revealed receivers; Vent Ring contains a rotatable deflector and regulator; Sovereign Chamber is a broad arena with the three emblems visible.
+**Spatial composition:** The intake valve and four-position deflector feed the intake prism; the sonar-revealed echo receiver gates the pressure coil; the light coil routes the second lantern to the engine prism; the engine heart sits before the Sovereign Chamber. Four pressure domes provide authored safe pockets, while the basin and three directional current lanes communicate pressure routing.
 
-**Puzzle chain:** activate Intake, Echo and Vent rings in any order → each sends a pulse to the crown → the engine restarts and the arena opens → the Hadal Sovereign awakens. A timed sonar core window can be the first boss integration; station-driven phase changes remain backlog work.
+**Puzzle chain:** open the intake valve → align the deflector to orientation 2 and light the intake prism → pulse sonar within 900 px to reveal and activate the echo receiver → open the pressure coil (telegraphed emitter warning and one-hop relay) → align the light coil to orientation 3 and light the engine prism → restart the engine heart → the Hadal Sovereign encounter begins. The two prism receivers are derived from traced light, not direct interactions.
 
-**Optional secret:** A fourth, low-power ring opens an observation chamber containing a lore collectible.
+**Optional secret:** A fourth, low-power ring opening an observation chamber with a lore collectible remains a design backlog item; it is not implemented by the current Level 18 runtime and must not be implied by the shipped puzzle.
 
-**Hazards and recovery:** Keep puzzle branches free of overlapping enemy attacks. Valves and receivers persist; a boss retry must not require re-solving the rings.
+**Hazards and recovery:** The pressure emitter and downstream relay are telegraphed and bounded. Safe domes are conditional on authored controls. The Hadal Sovereign Pressure Core Station opens only during a safe recovery window; if the boss resumes its dash, the vulnerability window closes immediately while the station cooldown remains. Puzzle state and waterline persist through resume; pressure warnings/bursts and boss vulnerability windows reset so loading cannot grant a free attack.
 
-**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two traced mirror paths and external intake/engine prism receivers; the engine heart remains gated by its lit prism. Station-driven boss phases remain backlog work.
+**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two traced mirror paths and external intake/engine prism receivers, a shared per-diver pressure-depth system, pressure emitter/relay, basin waterline and a recovery-gated boss station. The optional fourth ring remains unimplemented.
 
 ### World 7 — Nordic Realms
 

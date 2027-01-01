@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L18-001, OG-ENV-001, OG-LIGHT-001, OG-GAME-008."""
+"""Requirements referenced by this module: OG-L18-001, OG-L18-002, OG-ENV-001, OG-LIGHT-001, OG-GAME-008."""
 
 from __future__ import annotations
 
@@ -537,3 +537,48 @@ def test_custom_hadal_station_window_is_interrupted_when_recovery_ends():
     puzzle.nearest(diver)
     assert puzzle._nearest_device is None
     assert not puzzle.boss_station_started
+
+
+def test_level_eighteen_rejects_bool_integer_aliases_and_recovers_invalid_controls():
+    puzzle = LevelEighteenPuzzle()
+    puzzle.states.update({
+        "intake-valve": 1,
+        "intake-deflector": True,
+        "hidden-echo-receiver": 1,
+        "pressure-coil": 1,
+        "light-coil": True,
+        "intake-prism": 1,
+        "engine-prism": 1,
+        "engine-heart": 1,
+    })
+
+    assert puzzle.progress == (0, len(puzzle.required))
+    assert puzzle.completed is False
+    fields = {item["id"]: item for item in puzzle.pressure_field_render_data}
+    assert fields["engine-lift-pressure"]["active"] is False
+    assert fields["engine-crossflow-pressure"]["active"] is False
+
+    valve = Player(x=700 - 33, y=340 - 21.5)
+    puzzle.interact(valve)
+    assert puzzle.states["intake-valve"] is True
+
+    deflector = Player(x=1450 - 33, y=335 - 21.5)
+    puzzle.interact(deflector)
+    assert puzzle.states["intake-deflector"] == 1
+
+    puzzle.revealed.add("hidden-echo-receiver")
+    puzzle.states["intake-prism"] = 1
+    hidden = Player(x=2300 - 33, y=330 - 21.5)
+    assert puzzle.interact(hidden).startswith("Align the intake deflector")
+    assert puzzle.states["hidden-echo-receiver"] == 1
+
+    puzzle.states["hidden-echo-receiver"] = True
+    puzzle.states["pressure-coil"] = 1
+    coil = Player(x=3000 - 33, y=340 - 21.5)
+    puzzle.interact(coil)
+    assert puzzle.states["pressure-coil"] is True
+
+    puzzle.states["light-coil"] = True
+    light_coil = Player(x=3600 - 33, y=335 - 21.5)
+    puzzle.interact(light_coil)
+    assert puzzle.states["light-coil"] == 1
