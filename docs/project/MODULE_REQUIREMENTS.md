@@ -336,3 +336,8 @@ This section supplements the module-specific contracts above and records the bro
 - Keep automated pytest/compile checks, Pygbag package builds, real browser interaction, desktop play, visual parity, co-op and assistive-technology checks as separate evidence gates.
 - Historical uploaded test reports are not current green baselines. Test expectations must follow authored defaults and ownership: no duplicate default Level 2 ecosystem, raccoon Player 2 default, Level 13 breath owned by shared `BreathSystem`, and editor layers enumerated once.
 - Every future requirements update must record the exact merged PR range, modules/contracts touched, tests actually executed, and any pending manual/performance acceptance. Never infer test success from a merged PR.
+
+
+## File-level traceability index
+
+The per-file implementation contract inventory is maintained in [`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md). Use it to trace each Python runtime/entry-point/tool file to its minimum behavioral requirement and focused verification target. It covers 99 Python implementation files; test files and non-Python artifacts are explicitly separate follow-up scope.
