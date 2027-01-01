@@ -49,13 +49,6 @@ LEVEL_NINETEEN_ECHO_SURFACES = (
     FjordEchoSurface("fjord-basalt-sound-wall", 1960, 250, 72, 165, "absorbing"),
 )
 
-ECHO_MATERIAL_PROFILES = {
-    "stone": ("sharp", 0.9, 0.08, 1.05),
-    "crystal": ("faceted", 0.96, 0.12, 1.55),
-    "soft": ("muffled", 0.48, 0.38, 0.9),
-    "absorbing": ("damped", 0.52, 0.92, 0.85),
-}
-
 FJORD_CURRENT = (2600.0, 280.0, 700.0, 180.0, 105.0)
 FJORD_GRAVITY_FIELD = (2850.0, 330.0, 500.0, 150.0, 18.0)
 SHADE_MEMORY_PLATE = (1320.0, 355.0, 116.0, 48.0)
