@@ -179,6 +179,12 @@ All EchoPuzzle state equality predicates compare both exact JSON state type and 
 
 Acceptance targets: tests/test_bonus_runtime.py (bool/int mismatch for required progress, prerequisite, plate, magnetic/current and phase conditions), tests/test_puzzle.py, tests/test_custom_puzzle_state_semantics.py.
 
+
+**OG-BONUS-114 — Echo adapter input, time-step and checkpoint integrity** *(implemented-unverified)*  
+- Stage entry points accept exact integer stage IDs 1–8 only; booleans, floats and out-of-range values are rejected. Encounter construction requires exact difficulty `easy`, `hard` or `explorer` and a four-number finite arena with positive width/height.
+- Puzzle and encounter updates reject booleans, negative and non-finite delta values, cap a valid step at 0.25 seconds, and validate world bounds, vulnerability-window boolean, player/shot record types and solid geometry before mutating simulation state. At most two diver records are accepted. Seedshot coordinates must be finite.
+- Echo resume must bind to exact stage/guardian/world/health identity and reject impossible defeat/health, phase/health and timer combinations. Hostile projectile snapshots are capped at 256 and each projectile must have finite bounded position/velocity/gravity, radius in (0,64], TTL in (0,30], exact integer damage 0–99, exact alive=True and three exact integer RGB channels 0–255. Invalid snapshots fail before any live boss/projectile/RNG mutation.
+
 ### Editor and bonus requirements completion
 
 The per-file module IDs identify the file that owns a contract. The feature IDs above authorize the actual externally observable behavior. Add further IDs whenever source inspection finds a feature not covered here. If an existing code path is not a requirement and should not be retained as a legacy behavior, document its removal instead of expanding the feature set implicitly.
