@@ -51,8 +51,24 @@ def _colour(value: str) -> tuple[int, int, int]:
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def _validate_echo_stage(index: Any) -> None:
+    if type(index) is not int or index not in range(1, 9):
+        raise ValueError("Echo stage must be an integer from 1 through 8.")
+
+
+def _validate_echo_arena(arena: Any) -> tuple[float, float, float, float]:
+    if (
+        not isinstance(arena, (tuple, list)) or len(arena) != 4
+        or any(type(value) not in (int, float) or not math.isfinite(value) for value in arena)
+        or arena[2] <= 0 or arena[3] <= 0
+    ):
+        raise ValueError("Echo arena must contain finite coordinates and positive dimensions.")
+    return tuple(float(value) for value in arena)
+
+
 def create_echo_world(index: int = 1) -> CampaignLevel:
     """Convert any Echo level-builder output to the Pygame world's typed records."""
+    _validate_echo_stage(index)
     raw = create_final_level() if index == 8 else create_bonus_level(index)
     world = raw["world"]
     platforms = tuple(
@@ -98,6 +114,7 @@ class EchoPuzzle:
     """Interactive adapter for the authored device/state objectives in an Echo stage."""
 
     def __init__(self, index: int) -> None:
+        _validate_echo_stage(index)
         self.index = index
         self.level = create_final_level() if index == 8 else create_bonus_level(index)
         self.school_actor = AuthoredSchoolRuntime.for_echo_stage(index)
@@ -207,11 +224,26 @@ class EchoPuzzle:
         return self.progress[0] == self.progress[1]
 
     def update(self, dt: float, *args) -> None:
-        self.elapsed += dt
+        if type(dt) not in (int, float) or not math.isfinite(dt) or dt < 0:
+            raise ValueError("Echo puzzle update delta must be finite and non-negative.")
+        if len(args) > 2:
+            raise ValueError("Echo puzzle update accepts players and solids only.")
         players = args[0] if args else ()
         solids = args[1] if len(args) > 1 else ()
         if not isinstance(players, (list, tuple)):
             players = (players,) if players is not None else ()
+        if (len(players) > 2 or any(not isinstance(player, Player) for player in players)
+                or not isinstance(solids, (list, tuple))):
+            raise ValueError("Echo puzzle update requires at most two players and a solid sequence.")
+        if any(
+            any(type(value) not in (int, float) or not math.isfinite(value)
+                for value in (solid.x, solid.y, solid.width, solid.height))
+            or type(solid.one_way) is not bool
+            for solid in solids
+        ):
+            raise ValueError("Echo puzzle solids must have finite geometry and boolean one-way state.")
+        dt = float(dt)
+        self.elapsed += dt
         solid_records = tuple(
             (float(p.x), float(p.y), float(p.width), float(p.height), bool(p.one_way))
             for p in solids
@@ -340,6 +372,8 @@ class EchoPuzzle:
         return False
 
     def activate_projectile(self, x: float, y: float) -> bool:
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in (x, y)):
+            raise ValueError("Echo seedshot coordinates must be finite numbers.")
         receiver = next((d for d in self.devices if d.shootable and math.hypot(d.x-x, d.y-y) <= 34), None)
         if receiver is None:
             return False
@@ -368,7 +402,10 @@ class EchoEncounter:
     """Runs any empowered Echo guardian rule engine against Pygame player/projectile state."""
 
     def __init__(self, stage: int, arena: tuple[float, float, float, float], difficulty: str = "easy") -> None:
-        x, y, w, h = arena
+        _validate_echo_stage(stage)
+        if type(difficulty) is not str or difficulty not in ("easy", "hard", "explorer"):
+            raise ValueError(f"Unknown Echo difficulty: {difficulty}")
+        x, y, w, h = _validate_echo_arena(arena)
         self.stage = stage
         self.arena = {"x": x, "y": y, "w": w, "h": h}
         raw = create_final_level() if stage == 8 else create_bonus_level(stage)
@@ -391,10 +428,22 @@ class EchoEncounter:
         world_width: float, world_height: float, *, window_open: bool = True,
     ) -> list[tuple[str, Player]]:
         """Advance the guardian against both divers and return actor-owned hits."""
+        if (
+            type(dt) not in (int, float) or not math.isfinite(dt) or dt < 0
+            or type(world_width) not in (int, float) or not math.isfinite(world_width) or world_width <= 0
+            or type(world_height) not in (int, float) or not math.isfinite(world_height) or world_height <= 0
+            or type(window_open) is not bool or not isinstance(shots, list)
+        ):
+            raise ValueError("Echo encounter update requires finite non-negative delta, positive world bounds and typed inputs.")
+        dt = float(dt)
         players = player if isinstance(player, (tuple, list)) else (player,)
+        if len(players) > 2 or any(actor is not None and not isinstance(actor, Player) for actor in players):
+            raise ValueError("Echo encounter accepts at most two Player actors.")
         players = tuple(actor for actor in players if actor is not None)
         if not players:
             return []
+        if any(not isinstance(shot, Projectile) for shot in shots):
+            raise ValueError("Echo encounter shots must be Projectile records.")
         # Guardian targeting follows the nearest active diver, like campaign bosses.
         centre_x = self.boss.x + self.boss.w / 2
         centre_y = self.boss.y + self.boss.h / 2
@@ -501,6 +550,11 @@ class EchoEncounter:
                 or saved["world"] != self.boss.world
                 or not 0 <= saved["health"] <= saved["max_health"]
                 or saved["defeat_timer"] < 0 or saved["hit_flash"] < 0
+                or saved["attack_timer"] < 0
+                or (saved["defeated"] != (saved["health"] == 0))
+                or (not saved["defeated"] and saved["defeat_timer"] != 0)
+                or (saved["phase"] == 1 and saved["health"] <= saved["max_health"] / 2)
+                or (saved["phase"] == 2 and saved["health"] > saved["max_health"] / 2)
                 or type(saved["world"]) is not int
                 or type(saved["dir"]) is not int or saved["dir"] not in (-1, 1)
                 or type(saved["phase"]) is not int or saved["phase"] not in (1, 2)
@@ -526,9 +580,11 @@ class EchoEncounter:
             if any(type(item.get(key)) not in (int, float) or not math.isfinite(item[key])
                    for key in ("x", "y", "vx", "vy", "gravity", "radius", "ttl")):
                 return False
-            if (item["radius"] <= 0 or item["ttl"] < 0
+            if (item["radius"] <= 0 or item["radius"] > 64
+                    or item["ttl"] <= 0 or item["ttl"] > 30
+                    or any(abs(item[key]) > 10000 for key in ("x", "y", "vx", "vy", "gravity"))
                     or type(item["damage"]) is not int or not 0 <= item["damage"] <= 99
-                    or type(item["alive"]) is not bool
+                    or item["alive"] is not True
                     or not isinstance(item["colour"], list) or len(item["colour"]) != 3
                     or any(type(channel) is not int or not 0 <= channel <= 255 for channel in item["colour"])):
                 return False
