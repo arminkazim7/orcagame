@@ -607,8 +607,6 @@ def step_predator_prey_frame(
     walls = tuple(tuple(rect) for rect in occluders)
     if any(not _non_empty(tag) for tag in active_puzzle_tags):
         raise ValueError("active puzzle tags must contain non-empty strings")
-    if any(not _non_empty(tag) for tag in active_puzzle_tags):
-        raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
     valid_existing = []
     for item in existing_assignments:
@@ -1130,7 +1128,7 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             prey["id"] == predator["id"] or
             not isinstance(prey.get("lifecycle_state"), str) or prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
             type(prey.get("active")) is not bool or
-            prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
+            not isinstance(prey.get("recovery_policy"), str) or prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
             (prey["lifecycle_state"] == "consumed") != (prey["active"] is False) or
             predator.get("state") != "cooldown" or
             type(predator.get("cooldown_seconds")) not in (int, float) or
