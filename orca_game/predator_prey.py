@@ -1082,7 +1082,7 @@ def step_prey_lifecycle_recovery(*, actor, target, bounds, dt, speed=90.0, obsta
             not isinstance(actor.get("recovery_policy"), str) or actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
         raise ValueError("invalid prey lifecycle recovery actor")
     if actor["recovery_policy"] == "remain_absent":
-        return {"actor": dict(actor), "recovered": False, "absent": True}
+        return {"actor": {**actor, "active": False}, "recovered": False, "absent": True}
     if not isinstance(target, Mapping):
         raise ValueError("prey recovery requires an authored target")
     movement = step_school_member_movement(
