@@ -7,6 +7,7 @@ import copy
 from orca_game.game import Game
 from orca_game.level_seventeen import LEVEL_SEVENTEEN_REQUIRED, LevelSeventeenPuzzle
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
 
