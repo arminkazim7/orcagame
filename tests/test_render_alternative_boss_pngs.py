@@ -8,6 +8,8 @@ import struct
 
 import pytest
 
+from orca_game.boss_sprites import COLUMNS, PNG_COLUMNS, ROWS
+
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "render_alternative_boss_pngs.py"
 SPEC = importlib.util.spec_from_file_location("render_alternative_boss_pngs", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
@@ -115,3 +117,21 @@ def test_custom_variant_rejects_ambiguous_descriptive_pngs(tmp_path):
 
     with pytest.raises(ValueError, match="Ambiguous custom PNG atlases"):
         renderer_module.render_variant(tmp_path, variant, lambda **kwargs: None)
+
+
+def test_generated_png_dimensions_must_match_variant_metadata(tmp_path):
+    variant = "kelp-guardian-thorn"
+    folder = tmp_path / "assets" / "bosses" / variant
+    _write_svg(folder, 2048, 3072)
+
+    def wrong_size_renderer(**kwargs):
+        Path(kwargs["write_to"]).write_bytes(_png_header(1024, 1536))
+
+    with pytest.raises(ValueError, match="expected 2048x3072"):
+        renderer_module.render_variant(tmp_path, variant, wrong_size_renderer)
+
+
+def test_generator_column_metadata_stays_in_sync_with_runtime_slicing():
+    for boss_id, (_, _, columns, _) in renderer_module.VARIANTS.items():
+        assert columns == PNG_COLUMNS.get(boss_id, COLUMNS)
+    assert ROWS == renderer_module.ROWS
