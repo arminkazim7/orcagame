@@ -294,7 +294,8 @@ def select_prey_target(
                     prey.get("active") is not True or prey.get("protected") is True or
                     prey.get("huntable") is False or
                     (prey.get("lifecycle_state") is not None and
-                     not isinstance(prey.get("lifecycle_state"), str) or not isinstance(prey.get("lifecycle_state"), str) or not isinstance(prey.get("lifecycle_state"), str) or prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}) or
+                     (not isinstance(prey.get("lifecycle_state"), str) or
+                      prey.get("lifecycle_state") not in {"active", "fleeing", "returned"})) or
                     prey.get("id") in claimed):
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
@@ -508,7 +509,8 @@ def step_owned_hunt(
             predator.get("active") is not True or prey.get("active") is not True or
             prey.get("protected") is True or prey.get("huntable") is False or
             (prey.get("lifecycle_state") is not None and
-             prey.get("lifecycle_state") not in {"active", "fleeing", "returned"})):
+             (not isinstance(prey.get("lifecycle_state"), str) or
+              prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}))):
         raise ValueError("owned hunt actors, relationship and ownership must match active eligible actors")
     predator_species = species_registry.get(predator["species_id"])
     prey_species = species_registry.get(prey["species_id"])
@@ -605,6 +607,8 @@ def step_predator_prey_frame(
     walls = tuple(tuple(rect) for rect in occluders)
     if any(not _non_empty(tag) for tag in active_puzzle_tags):
         raise ValueError("active puzzle tags must contain non-empty strings")
+    if any(not _non_empty(tag) for tag in active_puzzle_tags):
+        raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
     valid_existing = []
     for item in existing_assignments:
@@ -619,7 +623,8 @@ def step_predator_prey_frame(
                 all(type(prey.get(key)) in (int, float) and math.isfinite(prey[key]) for key in ("x", "y")) and
                 prey.get("protected") is not True and prey.get("huntable") is not False and
                 (prey.get("lifecycle_state") is None or
-                 prey.get("lifecycle_state") in {"active", "fleeing", "returned"}) and
+                 (isinstance(prey.get("lifecycle_state"), str) and
+                  prey.get("lifecycle_state") in {"active", "fleeing", "returned"})) and
                 relationship and relationship.enabled is True and
                 relationship.predator_species == predator.get("species_id") and
                 relationship.prey_species == prey.get("species_id") and
