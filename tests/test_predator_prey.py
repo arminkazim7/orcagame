@@ -1471,3 +1471,31 @@ def test_predator_prey_runtime_restore_rejects_malformed_hunt_state_atomically()
     with pytest.raises(ValueError, match="hunt states"):
         runtime.restore_state(invalid)
     assert runtime.snapshot_state() == before
+
+@pytest.mark.parametrize("delta", [True, 0, -0.01, 0.26, float("nan"), float("inf")])
+def test_predator_prey_frame_validates_timestep_even_without_encounters(delta):
+    registry = species()
+    with pytest.raises(ValueError, match="frame timestep"):
+        step_predator_prey_frame(
+            predators=(), creatures=(), species_registry=registry,
+            relationships=relationships(registry), bounds=(0, 0, 500, 300),
+            dt=delta,
+        )
+
+
+def test_predator_prey_frame_validates_bounds_and_optional_state_shapes_without_encounters():
+    registry = species()
+    common = {
+        "predators": (), "creatures": (), "species_registry": registry,
+        "relationships": relationships(registry), "bounds": (0, 0, 500, 300),
+        "dt": 0.1,
+    }
+    with pytest.raises(ValueError, match="frame bounds"):
+        step_predator_prey_frame(**{**common, "bounds": (0, 0, float("inf"), 300)})
+    with pytest.raises(ValueError, match="state inputs"):
+        step_predator_prey_frame(**{**common, "hunt_states": []})
+    with pytest.raises(ValueError, match="occluders"):
+        step_predator_prey_frame(**{**common, "occluders": ((0, 0, float("nan"), 10),)})
+    with pytest.raises(ValueError, match="refuges"):
+        step_predator_prey_frame(**{**common, "refuges": ((0, 0, 10),)})
+
