@@ -98,6 +98,29 @@ def test_non_square_png_preview_keeps_its_aspect_ratio(pygame_surface):
     assert abs(preview.get_width() / preview.get_height() - source.get_width() / source.get_height()) < 0.01
 
 
+def test_multiple_noncanonical_png_candidates_are_rejected_as_ambiguous(tmp_path, pygame_surface):
+    asset_dir = tmp_path / "coral-warden"
+    asset_dir.mkdir()
+    for filename, color in (
+        ("alternate-export.png", (220, 30, 30, 255)),
+        ("preview.png", (30, 220, 30, 255)),
+    ):
+        sheet = pygame.Surface((2048, 3072), pygame.SRCALPHA)
+        sheet.fill(color)
+        pygame.image.save(sheet, asset_dir / filename)
+    (asset_dir / "sheet.svg").write_text("<not an svg>", encoding="utf-8")
+
+    sheets = BossSpriteSheets(asset_root=tmp_path)
+
+    assert not sheets.ready("coral-warden")
+    error = sheets.error_for("coral-warden")
+    assert error is not None
+    assert "Ambiguous boss PNG sprite sheets" in error
+    assert "alternate-export.png" in error
+    assert "preview.png" in error
+    assert "rename the intended atlas to sheet.png" in error
+
+
 def test_png_boss_sheet_is_preferred_and_sliced_into_24_frames(tmp_path, pygame_surface):
     asset_dir = tmp_path / "coral-warden"
     asset_dir.mkdir()
