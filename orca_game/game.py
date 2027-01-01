@@ -1973,6 +1973,8 @@ class Game:
         if hasattr(self.puzzle, "sonar"):
             if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(actor, player_index=player_index)
+            elif self.world.number == 21:
+                self.puzzle.sonar(actor, boss_active=self.boss_started)
             else:
                 self.puzzle.sonar(actor)
             hint = self.puzzle.last_hint or hint
