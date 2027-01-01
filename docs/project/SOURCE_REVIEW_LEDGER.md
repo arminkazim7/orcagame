@@ -214,3 +214,8 @@ This index supplements the module rows above. It records the merged changes revi
 ### Review boundary
 
 The source review ledger remains a module-by-module reading plan. This PR records the merged change inventory and the requirements implied by those changes; it does not change `pending` modules to `reviewed` without a source-and-test review. In particular, editor internals, level runtimes and remaining partial game/world modules still require their normal first-pending-row review.
+
+
+## File-level requirements traceability
+
+[`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now lists the 99 tracked Python implementation/entry-point/tool files individually with a behavioral requirement and suggested focused verification. This is a requirements coverage inventory, not a source-review completion status: existing `pending`/`partial` states remain authoritative, and tests/manual acceptance are not implied.
