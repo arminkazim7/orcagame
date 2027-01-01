@@ -328,13 +328,24 @@ class LevelSevenPuzzle:
         self.audio_events.clear()
         self.nearby = None
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Keep Python bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_SEVEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_SEVEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == expected for key, expected in LEVEL_SEVEN_REQUIRED), len(LEVEL_SEVEN_REQUIRED)
+        return (
+            sum(self._matches_state(self.states[key], expected) for key, expected in LEVEL_SEVEN_REQUIRED),
+            len(LEVEL_SEVEN_REQUIRED),
+        )
 
     @property
     def recording_count(self) -> int:
@@ -373,7 +384,7 @@ class LevelSevenPuzzle:
                 {**self.playback_wave, "remaining": remaining}
                 if remaining > 0 else None
             )
-        if self.cache_reveal_remaining == 0.0 and not self.states["memory-cache"]:
+        if self.cache_reveal_remaining == 0.0 and not self._matches_state(self.states["memory-cache"], True):
             self.revealed.discard("memory-cache")
 
         if not self.playback:
@@ -509,11 +520,12 @@ class LevelSevenPuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = []
         for device in self.devices:
-            if self.states[device.id] is True:
+            if device.id == "resonant-crystal":
+                if self._matches_state(self.states[device.id], 1):
+                    continue
+            elif self._matches_state(self.states[device.id], True):
                 continue
             if device.hidden and device.id not in self.revealed:
-                continue
-            if device.id == "resonant-crystal" and int(self.states[device.id]) >= 1:
                 continue
             candidates.append(device)
         best = None
@@ -570,7 +582,7 @@ class LevelSevenPuzzle:
         return self.last_hint
 
     def _evaluate_memory_solution(self) -> bool:
-        if self.states["memory-cache"] or len(self.recordings) < 2:
+        if self._matches_state(self.states["memory-cache"], True) or len(self.recordings) < 2:
             return False
         captured = {echo["surface_id"] for pulse in self.recordings for echo in pulse["echoes"]}
         if not {"memory-west-stone", "memory-east-hollow"}.issubset(captured):
