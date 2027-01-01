@@ -175,3 +175,24 @@ def test_bonus_rule_state_rejects_impossible_rune_sequence_and_convergence_curso
     invalid_cycle = deepcopy(convergence.bonus)
     invalid_cycle["cycle"] = 7
     assert not validate_bonus_state(convergence, invalid_cycle)
+
+
+def test_pressure_wake_resume_schema_accepts_spent_order_and_resets_order_for_next_dash():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[5], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    spent = deepcopy(boss.bonus)
+    spent.update({
+        "mode": "spent", "timer": 2.8, "mines": [],
+        "order": [0, 1, 2], "det": 3, "detT": 0.0, "hold": True,
+    })
+    assert validate_bonus_state(boss, spent)
+
+    invalid = deepcopy(spent)
+    invalid["order"] = [0, 0, 2]
+    assert not validate_bonus_state(boss, invalid)
+
+
+def test_create_bonus_state_rejects_unknown_rule_ids():
+    with pytest.raises(ValueError, match="Unknown bonus boss rule"):
+        create_bonus_state([], {"x": 0, "y": 480, "w": 1500, "h": 210})
