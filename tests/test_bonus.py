@@ -107,3 +107,16 @@ def test_bonus_builders_detach_mutable_world_and_backdrop_templates():
     assert rebuilt["world"]["palette"] == world_palette
     assert rebuilt["background"] == backdrop_palette
     assert rebuilt["theme"] == backdrop_theme
+
+
+def test_bonus_package_exports_only_the_documented_public_api():
+    import orca_game.bonus as bonus
+
+    expected = {
+        "BONUS_LEVELS", "create_bonus_level", "create_final_level", "create_level",
+        "BONUS_RULES", "Boss", "BossApi", "bonus_hud", "create_boss",
+        "damage_boss", "update_boss", "validate_bonus_state", "BONUS_BACKDROPS",
+        "BONUS_BOSS_IDS", "BONUS_PUZZLE_LEVELS", "FINAL_CONVERGENCE_PUZZLE",
+    }
+    assert set(bonus.__all__) == expected
+    assert all(hasattr(bonus, name) for name in expected)
