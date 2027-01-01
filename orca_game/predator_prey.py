@@ -585,6 +585,39 @@ def step_predator_prey_frame(
             not isinstance(existing_assignments, (list, tuple)) or
             not isinstance(active_puzzle_tags, (list, tuple, set, frozenset))):
         raise ValueError("predators, creatures, registry, relationships and assignments have invalid shapes")
+    if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25:
+        raise ValueError("invalid predator/prey frame timestep")
+    if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4 or
+            any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds) or
+            bounds[2] < bounds[0] or bounds[3] < bounds[1]):
+        raise ValueError("invalid predator/prey frame bounds")
+    if (hunt_states is not None and not isinstance(hunt_states, Mapping)) or (
+            source_states is not None and not isinstance(source_states, Mapping)):
+        raise ValueError("predator/prey frame state inputs must be mappings")
+    if (type(target_release_multiplier) not in (int, float) or
+            not math.isfinite(target_release_multiplier) or not 1 <= target_release_multiplier <= 2):
+        raise ValueError("invalid predator/prey target release multiplier")
+    if not isinstance(ecosystem_fields, (list, tuple)):
+        raise ValueError("predator/prey ecosystem fields must be a sequence")
+
+    def checked_rectangles(values, label):
+        if not isinstance(values, (list, tuple)) or len(values) > 32:
+            raise ValueError(f"predator/prey {label} must contain at most 32 rectangles")
+        checked = []
+        for rect in values:
+            if (not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                    any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                    rect[2] < 0 or rect[3] < 0):
+                raise ValueError(f"predator/prey {label} contains an invalid rectangle")
+            checked.append(tuple(rect))
+        return tuple(checked)
+
+    walls = checked_rectangles(occluders, "occluders")
+    safe_zones = checked_rectangles(refuges, "refuges")
+    if any(not isinstance(item, HuntRelationship) for item in relationships):
+        raise ValueError("predator/prey relationships must be validated relationship records")
+    if len({item.id for item in relationships}) != len(relationships):
+        raise ValueError("predator/prey relationship IDs must be unique")
     # Reuse the ownership validator before inspecting caller-provided assignments.
     assign_hunt_ownership((), existing_assignments)
     predator_by_id, creature_by_id = {}, {}
@@ -604,7 +637,6 @@ def step_predator_prey_frame(
         if predator.get("active") is True:
             species_id = predator.get("species_id")
             predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
-    walls = tuple(tuple(rect) for rect in occluders)
     if any(not _non_empty(tag) for tag in active_puzzle_tags):
         raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
