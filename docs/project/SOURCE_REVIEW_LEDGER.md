@@ -104,12 +104,12 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 |---|---|---|---|
 | `orca_game/renderer.py` | 2932 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths. 2027-01-01: Level 19 gravity overlay and Level 20/21 device-state normalization now enforce exact typed state before drawing. Focused regressions added; broader draw-path and frame-time review remains pending | |
 | `orca_game/presentation.py` | 1587 | pending | |
-| `orca_game/audio.py` | 746 | partial | 2026-12-28: PR #562 reviews seasonal music selection and campaign/boss music override behavior; local-calendar window is December 24–31 inclusive; remaining audio lifecycle and platform acceptance review pending | |
-| `orca_game/sprites.py` | 154 | pending | |
-| `orca_game/enemy_sprites.py` | 255 | pending | |
+| `orca_game/audio.py` | 746 | partial | 2027-01-01: reviewed synthesized track tables/remixes, seasonal date window, campaign/Echo adaptive motif definitions, equal-power pan normalization, mixer-channel lazy initialization, generated tone cache, named effect/call/sonar/acoustic scheduling, boss/stage transitions, pause/mute behavior, event consumption and disposal. Existing audio tests cover track identity, motif cadence, pan and event routing; real device/browser playback and lifecycle acceptance remain pending |
+| `orca_game/sprites.py` | 154 | reviewed | 2027-01-01: reviewed lazy character-sheet loading, cached load errors, frame/state resolution, palette tint cache keys, invulnerability blink and protection outline; inspected real SVG rasterization/draw coverage for all four playable characters and packaged atlas checks. Source/assertions reviewed; tests not executed |
+| `orca_game/enemy_sprites.py` | 255 | reviewed | 2027-01-01: reviewed all 15 enemy types, state/phase mapping, CSS-equivalent world/difficulty colour transforms, lazy frame loading, preview/draw cache and dead-actor handling; inspected rasterization and visible-pixel coverage for all 15 types at two viewport sizes plus filter/alpha tests. Source/assertions reviewed; tests not executed |
 | `orca_game/boss_sprites.py` | 180 | partial | 2027-01-01: PRs #654–#658 add per-atlas six-column metadata for Ascendant and Ruin Colossus Echo, aspect-preserving previews/draws, all-seven Echo draw coverage and explicit ambiguous-PNG rejection; remaining animation/browser visual acceptance pending |
-| `orca_game/sprite_manifest.py` | 101 | pending | |
-| `orca_game/svg_spritesheet.py` | 143 | pending | |
+| `orca_game/sprite_manifest.py` | 101 | reviewed | 2027-01-01: reviewed four character row/state/fallback manifests, semantic state selection and deterministic frame indexing; cross-checked packaged atlas row/frame counts and loader draw coverage. Source/assertions reviewed; tests not executed |
+| `orca_game/svg_spritesheet.py` | 143 | reviewed | 2027-01-01: reviewed nested and flat SVG atlas parsing, frame-count enforcement, parent defs/style preservation, standalone viewport rasterization, no-display alpha handling and aspect-preserving centering; inspected character/enemy atlas tests. Source/assertions reviewed; tests not executed |
 
 ## 7 Custom levels
 
@@ -117,34 +117,34 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 |---|---|---|---|
 | `orca_game/custom_level.py` | 4872 | pending | |
 | `orca_game/custom_puzzle.py` | 3160 | partial | 2026-12-21: typed state equality, completion/progress, device transitions, sequence advancement and interaction prerequisites reviewed; PR #555 also reviews smoker runtime reset; remaining runtime behavior pending |
-| `orca_game/custom_level_catalog.py` | 51 | pending | |
+| `orca_game/custom_level_catalog.py` | 51 | reviewed | 2027-01-01: reviewed stable filename ordering, recovery/backup exclusion, readable invalid entries, validation warning/error presentation and missing-directory behavior; inspected catalog and custom-game isolation regressions. Source/assertions reviewed; tests not executed |
 
 ## 8 Editor
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/editor/__init__.py` | 10 | pending | |
-| `orca_game/editor/__main__.py` | 4 | pending | |
-| `orca_game/editor/accessibility.py` | 94 | pending | |
+| `orca_game/editor/__init__.py` | 10 | reviewed | 2027-01-01: reviewed editor import wiring, inspector installer order and explicit public API; cross-checked architecture assertions for extracted methods. Source/assertions reviewed; import/tests not executed |
+| `orca_game/editor/__main__.py` | 4 | reviewed | 2027-01-01: reviewed module entry point delegates to app.main only under direct module execution; source reviewed, CLI not launched |
+| `orca_game/editor/accessibility.py` | 94 | reviewed | 2027-01-01: reviewed settings read/write failure handling, narration toggle, focus announcements across dialogs/menus/context/layers/inspector/palette/canvas and guarded narrator dispatch; inspected keyboard/narration acceptance tests. Source/assertions reviewed; tests not executed |
 | `orca_game/editor/app.py` | 240 | pending | |
-| `orca_game/editor/commands.py` | 39 | pending | |
+| `orca_game/editor/commands.py` | 39 | reviewed | 2027-01-01: reviewed deep-copy snapshot semantics, bounded 250-entry undo history, redo invalidation on push, redo capacity and clear behavior; inspected history regression. Source/assertions reviewed; tests not executed |
 | `orca_game/editor/dialogs.py` | 335 | pending | |
 | `orca_game/editor/editing.py` | 2908 | pending | |
 | `orca_game/editor/events.py` | 741 | pending | |
 | `orca_game/editor/geometry.py` | 412 | pending | |
 | `orca_game/editor/icons.py` | 157 | pending | |
 | `orca_game/editor/inspector.py` | 2068 | pending | |
-| `orca_game/editor/lifecycle.py` | 95 | pending | |
+| `orca_game/editor/lifecycle.py` | 95 | reviewed | 2027-01-01: reviewed frame exception capture/log/recovery, 60-second dirty autosave, error-screen controls, desktop blocking and cooperative async loops, idempotent shutdown and Pygame ownership; inspected browser-loop and editor error regressions. Source/assertions reviewed; tests not executed |
 | `orca_game/editor/menus.py` | 100 | pending | |
-| `orca_game/editor/model.py` | 96 | pending | |
-| `orca_game/editor/palette.py` | 75 | pending | |
+| `orca_game/editor/model.py` | 96 | reviewed | 2027-01-01: reviewed fresh normalized document factory, stable ID allocation across top-level and nested mechanic collections, additive/toggle selection and clear semantics; inspected headless model/ID tests. Source/assertions reviewed; tests not executed |
+| `orca_game/editor/palette.py` | 75 | reviewed | 2027-01-01: reviewed sprite preview fallback/cache scaling, global search with de-duplication, category-specific mechanic grouping and keyboard cycling/scroll visibility; inspected editor palette search and icon-failure acceptance tests. Source/assertions reviewed; tests not executed |
 | `orca_game/editor/predator_prey_inspector.py` | 140 | pending | |
-| `orca_game/editor/recovery.py` | 113 | pending | |
+| `orca_game/editor/recovery.py` | 113 | reviewed | 2027-01-01: reviewed deterministic per-document recovery paths, hidden autosave naming, bounded-age cleanup, exact JSON recovery preserving absent optional keys and optional mechanics snapshots, source-path restoration and dirty-state behavior; related recovery handoff/tests inspected, but all corruption/age/path edge cases remain candidates for additional tests. Source reviewed; tests not executed |
 | `orca_game/editor/rendering.py` | 1173 | pending | |
 | `orca_game/editor/shared.py` | 104 | pending | |
 | `orca_game/editor/typed_collections.py` | 1168 | pending | |
-| `orca_game/editor/validation_panel.py` | 18 | pending | |
-| `orca_game/editor/widgets.py` | 14 | pending | |
+| `orca_game/editor/validation_panel.py` | 18 | reviewed | 2027-01-01: reviewed bounded visible issue selection, severity classification and compact labels; inspected pure helper assertions. Source/assertions reviewed; tests not executed |
+| `orca_game/editor/widgets.py` | 14 | reviewed | 2027-01-01: reviewed UI scale clamping and stable selected-item window calculation; inspected pure helper bounds/window assertions. Source/assertions reviewed; tests not executed |
 
 
 ## Merged follow-up review notes (2026-12-21)
