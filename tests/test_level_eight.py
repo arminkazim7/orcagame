@@ -123,3 +123,35 @@ def test_game_composes_level_eight_with_vent_labyrinth_puzzle_and_runtime_contro
     assert isinstance(game.puzzle, LevelEightPuzzle)
     assert game.boss_arena is None
     assert game.puzzle.progress == (0, 4)
+
+
+def test_required_states_and_current_gates_do_not_alias_boolean_and_integer_values():
+    puzzle = LevelEightPuzzle()
+    expected = {
+        "basalt-baffle-a": 1,
+        "basalt-baffle-b": 3,
+        "crystal-regulator": True,
+        "rift-vent": 2,
+    }
+    puzzle.states.update(expected)
+    assert puzzle.completed
+    assert puzzle.progress == (4, 4)
+
+    puzzle.states["basalt-baffle-a"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    west = player_at(900, 350)
+    puzzle.update_currents(west)
+    assert west.current_flow_x == 0.0
+    device = next(item for item in puzzle.devices if item.id == "basalt-baffle-a")
+    puzzle.interact(player_at(device.x, device.y))
+    assert puzzle.states["basalt-baffle-a"] is True
+    assert "invalid saved orientation" in puzzle.last_hint.lower()
+
+    puzzle.states.update(expected)
+    puzzle.states["crystal-regulator"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    regulator = player_at(3300, 350)
+    puzzle.update_currents(regulator)
+    assert regulator.current_flow_x == 0.0
