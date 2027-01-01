@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 40 pending, 8 partial and 42 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 39 pending, 8 partial and 43 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -77,7 +77,7 @@ At this ledger snapshot, the implementation review counts are 40 pending, 8 part
 | Module | Lines | Status | Notes |
 |---|---|---|---|
 | `orca_game/enemies.py` | 1195 | reviewed | 2027-01-01: full original source and 532-line enemy encounter assertion module inspected; also reviewed walker gameplay, enemy animation-state and enemy sprite tests plus Game/pressure/minion/resume integrations. OG-ENEMY-007 added strict difficulty/update/call/pressure/projectile/minion inputs and bounded resume records with legacy field defaults; invalid AI enum/geometry now fails closed. Source/test assertions reviewed; tests and manual acceptance not run |
-| `orca_game/bosses.py` | 665 | pending | |
+| `orca_game/bosses.py` | 715 | reviewed | 2027-01-01: full original BossSystem source and all 368 original focused assertions inspected; exact seven-guardian registry, hard/explorer health behavior, five attack families, seeded RNG, minion callback, nearest co-op target, shield exposure, projectile lifecycle and one-shot defeat reviewed. OG-BOSS-006 adds finite spawn/update inputs, exact vulnerability/damage types, all-edge projectile expiry and strict resume invariants including phase/health/defeat consistency and deterministic RNG fallback. Tests not executed; manual acceptance pending |
 | `orca_game/predator_prey.py` | 1133 | partial | 2026-12-21: capture commit and bounded processed-event window reviewed; target selection, steering and full lifecycle parity remain pending |
 | `orca_game/predator_prey_runtime.py` | 399 | pending | |
 | `orca_game/school_runtime.py` | 386 | partial | 2026-12-21: processed scatter-event retention and snapshot restore boundary reviewed; movement and destination planning remain pending |
