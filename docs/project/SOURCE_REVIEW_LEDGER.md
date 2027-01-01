@@ -86,7 +86,7 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 | `orca_game/bonus/bosses.py` | 780 | pending | |
 | `orca_game/bonus/levels.py` | 199 | pending | |
 | `orca_game/bonus/__init__.py` | 9 | pending | |
-| `orca_game/tide_trials.py` | 641 | pending | |
+| `orca_game/tide_trials.py` | 750 | reviewed | 2027-01-01: full generator, layout validator, deterministic seed/share-code logic, bounded BFS solver, independent replay and TideTrialPuzzle runtime inspected. OG-TIDE-007 adds exact DTO/proof schemas, strict date/seed agreement, solver state/depth bounds, known action records, finite positive runtime scales, capped frame delta, actor geometry and exact push/interaction types. Fixed empty-date fallback, oversized solver expansion, malformed replay, boolean push state and invalid runtime inputs. Tests not executed; native/browser/manual acceptance pending |
 
 ## 5 Persistence
 
