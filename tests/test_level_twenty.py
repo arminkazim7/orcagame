@@ -150,7 +150,11 @@ def test_level_twenty_rejects_bool_integer_aliases_and_recovers_invalid_controls
     assert player.vx > before
 
     puzzle.states["hidden-root-rune-b"] = 1
-    puzzle.states["yggdrasil-repel-anchor"] = 2
+    puzzle.states["yggdrasil-repel-anchor"] = True
+    puzzle.interact(at(3100, 220))
+    assert puzzle.states["yggdrasil-repel-anchor"] == 1
+    puzzle.interact(at(3100, 220))
+    assert puzzle.states["yggdrasil-repel-anchor"] == 2
     east_before = puzzle.east_weight_x
     puzzle.update_environment(player, 0.1)
     assert puzzle.east_weight_x == east_before
