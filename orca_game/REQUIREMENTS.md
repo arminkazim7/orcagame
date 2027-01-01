@@ -485,7 +485,7 @@ The following requirements capture the merged fixes in PRs #642–#658. They des
 - `tests/test_level_thirteen.py` must cover all three optical paths and exact dependencies, blocked-action non-mutation, sonar discovery, full objective/progress, source-aligned breathing-hole geometry, the production Game breath-system setup, default air thresholds, drain/refill/grace/damage, independent co-op budgets, bool/int non-aliasing for mirror and receiver/prism states, and fail-closed malformed mirror recovery.
 - `tests/test_custom_environment.py` covers the shared BreathSystem's custom profile conversion/validation, co-op independence, damage/grace and per-diver reset; `tests/test_resume_data.py` covers shared persistence behavior where breath fields are present.
 - The authored stage brief is `docs/level-design/CAMPAIGN_STAGES.md` Level 13 Frozen Labyrinth. The campaign level itself remains non-boss; F13 is a debug/test shortcut to level 13, not a gameplay ability or a second entrance.
-- Source review: all 219 lines of `level_thirteen.py` inspected; relevant assertions in the 129-line `test_level_thirteen.py`, shared BreathSystem implementation and selected Game initialization/update/respawn paths inspected. Tests and manual acceptance are not implied by source review.
+- Source review: all 254 lines of `level_thirteen.py` inspected; relevant assertions in the 184-line `test_level_thirteen.py`, shared BreathSystem implementation and selected Game initialization/update/respawn paths inspected. Tests and manual acceptance are not implied by source review.
 
 ### Level 14 — Drifting Ice Fields floe and basin contracts
 
