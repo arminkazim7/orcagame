@@ -107,3 +107,27 @@ def test_bonus_builders_detach_mutable_world_and_backdrop_templates():
     assert rebuilt["world"]["palette"] == world_palette
     assert rebuilt["background"] == backdrop_palette
     assert rebuilt["theme"] == backdrop_theme
+
+
+def test_campaign_bonus_source_builder_rejects_non_integer_level_number():
+    with pytest.raises(ValueError, match="Only levels"):
+        create_level(3.0)
+    with pytest.raises(ValueError, match="Only levels"):
+        create_level(True)
+    with pytest.raises(ValueError, match="Bonus stage"):
+        create_bonus_level(1.0)
+    with pytest.raises(ValueError, match="Bonus stage"):
+        create_bonus_level(True)
+
+
+def test_campaign_source_builder_detaches_world_theme_template():
+    from orca_game.bonus import levels
+
+    original = dict(levels.WORLD_THEMES["coral-coast"])
+    first = levels.create_level(3)
+    first["theme"]["accent"] = "#010203"
+    first["theme"]["terrain"] = "#040506"
+
+    assert levels.WORLD_THEMES["coral-coast"] == original
+    rebuilt = levels.create_level(3)
+    assert rebuilt["theme"] == original
