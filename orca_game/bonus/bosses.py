@@ -703,6 +703,19 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
     if not safe(state, 0):
         return False
 
+    numeric_fields = {
+        "tide-cycle": ("t", "timer", "wave", "lob"),
+        "echo-recall": ("t", "timer", "sample", "lastFire"),
+        "void-veil": ("t", "veil", "alpha", "pulse", "tp"),
+        "thorn-regrowth": ("t", "cd", "ring"),
+        "mirror-ward": ("t", "angle", "target", "step", "atk", "flash"),
+        "pressure-wake": ("t", "timer", "detT", "drop", "bolt"),
+        "rune-sequence": ("t", "timer", "atk"),
+        "convergence-cycle": ("t", "timer", "dash", "dashVx"),
+    }[rule_id]
+    if any(key in state and not _finite_number(state[key]) for key in numeric_fields):
+        return False
+
     bool_fields = {
         "echo-recall": ("hold",),
         "void-veil": ("wasOpen", "hold"),
@@ -743,7 +756,8 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
             or type(state["det"]) is not int or not 0 <= state["det"] <= 20
             or any(type(index) is not int or not 0 <= index < len(state["mines"])
                    for index in state["order"])
-            or any("gone" in mine and type(mine["gone"]) is not bool for mine in state["mines"])
+            or any(not all(_finite_number(mine[key]) for key in ("x", "y"))
+                   or ("gone" in mine and type(mine["gone"]) is not bool) for mine in state["mines"])
         ):
             return False
     elif rule_id == "rune-sequence":
@@ -751,6 +765,9 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
             len(state["runes"]) != 3 or len(state["seq"]) not in (0, 3, 4)
             or any(type(index) is not int or not 0 <= index < 3 for index in state["seq"])
             or type(state["prog"]) is not int or not 0 <= state["prog"] <= len(state["seq"])
+            or any(not all(_finite_number(rune[key]) for key in ("x", "y", "r", "flash"))
+                   or rune["r"] <= 0 or type(rune["hp"]) is not int or rune["hp"] < 0
+                   for rune in state["runes"])
         ):
             return False
     elif rule_id == "tide-cycle":
@@ -819,6 +836,8 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
         defn = {**defn, "bonusRule": rule_id}
     if type(difficulty) is not str or difficulty not in ("easy", "hard", "explorer"):
         raise ValueError(f'Unknown difficulty "{difficulty}". Use "easy", "hard" or "explorer".')
+    if arena["w"] <= defn["w"] + 16:
+        raise ValueError("Bonus boss arena must be wider than the guardian plus patrol margins.")
     max_health = defn["easyHealth"] * (2 if difficulty == "hard" else 1)
     return Boss(
         id=defn["id"], defn=defn, arena=arena, world=defn["world"],
@@ -862,8 +881,8 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
     Port of the update loop in src/enemies/index.js. `api.window_open` is the JS `world.bossVulnerable !== false`
     (the sonar weak-point window; keep True if your game has no such window).
     """
-    if not _finite_number(dt) or dt < 0:
-        raise ValueError("Bonus boss update delta must be finite and non-negative.")
+    if not isinstance(boss, Boss) or not _finite_number(dt) or dt < 0:
+        raise ValueError("Bonus boss update requires a Boss and finite non-negative delta.")
     if (
         not callable(getattr(api, "fire_projectile", None))
         or not isinstance(getattr(api, "player_bounds", None), dict)
@@ -890,6 +909,24 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
             or ("consumed" in projectile and type(projectile["consumed"]) is not bool)
         ):
             raise ValueError("Bonus boss player projectile has invalid geometry or damage.")
+    if (
+        any(not _finite_number(getattr(boss, key, None))
+            for key in ("x", "y", "w", "h", "health", "max_health", "vx", "vy",
+                        "attack_timer", "defeat_timer", "hit_flash"))
+        or boss.w <= 0 or boss.h <= 0 or boss.max_health <= 0
+        or type(boss.dir) is not int or boss.dir not in (-1, 1)
+        or type(boss.phase) is not int or boss.phase not in (1, 2)
+        or type(boss.defeated) is not bool
+        or not validate_bonus_state(boss, boss.bonus)
+        or (boss.dash_state is not None and (
+            not isinstance(boss.dash_state, dict)
+            or set(boss.dash_state) != {"phase", "timer"}
+            or boss.dash_state.get("phase") not in ("telegraph", "dashing")
+            or not _finite_number(boss.dash_state.get("timer"))
+            or boss.dash_state["timer"] < 0
+        ))
+    ):
+        raise ValueError("Bonus boss state is invalid.")
     dt = min(float(dt), 0.25)
     boss.hit_flash = max(0, boss.hit_flash - dt)
     if boss.defeated:
