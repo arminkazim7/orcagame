@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-INTRO-001, OG-CAMPAIGN-001."""
+
 import pygame
 
 from orca_game.level_introductions import LEVEL_INTRODUCTIONS

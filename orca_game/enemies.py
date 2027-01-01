@@ -3,6 +3,9 @@
 WalkerSystem is retained as the original public class name, but it now creates
 and advances all fifteen authored regular enemy types. Level 1 still resolves
 to four reef walkers because the source spawn table keeps walker as its fallback.
+
+
+Requirements: OG-ENEMY-001, OG-ENEMY-002, OG-ENEMY-003, OG-ENEMY-004, OG-ENEMY-005, OG-ENEMY-006.
 """
 
 from __future__ import annotations

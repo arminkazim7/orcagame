@@ -1,4 +1,7 @@
-"""Level 1 puzzle devices ported from src/worlds/puzzle-data.js."""
+"""Level 1 puzzle devices ported from src/worlds/puzzle-data.js.
+
+Requirements: OG-PUZZLE-001, OG-L01-001, OG-L02-001, OG-L03-001, OG-L04-001.
+"""
 
 from __future__ import annotations
 

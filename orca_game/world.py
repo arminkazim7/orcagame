@@ -2,6 +2,9 @@
 
 Campaign layouts are ported individually. Unsupported levels fail explicitly
 rather than silently presenting another stage's geometry as campaign content.
+
+
+Requirements: OG-WORLD-001.
 """
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ENEMY-001, OG-ENEMY-002, OG-ENEMY-003, OG-ENEMY-004, OG-ENEMY-005, OG-ENEMY-006."""
+
 from orca_game.enemies import WalkerSystem
 from orca_game.models import Player, Projectile
 from orca_game.world import create_campaign_level

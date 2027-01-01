@@ -1,4 +1,7 @@
-"""Standalone editor runtime loop and error presentation."""
+"""Standalone editor runtime loop and error presentation.
+
+Requirements: OG-EDITOR-REQ-002, OG-EDITOR-REQ-012, OG-EDITOR-REQ-013, OG-EDITOR-REQ-014, OG-EDITOR-REQ-017.
+"""
 from __future__ import annotations
 
 import asyncio

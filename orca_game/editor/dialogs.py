@@ -1,4 +1,7 @@
-"""Editor text-entry, import and modal-dialog controller."""
+"""Editor text-entry, import and modal-dialog controller.
+
+Requirements: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005.
+"""
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.

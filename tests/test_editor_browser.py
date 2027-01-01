@@ -1,4 +1,7 @@
-"""Browser entry-point and cooperative-loop regressions for the Pygbag editor."""
+"""Browser entry-point and cooperative-loop regressions for the Pygbag editor.
+
+Requirements referenced by this module: OG-EDITOR-REQ-002, OG-EDITOR-REQ-017.
+"""
 
 from __future__ import annotations
 

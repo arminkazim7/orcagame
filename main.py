@@ -1,4 +1,7 @@
-"""Launch Orca Adventure or its Pygame-only level editor."""
+"""Launch Orca Adventure or its Pygame-only level editor.
+
+Requirements: OG-DOC-001.
+"""
 
 import asyncio
 import sys

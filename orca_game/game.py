@@ -1,4 +1,7 @@
-"""Pygame application state and gameplay for the migrated campaign stages."""
+"""Pygame application state and gameplay for the migrated campaign stages.
+
+Requirements: OG-GAME-001, OG-GAME-002, OG-GAME-003, OG-GAME-004, OG-GAME-005, OG-GAME-006, OG-GAME-007.
+"""
 
 from __future__ import annotations
 

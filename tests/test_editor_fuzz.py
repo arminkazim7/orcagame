@@ -1,4 +1,7 @@
-"""Deterministic interaction fuzzing for the real Pygame level editor."""
+"""Deterministic interaction fuzzing for the real Pygame level editor.
+
+Requirements referenced by this module: OG-EDITOR-REQ-003, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016, OG-EDITOR-REQ-017.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Requirements: OG-TOOL-004."""
+
 """Turn JUnit XML test results into an agent-friendly summary.
 
 Usage: python3 tools/test_report.py <junit.xml|directory> [...] [--out DIR] [--title TEXT]

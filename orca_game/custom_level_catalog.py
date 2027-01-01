@@ -1,4 +1,7 @@
-"""Discovery helpers for user-authored Pygame levels."""
+"""Discovery helpers for user-authored Pygame levels.
+
+Requirements: OG-CUSTOM-008.
+"""
 
 from __future__ import annotations
 

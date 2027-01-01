@@ -1,3 +1,5 @@
+"""Bonus level and guardian acceptance tests. Requirements: OG-BONUS-001..004, OG-BONUS-101..111."""
+
 import random
 import pytest
 from orca_game.bonus import *
@@ -77,3 +79,31 @@ def test_final_puzzle_has_all_required_devices():
     assert len(device_ids) == len(puzzle["devices"])
     assert all(requirement["deviceId"] in device_ids for requirement in puzzle["required"])
     assert puzzle["bossWeakness"]["windowMs"] == 1100
+
+
+def test_bonus_builders_detach_mutable_world_and_backdrop_templates():
+    from orca_game.bonus import levels
+    from orca_game.bonus.data import BONUS_BACKDROPS
+
+    world_palette = list(levels.WORLDS[0]["palette"])
+    backdrop_palette = list(BONUS_BACKDROPS[0]["palette"])
+    backdrop_theme = dict(BONUS_BACKDROPS[0]["theme"])
+
+    campaign = levels.create_level(3)
+    echo = levels.create_bonus_level(1)
+
+    campaign["world"]["palette"][0] = "#010203"
+    echo["world"]["palette"][1] = "#040506"
+    echo["background"][0] = "#070809"
+    echo["theme"]["accent"] = "#0a0b0c"
+    echo["bonusBackdrop"]["theme"]["trim"] = "#0d0e0f"
+
+    assert levels.WORLDS[0]["palette"] == world_palette
+    assert BONUS_BACKDROPS[0]["palette"] == backdrop_palette
+    assert BONUS_BACKDROPS[0]["theme"] == backdrop_theme
+
+    # A second build is derived from the unchanged authoring templates.
+    rebuilt = levels.create_bonus_level(1)
+    assert rebuilt["world"]["palette"] == world_palette
+    assert rebuilt["background"] == backdrop_palette
+    assert rebuilt["theme"] == backdrop_theme

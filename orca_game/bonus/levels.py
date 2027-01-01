@@ -1,5 +1,7 @@
 """Bonus (Echo) level builders: a port of createBonusLevel / createFinalLevel from src/worlds/levels.js.
 
+Requirements: OG-BONUS-001, OG-BONUS-002, OG-BONUS-003, OG-BONUS-004.
+
 Bonus stage n is built from campaign level n*3, so this module also contains the slice of
 createLevel() that those seven source levels need (platform filtering, enemy/pickup snapping,
 boss arena, world metadata). Everything returns plain dicts shaped like the JS objects.
@@ -103,7 +105,9 @@ def create_level(number: int) -> dict:
         raise ValueError(f"Only levels {sorted(SOURCE_LEVELS)} are bundled as bonus sources, got {number}")
     authored = copy.deepcopy(SOURCE_LEVELS[number])
     world_index = (number - 1) // 3
-    world = WORLDS[world_index]
+    # Builder results are mutable runtime documents; detach nested world/theme data
+    # so editing one generated stage cannot mutate the module-level authoring catalog.
+    world = copy.deepcopy(WORLDS[world_index])
 
     platforms = [p for p in authored["platforms"] if p and not p.get("oneWay")]
     hazards, decorations, pickups = authored["hazards"], authored["decorations"], authored["pickups"]
@@ -151,7 +155,8 @@ def create_bonus_level(index: int) -> dict:
     if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= TOTAL_BONUS_STAGES:
         raise ValueError("Bonus stage must be between 1 and 7")
     source = create_level(index * 3)
-    backdrop = BONUS_BACKDROPS[index - 1]
+    # Backdrops contain nested palette/theme dictionaries; each returned stage owns them.
+    backdrop = copy.deepcopy(BONUS_BACKDROPS[index - 1])
     level = dict(source)
     level.update({
         "id": f"bonus-{index:02d}", "bonus": True, "bonusIndex": index,

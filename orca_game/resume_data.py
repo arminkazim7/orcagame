@@ -3,6 +3,9 @@
 Snapshots deliberately contain JSON primitives only. Dynamic puzzle fields are
 captured when safely serializable; transient enemy/boss AI and Norn shade traces
 are restarted rather than deserialized from executable objects.
+
+
+Requirements: OG-PERSIST-002.
 """
 from __future__ import annotations
 

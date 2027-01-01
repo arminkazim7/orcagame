@@ -1,4 +1,7 @@
-"""Initial objective copy for the authored campaign puzzle runtimes."""
+"""Initial objective copy for the authored campaign puzzle runtimes.
+
+Requirements: OG-OBJECTIVE-001, OG-OBJECTIVE-002.
+"""
 
 from .puzzle import (
     LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle,

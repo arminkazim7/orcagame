@@ -4,6 +4,9 @@ The source and target runtimes have different entity implementations. This
 bridge maps state by authored IDs, validates each target resume DTO, and falls
 back to profile/progression-only import whenever a live state is ambiguous or
 has no one-to-one Pygame adapter. It never writes resume data itself.
+
+
+Requirements: OG-PERSIST-005.
 """
 from __future__ import annotations
 

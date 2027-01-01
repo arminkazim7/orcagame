@@ -2,6 +2,8 @@
 
 The adapter deliberately keeps the original bonus rule engine as the source of
 truth while translating its plain-data world and projectile APIs to Pygame.
+
+Requirements: OG-BONUS-112, OG-BONUS-113.
 """
 from __future__ import annotations
 
@@ -149,11 +151,18 @@ class EchoPuzzle:
         self.beam_segments: list[dict] = []
         self._refresh_plates()
 
+    def _state_matches(self, device_id: str, expected: Any) -> bool:
+        """Match authored JSON states by type and value (bool is not int)."""
+        if device_id not in self.states:
+            return False
+        actual = self.states[device_id]
+        return type(actual) is type(expected) and actual == expected
+
     def _requirements_met(self, device: dict) -> bool:
         if device.get("requiresSequence") and self.sequence_index < len(self.sequence):
             return False
         for req in device.get("requiresDevices", ()):
-            if self.states.get(req["deviceId"]) != req["value"]:
+            if not self._state_matches(req["deviceId"], req["value"]):
                 return False
         return True
 
@@ -161,7 +170,9 @@ class EchoPuzzle:
         for device in self.definition["devices"]:
             if device["type"] == "plate":
                 linked = device.get("linkedObject")
-                self.states[device["id"]] = bool(linked and self.states.get(linked) == device.get("target", 1))
+                self.states[device["id"]] = bool(
+                    linked and self._state_matches(linked, device.get("target", 1))
+                )
             elif device["type"] == "move" and device["id"] in self.movable_objects.positions:
                 position = self.movable_objects.positions[device["id"]]
                 device["x"], device["y"] = position["x"], position["y"]
@@ -188,7 +199,7 @@ class EchoPuzzle:
     @property
     def progress(self) -> tuple[int, int]:
         required = self.definition["required"]
-        done = sum(self.states.get(item["deviceId"]) == item["value"] for item in required)
+        done = sum(self._state_matches(item["deviceId"], item["value"]) for item in required)
         return done, len(required)
 
     @property
@@ -241,7 +252,7 @@ class EchoPuzzle:
         if definition is None:
             return False
         when = definition.get("when", {})
-        return not when or self.states.get(when.get("deviceId")) == when.get("value")
+        return not when or self._state_matches(when.get("deviceId"), when.get("value"))
 
     def update_currents(self, player: Player) -> None:
         flow_x = flow_y = 0.0
@@ -249,9 +260,10 @@ class EchoPuzzle:
             when = current.get("when", {})
             active = True
             if "deviceId" in when:
-                active = active and self.states.get(when["deviceId"]) == when.get("value")
+                active = active and self._state_matches(when["deviceId"], when.get("value"))
             if "phaseId" in when:
-                active = active and self.phase_active == bool(when.get("active"))
+                expected_active = when.get("active", False)
+                active = active and type(expected_active) is bool and self.phase_active is expected_active
             inside = (
                 current["x"] <= player.center_x <= current["x"] + current["w"]
                 and current["y"] <= player.center_y <= current["y"] + current["h"]

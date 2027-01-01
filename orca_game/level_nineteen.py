@@ -2,6 +2,9 @@
 
 Ports the three-rune route, optional Norn's Shade cache, player gravity well,
 light-reflection path and sonar material study from puzzle-data.js.
+
+
+Requirements: OG-L19-001.
 """
 from __future__ import annotations
 

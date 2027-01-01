@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L14-001, OG-MOVING-PLATFORM-001."""
+
 from __future__ import annotations
 
 import math

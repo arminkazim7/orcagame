@@ -1,4 +1,7 @@
-"""Hadal Depths Dive 2: Black Smoker Fields puzzle and environmental hazards."""
+"""Hadal Depths Dive 2: Black Smoker Fields puzzle and environmental hazards.
+
+Requirements: OG-L17-001.
+"""
 from __future__ import annotations
 
 import math

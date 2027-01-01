@@ -1,4 +1,7 @@
-"""Keyboard and pointer event routing for the standalone editor."""
+"""Keyboard and pointer event routing for the standalone editor.
+
+Requirements: OG-EDITOR-REQ-003, OG-EDITOR-REQ-011, OG-EDITOR-REQ-017.
+"""
 from __future__ import annotations
 
 from .shared import *  # noqa: F401,F403

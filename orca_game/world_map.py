@@ -1,4 +1,7 @@
-"""Illustrated, interactive seven-realm campaign atlas for the Pygame UI."""
+"""Illustrated, interactive seven-realm campaign atlas for the Pygame UI.
+
+Requirements: OG-WORLD-MAP-001.
+"""
 from __future__ import annotations
 
 import math

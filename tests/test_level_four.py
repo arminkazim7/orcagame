@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L04-001, OG-LIGHT-001, OG-MOVABLE-OBJECT-001."""
+
 from __future__ import annotations
 
 import pytest

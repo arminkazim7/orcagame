@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L15-001, OG-ENV-001."""
+
 from __future__ import annotations
 
 from orca_game.game import Game

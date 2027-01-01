@@ -1,4 +1,7 @@
-"""Editor menus, context actions and display-scale settings."""
+"""Editor menus, context actions and display-scale settings.
+
+Requirements: OG-EDITOR-REQ-003, OG-EDITOR-REQ-008, OG-EDITOR-REQ-010.
+"""
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.

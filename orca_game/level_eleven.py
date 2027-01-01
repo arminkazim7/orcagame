@@ -1,6 +1,9 @@
 """Spore Gardens puzzle, glowfish school, companion and crosswind current.
 
 Authored values and dependencies are transcribed from src/worlds/puzzle-data.js (level 11).
+
+
+Requirements: OG-L11-001.
 """
 from __future__ import annotations
 

@@ -1,4 +1,7 @@
-"""Bounded snapshot undo/redo history with no Pygame dependency."""
+"""Bounded snapshot undo/redo history with no Pygame dependency.
+
+Requirements: OG-EDITOR-REQ-007, OG-EDITOR-REQ-017.
+"""
 from __future__ import annotations
 
 import copy

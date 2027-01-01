@@ -5,6 +5,9 @@ swimmers that touch them, magnetic objects are displaced by attract/repel
 fields, and an object's discrete puzzle state is whichever authored stop it is
 currently resting on (``-1`` between stops). Positions are plain
 ``{"x": float, "y": float}`` dictionaries so they survive the resume snapshot.
+
+
+Requirements: OG-MOVABLE-OBJECT-001.
 """
 
 from __future__ import annotations

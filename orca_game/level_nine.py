@@ -1,4 +1,7 @@
-"""Rift Below puzzle and sonar weakness port for campaign level nine."""
+"""Rift Below puzzle and sonar weakness port for campaign level nine.
+
+Requirements: OG-L09-001.
+"""
 
 from __future__ import annotations
 

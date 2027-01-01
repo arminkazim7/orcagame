@@ -3,6 +3,9 @@
 This layer keeps the public orca-level v1 data model unchanged.  It replaces
 JSON text rows with ordinary inspector fields, reference pickers and bounded
 list actions.  Unknown legacy properties are preserved and shown read-only.
+
+
+Requirements: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
 """
 from __future__ import annotations
 

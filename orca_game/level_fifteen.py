@@ -2,6 +2,9 @@
 
 Authored beacons, dependencies, optical route, frost exposure and boss-station
 timing are transcribed from src/worlds/puzzle-data.js (level 15).
+
+
+Requirements: OG-L15-001.
 """
 from __future__ import annotations
 

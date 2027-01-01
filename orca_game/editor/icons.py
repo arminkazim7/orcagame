@@ -1,4 +1,7 @@
-"""Procedural palette icons; no external image assets or rasterizer required."""
+"""Procedural palette icons; no external image assets or rasterizer required.
+
+Requirements: OG-EDITOR-REQ-002.
+"""
 from __future__ import annotations
 
 import pygame

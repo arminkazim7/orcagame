@@ -1,4 +1,7 @@
-"""Automated acceptance smoke coverage for editor sizing, scale and sprite fallback."""
+"""Automated acceptance smoke coverage for editor sizing, scale and sprite fallback.
+
+Requirements referenced by this module: OG-EDITOR-REQ-001, OG-EDITOR-REQ-002, OG-EDITOR-REQ-003, OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-009, OG-EDITOR-REQ-017.
+"""
 
 from __future__ import annotations
 

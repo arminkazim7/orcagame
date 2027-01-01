@@ -2,6 +2,9 @@
 
 This module deliberately has no pygame imports so files can be checked in tools and
 unit tests without opening a display.
+
+
+Requirements: OG-CUSTOM-001, OG-CUSTOM-002, OG-CUSTOM-003, OG-CUSTOM-004, OG-CUSTOM-005, OG-CUSTOM-006, OG-CUSTOM-007.
 """
 from __future__ import annotations
 

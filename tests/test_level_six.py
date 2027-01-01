@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L06-001, OG-BOSS-002."""
+
 from __future__ import annotations
 
 import pytest

@@ -2,6 +2,9 @@
 
 No external audio assets are required. The music scheduler is driven by the
 main Pygame loop, so it remains compatible with desktop SDL and Pygbag.
+
+
+Requirements: OG-AUDIO-001, OG-AUDIO-002, OG-AUDIO-003, OG-AUDIO-004, OG-AUDIO-005, OG-AUDIO-006.
 """
 from __future__ import annotations
 

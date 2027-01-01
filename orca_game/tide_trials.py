@@ -1,4 +1,7 @@
-"""Deterministic daily Tide Trials with validated arenas and solver-proof generation."""
+"""Deterministic daily Tide Trials with validated arenas and solver-proof generation.
+
+Requirements: OG-TIDE-001, OG-TIDE-002, OG-TIDE-003, OG-TIDE-004, OG-TIDE-005, OG-TIDE-006.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

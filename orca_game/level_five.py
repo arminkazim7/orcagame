@@ -1,4 +1,7 @@
-"""Flooded Archives puzzle port for Sunken Ruins campaign level five."""
+"""Flooded Archives puzzle port for Sunken Ruins campaign level five.
+
+Requirements: OG-L05-001.
+"""
 
 from __future__ import annotations
 

@@ -3,6 +3,9 @@
 Content is transcribed from the retained javascript-final reference (commit
 1306e2fe8e). Keep the one-based level order stable; bonus encounters do not
 have campaign briefings.
+
+
+Requirements: OG-INTRO-001.
 """
 
 LEVEL_INTRODUCTIONS = (

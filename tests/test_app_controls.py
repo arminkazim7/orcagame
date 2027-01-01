@@ -1,4 +1,7 @@
-"""Regression tests for the desktop/browser keyboard shortcuts."""
+"""Regression tests for the desktop/browser keyboard shortcuts.
+
+Requirements referenced by this module: OG-APP-002, OG-APP-007, OG-UI-003.
+"""
 
 import pygame
 

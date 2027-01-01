@@ -3,6 +3,9 @@
 The desktop port stores a small JSON progression/profile document, not a live
 mid-level simulation snapshot. Writes are atomic and malformed/unknown saves
 are rejected without overwriting the user's file.
+
+
+Requirements: OG-PERSIST-001.
 """
 from __future__ import annotations
 

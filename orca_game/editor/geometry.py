@@ -1,4 +1,7 @@
-"""Pure editor geometry helpers. Importing this module never opens a window."""
+"""Pure editor geometry helpers. Importing this module never opens a window.
+
+Requirements: OG-EDITOR-REQ-003, OG-EDITOR-REQ-008.
+"""
 from __future__ import annotations
 
 import math

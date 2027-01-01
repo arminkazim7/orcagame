@@ -3,6 +3,9 @@
 F-06 helpers remain pure. This adapter owns one bounded scene transaction:
 movement proposals, authorized capture outcomes, lifecycle recovery and IDs.
 Protected actors and the player are never part of the authored prey roster.
+
+
+Requirements: OG-ECOLOGY-003, OG-ECOLOGY-004, OG-ECOLOGY-006.
 """
 from __future__ import annotations
 

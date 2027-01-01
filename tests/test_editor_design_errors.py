@@ -1,4 +1,7 @@
-"""Design-time validation errors must not lock the editor (review item R-07)."""
+"""Design-time validation errors must not lock the editor (review item R-07).
+
+Requirements referenced by this module: OG-EDITOR-REQ-005, OG-EDITOR-REQ-008.
+"""
 from __future__ import annotations
 
 import pygame

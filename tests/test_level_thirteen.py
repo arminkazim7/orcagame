@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L13-001, OG-LIGHT-001, OG-ENV-001."""
+
 from __future__ import annotations
 
 import pygame

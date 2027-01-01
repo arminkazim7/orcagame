@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Requirements: OG-DOC-003."""
+
 """Record the code review of orca_game/world_map.py.
 
 Run from the repository root (or pass --root):

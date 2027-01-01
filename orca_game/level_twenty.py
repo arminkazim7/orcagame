@@ -2,6 +2,9 @@
 
 Ports the twin root weights, ordered hidden runes, polarity anchors, current
 valve and World Tree mirror/prism route from puzzle-data.js.
+
+
+Requirements: OG-L20-001.
 """
 from __future__ import annotations
 

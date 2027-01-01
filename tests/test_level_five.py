@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L05-001, OG-PUZZLE-001."""
+
 from __future__ import annotations
 
 import pytest

@@ -1,4 +1,7 @@
-"""Portable Expedition Journal catalogue, discovery rules and realm rewards."""
+"""Portable Expedition Journal catalogue, discovery rules and realm rewards.
+
+Requirements: OG-JOURNAL-001.
+"""
 from __future__ import annotations
 
 import math

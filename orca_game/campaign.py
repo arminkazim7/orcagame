@@ -2,6 +2,9 @@
 
 Keep campaign identity and level ranges here so progression, map geometry and
 presentation derive from one authored structure.
+
+
+Requirements: OG-CAMPAIGN-001.
 """
 
 CAMPAIGN_WORLDS = (

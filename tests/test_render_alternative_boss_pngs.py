@@ -1,4 +1,7 @@
-"""Regression tests for per-variant alternate boss atlas generation."""
+"""Regression tests for per-variant alternate boss atlas generation.
+
+Requirements: OG-SPRITE-003, OG-SPRITE-004, OG-TOOL-003.
+"""
 
 from __future__ import annotations
 

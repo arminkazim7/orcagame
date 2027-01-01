@@ -1,4 +1,7 @@
-"""Headless tests for the editor's extracted architecture modules."""
+"""Headless tests for the editor's extracted architecture modules.
+
+Requirements referenced by this module: OG-EDITOR-REQ-001, OG-EDITOR-REQ-005, OG-EDITOR-REQ-007, OG-EDITOR-REQ-009, OG-EDITOR-REQ-017.
+"""
 
 import pygame
 

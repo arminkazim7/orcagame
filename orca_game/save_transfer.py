@@ -1,4 +1,7 @@
-"""Desktop and Pygbag browser file-transfer helpers for portable JSON saves."""
+"""Desktop and Pygbag browser file-transfer helpers for portable JSON saves.
+
+Requirements: OG-PERSIST-003.
+"""
 
 from __future__ import annotations
 
