@@ -67,12 +67,12 @@ The runtime and generator must agree on each variant's atlas contract:
 
 | Variant | Authoritative source | Pixel dimensions | Grid |
 |---|---|---:|---:|
-| `coral-warden-ascendant` | Custom `sheet.png`; sibling SVG is not a raster source | 2048×3072 | 6×6 |
-| `ruin-colossus-echo` | Custom `sheet.png`; sibling SVG is not a raster source | 2048×1536 | 6×6 |
+| `coral-warden-ascendant` | Sole custom descriptive PNG (`Coral Warden Boss Sprite Sheet.png`); sibling SVG is not a raster source | 2048×3072 | 6×6 |
+| `ruin-colossus-echo` | Sole custom descriptive PNG (`Pixel-Art Stone Golem Animation Sheet.png`); sibling SVG is not a raster source | 2048×1536 | 6×6 |
 | `abyss-emperor-void` | `sheet.svg` | 2048×3072 | 4×6 |
 | `kelp-guardian-thorn` | `sheet.svg` | 2048×3072 | 4×6 |
 | `ice-leviathan-whiteout` | `sheet.svg` | 2048×3072 | 4×6 |
 | `hadal-sovereign-pressure` | `sheet.svg` | 2048×3072 | 4×6 |
 | `frost-jotunn-ragnarok` | `sheet.svg` | 2048×3072 | 4×6 |
 
-A generator must fail closed on missing custom PNGs, unexpected SVG dimensions, invalid PNG headers, missing alpha, or mismatched output dimensions. A workflow trigger on an SVG edit does not grant that SVG authority over a separately authored PNG.
+A generator must fail closed on missing or ambiguous custom PNGs, unexpected SVG dimensions, invalid PNG headers, missing alpha, or mismatched output dimensions. For a custom variant, a canonical `sheet.png` wins; otherwise exactly one descriptive PNG is required. A workflow trigger on an SVG edit does not grant that SVG authority over a separately authored PNG.
