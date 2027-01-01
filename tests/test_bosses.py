@@ -426,7 +426,7 @@ def test_boss_resume_uses_deterministic_fallback_for_rng_without_state_methods()
 
 def test_boss_resume_round_trip_preserves_phase_dash_projectiles_and_rng():
     system = BossSystem(rng=random.Random(23))
-    boss = system.spawn("kelp-guardian", "hard", ARENA)
+    boss = system.spawn("abyss-emperor", "hard", ARENA)
     boss.attack_timer = 0.8
     boss.dash_state = {"phase": "telegraph", "timer": 0.2, "auto": False}
     system.projectiles.append(
