@@ -208,3 +208,16 @@ def test_bonus_rule_state_rejects_boolean_numeric_fields_and_invalid_rule_arenas
 
     with pytest.raises(ValueError, match="finite coordinates"):
         create_bonus_state("tide-cycle", {"x": 0, "y": 0, "w": float("inf"), "h": 200})
+
+
+def test_bonus_package_exports_only_the_documented_public_api():
+    import orca_game.bonus as bonus
+
+    expected = {
+        "BONUS_LEVELS", "create_bonus_level", "create_final_level", "create_level",
+        "BONUS_RULES", "Boss", "BossApi", "bonus_hud", "create_boss",
+        "damage_boss", "update_boss", "validate_bonus_state", "BONUS_BACKDROPS",
+        "BONUS_BOSS_IDS", "BONUS_PUZZLE_LEVELS", "FINAL_CONVERGENCE_PUZZLE",
+    }
+    assert set(bonus.__all__) == expected
+    assert all(hasattr(bonus, name) for name in expected)
