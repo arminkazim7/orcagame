@@ -78,11 +78,13 @@ JavaScript live-save import is a strict supported subset. Unknown IDs, invalid r
 ## Assets and rendering
 
 - Use original source artwork from `assets/` or copied from the archived source where licensed for this repository.
-- Keep frame dimensions, columns, rows, state-to-row mappings and facing rules consistent with the manifests.
+- Keep frame dimensions, columns, rows, state-to-row mappings and facing rules consistent with the manifests and the actual per-asset atlas layout; do not assume every PNG shares the same grid.
+- For boss PNG discovery, prefer canonical `sheet.png`; accept a descriptive PNG only when it is the sole PNG candidate; reject multiple noncanonical candidates with an actionable error; use `sheet.svg` only when no PNG candidate exists. If multiple PNGs are present, asset authors must name the intended atlas `sheet.png`.
+- Preserve source-frame aspect ratio in previews and drawing; fit frames within their size bounds and centre them without stretching.
 - Package assets relative to the package/Pygbag paths.
 - Cache rasterized frames; do not parse SVG files every frame.
-- Missing required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder.
-- Tests must cover manifest metadata and visible drawing. Successfully opening a file is not enough to prove correct rendering.
+- Missing or ambiguous required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder or selected arbitrarily.
+- Tests must cover manifest metadata, per-atlas slicing, aspect ratio and visible drawing for campaign and Echo guardians. Successfully opening a file is not enough to prove correct rendering.
 
 ## Testing
 
