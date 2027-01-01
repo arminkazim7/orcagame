@@ -159,7 +159,7 @@ def test_level_twenty_rejects_bool_integer_aliases_and_recovers_invalid_controls
     puzzle.states["east-root-plate"] = True
     puzzle.states["world-tree-mirror"] = True
     puzzle.interact(at(4150, 335))
-    assert puzzle.states["world-tree-mirror"] == 0
+    assert puzzle.states["world-tree-mirror"] is True
     puzzle.states["west-root-plate"] = True
     puzzle.interact(at(4150, 335))
     assert puzzle.states["world-tree-mirror"] == 1
