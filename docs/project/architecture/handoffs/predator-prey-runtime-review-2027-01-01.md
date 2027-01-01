@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Authored predator/prey runtime adapter — OG-CORE-MOD-048 and OG-ECOLOGY-001..007.
+- Source files created/modified: `orca_game/predator_prey_runtime.py`, `tests/test_predator_prey.py`, `orca_game/REQUIREMENTS.md`, `tests/REQUIREMENTS.md`, `docs/project/SOURCE_REVIEW_LEDGER.md`, this handoff.
+- Public API (exports, args, return values, events): `PredatorPreyRuntime(definition)`, `update(delta_time, states, ecosystem_fields=(), occluders=())`, `snapshot_state()`, `restore_state(snapshot)`, `reset()`. Update returns committed lifecycle outcome records.
+- Dependencies and expected interfaces: Pure proposal/commit functions in `predator_prey.py`; validated species and directed relationships; ecosystem field records with source/condition metadata; authored puzzle state mapping; recovery/refuge/occluder geometry.
+- State fields read: authored definition, bounds, species/relationship registry, roster, puzzle tags, recovery targets, refuges/occluders, assignments, hunt states, processed event IDs and tick ID.
+- State fields this module may mutate: copied roster actor movement/lifecycle, hunt assignments/state, processed-event ledger and tick ID. It does not own player actors, campaign default roster or campaign progression.
+- Setup and usage instructions: Construct only when a validated custom/other authored profile supplies schema-v1 predator/prey definition. Update once in deterministic puzzle step order with current state mapping and optional bounded ecosystem fields/occluders. Use snapshot/restore with a freshly constructed matching authored profile. Reset returns to authored initial state.
+- Test command: `python -m pytest tests/test_predator_prey.py`.
+- Tests actually executed: None; GitHub-only editing session.
+- Passed / failed / not run: No pytest or compile check run. No Pygbag build, desktop/browser, visual or manual acceptance run.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-ECOLOGY-001..007 and OG-CORE-MOD-048 source-reviewed and implemented; execution unverified.
+- Known issues and limitations: Runtime is intentionally opt-in and does not synthesize campaign Level 2 predator/prey content. Checkpoints are profile-bound; restoring against a different authored roster is rejected. External field semantics remain owned by the pure ecosystem-field and predator/prey modules.
+- Integration notes and initialization order: Added exact schema-version type, finite non-negative delta and bounded typed update inputs; external occluders use the same finite rectangle validator as authored geometry. Checkpoint restore now requires exact version-1 top-level keys, valid lifecycle values, recognized hunt states and finite non-negative timers before commit. Added regressions for boolean/NaN/infinite/negative delta, malformed/oversized occluders, extra checkpoint keys, invalid lifecycle and malformed hunt-state timers. Existing 44 focused assertions were reviewed; none were executed in this session.
