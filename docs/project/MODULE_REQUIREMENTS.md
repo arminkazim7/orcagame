@@ -340,4 +340,9 @@ This section supplements the module-specific contracts above and records the bro
 
 ## File-level traceability index
 
-The per-file implementation contract inventory is maintained in [`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md). Use it to trace each Python runtime/entry-point/tool file to its minimum behavioral requirement and focused verification target. It covers 99 Python implementation files; test files and non-Python artifacts are explicitly separate follow-up scope.
+The per-file implementation contract inventory is maintained in [`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md). Use it to trace each Python runtime/entry-point/tool file to its minimum behavioral requirement and focused verification target. It inventories all 100 Python implementation/entry-point/tool/review files, all 101 Python test modules, and all 97 non-Python tracked artifacts. Inventory coverage does not imply line-by-line assertion review, binary asset validation or runtime acceptance.
+
+
+### Boss atlas rasterization and generated PNG safety
+- `tools/integrate_boss_sprite.py` is a legacy Coral Warden installer for a 4×6, 2048×3072 transparent PNG; it is not the installer for the newer six-column atlases.
+- `tools/render_alternative_boss_pngs.py` and its GitHub Actions workflow must honor per-variant atlas authority and grid metadata. Never regenerate a six-column custom PNG from a four-column SVG source or overwrite a canonical PNG with a mismatched raster. Validate the output grid against `orca_game/boss_sprites.py` before writing. The current shared fixed-size renderer appears capable of overwriting the 6×6 Coral Warden Ascendant and Ruin Colossus Echo PNGs; this is an open review finding pending a focused regression and workflow-safe implementation.
