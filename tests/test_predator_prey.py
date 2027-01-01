@@ -924,6 +924,11 @@ def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_abs
     assert absent["absent"] is True
     assert absent["actor"]["active"] is False
     assert absent["actor"]["lifecycle_state"] == "consumed"
+    already_active = step_prey_lifecycle_recovery(
+        actor={**base, "active": True, "recovery_policy": "remain_absent"},
+        target=None, bounds=(0, 0, 500, 300), dt=0.1,
+    )
+    assert already_active["actor"]["active"] is False
     with pytest.raises(ValueError, match="authored target"):
         step_prey_lifecycle_recovery(
             actor=base, target=None, bounds=(0, 0, 500, 300), dt=0.1,
