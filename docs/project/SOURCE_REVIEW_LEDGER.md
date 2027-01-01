@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 43 pending, 9 partial and 37 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 43 pending, 8 partial and 39 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -102,7 +102,7 @@ At this ledger snapshot, the implementation review counts are 43 pending, 9 part
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/renderer.py` | 2853 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths; broader draw-path and frame-time review remains pending | |
+| `orca_game/renderer.py` | 2861 | partial | 2026-12-28: PR #564 reviews font creation/reuse in the renderer; font instances are cached by pixel size for HUD and boss-status paths. 2027-01-01: Level 19 gravity overlay now checks exact integer polarity and boolean tide-rune state; regression added. Broader draw-path and frame-time review remains pending | |
 | `orca_game/presentation.py` | 1587 | pending | |
 | `orca_game/audio.py` | 746 | partial | 2026-12-28: PR #562 reviews seasonal music selection and campaign/boss music override behavior; local-calendar window is December 24–31 inclusive; remaining audio lifecycle and platform acceptance review pending | |
 | `orca_game/sprites.py` | 154 | pending | |
