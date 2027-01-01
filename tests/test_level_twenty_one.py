@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L21-001, OG-LIGHT-001, OG-DEVICE-STATE-001."""
+"""Requirements referenced by this module: OG-L21-001, OG-L21-002, OG-L21-003, OG-LIGHT-001, OG-DEVICE-STATE-001."""
 
 from __future__ import annotations
 
