@@ -85,6 +85,7 @@ JavaScript live-save import is a strict supported subset. Unknown IDs, invalid r
 - Cache rasterized frames; do not parse SVG files every frame.
 - Missing or ambiguous required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder or selected arbitrarily.
 - Tests must cover manifest metadata, per-atlas slicing, aspect ratio and visible drawing for campaign and Echo guardians. Successfully opening a file is not enough to prove correct rendering.
+- Boss PNG generation tools and CI workflows must use per-variant atlas authority/grid metadata. Never rasterize a legacy 4×6 SVG over a separately authored 6×6 PNG; verify dimensions, alpha and frame layout against `boss_sprites.py` before writing or committing generated atlases. The Coral Warden installer is a legacy 4×6-only tool and must not be used for alternate guardians.
 
 ## Testing
 
