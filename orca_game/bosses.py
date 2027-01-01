@@ -270,9 +270,6 @@ class BossSystem:
         boss_vulnerable: bool = True,
     ) -> list[BossEvent]:
         """Advance the boss and projectiles; return projectile-hit/defeat events."""
-        boss = self.boss
-        if boss is None:
-            return []
         if (
             type(delta_time) not in (int, float)
             or not math.isfinite(delta_time) or delta_time < 0
@@ -281,6 +278,9 @@ class BossSystem:
             or type(boss_vulnerable) is not bool
         ):
             raise ValueError("Boss update requires finite non-negative delta and positive world bounds.")
+        boss = self.boss
+        if boss is None:
+            return []
         players = self._players(player)
         dt = min(float(delta_time), 1 / 30)
         events: list[BossEvent] = []
@@ -623,6 +623,11 @@ class BossSystem:
                 or (not boss["defeated"] and data["last_defeated_id"] is not None)
                 or boss["max_health"] != expected_health or boss["health"] > boss["max_health"]
                 or boss["minions_spawned"] > 3 or boss["attack_timer"] < 0
+                or (BOSS_DEFINITIONS[boss["id"]].pattern != "radial-summon" and (
+                    boss["minions_spawned"] != 0 or boss["attack_count"] != 0
+                ))
+                or (BOSS_DEFINITIONS[boss["id"]].pattern != "dash-charge" and boss["dash_state"] is not None)
+                or (BOSS_DEFINITIONS[boss["id"]].pattern == "radial-summon" and boss["attack_count"] > 3)
                 or boss["hit_flash"] < 0 or boss["animation_time"] < 0
                 or (not boss["defeated"] and boss["defeat_timer"] != 0)
                 or (boss["defeated"] != (boss["health"] == 0))
