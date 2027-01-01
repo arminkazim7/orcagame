@@ -587,6 +587,8 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if not callable(restore_puzzle):
             raise ValueError("This level cannot restore its specialized puzzle state.")
         restore_puzzle(data["puzzle_resume"])
+    elif data.get("level") == 17:
+        game.puzzle.reset_legacy_resume_state()
     if "shade_traces" in data:
         for index, trace in enumerate(data["shade_traces"]):
             if trace is not None:
