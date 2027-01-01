@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L14-001, OG-MOVING-PLATFORM-001."""
+"""Requirements referenced by this module: OG-L14-001, OG-L14-002, OG-MOVING-PLATFORM-001."""
 
 from __future__ import annotations
 
@@ -271,3 +271,31 @@ def test_each_valve_gated_water_level_is_preserved_by_campaign_resume(side):
     assert restored.puzzle.water_surface_levels == game.puzzle.water_surface_levels
     active_basin = f"{side}-ice-basin"
     assert restored.puzzle.water_surface_levels[active_basin] == pytest.approx(327.5)
+
+
+
+@pytest.mark.parametrize(
+    ("device_id", "wrong_type_value"),
+    (
+        ("west-floe", True),
+        ("west-mooring", 1),
+        ("west-current-valve", 1),
+        ("refraction-mirror", True),
+    ),
+)
+def test_objective_states_require_exact_boolean_and_integer_types(device_id, wrong_type_value):
+    puzzle = LevelFourteenPuzzle()
+    for key, expected in LEVEL_FOURTEEN_REQUIRED:
+        puzzle.states[key] = expected
+    puzzle.states["refraction-mirror"] = 1
+    puzzle.update(0.0)
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_FOURTEEN_REQUIRED), len(LEVEL_FOURTEEN_REQUIRED))
+
+    puzzle.states[device_id] = wrong_type_value
+    puzzle.update(0.0)
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_FOURTEEN_REQUIRED) - 1, len(LEVEL_FOURTEEN_REQUIRED))
+    if device_id == "refraction-mirror":
+        assert puzzle.states["ice-cyan-receiver"] is False
+        assert puzzle.states["ice-amber-receiver"] is False
