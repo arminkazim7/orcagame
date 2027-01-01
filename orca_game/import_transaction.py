@@ -46,6 +46,8 @@ def _backup_store(store: Any, browser_key: str) -> None:
 
 def backup_import_stores(save_store: Any, resume_store: Any, *, include_resume: bool = True) -> None:
     """Back up the profile and, when being changed, the resume document."""
+    if type(include_resume) is not bool:
+        raise ValueError("include_resume must be a boolean.")
     from .save_data import BROWSER_PROGRESS_KEY
     from .resume_data import BROWSER_RESUME_KEY
 
