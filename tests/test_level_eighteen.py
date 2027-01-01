@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L18-001, OG-ENV-001, OG-LIGHT-001."""
+"""Requirements referenced by this module: OG-L18-001, OG-ENV-001, OG-LIGHT-001, OG-GAME-008."""
 
 from __future__ import annotations
 
