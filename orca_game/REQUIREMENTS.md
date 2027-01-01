@@ -424,7 +424,7 @@ The per-file implementation contract inventory is maintained in [`FILE_REQUIREME
 
 ### Boss atlas rasterization and generated PNG safety
 - `tools/integrate_boss_sprite.py` is a legacy Coral Warden installer for a 4×6, 2048×3072 transparent PNG; it is not the installer for the newer six-column atlases.
-- `tools/render_alternative_boss_pngs.py` and its GitHub Actions workflow must honor per-variant atlas authority and grid metadata. Never regenerate a six-column custom PNG from a four-column SVG source or overwrite a canonical PNG with a mismatched raster. Validate the output grid against `orca_game/boss_sprites.py` before writing. The current shared fixed-size renderer appears capable of overwriting the 6×6 Coral Warden Ascendant and Ruin Colossus Echo PNGs; this is an open review finding pending a focused regression and workflow-safe implementation.
+- `tools/render_alternative_boss_pngs.py` and its GitHub Actions workflow honor explicit per-variant atlas authority and grid metadata. The Coral Warden Ascendant (2048×3072, 6×6) and Ruin Colossus Echo (2048×1536, 6×6) descriptive custom PNGs are preserved and verified; the five other alternate variants are generated from their 2048×3072, 4×6 SVGs. A custom variant uses canonical `sheet.png` when present, otherwise requires exactly one descriptive PNG. The generator rejects ambiguous/missing custom atlases, mismatched SVG/output dimensions and missing alpha before completing.
 
 
 ## Local requirement ownership
