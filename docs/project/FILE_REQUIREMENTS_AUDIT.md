@@ -424,3 +424,12 @@ Read `tests/test_resume_data.py`, `tests/test_import_transaction.py`, `orca_game
 - **Resume test gap:** the focused resume module contains no direct breath-state test by name/content search; Level 13's separate tests cover air drain/refill and grace/damage timing. The earlier-identified co-op breath-budget and malformed breath/surface round-trip cases remain to be checked across other test modules.
 
 No test execution or desktop/browser acceptance is claimed for this source-review pass.
+
+
+### Application-level resume handoff
+
+Read `tests/test_app_resume.py` and the corresponding helpers in `orca_game/app.py`.
+
+- Verified the app tests assert restored campaign level/player/score/deaths, while applying the *current* presentation identity, palette, trail, victory effect, and accessibility settings rather than stale presentation data from the snapshot.
+- Verified `_build_campaign_game` constructs the appropriate campaign/Echo game from snapshot run settings and delegates gameplay restoration to `restore_game`; `_restore_campaign_resume` then applies current presentation settings and updates presentation mode/death bookkeeping.
+- **Coverage gap:** the reviewed app-level tests do not simulate malformed snapshot handling through the UI resume entry point, persistence-store read errors, or a full save-menu → reload → resume interaction. Those integration paths remain unverified in this pass.
