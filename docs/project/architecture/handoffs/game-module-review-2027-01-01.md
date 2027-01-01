@@ -11,5 +11,5 @@
 - Tests actually executed: None; source and selected assertion review only.
 - Passed / failed / not run: No tests or compile checks run. No Pygbag, desktop, browser, visual or manual gameplay acceptance run.
 - Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-GAME-001..008 source reviewed; implemented, execution unverified.
-- Known issues and limitations: No direct Game-level test covers `_resolve_movable_object_collisions`; no separate assertion covers the Game-level legacy schema-1 movable-position fallback in `restore_custom_ecosystem_state`. `tests/test_custom_level.py` is a very large file; only the relevant assertion regions were inspected, not every assertion in that module.
+- Known issues and limitations: no separate assertion covers the Game-level legacy schema-1 movable-position fallback in `restore_custom_ecosystem_state`. `tests/test_custom_level.py` is a very large file; only the relevant assertion regions were inspected, not every assertion in that module.
 - Integration notes and initialization order: Added OG-GAME-008 for custom adapter/encounter integration and linked focused tests. Ledger promoted game.py from partial to reviewed while preserving explicit test gaps. Next outstanding ledger row in table order is `orca_game/app.py` (partial).
