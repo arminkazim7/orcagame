@@ -497,7 +497,7 @@ The following requirements capture the merged fixes in PRs #642–#658. They des
 - Level 14 is non-boss and belongs to Arctic Ice Shelf. The static campaign catalogue remains the four authored platforms, three hazards, authored decorations, four enemy spawn points and collectible set in world.py; floes are puzzle-owned dynamic platforms and must not be duplicated into the static campaign platform tuple.
 
 **OG-L14-002 — Exact typed state semantics.**
-- Floe state and refraction mirror orientation are built-in integers. Mooring, current valve and colour receiver states are built-in booleans. Comparisons in objective completion/progress, device availability, floe simulation lock and derived optical receiver state must compare both exact type and value.
+- Floe state and refraction mirror orientation are built-in integers. Mooring, current valve and colour receiver states are built-in booleans. Comparisons in objective completion/progress, device availability, valve prerequisite gates, floe simulation lock and derived optical receiver state must compare both exact type and value.
 - A boolean True is not integer orientation/docked state 1; integer 1 is not boolean activation True. Invalid mirror values fail closed to a known orientation before a user interaction advances the mirror; malformed floe state must not be treated as docked. No UI, progress, or completion side effect may silently coerce these state types.
 
 **Acceptance and review evidence.**
