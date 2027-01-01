@@ -161,3 +161,27 @@ def test_shade_actions_are_remappable_for_both_players():
     assert player_one.action_for_key("g") == "shade_record"
     assert player_one.action_for_key("h") == "shade_play"
     assert player_one.action_for_key("r") is None
+
+
+def test_development_shortcuts_require_desktop_opt_in_and_reject_custom_runs():
+    from orca_game.app import (
+        DEV_SHORTCUTS_ENV,
+        _development_shortcuts_enabled,
+        _development_shortcut_target,
+    )
+
+    assert _development_shortcuts_enabled({}, platform="linux") is False
+    assert _development_shortcuts_enabled(
+        {DEV_SHORTCUTS_ENV: "1"}, platform="linux",
+    ) is True
+    assert _development_shortcuts_enabled(
+        {DEV_SHORTCUTS_ENV: "true"}, platform="emscripten",
+    ) is False
+
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F21, mod=0)
+    assert _development_shortcut_target(
+        event, custom_mode=False, enabled=True,
+    ) == ("campaign", 21)
+    assert _development_shortcut_target(
+        event, custom_mode=True, enabled=True,
+    ) is None
