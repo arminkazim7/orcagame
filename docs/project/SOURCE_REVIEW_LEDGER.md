@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 55 pending, 15 partial and 20 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 55 pending, 14 partial and 21 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -38,7 +38,7 @@ At this ledger snapshot, the implementation review counts are 55 pending, 15 par
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/game.py` | 2234 | partial | 2026-12-21: frame loop, init, damage, score, respawn, exit, shooting, sonar, calls, campaign puzzle factory and class-keyed update adapters reviewed; `transition_environment` atomic geometry validation and strict custom current/gravity state gates reviewed; custom movable-object checkpoint positions and atomic bounds validation reviewed; merged follow-ups #548–#556 and #558 cover strict movable gates, typed water/pressure controls, co-op anchor input edges, smoker/walker reset and moving-platform/water reset; other custom environment helpers, boss start, interact and geometry sync pending |
+| `orca_game/game.py` | 2524 | reviewed | 2027-01-01: completed remaining custom adapter, light obstacle, water/pressure/gravity/current, moving platform, movable object, shade, custom ecosystem checkpoint, geometry sync, calls/interact, sonar/journal and boss-start/encounter source review; exact contracts recorded under OG-GAME-008. Relevant assertions inspected in custom-level, custom-environment, gameplay, co-op, Level 18/19, boss and resume modules. Explicit gaps retained: no direct Game-level post-swim movable-object collision dispatcher assertion; no separate Game snapshot legacy schema-1 movable-position fallback assertion. Source review complete; tests and manual acceptance not run |
 | `orca_game/app.py` | 543 | partial | 2026-12-30: PR #643 extracts event/update/draw orchestration into `AppController`, injects file pickers and leaves SDL lifecycle in bootstrap; APP-001 resolved. Remaining controller/runtime and browser acceptance review pending |
 | `orca_game/hud.py` | 93 | reviewed | 2026-12-21 |
 | `orca_game/world_map.py` | 287 | partial | 2026-12-31: PRs #649–#653 centralize campaign identity, share draw/hit-test geometry, choose nearest overlapping hit target, cache atlas layers, add accessibility/locked-click feedback and CI steady-state benchmark; review findings recorded/resolved, further runtime/visual review pending |
