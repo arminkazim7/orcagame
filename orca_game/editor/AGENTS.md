@@ -1035,3 +1035,13 @@ Light-network state effects keep their `when` requirements synchronized with puz
 
 
 Standalone rectangular light-network obstacles are native canvas objects in the Mechanics palette as **Light obstacle**. They are placed as 64×48 rectangles, visibly rendered, and participate in hit-testing, box selection, Select All, Tab/Shift+Tab cycling, layer listing, drag, keyboard nudge, resize, copy/paste, deletion and per-object inspector editing. The global `light_network.obstacles` JSON inspector remains available for advanced editing and for blockers linked to existing movable objects; linked-object blockers are not duplicated as standalone canvas rectangles.
+
+
+## Additional verified editor requirements (2027-01-01)
+
+12. Recovery copies deep-copy the document and record source path, timestamp, optional-key presence and mechanic snapshots. Recovery parses JSON without applying editor defaults, restores optional-key presence, reattaches only an existing custom-level source path, and marks the result dirty. Malformed or missing recovery data must leave the current document untouched.
+13. Recovery cleanup removes only files older than the requested threshold; per-file OS errors must not prevent cleanup of other files. Candidate ordering is deterministic and selection indices are clamped after cleanup.
+14. Fatal-error diagnostics/recovery copies are distinct from periodic dirty-only autosave. Do not claim the autosave interval or filesystem failure behavior is verified unless tested.
+15. Typed inspector edits preserve orca-level v1, unknown legacy properties and malformed/non-object records read-only. Use bounded actions/path-aware mutation, preserve stable indices/references, and reject invalid edits atomically.
+16. Reference pickers include imported authored-puzzle IDs from top-level and nested objective containers. Deletion of referenced objects must detach with confirmation/warning or safely rebind; never leave dangling references.
+17. The 250-step history bound and keyboard-complete navigation are separate from proving every command/compound gesture undoable. Narration, focus traversal, desktop usability and real-browser interaction need separate evidence.
