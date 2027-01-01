@@ -1,6 +1,6 @@
 """Desktop and browser entry point with title, menu and touch flows.
 
-Requirements: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006, OG-APP-007.
+Requirements: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006, OG-APP-007, OG-APP-008.
 """
 
 from __future__ import annotations
