@@ -236,13 +236,14 @@ class EchoPuzzle:
                 or not isinstance(solids, (list, tuple))):
             raise ValueError("Echo puzzle update requires at most two players and a solid sequence.")
         if any(
-            any(type(value) not in (int, float) or not math.isfinite(value)
-                for value in (solid.x, solid.y, solid.width, solid.height))
+            not all(hasattr(solid, name) for name in ("x", "y", "width", "height", "one_way"))
+            or any(type(value) not in (int, float) or not math.isfinite(value)
+                   for value in (solid.x, solid.y, solid.width, solid.height))
             or type(solid.one_way) is not bool
             for solid in solids
         ):
             raise ValueError("Echo puzzle solids must have finite geometry and boolean one-way state.")
-        dt = float(dt)
+        dt = min(float(dt), 0.25)
         self.elapsed += dt
         solid_records = tuple(
             (float(p.x), float(p.y), float(p.width), float(p.height), bool(p.one_way))
@@ -435,7 +436,7 @@ class EchoEncounter:
             or type(window_open) is not bool or not isinstance(shots, list)
         ):
             raise ValueError("Echo encounter update requires finite non-negative delta, positive world bounds and typed inputs.")
-        dt = float(dt)
+        dt = min(float(dt), 0.25)
         players = player if isinstance(player, (tuple, list)) else (player,)
         if len(players) > 2 or any(actor is not None and not isinstance(actor, Player) for actor in players):
             raise ValueError("Echo encounter accepts at most two Player actors.")
