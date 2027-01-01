@@ -590,3 +590,20 @@ def test_enemy_resume_rejects_unknown_ai_states_and_invalid_geometry():
         "ttl": 1.0, "alive": True, "gravity": 0.0,
     }]
     assert not system.validate_resume_state(snapshot)
+
+
+def test_boss_minion_spawn_uses_valid_solid_support_and_authored_bounds():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    platform = system.level.platforms[0]
+    minion = system.spawn_minion(
+        "walker", platform.x + 20, platform.y - 30,
+        (platform.x, platform.x + 100),
+    )
+
+    assert minion in system.enemies
+    assert minion.id == max(enemy.id for enemy in system.enemies)
+    assert minion.patrol_min == platform.x
+    assert minion.patrol_max == pytest.approx(platform.x + 100)
+
+    with pytest.raises(ValueError, match="valid finite authored values"):
+        system.spawn_minion("unknown", platform.x + 20, platform.y - 30)
