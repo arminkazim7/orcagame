@@ -27,7 +27,8 @@ class PredatorPreyRuntime:
     """Bounded, deterministic runtime for an explicitly authored creature roster."""
 
     def __init__(self, definition: Mapping[str, Any]) -> None:
-        if not isinstance(definition, Mapping) or definition.get("schema_version") != 1:
+        if (not isinstance(definition, Mapping) or type(definition.get("schema_version")) is not int
+                or definition.get("schema_version") != 1):
             raise ValueError("predator_prey requires schema_version 1")
         self.definition = copy.deepcopy(dict(definition))
         raw_bounds = definition.get("bounds")
@@ -66,6 +67,7 @@ class PredatorPreyRuntime:
                 not isinstance(actor_id, str)
                 or not actor_id.strip()
                 or actor_id in seen
+                or not isinstance(species_id, str)
                 or species_id not in self.species_registry
                 or type(actor.get("active")) is not bool
                 or any(
@@ -83,10 +85,12 @@ class PredatorPreyRuntime:
             actor.setdefault("vx", 0.0)
             actor.setdefault("vy", 0.0)
             actor.setdefault("heading", 0.0)
+            if any(type(actor[key]) not in (int, float) or not math.isfinite(actor[key]) for key in ("vx", "vy", "heading")):
+                raise ValueError("predator_prey roster contains invalid movement state")
             actor.setdefault("protected", False)
             actor.setdefault("huntable", True)
             actor.setdefault("lifecycle_state", "active")
-            if actor["lifecycle_state"] not in {
+            if not isinstance(actor["lifecycle_state"], str) or actor["lifecycle_state"] not in {
                 "active", "fleeing", "in-refuge", "consumed", "scattered",
                 "displaced", "recovering", "returned",
             }:
