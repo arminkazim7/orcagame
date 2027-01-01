@@ -836,7 +836,7 @@ The canonical authoring authority is docs/level-design/CAMPAIGN_STAGES.md, MECHA
 
 | Requirement ID | Module | Required authored feature contract | Acceptance target |
 |---|---|---|---|
-| OG-L05-001 | level_five.py | Flooded Archives relic/weight puzzle; preserve device dependencies, object/plate interaction, current behavior, progress/completion and solo/co-op update semantics. | tests/test_level_five.py |
+| OG-L05-001 | level_five.py | Flooded Archives eight-state relic/weight route; exact bool/int state identity; reservoir/west/east current gates; neutral/attract/repel polarity; continuous relic/weight physics, stops, cradle occupancy, swimmer push and magnetic assist; current-zone effects, progress/completion and solo/co-op updates. | tests/test_level_five.py, tests/test_resume_data.py |
 | OG-L06-001 | level_six.py | Colossus Sanctuary core/relic puzzle; preserve core geometry, typed prerequisites, sonar reveal/weakness behavior and explicit 8,200 px Pygame arena divergence. | tests/test_level_six.py, tests/test_bosses.py |
 | OG-L07-001 | level_seven.py | Echo Caverns puzzle plus optional Acoustic Memory secret; bound recorded echoes, pulses, live traces and waves in resume state; secret never blocks required completion. | tests/test_level_seven.py |
 | OG-L08-001 | level_eight.py | Vent Labyrinth authored vent currents and echo surfaces; preserve current gates, sonar targets, device order and surface update behavior. | tests/test_level_eight.py |
