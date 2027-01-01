@@ -1228,3 +1228,56 @@ def test_frame_commit_keeps_processed_event_ledger_within_snapshot_limit():
     assert len(ledger) == 512
     assert ledger[0] == "historic-hunt-1"
     assert ledger[-1] == "puzzle-test:7:hunter-1:minnow-1"
+
+
+def test_predator_prey_runtime_rejects_non_finite_and_boolean_update_deltas():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    for delta in (True, float("nan"), float("inf"), -0.1):
+        with pytest.raises(ValueError, match="finite non-negative delta"):
+            runtime.update(delta, {})
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_rejects_unbounded_or_malformed_dynamic_geometry():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    for walls in (((0, 0, float("nan"), 10),), ((0, 0, 10),), tuple((0, 0, 1, 1) for _ in range(33))):
+        with pytest.raises(ValueError, match="runtime occluders"):
+            runtime.update(0.1, {}, occluders=walls)
+
+
+def test_predator_prey_runtime_restore_rejects_extra_schema_and_invalid_lifecycle_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    extra = deepcopy(before)
+    extra["unexpected"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        runtime.restore_state(extra)
+
+    invalid = deepcopy(before)
+    invalid["roster"][1]["lifecycle_state"] = "teleporting"
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_rejects_malformed_hunt_state_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    invalid = deepcopy(before)
+    invalid["hunt_states"] = {"hunter-1": {
+        "state": "teleporting", "cooldown_remaining": float("nan"),
+    }}
+    with pytest.raises(ValueError, match="hunt states"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
