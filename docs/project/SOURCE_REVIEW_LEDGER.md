@@ -76,7 +76,7 @@ At this ledger snapshot, the implementation review counts are 40 pending, 8 part
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/enemies.py` | 1195 | reviewed | 2027-01-01: full original source and 532-line enemy encounter assertion module inspected; also reviewed walker gameplay, enemy animation-state and enemy sprite tests plus Game/pressure/minion/resume integrations. OG-ENEMY-007 added strict difficulty/update/call/pressure/projectile/minion inputs and bounded resume records with legacy field defaults; invalid AI enum/geometry now fails closed. Source/test assertions reviewed; tests and manual acceptance not run |
+| `orca_game/enemies.py` | 1194 | reviewed | 2027-01-01: full original source and 532-line enemy encounter assertion module inspected; also reviewed walker gameplay, enemy animation-state and enemy sprite tests plus Game/pressure/minion/resume integrations. OG-ENEMY-007 added strict difficulty/update/call/pressure/projectile/minion inputs and bounded resume records with legacy field defaults; invalid AI enum/geometry now fails closed. Source/test assertions reviewed; tests and manual acceptance not run |
 | `orca_game/bosses.py` | 665 | pending | |
 | `orca_game/predator_prey.py` | 1133 | partial | 2026-12-21: capture commit and bounded processed-event window reviewed; target selection, steering and full lifecycle parity remain pending |
 | `orca_game/predator_prey_runtime.py` | 399 | pending | |
