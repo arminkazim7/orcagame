@@ -91,6 +91,15 @@ class NornsShadeSystem:
     """Bounded, deterministic movement recorder and non-player playback actor."""
 
     def __init__(self, allowed_device_ids: tuple[str, ...] = SHADE_ALLOWED_INTERACTIONS) -> None:
+        if (
+            not isinstance(allowed_device_ids, tuple)
+            or any(
+                not isinstance(device_id, str)
+                or device_id not in SHADE_ALLOWED_INTERACTIONS
+                for device_id in allowed_device_ids
+            )
+        ):
+            raise ValueError("Norn's Shade interactions must use the authored allowlist.")
         self.allowed_device_ids = frozenset(allowed_device_ids)
         self.frames: list[dict[str, object]] = []
         self.mode = "idle"
