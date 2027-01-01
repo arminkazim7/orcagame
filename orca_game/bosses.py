@@ -628,6 +628,7 @@ class BossSystem:
                 or (boss["defeated"] != (boss["health"] == 0))
                 or (boss["defeat_event_sent"] and not boss["defeated"])
                 or (boss["phase"] == 1 and boss["health"] <= boss["max_health"] / 2)
+                or (boss["phase"] == 2 and boss["health"] > boss["max_health"] / 2)
             ):
                 return False
             if (type(boss["direction"]) is not int or boss["direction"] not in (-1, 1)
