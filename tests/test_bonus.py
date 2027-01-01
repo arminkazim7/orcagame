@@ -1,4 +1,4 @@
-"""Bonus level and guardian acceptance tests. Requirements: OG-BONUS-001..004, OG-BONUS-101..111."""
+"""Bonus level and guardian acceptance tests. Requirements: OG-BONUS-001..004, OG-BONUS-101..111, OG-BONUS-115..116."""
 
 import random
 import pytest
@@ -196,3 +196,15 @@ def test_pressure_wake_resume_schema_accepts_spent_order_and_resets_order_for_ne
 def test_create_bonus_state_rejects_unknown_rule_ids():
     with pytest.raises(ValueError, match="Unknown bonus boss rule"):
         create_bonus_state([], {"x": 0, "y": 480, "w": 1500, "h": 210})
+
+
+def test_bonus_rule_state_rejects_boolean_numeric_fields_and_invalid_rule_arenas():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid = deepcopy(boss.bonus)
+    invalid["t"] = True
+    assert not validate_bonus_state(boss, invalid)
+
+    with pytest.raises(ValueError, match="finite coordinates"):
+        create_bonus_state("tide-cycle", {"x": 0, "y": 0, "w": float("inf"), "h": 200})
