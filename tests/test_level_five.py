@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L05-001, OG-PUZZLE-001."""
+"""Requirements referenced by this module: OG-L05-001, OG-PUZZLE-001, OG-MOVABLE-OBJECT-001."""
 
 from __future__ import annotations
 
@@ -330,7 +330,16 @@ def test_game_keeps_player_outside_campaign_movable_objects_after_swimming():
 
 def test_required_progress_does_not_alias_boolean_and_integer_states():
     puzzle = LevelFivePuzzle()
-    expected = dict(SUNKEN_RUINS_LEVEL_FIVE_REQUIRED)
+    expected = {
+        "reservoir-gate": True,
+        "west-current-gate": True,
+        "archive-polarity-control": 2,
+        "archive-iron-relic": 1,
+        "archive-magnetic-cradle": True,
+        "east-waterwheel-gate": True,
+        "archive-weight": 2,
+        "archive-cradle": True,
+    }
     puzzle.states.update(expected)
 
     assert puzzle.completed
@@ -350,3 +359,16 @@ def test_required_progress_does_not_alias_boolean_and_integer_states():
     player = Player(x=1200 - 33, y=350 - 21)
     puzzle.update_currents(player)
     assert player.current_flow_x == 0.0
+
+
+def test_boolean_polarity_is_not_accepted_as_integer_attract_state():
+    puzzle = LevelFivePuzzle()
+    puzzle.states["west-current-gate"] = True
+    puzzle.states["archive-polarity-control"] = True
+    far = Player(x=10.0, y=10.0)
+    start_x = puzzle.relic_x
+
+    for _ in range(120):
+        puzzle.update(1 / 60, far)
+
+    assert puzzle.relic_x == pytest.approx(start_x)
