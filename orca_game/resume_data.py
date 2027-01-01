@@ -289,6 +289,11 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             from .level_sixteen import LevelSixteenPuzzle
             if not LevelSixteenPuzzle.validate_resume_state(data["puzzle_resume"]):
                 return False, "Invalid Level 16 pressure-core resume state."
+        elif data.get("level") == 17:
+            from .level_seventeen import LevelSeventeenPuzzle
+            if (not LevelSeventeenPuzzle.validate_resume_state(data["puzzle_resume"])
+                    or not LevelSeventeenPuzzle.validate_puzzle_state(data["puzzle_state"].get("states"))):
+                return False, "Invalid Level 17 smoker-core or puzzle-state resume data."
         else:
             return False, "This campaign level does not support specialized puzzle resume state."
     if "ecosystem_resume" in data:
