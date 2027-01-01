@@ -135,7 +135,7 @@ class LevelSixPuzzle:
         if key == "colossus-magnetic-core":
             return not self._matches_state(self.states[key], 2)
         if key == "colossus-attractor":
-            return self.states[key] != 1
+            return not self._matches_state(self.states[key], 1)
         if key == "colossus-repeller":
             return self.states[key] != 2
         if key == "observatory-mirror":
