@@ -102,7 +102,19 @@ class BossSpriteSheets:
         # canonical sheet.png, then discover a PNG in the boss folder before
         # falling back to the legacy SVG atlas.
         png_candidates = sorted(boss_dir.glob("*.png"))
-        path = png_path if png_path.is_file() else (png_candidates[0] if png_candidates else boss_dir / "sheet.svg")
+        if png_path.is_file():
+            path = png_path
+        elif len(png_candidates) == 1:
+            path = png_candidates[0]
+        elif len(png_candidates) > 1:
+            candidates = ", ".join(candidate.name for candidate in png_candidates)
+            self.errors[boss_id] = (
+                f"Ambiguous boss PNG sprite sheets in {boss_dir}: {candidates}; "
+                "rename the intended atlas to sheet.png"
+            )
+            return False
+        else:
+            path = boss_dir / "sheet.svg"
         if not path.is_file():
             self.errors[boss_id] = f"Missing boss sprite sheet (expected a PNG in {boss_dir} or {boss_dir / 'sheet.svg'})"
             return False
