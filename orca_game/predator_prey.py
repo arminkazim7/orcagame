@@ -99,7 +99,7 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
         role = data.get("ecosystem_role")
         if not _non_empty(species_id):
             raise ValueError("species_id must be a non-empty string")
-        if role not in ECOSYSTEM_ROLES:
+        if not isinstance(role, str) or role not in ECOSYSTEM_ROLES:
             raise ValueError("unsupported ecosystem_role")
         tags = data.get("behavior_tags")
         if not isinstance(tags, (list, tuple, set, frozenset)) or any(
@@ -184,9 +184,9 @@ def create_hunt_relationships(
             raise ValueError("max_active_hunts must be a positive integer")
         outcome = data.get("outcome")
         recovery = data.get("prey_recovery")
-        if outcome not in HUNT_OUTCOMES:
+        if not isinstance(outcome, str) or outcome not in HUNT_OUTCOMES:
             raise ValueError("relationship requires a valid outcome")
-        if recovery not in PREY_RECOVERY_POLICIES:
+        if not isinstance(recovery, str) or recovery not in PREY_RECOVERY_POLICIES:
             raise ValueError("relationship requires a valid prey_recovery policy")
         cooldown = data.get("cooldown_seconds")
         if cooldown is not None:
@@ -777,8 +777,9 @@ def resolve_hunt_outcome(
             len(set(processed)) != len(processed) or
             type(predator_cooldown_seconds) not in (int, float) or
             not math.isfinite(predator_cooldown_seconds) or predator_cooldown_seconds < 0 or
-            not isinstance(relationship, Mapping) or relationship.get("outcome") not in outcomes or
-            relationship.get("prey_recovery") not in recovery or
+            not isinstance(relationship, Mapping) or not isinstance(relationship.get("outcome"), str) or
+            relationship.get("outcome") not in outcomes or
+            not isinstance(relationship.get("prey_recovery"), str) or relationship.get("prey_recovery") not in recovery or
             not _non_empty(relationship.get("id")) or relationship.get("enabled", True) is not True or
             not _non_empty(relationship.get("predator_species")) or
             not _non_empty(relationship.get("prey_species")) or
@@ -809,7 +810,7 @@ def resolve_hunt_outcome(
         "outcome": outcome,
         "prey_transition": {
             "id": prey["id"],
-            "active": outcome != "consume",
+            "active": outcome != "consume" and relationship["prey_recovery"] != "remain_absent",
             "lifecycle_state": lifecycle_state,
             "recovery_policy": relationship["prey_recovery"],
         },
@@ -860,7 +861,12 @@ def commit_predator_prey_frame(
         for actor_id, movement in ((predator_id, encounter.get("predator_movement")),
                                    (prey_id, encounter.get("prey_movement"))):
             if movement is not None:
-                actor_by_id[actor_id].update({key: movement[key] for key in ("x", "y", "vx", "vy", "heading")})
+                movement_keys = ("x", "y", "vx", "vy", "heading")
+                if (not isinstance(movement, Mapping) or
+                        any(type(movement.get(key)) not in (int, float) or
+                            not math.isfinite(movement[key]) for key in movement_keys)):
+                    raise ValueError("frame movement proposals require finite x, y, vx, vy and heading")
+                actor_by_id[actor_id].update({key: movement[key] for key in movement_keys})
         if not encounter["hunt"].get("capture_ready"):
             continue
         predator, prey = actor_by_id[predator_id], actor_by_id[prey_id]
