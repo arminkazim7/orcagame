@@ -1,6 +1,6 @@
 """Pygame scene renderer using the original character, enemy and guardian sprite sheets.
 
-Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003, OG-L19-002, OG-L20-002.
+Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003, OG-L19-002, OG-L20-002, OG-L21-002.
 """
 
 from __future__ import annotations
@@ -64,6 +64,29 @@ def _level_twenty_device_state(world_number: int, device_id: str, value: object)
         "yggdrasil-gravity-anchor": range(3),
         "yggdrasil-repel-anchor": range(3),
         "world-tree-mirror": range(4),
+    }
+    if device_id in boolean_ids:
+        return value is True
+    allowed = integer_ranges.get(device_id)
+    if allowed is not None:
+        return value if type(value) is int and value in allowed else 0
+    return value
+
+
+def _level_twenty_one_device_state(world_number: int, device_id: str, value: object) -> object:
+    """Normalize Level 21 authored boolean and integer device state."""
+    if world_number != 21:
+        return value
+    boolean_ids = {
+        "fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve",
+        "root-cradle", "hidden-aurora-receiver", "sanctum-prism",
+        "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-solo-switch",
+        "sanctum-duet-cache",
+    }
+    integer_ranges = {
+        "ragnarok-gravity-anchor": range(3),
+        "root-anchor": range(2),
+        "sanctum-wheel": range(4),
     }
     if device_id in boolean_ids:
         return value is True
@@ -1402,6 +1425,7 @@ class Renderer:
                 continue
             active = game.puzzle.states.get(device.id, False)
             active = _level_twenty_device_state(game.world.number, device.id, active)
+            active = _level_twenty_one_device_state(game.world.number, device.id, active)
             if device.id == "hadal-sovereign-station":
                 active = bool(getattr(game.puzzle, "boss_station_ready", False))
             colour = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
