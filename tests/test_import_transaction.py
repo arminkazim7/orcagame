@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-PERSIST-001, OG-PERSIST-002, OG-PERSIST-004."""
+"""Requirements referenced by this module: OG-PERSIST-001, OG-PERSIST-002, OG-PERSIST-004, OG-PERSIST-007."""
 
 import copy
 
@@ -98,3 +98,45 @@ def test_pygame_transfer_clear_is_rolled_back_if_profile_write_fails():
 
     assert save.value == old_profile
     assert resume.value == old_resume
+
+
+def test_profile_only_import_does_not_read_or_back_up_resume_store():
+    class UnavailableResumeStore(FakeResumeStore):
+        _browser = True
+
+        def _local_storage(self):
+            raise OSError("resume storage unavailable")
+
+    save = FakeSaveStore({"name": "old"})
+    resume = UnavailableResumeStore({"level": 9})
+    commit_import_stores(save, resume, {"name": "new"}, None)
+    assert save.value == {"name": "new"}
+    assert resume.value == {"level": 9}
+
+
+def test_desktop_backup_is_atomic_and_failure_prevents_any_store_mutation(tmp_path, monkeypatch):
+    save = FakeSaveStore({"name": "old"})
+    resume = FakeResumeStore({"level": 1})
+    source = tmp_path / "profile.json"
+    source.write_text('{"name":"old"}', encoding="utf-8")
+    save.path = source
+
+    def fail_replace(_source, _target):
+        raise OSError("injected backup replacement failure")
+
+    monkeypatch.setattr("orca_game.import_transaction.os.replace", fail_replace)
+    with pytest.raises(OSError, match="backup replacement failure"):
+        commit_import_stores(save, resume, {"name": "new"}, None)
+    assert save.value == {"name": "old"}
+    assert resume.value == {"level": 1}
+    assert not (tmp_path / "profile.json.bak").exists()
+    assert list(tmp_path.iterdir()) == [source]
+
+
+def test_import_transaction_rejects_ambiguous_resume_action_before_store_reads():
+    save = FakeSaveStore({"name": "old"})
+    resume = FakeResumeStore({"level": 1})
+    with pytest.raises(ValueError, match="unambiguous resume action"):
+        commit_import_stores(save, resume, {"name": "new"}, {"level": 2}, clear_resume=True)
+    assert save.value == {"name": "old"}
+    assert resume.value == {"level": 1}

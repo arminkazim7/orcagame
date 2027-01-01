@@ -27,16 +27,33 @@ def _backup_store(store: Any, browser_key: str) -> None:
     path = Path(store_path)
     if path.exists():
         backup = path.with_name(path.name + ".bak")
-        backup.write_bytes(path.read_bytes())
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=path.parent, prefix=f".{backup.name}.",
+                suffix=".tmp", delete=False,
+            ) as stream:
+                temporary_path = Path(stream.name)
+                stream.write(path.read_bytes())
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary_path, backup)
+            temporary_path = None
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
 
-def backup_import_stores(save_store: Any, resume_store: Any) -> None:
-    """Back up existing profile and resume documents before a destructive import."""
+def backup_import_stores(save_store: Any, resume_store: Any, *, include_resume: bool = True) -> None:
+    """Back up the profile and, when being changed, the resume document."""
+    if type(include_resume) is not bool:
+        raise ValueError("include_resume must be a boolean.")
     from .save_data import BROWSER_PROGRESS_KEY
     from .resume_data import BROWSER_RESUME_KEY
 
     _backup_store(save_store, BROWSER_PROGRESS_KEY)
-    _backup_store(resume_store, BROWSER_RESUME_KEY)
+    if include_resume:
+        _backup_store(resume_store, BROWSER_RESUME_KEY)
 
 
 def commit_import_stores(
@@ -48,6 +65,13 @@ def commit_import_stores(
     clear_resume: bool = False,
 ) -> None:
     """Commit an import, restoring both prior values if either write fails."""
+    if (
+        type(clear_resume) is not bool
+        or not isinstance(progress, dict)
+        or (resume is not None and not isinstance(resume, dict))
+        or (clear_resume and resume is not None)
+    ):
+        raise ValueError("Import transaction requires validated profile/resume dictionaries and an unambiguous resume action.")
     previous_progress = save_store.load()
     if save_store.last_error:
         raise OSError("Cannot safely import because the existing profile could not be read: " + save_store.last_error)
@@ -58,7 +82,7 @@ def commit_import_stores(
             raise OSError("Cannot safely import because the existing resume could not be read: " + resume_store.last_error)
 
     # Preserve the last known on-disk/browser documents before either store changes.
-    backup_import_stores(save_store, resume_store)
+    backup_import_stores(save_store, resume_store, include_resume=clear_resume or resume is not None)
 
     try:
         # Write the sidecar first. SaveDataStore writes its profile atomically,
