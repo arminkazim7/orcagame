@@ -1,4 +1,4 @@
-"""Bonus level and guardian acceptance tests. Requirements: OG-BONUS-001..004, OG-BONUS-101..111."""
+"""Bonus level and guardian acceptance tests. Requirements: OG-BONUS-001..004, OG-BONUS-101..111, OG-BONUS-115..116."""
 
 import random
 import pytest
@@ -107,3 +107,104 @@ def test_bonus_builders_detach_mutable_world_and_backdrop_templates():
     assert rebuilt["world"]["palette"] == world_palette
     assert rebuilt["background"] == backdrop_palette
     assert rebuilt["theme"] == backdrop_theme
+
+
+def test_bonus_rule_state_requires_registered_modes_and_exact_known_fields():
+    from copy import deepcopy
+
+    for boss_id in (*BONUS_BOSS_IDS, "primordial-convergence"):
+        boss = create_boss(boss_id, {"x": 0, "y": 480, "w": 1500, "h": 210})
+        assert validate_bonus_state(boss, boss.bonus)
+
+        missing_mode = deepcopy(boss.bonus)
+        missing_mode.pop("mode")
+        assert not validate_bonus_state(boss, missing_mode)
+
+        unknown_field = deepcopy(boss.bonus)
+        unknown_field["unapproved-feature"] = True
+        assert not validate_bonus_state(boss, unknown_field)
+
+
+def test_bonus_rule_state_rejects_malformed_nested_target_records():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid = deepcopy(boss.bonus)
+    invalid["targets"] = [{
+        "kind": "pearl", "x": 100, "y": 100, "r": 16, "hp": 1,
+        "unapproved": True,
+    }]
+    assert not validate_bonus_state(boss, invalid)
+
+
+def test_bonus_boss_public_api_rejects_invalid_arena_damage_and_update_inputs():
+    from orca_game.bonus.bosses import damage_boss
+
+    for boss_id, arena, difficulty in (
+        ([], {"x": 0, "y": 480, "w": 1500, "h": 210}, "easy"),
+        (BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": float("nan"), "h": 210}, "easy"),
+        (BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210}, True),
+    ):
+        with pytest.raises(ValueError):
+            create_boss(boss_id, arena, difficulty)
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    for amount in (True, 0, -1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite positive"):
+            damage_boss(boss, amount)
+
+    api = BossApi(
+        lambda *args: None,
+        {"x": 100, "y": 300, "w": 24, "h": 24},
+        {"x": 0, "y": 480, "w": 1500, "h": 210},
+    )
+    for delta in (True, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite and non-negative"):
+            update_boss(boss, delta, api)
+
+
+def test_bonus_rule_state_rejects_impossible_rune_sequence_and_convergence_cursor():
+    from copy import deepcopy
+
+    rune = create_boss(BONUS_BOSS_IDS[6], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid_rune = deepcopy(rune.bonus)
+    invalid_rune["seq"] = [0, 0, 1]
+    assert not validate_bonus_state(rune, invalid_rune)
+
+    convergence = create_boss("primordial-convergence", {"x": 0, "y": 480, "w": 1500, "h": 250})
+    invalid_cycle = deepcopy(convergence.bonus)
+    invalid_cycle["cycle"] = 7
+    assert not validate_bonus_state(convergence, invalid_cycle)
+
+
+def test_pressure_wake_resume_schema_accepts_spent_order_and_resets_order_for_next_dash():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[5], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    spent = deepcopy(boss.bonus)
+    spent.update({
+        "mode": "spent", "timer": 2.8, "mines": [],
+        "order": [0, 1, 2], "det": 3, "detT": 0.0, "hold": True,
+    })
+    assert validate_bonus_state(boss, spent)
+
+    invalid = deepcopy(spent)
+    invalid["order"] = [0, 0, 2]
+    assert not validate_bonus_state(boss, invalid)
+
+
+def test_create_bonus_state_rejects_unknown_rule_ids():
+    with pytest.raises(ValueError, match="Unknown bonus boss rule"):
+        create_bonus_state([], {"x": 0, "y": 480, "w": 1500, "h": 210})
+
+
+def test_bonus_rule_state_rejects_boolean_numeric_fields_and_invalid_rule_arenas():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid = deepcopy(boss.bonus)
+    invalid["t"] = True
+    assert not validate_bonus_state(boss, invalid)
+
+    with pytest.raises(ValueError, match="finite coordinates"):
+        create_bonus_state("tide-cycle", {"x": 0, "y": 0, "w": float("inf"), "h": 200})
