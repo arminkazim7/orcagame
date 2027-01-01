@@ -764,13 +764,13 @@ Build a bounded registry of unique species and explicit hunt relationships. Reje
 Select prey only when alive, active, edible, unprotected, unclaimed and reachable under authored visibility/occlusion rules. Assign exclusive hunt ownership deterministically so two predators cannot claim the same prey in one committed frame.
 
 **OG-ECOLOGY-003 — Pure proposals and atomic frame commit** *(implemented-unverified)*  
-Steering, hunt, lifecycle and capture calculations return bounded proposals/events rather than mutating the scene roster mid-calculation. The runtime validates proposals and commits a frame atomically; duplicate/processed event IDs cannot apply the same capture or recovery twice.
+Steering, hunt, lifecycle and capture calculations return bounded proposals/events rather than mutating the scene roster mid-calculation. The frame dispatcher validates its fixed-step delta, ordered finite bounds, optional state mappings, relationship records and bounded occluder/refuge geometry before enumerating actors, including empty frames. The runtime validates proposals and commits a frame atomically; duplicate/processed event IDs cannot apply the same capture or recovery twice.
 
 **OG-ECOLOGY-004 — Recovery, refuge and lifecycle** *(implemented-unverified)*  
 Prey recovery uses authored recovery targets, bounded speed, obstacle avoidance and a recovery grace period. Refuge/occluder protection prevents invalid capture while active. Dead, recovering, protected and captured states remain mutually consistent.
 
 **OG-ECOLOGY-005 — School scatter and movement** *(implemented-unverified)*  
-School scatter destinations are deterministic, stable regardless of member iteration order, inside safe bounds and clear of obstacles/threat regions. Reformation is bounded and does not create duplicate members; repeated threat can scatter a reformed school again.
+School scatter destinations are deterministic, stable regardless of member iteration order, inside safe bounds and clear of obstacles/threat regions. Each member receives a distinct safe point reachable along its own unobstructed route; reject the scatter atomically only when no complete member-to-point matching exists. Reformation is bounded and does not create duplicate members; repeated threat can scatter a reformed school again.
 
 **OG-ECOLOGY-006 — Snapshot and restore** *(implemented-unverified)*  
 Predator/prey and school snapshots preserve stable roster/member identity, state, ownership and bounded processed-event history. Validate against the fresh authored profile and restore atomically; do not manufacture a roster or ecosystem for a campaign level with no authored profile.
