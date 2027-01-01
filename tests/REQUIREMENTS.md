@@ -109,7 +109,7 @@ Requirements for deterministic pytest modules. Each test file owns assertions fo
 | `tests/test_walker_gameplay.py` | Regression requirements for walker gameplay: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
 | `tests/test_world_map.py` | Regression requirements for world map: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
 | `tests/test_wp7_engine_hardening.py` | Regression requirements for wp7 engine hardening: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
-| `tests/test_render_alternative_boss_pngs.py` | Assert per-variant generation metadata, preservation of custom six-column PNGs, rejection of wrong SVG dimensions, and rejection of generated PNGs without alpha. | Added with the guarded generator; execution pending CI. |
+| `tests/test_render_alternative_boss_pngs.py` | Assert per-variant generation metadata, preservation of custom six-column PNGs, rejection of ambiguous custom candidates and wrong SVG/output dimensions, alpha validation, and parity with runtime slicing metadata. | Added with the guarded generator; execution pending CI. |
 
 ## Test execution and evidence
 
