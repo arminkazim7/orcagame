@@ -85,7 +85,7 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 | `orca_game/bonus/data.py` | 1373 | pending | |
 | `orca_game/bonus/bosses.py` | 780 | pending | |
 | `orca_game/bonus/levels.py` | 199 | pending | |
-| `orca_game/bonus/__init__.py` | 9 | pending | |
+| `orca_game/bonus/__init__.py` | 9 | reviewed | 2027-01-01: full module inspected; exact wildcard/public export set is 16 names across builders, rule API and static data. Imports no Pygame/audio/window/persistence/network services; import-time BONUS_LEVELS construction is static detached data only. Added exact __all__ and importability regression. Tests not executed. |
 | `orca_game/tide_trials.py` | 641 | pending | |
 
 ## 5 Persistence
