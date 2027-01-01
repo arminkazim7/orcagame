@@ -1,4 +1,7 @@
-"""Load and animate the seven original campaign guardian sprite sheets."""
+"""Load and animate the seven original campaign guardian sprite sheets.
+
+Requirements: OG-SPRITE-001, OG-SPRITE-002, OG-SPRITE-003, OG-SPRITE-004, OG-SPRITE-005.
+"""
 
 from __future__ import annotations
 

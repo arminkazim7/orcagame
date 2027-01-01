@@ -1,4 +1,7 @@
-"""Write an agent-friendly summary (REPORT.md / report.json) after every pytest run."""
+"""Write an agent-friendly summary (REPORT.md / report.json) after every pytest run.
+
+Requirements: OG-DOC-002.
+"""
 
 from __future__ import annotations
 

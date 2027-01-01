@@ -1,4 +1,7 @@
-"""Exercise original campaign and Echo guardian sprite rasterization with SDL's dummy driver."""
+"""Exercise original campaign and Echo guardian sprite rasterization with SDL's dummy driver.
+
+Requirements referenced by this module: OG-SPRITE-001, OG-SPRITE-002, OG-SPRITE-003, OG-SPRITE-004, OG-SPRITE-005.
+"""
 
 from __future__ import annotations
 

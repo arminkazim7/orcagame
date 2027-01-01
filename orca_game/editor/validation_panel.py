@@ -1,4 +1,7 @@
-"""Window-independent helpers for the editor validation panel."""
+"""Window-independent helpers for the editor validation panel.
+
+Requirements: OG-EDITOR-REQ-008.
+"""
 from __future__ import annotations
 
 from typing import Iterable, Any

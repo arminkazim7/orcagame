@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-GAME-004, OG-CUSTOM-003, OG-CUSTOM-005, OG-CUSTOM-PUZZLE-001, OG-CUSTOM-PUZZLE-002."""
+
 from __future__ import annotations
 
 from types import SimpleNamespace

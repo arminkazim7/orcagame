@@ -1,4 +1,7 @@
-"""Mouse-and-keyboard level editor shell for custom Orca levels."""
+"""Mouse-and-keyboard level editor shell for custom Orca levels.
+
+Requirements: OG-EDITOR-REQ-001, OG-EDITOR-REQ-002, OG-EDITOR-REQ-003, OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-007, OG-EDITOR-REQ-008, OG-EDITOR-REQ-009, OG-EDITOR-REQ-010, OG-EDITOR-REQ-011, OG-EDITOR-REQ-012, OG-EDITOR-REQ-013, OG-EDITOR-REQ-014, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016, OG-EDITOR-REQ-017.
+"""
 from __future__ import annotations
 
 from .shared import *  # noqa: F401,F403

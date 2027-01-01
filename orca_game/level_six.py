@@ -1,4 +1,7 @@
-"""Colossus Sanctuary puzzle and sonar weakness port for campaign level six."""
+"""Colossus Sanctuary puzzle and sonar weakness port for campaign level six.
+
+Requirements: OG-L06-001.
+"""
 
 from __future__ import annotations
 

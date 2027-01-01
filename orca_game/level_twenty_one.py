@@ -2,6 +2,9 @@
 
 Ports the ordered fjord runes, sanctum gravity field, World Root cradle,
 aurora receiver, prism route and Frost Jötunn weakness station.
+
+
+Requirements: OG-L21-001.
 """
 from __future__ import annotations
 

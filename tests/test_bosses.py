@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-BOSS-001, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-BOSS-005."""
+
 import math
 import random
 

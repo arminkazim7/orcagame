@@ -2,7 +2,7 @@
 
 Date: 2027-01-01  
 Base reviewed: `main`  
-Scope: tracked Python runtime/entry-point/tool/review files (100 files), 101 Python test files, and non-Python tracked artifacts. This register is being expanded from a path inventory into a content-verified audit. This is a traceability inventory, not a declaration that every behavior has been independently proven correct. Each row states the minimum behavioral requirement that must govern the file. Detailed numeric/authored contracts remain in `MODULE_REQUIREMENTS.md`, `PARITY_AND_ACCEPTANCE.md`, and level design docs.
+Scope snapshot on the requirements-first candidate branch: 93 Python files under orca_game/ (including editor and bonus), 103 Python test files, 5 Python tool files, 3 root-level Python entry-point/review files and 204 Python files total. The recursive tree contains 321 tracked files (117 non-Python). This audit is an ownership/index snapshot; rerun the tree inventory whenever files are added or moved. This register is an ownership and traceability index, not the sole source of requirements. Each row states a minimum file responsibility; feature-level contracts and stable requirement IDs live in the nearest owning agent/requirements document. It is not a declaration that every source behavior has been independently proven correct. Detailed numeric/authored contracts remain in `orca_game/REQUIREMENTS.md`, `orca_game/PERSISTENCE_REQUIREMENTS.md`, `orca_game/editor/AGENTS.md`, `orca_game/bonus/AGENTS.md`, `PARITY_AND_ACCEPTANCE.md` and level design docs.
 
 ## Status legend
 
@@ -162,7 +162,7 @@ Scope: tracked Python runtime/entry-point/tool/review files (100 files), 101 Pyt
 The source inventory above covers the 99 tracked Python implementation/entry-point/tool files returned by the repository tree. The 101 Python test files and non-Python artifacts still need a separate test-to-requirement and artifact-to-contract pass. This audit intentionally does not claim that every test file or every binary asset has been inspected individually.
 
 
-## Non-Python tracked-file requirements (97 files)
+## Non-Python tracked-file requirements (117 files)
 
 This inventory extends the audit to every currently tracked non-Python path. The status column is deliberately conservative: text inspection does not validate runtime behavior; binary artwork has not been decoded or visually accepted here; generated reports are historical/generated evidence rather than requirements for current green status.
 
@@ -273,7 +273,7 @@ This inventory extends the audit to every currently tracked non-Python path. The
 
 - **Boss PNG generation conflict (open requirement):** `orca_game/boss_sprites.py` has per-boss PNG grid metadata for the 6×6 Coral Warden Ascendant and Ruin Colossus Echo atlases. Their SVG sources remain 4×6/2048×3072, while `tools/render_alternative_boss_pngs.py` rasterizes every variant to 2048×3072 and `.github/workflows/render-alternative-boss-pngs.yml` runs that renderer on SVG changes. The workflow can therefore replace a valid 6×6 PNG with a 4×6 PNG while the runtime still slices it as 6×6. The generator and workflow need per-variant authority/grid metadata and a regression that proves the six-column PNGs are not overwritten or mis-sliced. This is a source-review finding, not a verified runtime reproduction; no workflow was run.
 
-## Python test-file requirements (101 files)
+## Python test-file requirements (102 files)
 
 Each test module has an explicit verification responsibility. The inventory is based on the test module contents and declared test cases inspected during this pass; it is not evidence that every assertion is correct or that any test was executed.
 
@@ -530,3 +530,34 @@ These maps carry the per-file contracts from this register into the owning area.
 - Updated `tools/render_alternative_boss_pngs.py` to encode the seven variants' exact dimensions, grid widths and SVG-authority flags. The two custom 6×6 PNGs are verified and preserved; only five 4×6 SVG-authoritative variants are rendered. Its local contract is in `tools/REQUIREMENTS.md`.
 - Updated `assets/REQUIREMENTS.md` with the exact seven-variant atlas source, dimensions and grid table, and `.github/REQUIREMENTS.md` with the workflow enforcement contract.
 - Validation boundary: regression tests were authored but not executed in this session. PNG header/alpha checks do not replace full image decoding or visual acceptance.
+
+
+## Requirements-first agent documents added
+
+- `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`: repository-wide specification format, stable IDs, bidirectional traceability and PR gate.
+- `orca_game/AGENTS.md`: core runtime source-generation rules and module ownership.
+- `tests/AGENTS.md`, `tools/AGENTS.md`, `assets/AGENTS.md`, `.github/AGENTS.md`, `docs/AGENTS.md`: local instructions for test, tooling, asset, CI and documentation agents.
+- Core module contracts now use `OG-CORE-MOD-NNN` ownership IDs and additional feature-level IDs for game orchestration, audio, enemies, bosses, ecology, Tide Trials, presentation/rendering, sprite pipeline, custom levels and Levels 5–21. Editor and bonus file maps have their own stable IDs; persistence modules use `OG-PERSIST-NNN`.
+- Requirement existence, source review, automated execution and manual acceptance remain separate statuses. Existing pending/partial source-review rows have not been promoted by this documentation change.
+
+
+## Requirements-first inventory validation — candidate branch
+
+The requirements-first branch has a tree snapshot of **319 tracked files** (202 Python files). Cross-checking the recursive Git tree against the owning tables found all 93 Python files under orca_game/ mapped (67 core, 22 editor, 4 bonus), all 103 Python test modules mapped (104 rows including the triage artifact and parity fixture), all 5 Python tools mapped, and all 5 workflow YAML files mapped. The asset map contains 46 payload entries; documentation/agent files are separately mapped in their local requirement indexes. This verifies ownership-path coverage only, not completeness of every feature contract or correctness of implementation.
+
+The branch also maps the local agent documents themselves: root, core, editor, bonus, tests, tools, assets, CI and docs. Source module and selected test module docstrings now include the feature IDs they implement or verify. A locator ID does not authorize unrelated behavior; feature-level acceptance and reviewer mapping remain mandatory.
+
+
+## Additional feature-level specification added
+
+- Added presentation requirements OG-UI-005..015 and Echo runtime adapter/type-safety requirements OG-BONUS-112..113. Corresponding source module docstrings now identify their owning feature IDs, and targeted test module headers reference the same IDs.
+- The Echo bool/int gap was addressed by requiring exact type-and-value matches for device predicates and by adding regression assertions for completion/progress, prerequisites, plates, magnetic fields, current fields and boolean phase gates. These tests are not executed yet.
+- The local requirement docs are authoritative; this audit is only the file/requirement ownership index. Source-review ledger status remains pending where full implementation/assertion review has not been performed.
+
+
+## Requirements traceability CI guard
+
+Added `tools/validate_requirement_traceability.py` and wired it into the pull-request job in `.github/workflows/python-port.yml`. On every PR, CI now diffs the exact PR head against its base and requires each changed Python production module to declare one or more feature-level IDs in the header, with those IDs defined in its owning normative document. Changed test modules must have a per-file row in `tests/REQUIREMENTS.md` and reference at least one feature/tool/asset ID that resolves across the normative docs. Module locator IDs alone cannot authorize production behavior. The guard has unit tests in `tests/test_requirement_traceability.py`; test and workflow execution remain pending until CI runs on the PR.
+
+
+The new traceability guard and test are included in those counts. The guard checks only changed Python paths (not arbitrary behavior semantics): it requires feature-level IDs in the first 60 lines, checks the owning source document, requires every changed test module to have an ownership row plus a feature-level header reference, and resolves all IDs against normative documents. The PR workflow uses full Git history and runs this guard against the exact PR head/base before compile and pytest. This is a forward-change control, not proof that all pre-existing code has already been semantically audited.

@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-CUSTOM-008."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L12-001, OG-LIGHT-001."""
+
 from __future__ import annotations
 
 import math

@@ -1,4 +1,7 @@
-"""Palette filtering, tool cycling and cached palette artwork."""
+"""Palette filtering, tool cycling and cached palette artwork.
+
+Requirements: OG-EDITOR-REQ-003, OG-EDITOR-REQ-011.
+"""
 from __future__ import annotations
 
 from .shared import *  # noqa: F401,F403

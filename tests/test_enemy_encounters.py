@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ENEMY-002, OG-ENEMY-003, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004."""
+
 from dataclasses import replace
 import random
 import math

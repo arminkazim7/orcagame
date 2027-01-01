@@ -1,14 +1,20 @@
 # Source review ledger
 
-Working list for the review of the current Pygame source (the JavaScript implementation is removed; reference is tag `javascript-final`). Each module is `pending`, `reviewed` (read and its requirements written to the document in *Requirements go to*) or `partial` (named sections reviewed). Update this table in the same commit as the requirements, so a review can stop and resume at any module.
+Working list for review of the current Pygame source (the JavaScript implementation is removed; reference is tag `javascript-final`). Each module is `pending`, `reviewed` (full scoped source and relevant assertions read, with its contracts recorded in the owning requirement document) or `partial` (only named sections reviewed). Update this table in the same change as any new feature requirements, so review can stop and resume at any module.
 
-Requirements go to [MODULE_REQUIREMENTS.md](MODULE_REQUIREMENTS.md). Review date column is the commit date of the review.
+Normative requirements live beside the owning code: core runtime in `orca_game/REQUIREMENTS.md`, persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`, editor in `orca_game/editor/AGENTS.md`, bonus in `orca_game/bonus/AGENTS.md`; broader design and policy live in `docs/level-design/` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. [MODULE_REQUIREMENTS.md](MODULE_REQUIREMENTS.md) is a synchronized architecture/index view, not the sole or overriding specification. Review date column is the commit date of the review.
 
-Resume rule: take the first `pending` or `partial` row in table order, review it against its tests in `tests/`, add requirements, then update the row.
+Resume rule: take the first `pending` or `partial` row in table order, compare the complete module and its tests against the owning requirement document and archived source, add or correct feature-level requirements, then update the review row. Do not mark a module reviewed merely because a one-line file row exists.
 
 <!-- review-findings-link -->
 Open findings for fixing agents are in [review-findings/README.md](review-findings/README.md).
 
+
+## Requirement completeness versus source review
+
+A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
+
+At this ledger snapshot, the implementation review counts are 55 pending, 16 partial and 19 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -221,5 +227,12 @@ The source review ledger remains a module-by-module reading plan. This PR record
 [`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now inventories all 100 tracked Python implementation/entry-point/tool/review files, all 101 Python test modules and all 97 non-Python tracked artifacts with per-file requirement rows. This is still not proof that every source line, assertion or binary asset has been independently validated. This is a requirements coverage inventory, not a source-review completion status: existing `pending`/`partial` states remain authoritative, and tests/manual acceptance are not implied.
 
 
-### Open cross-file asset-generation finding
-- `tools/render_alternative_boss_pngs.py` and `.github/workflows/render-alternative-boss-pngs.yml` use a shared 2048×3072 raster target for variants whose PNG runtime metadata includes six-column atlases. Their SVG sources remain four-column layouts. This can overwrite the six-column PNG with a mismatched four-column raster. Keep the tool/workflow requirement open until per-variant grid/authority metadata and a regression prevent this destructive overwrite.
+### Resolved cross-file asset-generation finding — PR #669
+- The alternate-boss generator now declares dimensions, frame columns and SVG-authority per variant. Coral Warden Ascendant and Ruin Colossus Echo custom six-column PNGs are preserved and validated; five SVG-authoritative four-column variants are rendered at their own declared dimensions. Regression tests cover custom-atlas preservation, ambiguous candidates, wrong SVG/output dimensions, alpha and runtime metadata parity. The PR was merged without local test execution or visual asset acceptance; those evidence gates remain pending.
+
+
+## Requirements-first follow-up findings — candidate branch
+
+- Echo/Convergence runtime requirements were expanded in `orca_game/bonus/AGENTS.md` to cover the Pygame stage/puzzle/encounter adapter (OG-BONUS-112), including world identity, device prerequisites, interaction radius, light/receiver charging, phase/current gates, nearest-diver targeting, both-diver projectile collision and stage/difficulty-bound RNG resume validation.
+- Added approved OG-BONUS-113 before implementation after source inspection found Python bool/int equality in Echo puzzle progress, device prerequisites, linked plates, magnetic fields and current/phase gates. The adapter now enforces type-and-value equality at each of those boundaries; focused assertions were added. Source review remains pending and tests are not executed, so no review status was promoted.
+- UI contracts OG-UI-005..015 were added after inspecting presentation state transitions and their tests. These cover title navigation, badge/Echo/Convergence unlocks, campaign records/Orcalord, journal, profile, options/controls/touch, custom catalogue, Tide records, Boss Mode, reduced motion and GTA6 unlock behavior.

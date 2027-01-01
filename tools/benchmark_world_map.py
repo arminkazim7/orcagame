@@ -5,6 +5,9 @@ Run from the repository root with:
 
 For headless environments (for example, CI), set SDL's dummy drivers:
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 -m tools.benchmark_world_map
+
+
+Requirements: OG-TOOL-001.
 """
 from __future__ import annotations
 

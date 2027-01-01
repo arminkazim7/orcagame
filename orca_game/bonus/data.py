@@ -3,6 +3,9 @@
 Generated from the JavaScript sources (src/worlds/puzzle-data.js, level-data.js, levels.js,
 src/enemies/bosses.js) so values match the original exactly. JS camelCase keys are kept on purpose
 so the data stays diff-able against the original repo.
+
+
+Requirements: OG-BONUS-004.
 """
 
 BONUS_BACKDROPS = [{'style': 'coral-reef',

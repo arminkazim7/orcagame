@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L20-001, OG-LIGHT-001, OG-DEVICE-STATE-001."""
+
 from __future__ import annotations
 
 from orca_game.game import Game

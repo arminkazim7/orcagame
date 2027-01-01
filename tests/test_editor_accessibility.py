@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-EDITOR-REQ-003, OG-EDITOR-REQ-011, OG-EDITOR-REQ-017."""
+
 from __future__ import annotations
 
 import pygame

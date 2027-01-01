@@ -1,4 +1,7 @@
-"""Pure character sprite metadata shared by rendering and headless tests."""
+"""Pure character sprite metadata shared by rendering and headless tests.
+
+Requirements: OG-SPRITE-001.
+"""
 
 from __future__ import annotations
 

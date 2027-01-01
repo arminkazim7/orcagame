@@ -1,6 +1,9 @@
 """Kelp Cathedral puzzle, root-pillar sequence, light path and companion.
 
 Authored puzzle values are transcribed from src/worlds/puzzle-data.js (level 12).
+
+
+Requirements: OG-L12-001.
 """
 from __future__ import annotations
 

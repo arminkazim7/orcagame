@@ -1,4 +1,7 @@
-"""Small pure layout/value helpers shared by editor widgets."""
+"""Small pure layout/value helpers shared by editor widgets.
+
+Requirements: OG-EDITOR-REQ-003.
+"""
 from __future__ import annotations
 
 

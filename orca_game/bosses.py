@@ -1,4 +1,7 @@
-"""Campaign guardian encounters ported from src/enemies/bosses.js."""
+"""Campaign guardian encounters ported from src/enemies/bosses.js.
+
+Requirements: OG-BOSS-001, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-BOSS-005.
+"""
 
 from __future__ import annotations
 

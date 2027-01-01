@@ -1,4 +1,7 @@
-"""Inspector, property editing and layer-panel controller."""
+"""Inspector, property editing and layer-panel controller.
+
+Requirements: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
+"""
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.

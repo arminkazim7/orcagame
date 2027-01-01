@@ -1,4 +1,7 @@
-"""Ported baseline configuration from the retained javascript-final reference (commit 1306e2fe8e)."""
+"""Ported baseline configuration from the retained javascript-final reference (commit 1306e2fe8e).
+
+Requirements: OG-CONFIG-001.
+"""
 
 WINDOW_WIDTH = 960
 WINDOW_HEIGHT = 540

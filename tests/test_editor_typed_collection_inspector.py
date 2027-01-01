@@ -1,4 +1,7 @@
-"""Regression coverage for EP-7 typed collection inspector controls."""
+"""Regression coverage for EP-7 typed collection inspector controls.
+
+Requirements referenced by this module: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
+"""
 from __future__ import annotations
 
 import copy

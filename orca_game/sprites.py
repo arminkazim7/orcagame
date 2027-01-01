@@ -1,4 +1,7 @@
-"""Load and animate the project's original SVG player sprite sheets."""
+"""Load and animate the project's original SVG player sprite sheets.
+
+Requirements: OG-SPRITE-002, OG-SPRITE-004, OG-SPRITE-005.
+"""
 
 from __future__ import annotations
 

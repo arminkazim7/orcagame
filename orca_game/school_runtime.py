@@ -3,6 +3,9 @@
 The runtime owns a finite authored roster, deterministic scatter destinations,
 collision-aware member movement, timed reformation and validated snapshots.
 It is intentionally independent of rendering and predator decision-making.
+
+
+Requirements: OG-ECOLOGY-005, OG-ECOLOGY-006.
 """
 from __future__ import annotations
 

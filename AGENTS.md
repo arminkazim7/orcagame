@@ -12,7 +12,7 @@ When the port and archived JavaScript source disagree, follow the JavaScript beh
 - `docs/PARITY_AND_ACCEPTANCE.md` records behavioral parity audits and the source-vs-Pygame comparison boundary.
 - `docs/level-design/` contains campaign identity, puzzle and level-design contracts.
 - The archived JavaScript source at tag `javascript-final` remains available for direct source comparison.
-- Code wins over stale documentation. If code, tests, and documentation disagree, keep the change focused and update the documentation in the same change.
+- Approved requirement documents are the source of truth. Existing code and tests are evidence of the current baseline, not authorization for undocumented behavior. If code, tests, and requirements disagree, stop and reconcile the contract against the archived source/design decision; update requirements, tests and implementation together. Do not silently promote current code into the specification.
 
 ## Campaign identity
 
@@ -174,3 +174,37 @@ Automated tests, desktop visual/play acceptance and Pygbag/browser runtime accep
 ## Requirement placement rule
 
 Maintain requirements in the closest owning package document: core runtime in `orca_game/REQUIREMENTS.md`, persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`, editor in `orca_game/editor/AGENTS.md`, bonus runtime in `orca_game/bonus/AGENTS.md`, tests in `tests/REQUIREMENTS.md`, assets in `assets/REQUIREMENTS.md`, tooling in `tools/REQUIREMENTS.md`, CI workflows in `.github/REQUIREMENTS.md`, and repository documentation/examples/configuration in `docs/REQUIREMENTS.md`. The central audit remains an index. When a file is moved, renamed or added, update its local package map and the central index together.
+
+
+## Requirements-first source generation — mandatory
+
+The purpose of this repository's agent documents is to let an agent derive correct source code from an explicit contract, not to reverse-engineer intent from existing code. Follow [the requirements-first development contract](docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md) for every source, test, asset, tool and workflow change.
+
+**No feature without an approved requirement.** Every shipped behavior, mechanic, UI/control flow, stable API, state field, configuration value, authored record, asset/render/audio behavior, persistence effect and external side effect must map to a stable requirement ID in its owning document. A per-file inventory row only identifies ownership; it does not authorize an unlisted feature.
+
+### Required agent behavior
+
+1. Read the root and nearest package `AGENTS.md` before generating or modifying code.
+2. Identify the approved requirement IDs before implementation. The owning requirements document is normative; the source review ledger and file audit are indexes only.
+3. When a behavior has no precise requirement, add the requirement and observable acceptance criteria to the owning document first. Do not invent behavior or use a proposal/backlog item as authorization.
+4. Add tests from those acceptance criteria. Tests must identify the requirement IDs they verify.
+5. Keep implementation strictly within the approved contract. Internal helpers are allowed, but a new observable behavior, side effect, default, fallback, control, configuration option, schema field or state transition needs a requirement.
+6. In the PR, map every behavior-changing source diff to requirement IDs and tests, and every changed requirement to its source implementation and tests. Unmapped behavior is a blocker: document it as an approved requirement or remove it.
+7. Mark requirement verification separately from source review and manual acceptance. Never infer test success from a test definition, CI configuration, or old report.
+
+### Ownership map for coding agents
+
+- Core runtime: `orca_game/AGENTS.md` and `orca_game/REQUIREMENTS.md`.
+- Persistence and imports: `orca_game/PERSISTENCE_REQUIREMENTS.md`.
+- Editor: `orca_game/editor/AGENTS.md`.
+- Echo and Convergence: `orca_game/bonus/AGENTS.md`.
+- Tests: `tests/AGENTS.md` and `tests/REQUIREMENTS.md`.
+- Tools: `tools/AGENTS.md` and `tools/REQUIREMENTS.md`.
+- Assets: `assets/AGENTS.md` and `assets/REQUIREMENTS.md`.
+- CI/deployment: `.github/AGENTS.md` and `.github/REQUIREMENTS.md`.
+- Product, architecture and authored design docs: `docs/AGENTS.md`, `docs/REQUIREMENTS.md` and `docs/level-design/`.
+
+A requirement ID must remain stable when its implementation moves. Update all affected local ownership maps and the central traceability index when files or responsibility move.
+
+
+The Python PR workflow enforces this policy through `tools/validate_requirement_traceability.py`: changed production modules must carry an owning feature-level requirement ID in the header, and changed tests must carry feature-level requirement links plus a row in `tests/REQUIREMENTS.md`. This is a linkage gate; semantic completeness still requires review.

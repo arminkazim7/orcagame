@@ -1,4 +1,7 @@
-"""Shared loader for all 15 original enemy SVG sprite sheets."""
+"""Shared loader for all 15 original enemy SVG sprite sheets.
+
+Requirements: OG-SPRITE-001, OG-SPRITE-002, OG-SPRITE-003, OG-SPRITE-004, OG-SPRITE-005.
+"""
 
 from __future__ import annotations
 

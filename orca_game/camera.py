@@ -1,4 +1,7 @@
-"""World-to-screen camera following the lead player."""
+"""World-to-screen camera following the lead player.
+
+Requirements: OG-CAMERA-001.
+"""
 
 from __future__ import annotations
 

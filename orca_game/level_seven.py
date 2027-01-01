@@ -1,4 +1,7 @@
-"""Level 7 Echo Caverns puzzle and optional acoustic-memory secret."""
+"""Level 7 Echo Caverns puzzle and optional acoustic-memory secret.
+
+Requirements: OG-L07-001.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,7 @@
-"""Hadal Depths Dive 1: pressure-station puzzle and bounded pressure physics."""
+"""Hadal Depths Dive 1: pressure-station puzzle and bounded pressure physics.
+
+Requirements: OG-L16-001.
+"""
 from __future__ import annotations
 
 import math

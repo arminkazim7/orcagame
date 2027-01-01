@@ -1,4 +1,7 @@
-"""Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival."""
+"""Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival.
+
+Requirements: OG-L18-001.
+"""
 from __future__ import annotations
 
 import math

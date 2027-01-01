@@ -1,4 +1,7 @@
-"""Small data models shared by the Python game systems."""
+"""Small data models shared by the Python game systems.
+
+Requirements: OG-MODEL-001.
+"""
 
 from __future__ import annotations
 

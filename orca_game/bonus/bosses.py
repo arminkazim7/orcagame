@@ -10,6 +10,9 @@ The `api` object passed to update/hit mirrors the JS one. Use `BossApi` or anyth
     fire_projectile(x, y, vx, vy, opts: dict)   player_bounds {x,y,w,h}   rng() -> [0,1)
     arena {x,y,w,h}   player_projectiles: list[dict]   window_open: bool
 Projectile dicts: {x, y, radius, damage, vx, vy, consumed}.
+
+
+Requirements: OG-BONUS-101, OG-BONUS-102, OG-BONUS-103, OG-BONUS-104, OG-BONUS-105, OG-BONUS-106, OG-BONUS-107, OG-BONUS-108, OG-BONUS-109, OG-BONUS-110, OG-BONUS-111.
 """
 from __future__ import annotations
 

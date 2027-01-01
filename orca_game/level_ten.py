@@ -1,6 +1,9 @@
 """Tangled Forest puzzle, kelp fields, sprite companion and root anchors.
 
 Values and dependencies are transcribed from src/worlds/puzzle-data.js (level 10).
+
+
+Requirements: OG-L10-001.
 """
 from __future__ import annotations
 from dataclasses import dataclass

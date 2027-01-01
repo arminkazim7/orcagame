@@ -1,4 +1,7 @@
-"""Small data-driven objective adapter for v1 custom levels."""
+"""Small data-driven objective adapter for v1 custom levels.
+
+Requirements: OG-CUSTOM-PUZZLE-001, OG-CUSTOM-PUZZLE-002.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

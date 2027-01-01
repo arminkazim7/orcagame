@@ -3,6 +3,9 @@
 The JavaScript references are src/enemies/EnemySprites.js and BossSprites.js.
 These tests deliberately cover transient attack states as well as ordinary
 movement, because choosing the wrong sprite row hides gameplay telegraphs.
+
+
+Requirements referenced by this module: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003, OG-SPRITE-001, OG-SPRITE-005.
 """
 
 from types import SimpleNamespace

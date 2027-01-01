@@ -3,6 +3,9 @@
 This module does not move creatures, capture prey, mutate lifecycle state, or
 own puzzle progression. Hunting is possible only through an explicit directed
 relationship between registered species.
+
+
+Requirements: OG-ECOLOGY-001, OG-ECOLOGY-002, OG-ECOLOGY-003, OG-ECOLOGY-004.
 """
 from __future__ import annotations
 

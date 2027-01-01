@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-EDITOR-REQ-003."""
+
 from __future__ import annotations
 
 import os

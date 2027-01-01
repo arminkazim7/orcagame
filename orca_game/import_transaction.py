@@ -3,6 +3,9 @@
 The stores are individually atomic, but desktop files and browser localStorage do
 not share a cross-key transaction. Keep a rollback snapshot and never report a
 failed import as successful after only one side has been committed.
+
+
+Requirements: OG-PERSIST-004.
 """
 from __future__ import annotations
 

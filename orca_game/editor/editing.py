@@ -1,4 +1,7 @@
-"""Level editing commands, object placement and file workflows."""
+"""Level editing commands, object placement and file workflows.
+
+Requirements: OG-EDITOR-REQ-003, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-009, OG-EDITOR-REQ-016.
+"""
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.

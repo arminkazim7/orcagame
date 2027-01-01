@@ -3,6 +3,9 @@
 SDL_image's SVG loader can interpret a nested frame's viewport as the outer
 sheet viewport. Rendering each nested frame as a standalone SVG keeps every
 authored animation row available and preserves vector quality.
+
+
+Requirements: OG-SPRITE-002, OG-SPRITE-004.
 """
 
 from __future__ import annotations

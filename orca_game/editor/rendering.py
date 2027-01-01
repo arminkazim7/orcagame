@@ -1,4 +1,7 @@
-"""Pygame canvas and editor error-screen rendering."""
+"""Pygame canvas and editor error-screen rendering.
+
+Requirements: OG-EDITOR-REQ-008, OG-EDITOR-REQ-011.
+"""
 from __future__ import annotations
 
 # Shared editor state remains on Editor; these mixins isolate cohesive workflows.

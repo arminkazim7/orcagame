@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-GAME-001, OG-GAME-002, OG-GAME-004, OG-GAME-005, OG-GAME-006, OG-GAME-007."""
+
 import pytest
 
 from orca_game.game import Game

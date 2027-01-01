@@ -1,4 +1,7 @@
-"""Buoyant swimming physics ported from src/player/OrcaPhysics.js."""
+"""Buoyant swimming physics ported from src/player/OrcaPhysics.js.
+
+Requirements: OG-PHYSICS-001.
+"""
 
 from __future__ import annotations
 

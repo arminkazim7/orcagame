@@ -1,4 +1,7 @@
-"""Vent Labyrinth puzzle logic transcribed from puzzle-data.js level 8."""
+"""Vent Labyrinth puzzle logic transcribed from puzzle-data.js level 8.
+
+Requirements: OG-L08-001.
+"""
 
 from __future__ import annotations
 

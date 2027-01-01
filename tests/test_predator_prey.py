@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ECOLOGY-001, OG-ECOLOGY-002, OG-ECOLOGY-003, OG-ECOLOGY-004, OG-ECOLOGY-006."""
+
 import math
 from dataclasses import replace
 

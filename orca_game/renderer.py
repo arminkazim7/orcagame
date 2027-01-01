@@ -1,4 +1,7 @@
-"""Pygame scene renderer using the original character, enemy and guardian sprite sheets."""
+"""Pygame scene renderer using the original character, enemy and guardian sprite sheets.
+
+Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003.
+"""
 
 from __future__ import annotations
 

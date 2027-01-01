@@ -1,4 +1,7 @@
-"""Compact icon-chip gameplay HUD matching the browser UI."""
+"""Compact icon-chip gameplay HUD matching the browser UI.
+
+Requirements: OG-HUD-001.
+"""
 
 from __future__ import annotations
 
