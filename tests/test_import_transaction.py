@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-PERSIST-001, OG-PERSIST-002, OG-PERSIST-004."""
+"""Requirements referenced by this module: OG-PERSIST-001, OG-PERSIST-002, OG-PERSIST-004, OG-PERSIST-007."""
 
 import copy
 
