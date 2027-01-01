@@ -17,11 +17,11 @@ SPEC.loader.exec_module(renderer_module)
 
 def _png_header(width: int, height: int, *, color_type: int = 6) -> bytes:
     return (
-        b"\\x89PNG\\r\\n\\x1a\\n"
+        b"\x89PNG\r\n\x1a\n"
         + struct.pack(">I", 13)
         + b"IHDR"
         + struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
-        + b"\\x00" * 4
+        + b"\x00" * 4
     )
 
 
