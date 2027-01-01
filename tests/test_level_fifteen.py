@@ -213,6 +213,13 @@ def test_objective_and_derived_prism_states_require_exact_types():
     assert puzzle.nearest(at(760, 335)).id == "low-beacon"
 
     puzzle = LevelFifteenPuzzle()
+    puzzle.states["crown-beacon"] = 1
+    puzzle.sequence_progress = 3
+    puzzle.interact(at(4050, 330))
+    assert puzzle.states["prism-wheel"] == 0
+    assert "restore all three" in puzzle.last_hint.lower()
+
+    puzzle = LevelFifteenPuzzle()
     puzzle.states["prism-wheel"] = 2.0
     puzzle._refresh_light_network()
     assert puzzle.states["aurora-prism"] is False
@@ -223,5 +230,8 @@ def test_objective_and_derived_prism_states_require_exact_types():
 
     puzzle = LevelFifteenPuzzle()
     puzzle.states["vault-beacon"] = 1
+    puzzle.states["vault-frost-relay"] = 1
     puzzle.update_environment(Player(x=2800, y=300), 1.0)
     assert puzzle.frost_exposure_by_player[0] == 0.0
+    assert puzzle.frost_control_active is False
+    assert puzzle.nearest(at(3000, 335)).id == "vault-frost-relay"
