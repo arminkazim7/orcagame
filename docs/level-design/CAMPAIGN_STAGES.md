@@ -492,7 +492,7 @@ These limitations are intentional and visible in the design. Do not describe the
 
 **Hazards and recovery:** Vent attacks are telegraphed by bubbles and brightness. Timing windows repeat indefinitely and the player can wait in a safe observation alcove.
 
-**Runtime fit:** Implemented with a data-authored periodic phase controller, a visible SURGE/QUIET world cue, phase-gated current movement, a linked pushable core and snapshot persistence. The phase is a deterministic gameplay window, not a physical pressure simulation.
+**Runtime fit:** Implemented with a data-authored periodic phase controller, phase-gated current movement, a linked pushable core, pressure burst and bounded thermal exposure. Level 17 resume preserves the core position and elapsed phase time; core velocity, burst windows and thermal exposure reset. The deterministic phase is a gameplay window, not a physical pressure simulation. **Acceptance gap:** the required world-space SURGE/QUIET cue is not yet rendered; the runtime currently exposes only its phase state.
 
 #### Level 18 — Abyssal Engine
 **Role:** Master pressure routing, sonar and current deflection; culminate in the Hadal Sovereign encounter.
