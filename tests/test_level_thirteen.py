@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L13-001, OG-L13-002, OG-LIGHT-001, OG-ENV-001."""
+"""Requirements referenced by this module: OG-L13-001, OG-L13-002, OG-L13-003, OG-LIGHT-001, OG-ENV-001."""
 
 from __future__ import annotations
 
@@ -160,3 +160,24 @@ def test_level_thirteen_breath_holes_match_surface_profile_and_keep_diver_budget
     breath_system.update(breathing_hole, 1.0, 1)
     assert breath_system.state_for(0).air == 80.0
     assert breath_system.state_for(1).air == 100.0
+
+
+
+def test_level_thirteen_rejects_bool_integer_aliases_and_recovers_invalid_mirror_state():
+    puzzle = LevelThirteenPuzzle()
+    puzzle.states["shore-mirror"] = True
+
+    assert puzzle.progress == (0, len(LEVEL_THIRTEEN_REQUIRED))
+    assert puzzle.completed is False
+    puzzle.interact(at(700, 340))
+    assert puzzle.states["shore-mirror"] == 1
+
+    puzzle.states["shore-prism"] = 1
+    puzzle.states["shore-ice-prism"] = True
+    assert puzzle._dependencies_met("blue-mirror") is False
+
+    puzzle.states["hidden-frost-receiver"] = 1
+    puzzle.states["aurora-mirror"] = 2
+    puzzle._refresh_light_network()
+    assert puzzle.states["aurora-prism"] is False
+    assert puzzle.completed is False
