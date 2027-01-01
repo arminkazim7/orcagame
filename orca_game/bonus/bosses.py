@@ -626,9 +626,32 @@ BONUS_RULES = tuple(RULES)
 BONUS_RULE_FOR = {d["id"]: d["bonusRule"] for d in BONUS_BOSS_DEFS.values() if d.get("bonusRule")}
 BONUS_RULE_FOR["primordial-convergence"] = "convergence-cycle"
 
+_RULE_STATE_KEYS = {
+    "tide-cycle": ({"t", "mode", "timer", "wave", "side", "lob", "targets"}, set()),
+    "echo-recall": ({"t", "mode", "timer", "sample", "history", "markers", "hold"}, {"lastFire"}),
+    "void-veil": ({"t", "mode", "veil", "alpha", "pulse", "tp", "wasOpen", "decoy", "hold"}, set()),
+    "thorn-regrowth": ({"t", "mode", "pods", "cd", "ring"}, set()),
+    "mirror-ward": ({"t", "mode", "angle", "target", "step", "atk", "flash"}, set()),
+    "pressure-wake": ({"t", "mode", "timer", "mines", "order", "det", "detT", "drop", "dir", "bolt", "hold"}, set()),
+    "rune-sequence": ({"t", "mode", "timer", "seq", "prog", "runes", "atk", "hold", "fresh"}, set()),
+    "convergence-cycle": ({"t", "mode", "timer", "cycle", "hold", "dash", "dashVx"}, set()),
+}
+
+
+def _finite_number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _records_valid(records: Any, required: set[str], optional: set[str] = frozenset()) -> bool:
+    return (
+        isinstance(records, list) and len(records) <= 64
+        and all(isinstance(item, dict) and required.issubset(item)
+                and set(item).issubset(required | set(optional)) for item in records)
+    )
+
 
 def create_bonus_state(rule: str, arena: dict) -> dict:
-    if rule not in RULES:
+    if type(rule) is not str or rule not in RULES:
         raise ValueError(f'Unknown bonus boss rule "{rule}"')
     return RULES[rule].init(arena)
 
@@ -647,13 +670,22 @@ def bonus_hud(boss: "Boss"):
 
 
 def validate_bonus_state(boss: "Boss", state) -> bool:
-    """Save-state guard: plain JSON only, bounded in size, with a known mode."""
-    rule = RULES.get(boss.defn.get("bonusRule") or BONUS_RULE_FOR.get(boss.id))
+    """Validate an exact registered rule-state schema and bounded JSON values."""
+    rule_id = boss.defn.get("bonusRule") or BONUS_RULE_FOR.get(boss.id)
+    rule = RULES.get(rule_id)
+    if rule is None or not isinstance(state, dict):
+        return False
+    required, optional = _RULE_STATE_KEYS[rule_id]
+    if (
+        not required.issubset(state) or not set(state).issubset(required | optional)
+        or type(state.get("mode")) is not str or state["mode"] not in rule.modes
+    ):
+        return False
 
     def safe(value, depth):
-        if value is None or isinstance(value, bool):
+        if value is None or type(value) is bool:
             return True
-        if isinstance(value, (int, float)):
+        if type(value) in (int, float):
             return math.isfinite(value)
         if isinstance(value, str):
             return len(value) <= 40
@@ -662,11 +694,83 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
         if isinstance(value, list):
             return len(value) <= 64 and all(safe(v, depth + 1) for v in value)
         if isinstance(value, dict):
-            return len(value) <= 24 and all(safe(v, depth + 1) for v in value.values())
+            return (len(value) <= 24 and all(
+                type(key) is str and len(key) <= 40 and safe(item, depth + 1)
+                for key, item in value.items()
+            ))
         return False
 
-    return (rule is not None and isinstance(state, dict) and safe(state, 0)
-            and (state.get("mode") is None or state["mode"] in rule.modes))
+    if not safe(state, 0):
+        return False
+
+    bool_fields = {
+        "echo-recall": ("hold",),
+        "void-veil": ("wasOpen", "hold"),
+        "pressure-wake": ("hold",),
+        "rune-sequence": ("hold", "fresh"),
+        "convergence-cycle": ("hold",),
+    }.get(rule_id, ())
+    if any(type(state.get(key)) is not bool for key in bool_fields):
+        return False
+
+    record_specs = {
+        "tide-cycle": (("targets", {"kind", "x", "y", "r", "hp"}, set()),),
+        "echo-recall": (("history", {"x", "y"}, set()), ("markers", {"x", "y", "born", "fireAt", "done"}, set())),
+        "thorn-regrowth": (("pods", {"x", "y", "r", "hp", "age", "fire"}, set()),),
+        "pressure-wake": (("mines", {"x", "y"}, {"gone"}),),
+        "rune-sequence": (("runes", {"x", "y", "r", "hp", "flash"}, set()),),
+    }.get(rule_id, ())
+    for field_name, fields, optional_fields in record_specs:
+        if not _records_valid(state.get(field_name), fields, optional_fields):
+            return False
+
+    if rule_id == "echo-recall":
+        if "lastFire" in state and not _finite_number(state["lastFire"]):
+            return False
+        if any(type(item["done"]) is not bool for item in state["markers"]):
+            return False
+    elif rule_id == "void-veil":
+        decoy = state["decoy"]
+        if decoy is not None and (
+            not isinstance(decoy, dict) or set(decoy) != {"x", "y"}
+            or not all(_finite_number(decoy[key]) for key in ("x", "y"))
+        ):
+            return False
+    elif rule_id == "pressure-wake":
+        if (
+            len(state["mines"]) > 20 or len(state["order"]) > 20
+            or type(state["dir"]) is not int or state["dir"] not in (-1, 1)
+            or type(state["det"]) is not int or not 0 <= state["det"] <= 20
+            or any(type(index) is not int or not 0 <= index < len(state["mines"])
+                   for index in state["order"])
+            or any("gone" in mine and type(mine["gone"]) is not bool for mine in state["mines"])
+        ):
+            return False
+    elif rule_id == "rune-sequence":
+        if (
+            len(state["runes"]) != 3 or len(state["seq"]) not in (0, 3, 4)
+            or any(type(index) is not int or not 0 <= index < 3 for index in state["seq"])
+            or type(state["prog"]) is not int or not 0 <= state["prog"] <= len(state["seq"])
+        ):
+            return False
+    elif rule_id == "tide-cycle":
+        if (
+            len(state["targets"]) > 2
+            or any(item["kind"] != "pearl" or not all(_finite_number(item[key]) for key in ("x", "y", "r"))
+                   or item["r"] <= 0 or type(item["hp"]) is not int or item["hp"] < 1
+                   for item in state["targets"])
+            or type(state["side"]) is not int or state["side"] not in (-1, 1)
+        ):
+            return False
+    elif rule_id == "thorn-regrowth":
+        if (
+            len(state["pods"]) > 4
+            or any(not all(_finite_number(item[key]) for key in ("x", "y", "r", "age", "fire"))
+                   or item["r"] <= 0 or type(item["hp"]) is not int or item["hp"] < 1
+                   for item in state["pods"])
+        ):
+            return False
+    return True
 
 
 # --------------------------------------------------------------------------- boss object + loop
@@ -696,6 +800,15 @@ class Boss:
 
 def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
     """createBoss() for the echo guardians. Hard health is exactly 2x easy, as in the JS."""
+    if type(boss_id) is not str:
+        raise ValueError("Bonus boss ID must be a string.")
+    if (
+        not isinstance(arena, dict)
+        or not {"x", "y", "w", "h"}.issubset(arena)
+        or any(not _finite_number(arena[key]) for key in ("x", "y", "w", "h"))
+        or arena["w"] <= 0 or arena["h"] <= 0
+    ):
+        raise ValueError("Bonus boss arena must contain finite coordinates and positive dimensions.")
     defn = BONUS_BOSS_DEFS.get(boss_id) or (CONVERGENCE_BOSS_DEF if boss_id == "primordial-convergence" else None)
     if defn is None:
         raise ValueError(f"No bonus boss defined for ID {boss_id}.")
@@ -704,7 +817,7 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
     rule_id = defn.get("bonusRule") or BONUS_RULE_FOR.get(boss_id)
     if rule_id:
         defn = {**defn, "bonusRule": rule_id}
-    if difficulty not in ("easy", "hard", "explorer"):
+    if type(difficulty) is not str or difficulty not in ("easy", "hard", "explorer"):
         raise ValueError(f'Unknown difficulty "{difficulty}". Use "easy", "hard" or "explorer".')
     max_health = defn["easyHealth"] * (2 if difficulty == "hard" else 1)
     return Boss(
@@ -718,6 +831,8 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
 
 def damage_boss(boss: Boss, amount: float) -> bool:
     """damageBoss(): returns True when this hit defeats the boss. Phase 2 starts at half health."""
+    if not _finite_number(amount) or amount <= 0:
+        raise ValueError("Bonus boss damage must be a finite positive number.")
     if boss.defeated:
         return False
     boss.health = max(0, boss.health - amount)
@@ -747,6 +862,35 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
     Port of the update loop in src/enemies/index.js. `api.window_open` is the JS `world.bossVulnerable !== false`
     (the sonar weak-point window; keep True if your game has no such window).
     """
+    if not _finite_number(dt) or dt < 0:
+        raise ValueError("Bonus boss update delta must be finite and non-negative.")
+    if (
+        not callable(getattr(api, "fire_projectile", None))
+        or not isinstance(getattr(api, "player_bounds", None), dict)
+        or not isinstance(getattr(api, "arena", None), dict)
+        or (getattr(api, "rng", None) is not None and not callable(api.rng))
+        or type(getattr(api, "window_open", None)) is not bool
+        or not isinstance(getattr(api, "player_projectiles", None), list)
+    ):
+        raise ValueError("Bonus boss API has invalid callback, bounds, RNG, window or projectile collection.")
+    for bounds in (api.player_bounds, api.arena):
+        if (
+            not {"x", "y", "w", "h"}.issubset(bounds)
+            or any(not _finite_number(bounds[key]) for key in ("x", "y", "w", "h"))
+            or bounds["w"] <= 0 or bounds["h"] <= 0
+        ):
+            raise ValueError("Bonus boss API bounds must be finite with positive dimensions.")
+    for projectile in api.player_projectiles:
+        if (
+            not isinstance(projectile, dict)
+            or any(not _finite_number(projectile.get(key)) for key in ("x", "y", "radius"))
+            or projectile["radius"] <= 0
+            or ("damage" in projectile and (not _finite_number(projectile["damage"]) or projectile["damage"] < 0))
+            or any(key in projectile and not _finite_number(projectile[key]) for key in ("vx", "vy"))
+            or ("consumed" in projectile and type(projectile["consumed"]) is not bool)
+        ):
+            raise ValueError("Bonus boss player projectile has invalid geometry or damage.")
+    dt = min(float(dt), 0.25)
     boss.hit_flash = max(0, boss.hit_flash - dt)
     if boss.defeated:
         boss.defeat_timer = max(0, boss.defeat_timer - dt)
