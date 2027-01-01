@@ -90,6 +90,7 @@ def test_desktop_import_picker_caps_file_size_and_always_destroys_dialog_root(tm
     tkinter.Tk = lambda: root
     filedialog = ModuleType("tkinter.filedialog")
     filedialog.askopenfilename = lambda **_kwargs: str(oversized)
+    tkinter.filedialog = filedialog
     monkeypatch.setitem(sys.modules, "tkinter", tkinter)
     monkeypatch.setitem(sys.modules, "tkinter.filedialog", filedialog)
     monkeypatch.setattr(save_transfer, "is_browser", lambda: False)
@@ -111,6 +112,7 @@ def test_desktop_import_picker_returns_none_on_cancel_and_reads_utf8(tmp_path: P
     tkinter.Tk = lambda: root
     filedialog = ModuleType("tkinter.filedialog")
     filedialog.askopenfilename = lambda **_kwargs: selected[0]
+    tkinter.filedialog = filedialog
     monkeypatch.setitem(sys.modules, "tkinter", tkinter)
     monkeypatch.setitem(sys.modules, "tkinter.filedialog", filedialog)
     monkeypatch.setattr(save_transfer, "is_browser", lambda: False)
