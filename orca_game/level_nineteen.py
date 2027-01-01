@@ -4,7 +4,7 @@ Ports the three-rune route, optional Norn's Shade cache, player gravity well,
 light-reflection path and sonar material study from puzzle-data.js.
 
 
-Requirements: OG-L19-001.
+Requirements: OG-L19-001, OG-L19-002, OG-L19-003.
 """
 from __future__ import annotations
 
@@ -49,13 +49,6 @@ LEVEL_NINETEEN_ECHO_SURFACES = (
     FjordEchoSurface("fjord-basalt-sound-wall", 1960, 250, 72, 165, "absorbing"),
 )
 
-ECHO_MATERIAL_PROFILES = {
-    "stone": ("sharp", 0.9, 0.08, 1.05),
-    "crystal": ("faceted", 0.96, 0.12, 1.55),
-    "soft": ("muffled", 0.48, 0.38, 0.9),
-    "absorbing": ("damped", 0.52, 0.92, 0.85),
-}
-
 FJORD_CURRENT = (2600.0, 280.0, 700.0, 180.0, 105.0)
 FJORD_GRAVITY_FIELD = (2850.0, 330.0, 500.0, 150.0, 18.0)
 SHADE_MEMORY_PLATE = (1320.0, 355.0, 116.0, 48.0)
@@ -91,6 +84,15 @@ class NornsShadeSystem:
     """Bounded, deterministic movement recorder and non-player playback actor."""
 
     def __init__(self, allowed_device_ids: tuple[str, ...] = SHADE_ALLOWED_INTERACTIONS) -> None:
+        if (
+            not isinstance(allowed_device_ids, tuple)
+            or any(
+                not isinstance(device_id, str)
+                or device_id not in SHADE_ALLOWED_INTERACTIONS
+                for device_id in allowed_device_ids
+            )
+        ):
+            raise ValueError("Norn's Shade interactions must use the authored allowlist.")
         self.allowed_device_ids = frozenset(allowed_device_ids)
         self.frames: list[dict[str, object]] = []
         self.mode = "idle"
@@ -130,8 +132,15 @@ class NornsShadeSystem:
             "interactDeviceId": interact_device_id,
         })
 
+    @staticmethod
+    def _valid_player_frame(player: Player) -> bool:
+        return all(
+            type(value) in (int, float) and math.isfinite(value)
+            for value in (player.x, player.y, player.width, player.height)
+        )
+
     def start_recording(self, player: Player) -> bool:
-        if not math.isfinite(player.x) or not math.isfinite(player.y):
+        if not self._valid_player_frame(player):
             return False
         self.clear()
         self.mode = "recording"
@@ -140,7 +149,10 @@ class NornsShadeSystem:
         return True
 
     def record_interaction(self, device_id: str) -> bool:
-        if not self.is_recording or device_id not in self.allowed_device_ids:
+        if (
+            not self.is_recording or not isinstance(device_id, str)
+            or device_id not in self.allowed_device_ids
+        ):
             return False
         if self.interaction_count + (1 if self.pending_interaction_id else 0) >= SHADE_MAX_INTERACTIONS:
             return False
@@ -148,7 +160,10 @@ class NornsShadeSystem:
         return True
 
     def record(self, delta_time: float, player: Player) -> bool:
-        if not self.is_recording or not math.isfinite(delta_time) or delta_time < 0:
+        if (
+            not self.is_recording or not math.isfinite(delta_time)
+            or delta_time < 0 or not self._valid_player_frame(player)
+        ):
             return False
         step_ms = min(delta_time * 1000.0, 100.0)
         self.recorded_ms = min(SHADE_MAX_DURATION_SECONDS * 1000.0, self.recorded_ms + step_ms)
@@ -362,11 +377,23 @@ class LevelNineteenPuzzle:
             return False
         if device.hidden and device.id not in self.revealed:
             return False
-        if device.id == SHADE_MEMORY_CACHE and not self.states[SHADE_MEMORY_SWITCH]:
+        if (
+            device.id == SHADE_MEMORY_CACHE
+            and not _same_typed_state(self.states[SHADE_MEMORY_SWITCH], True)
+        ):
             return False
-        if device.id == "shade-memory-sigil" and self.states[device.id]:
+        if (
+            device.id == "shade-memory-sigil"
+            and _same_typed_state(self.states[device.id], True)
+        ):
             return False
-        if device.id in ("shore-rune", "tide-rune", "sky-rune", SHADE_MEMORY_SWITCH, SHADE_MEMORY_CACHE) and self.states[device.id]:
+        if (
+            device.id in (
+                "shore-rune", "tide-rune", "sky-rune",
+                SHADE_MEMORY_SWITCH, SHADE_MEMORY_CACHE,
+            )
+            and _same_typed_state(self.states[device.id], True)
+        ):
             return False
         if device.id == "fjord-gate" and _same_typed_state(self.states[device.id], 1):
             return False
@@ -402,21 +429,32 @@ class LevelNineteenPuzzle:
             return self.last_hint
 
         if key == "fjord-gravity-anchor":
-            self.states[key] = (int(self.states[key]) + 1) % 3
-            self.last_hint = ("Gravity rune idle." if self.states[key] == 0 else
-                              "Fjord gravity well attracts you." if self.states[key] == 1 else
+            current = self.states[key]
+            if type(current) is not int or current not in range(3):
+                current = 0
+            self.states[key] = (current + 1) % 3
+            self.last_hint = ("Gravity rune idle." if self._same_typed_state(self.states[key], 0) else
+                              "Fjord gravity well attracts you." if self._same_typed_state(self.states[key], 1) else
                               "Fjord gravity well repels you.")
         elif key == "fjord-gate":
-            if not all(self.states[item] for item in ("shore-rune", "tide-rune", "sky-rune")):
+            if not all(
+                _same_typed_state(self.states[item], True)
+                for item in ("shore-rune", "tide-rune", "sky-rune")
+            ):
                 self.last_hint = "Restore all three fjord runes before aligning the gate."
                 return self.last_hint
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "The fjord gate aligns with the prism." if self.states[key] == 1 else f"Fjord gate orientation {self.states[key]}; align it to 1."
+            current = self.states[key]
+            if type(current) is not int or current not in range(4):
+                current = 0
+            self.states[key] = (current + 1) % 4
+            self.last_hint = ("The fjord gate aligns with the prism."
+                              if self._same_typed_state(self.states[key], 1)
+                              else f"Fjord gate orientation {self.states[key]}; align it to 1.")
         elif key == SHADE_MEMORY_CACHE:
             self.states[key] = True
             self.last_hint = "Norn memory cache opened. Optional memory recovered."
         elif key == SHADE_MEMORY_SWITCH:
-            if not self.states["shade-memory-plate"]:
+            if not _same_typed_state(self.states["shade-memory-plate"], True):
                 self.last_hint = "Replay your shade on the memory plate before opening the cache."
                 return self.last_hint
             self.states[key] = True
@@ -430,10 +468,24 @@ class LevelNineteenPuzzle:
         self.update(0.0)
         return self.last_hint
 
+    @staticmethod
+    def _valid_shade_actor(actor: object) -> bool:
+        if not isinstance(actor, dict):
+            return False
+        values = tuple(actor.get(key) for key in ("x", "y", "width", "height"))
+        if not all(
+            type(value) in (int, float) and math.isfinite(value)
+            for value in values
+        ):
+            return False
+        return 0 < values[2] <= 160 and 0 < values[3] <= 160
+
     def interact_from_shade(self, device_id: str, actor: dict[str, object] | None) -> bool:
         if self.completed or actor is None or device_id not in self.shade_device_ids or device_id != "shade-memory-sigil":
             return False
         if not self._requirements_met(device_id):
+            return False
+        if not self._valid_shade_actor(actor):
             return False
         x, y = float(actor["x"]), float(actor["y"])
         width, height = float(actor["width"]), float(actor["height"])
@@ -453,9 +505,11 @@ class LevelNineteenPuzzle:
         if actors is None:
             candidates = ()
         elif isinstance(actors, dict):
-            candidates = (actors,)
+            candidates = (actors,) if self._valid_shade_actor(actors) else ()
         else:
-            candidates = tuple(actor for actor in actors if isinstance(actor, dict))
+            candidates = tuple(
+                actor for actor in actors if self._valid_shade_actor(actor)
+            )
         px, py, pw, ph = SHADE_MEMORY_PLATE
         self.states["shade-memory-plate"] = any(
             float(actor["x"]) < px + pw
@@ -506,10 +560,10 @@ class LevelNineteenPuzzle:
             player.current_flow_x = vx
 
     def update_environment(self, player: Player | tuple[Player, ...], delta_time: float) -> None:
-        if not self.states["tide-rune"]:
+        if not _same_typed_state(self.states["tide-rune"], True):
             return
-        polarity = int(self.states["fjord-gravity-anchor"])
-        if polarity not in (1, 2):
+        polarity = self.states["fjord-gravity-anchor"]
+        if type(polarity) is not int or polarity not in (1, 2):
             return
         actors = player if isinstance(player, (tuple, list)) else (player,)
         x, y, radius, strength, stop_radius = FJORD_GRAVITY_FIELD
@@ -529,7 +583,10 @@ class LevelNineteenPuzzle:
         dt = max(0.0, float(delta_time))
         for device_id in tuple(self.reveal_timers):
             self.reveal_timers[device_id] = max(0.0, self.reveal_timers[device_id] - dt)
-            if self.reveal_timers[device_id] == 0 and not self.states.get(device_id, False):
+            if (
+                self.reveal_timers[device_id] == 0
+                and not _same_typed_state(self.states.get(device_id), True)
+            ):
                 self.revealed.discard(device_id)
                 del self.reveal_timers[device_id]
         self._refresh_light_network()

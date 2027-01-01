@@ -1,6 +1,6 @@
 """Pygame scene renderer using the original character, enemy and guardian sprite sheets.
 
-Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003.
+Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003, OG-L19-002.
 """
 
 from __future__ import annotations
@@ -1066,8 +1066,12 @@ class Renderer:
             label = self.small_font.render(signatures[surface.material], True, (233, 244, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 19))
 
-        polarity = int(puzzle.states["fjord-gravity-anchor"])
-        if puzzle.states["tide-rune"] and polarity in (1, 2):
+        polarity = puzzle.states.get("fjord-gravity-anchor")
+        if (
+            type(polarity) is int
+            and puzzle.states.get("tide-rune") is True
+            and polarity in (1, 2)
+        ):
             gx, gy, radius, _strength, _stop = FJORD_GRAVITY_FIELD
             sx, sy = camera.world_to_screen(gx, gy)
             colour = (120, 213, 255) if polarity == 1 else (255, 183, 142)
