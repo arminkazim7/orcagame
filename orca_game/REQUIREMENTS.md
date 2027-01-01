@@ -285,6 +285,8 @@ Acceptance targets: `tests/test_app_controls.py`, `tests/test_coop.py`, `tests/t
 
 ### `app.py` — OG-APP-001..008 *(source reviewed; runtime acceptance unverified)*
 
+**OG-APP-008 — Application controller lifecycle, event routing and portable save eligibility.** The controller must keep campaign, custom, Tide Trial and standalone boss-mode state isolated; route events without leaking menu input into gameplay; validate imports before transactional commit; export only restorable campaign/bonus checkpoints; and preserve the previous campaign checkpoint during non-resumable boss-mode play. The async bootstrap owns Pygame/Pygbag initialization, frame presentation, browser upload hookup and orderly shutdown.
+
 **Bootstrap and custom-level entry.**
 - `parse_level_argument` is shared by the Python entry points. No `--level` means campaign/menu startup; a missing value or another option in its place raises the documented usage error.
 - `create_custom_level_game(path)` loads the original bytes and parsed document, rejects every validation error before constructing `Game`, converts the document and objective, then binds the isolated custom resume store to SHA-256 of the exact source bytes and the sibling `.resume.json` path. Replacing/editing the source invalidates the previous custom checkpoint.
