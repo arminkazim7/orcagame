@@ -59,7 +59,7 @@ Each source file receives a stable module-baseline requirement ID. These IDs est
 | OG-CORE-MOD-045 | `orca_game/light_beams.py` | Trace bounded mirror/prism/receiver/occluder networks with typed state requirements and deterministic hit ordering. | Requirement added here; light-beam tests. |
 | OG-CORE-MOD-046 | `orca_game/ecosystem_fields.py` | Evaluate deterministic authored field acceleration only; do not move actors, mutate puzzle state or perform collision in this pure calculation layer. | Requirement added here; ecosystem field tests. |
 | OG-CORE-MOD-047 | `orca_game/predator_prey.py` | Validate species/relationship data and compute deterministic target, ownership, hunt and lifecycle proposals without directly mutating scene state. | Requirement added here; predator-prey tests. |
-| OG-CORE-MOD-048 | `orca_game/predator_prey_runtime.py` | Apply bounded predator/prey frame transactions with authorized captures and rollback-safe proposals; preserve authored roster and reset semantics. | Requirement added here; custom runtime tests. |
+| OG-CORE-MOD-048 | `orca_game/predator_prey_runtime.py` | Construct only explicitly authored bounded predator/prey rosters; adapt pure hunt proposals into atomic frame commits, authorized capture outcomes, school/refuge/recovery behavior and profile-bound snapshots. Reject invalid public inputs and restore data before any live-state mutation. | OG-ECOLOGY-001..007; runtime and custom-puzzle tests. |
 | OG-CORE-MOD-049 | `orca_game/school_runtime.py` | Own bounded authored school rosters, deterministic scatter destinations and collision-aware member movement; prevent unbounded actor creation. | Requirement added here; school runtime tests. |
 | OG-CORE-MOD-050 | `orca_game/tide_trials.py` | Generate deterministic daily trials/share codes; validate arena geometry and prove solvability with deterministic solver/replay; isolate from campaign systems. | Mapped cross-cutting; Tide Trial tests. |
 | OG-CORE-MOD-051 | `orca_game/custom_puzzle.py` | Adapt validated custom-level data to runtime device/objective behavior; enforce typed state equality, explicit capability dispatch and clean reset semantics. | Mapped; custom puzzle tests. |
@@ -774,6 +774,12 @@ School scatter destinations are deterministic, stable regardless of member itera
 
 **OG-ECOLOGY-006 — Snapshot and restore** *(implemented-unverified)*  
 Predator/prey and school snapshots preserve stable roster/member identity, state, ownership and bounded processed-event history. Validate against the fresh authored profile and restore atomically; do not manufacture a roster or ecosystem for a campaign level with no authored profile.
+
+**OG-ECOLOGY-007 — Runtime adapter input and checkpoint boundary** *(implemented-unverified)*  
+- Construct only from exact schema-version integer 1, finite ordered world bounds, a bounded roster (≤256), at least one explicit directed relationship, unique actor IDs, known species, finite actor motion and positions inside bounds. Reject boolean-as-number/version values.
+- Keep refuges and occluders to ≤32 finite rectangles each; puzzle tags and recovery targets are unique/profile-bound; recovery targets apply only to prey; `return_to_school` requires a target for every matching prey actor. Recovery speed remains finite and within 1–260 px/s.
+- Each update accepts finite non-negative numeric delta (boolean rejected; simulation step capped at 0.25 s), a state mapping, at most 64 ecosystem fields and at most 32 additional occluders. Validate external occluder rectangles before invoking pure frame helpers. Zero delta performs no mutation.
+- Checkpoints have exactly the version-1 top-level fields, preserve the complete authored roster and stable IDs, and validate actor coordinates/motion/lifecycle, exclusive predator/prey ownership against a matching relationship, recognized hunt states and finite non-negative timers, unique nonblank processed-event IDs (≤512), and exact non-negative integer tick ID. Restore is all-or-nothing; invalid data must not mutate any live field. Schema additions require a version bump.
 
 Acceptance targets: tests/test_predator_prey.py, tests/test_school_runtime.py, tests/test_custom_environment.py, tests/test_resume_data.py.
 
