@@ -94,7 +94,7 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 |---|---|---|---|
 | `orca_game/save_data.py` | 587 | partial | 2026-12-21: PR #559 adds real calendar-date validation for Tide Trial record keys, including leap-day acceptance and impossible-date rejection; broader migration/import and persistence paths remain pending |
 | `orca_game/resume_data.py` | 1094 | partial | 2027-01-01: inspected snapshot serialization, generic puzzle-state restore, specialized puzzle_resume validation/restore dispatch; added Level 17 state-map and specialized core/phase payload validation. Full 1,094-line module and all platform/storage failure paths not re-reviewed in this pass |
-| `orca_game/save_transfer.py` | 76 | pending | |
+| `orca_game/save_transfer.py` | 141 | reviewed | 2027-01-01: full desktop/browser transfer adapter inspected. OG-PERSIST-006 adds 1 MB UTF-8 cap, safe JSON basename, callable upload listener, platform guards and picker cancellation/cleanup semantics. Desktop export remains same-directory temp+flush+fsync+os.replace with cleanup on failure; desktop import reads bounded bytes and rejects invalid UTF-8. Added browser hook mocks and desktop oversize/cancel/read tests. Tests not executed; real Pygbag/native dialog acceptance pending |
 | `orca_game/import_transaction.py` | 68 | pending | |
 | `orca_game/javascript_live_import.py` | 1534 | pending | |
 
