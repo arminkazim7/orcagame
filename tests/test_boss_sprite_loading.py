@@ -1,4 +1,4 @@
-"""Exercise original campaign guardian SVG rasterization with SDL's dummy driver."""
+"""Exercise original campaign and Echo guardian sprite rasterization with SDL's dummy driver."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 import pygame
 import pytest
 
-from orca_game.boss_sprites import BOSS_IDS, BossSpriteSheets
+from orca_game.boss_sprites import BOSS_IDS, ECHO_BOSS_IDS, BossSpriteSheets
 from orca_game.bosses import BossSystem
+from orca_game.bonus_runtime import EchoEncounter
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -33,7 +34,6 @@ def test_original_coral_warden_svg_rasterizes_to_24_frames(pygame_surface):
     assert sheets._frames["coral-warden"][0][0].get_size() == (512, 512)
 
 
-
 @pytest.mark.parametrize("boss_id", BOSS_IDS)
 def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes(
     boss_id, pygame_surface
@@ -48,6 +48,54 @@ def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_size
 
         assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
         assert pygame.mask.from_surface(surface).count() > 0
+
+
+@pytest.mark.parametrize("stage,boss_id", enumerate(ECHO_BOSS_IDS, start=1))
+def test_each_echo_guardian_rasterizes_and_draws_at_desktop_and_browser_sizes(
+    stage, boss_id, pygame_surface
+):
+    sheets = BossSpriteSheets()
+
+    for width, height in ((960, 540), (1280, 720)):
+        surface = pygame.Surface((width, height), pygame.SRCALPHA)
+        encounter = EchoEncounter(stage, (width * 0.2, height * 0.65, width * 0.6, 210))
+
+        assert encounter.boss.id == boss_id
+        assert sheets.draw(surface, encounter.boss, 0, 0), sheets.error_for(boss_id)
+        assert pygame.mask.from_surface(surface).count() > 0
+
+
+def test_non_square_png_frames_keep_their_aspect_ratio_when_drawn(pygame_surface):
+    sheets = BossSpriteSheets()
+    encounter = EchoEncounter(2, (192, 420, 576, 210))
+    boss_id = encounter.boss.id
+
+    assert boss_id == "ruin-colossus-echo"
+    assert sheets.draw(pygame.Surface((960, 540), pygame.SRCALPHA), encounter.boss, 0, 0)
+    scaled = next(frame for key, frame in sheets._scaled.items() if key[0] == boss_id)
+    source = sheets._frames[boss_id][0][0]
+
+    assert scaled.get_width() <= round(max(encounter.boss.w, encounter.boss.h) * 1.6)
+    assert scaled.get_height() <= round(max(encounter.boss.w, encounter.boss.h) * 1.6)
+    assert scaled.get_size() == _expected_fit(source, round(max(encounter.boss.w, encounter.boss.h) * 1.6))
+    assert abs(scaled.get_width() / scaled.get_height() - source.get_width() / source.get_height()) < 0.01
+
+
+def _expected_fit(frame, max_size):
+    width, height = frame.get_size()
+    scale = max_size / max(width, height)
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def test_non_square_png_preview_keeps_its_aspect_ratio(pygame_surface):
+    sheets = BossSpriteSheets()
+    preview = sheets.preview("ruin-colossus-echo", 80)
+
+    assert preview is not None
+    source = sheets._frames["ruin-colossus-echo"][0][0]
+    assert preview.get_width() <= 80
+    assert preview.get_height() <= 80
+    assert abs(preview.get_width() / preview.get_height() - source.get_width() / source.get_height()) < 0.01
 
 
 def test_png_boss_sheet_is_preferred_and_sliced_into_24_frames(tmp_path, pygame_surface):
@@ -71,6 +119,7 @@ def test_png_boss_sheet_is_preferred_and_sliced_into_24_frames(tmp_path, pygame_
     assert len(sheets._frames["coral-warden"]) == 6
     assert all(len(row) == 4 for row in sheets._frames["coral-warden"])
     assert sheets._frames["coral-warden"][5][3].get_at((0, 0)) == (130, 100, 180, 255)
+
 
 def test_coral_warden_ascendant_png_uses_its_six_by_six_template(pygame_surface):
     sheets = BossSpriteSheets()
@@ -105,7 +154,6 @@ def test_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface)
     for column in range(6):
         frame = sheets._frames["coral-warden-ascendant"][0][column]
         assert frame.get_at((0, 0)) == (20, 30 + column * 30, 180, 255)
-
 
 
 def test_ruin_colossus_echo_png_uses_its_six_by_six_template(pygame_surface):
