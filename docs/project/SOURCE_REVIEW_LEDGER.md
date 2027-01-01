@@ -84,7 +84,7 @@ At this ledger snapshot, the implementation review counts are 39 pending, 8 part
 | `orca_game/bonus_runtime.py` | 586 | pending | |
 | `orca_game/bonus/data.py` | 1373 | pending | |
 | `orca_game/bonus/bosses.py` | 780 | pending | |
-| `orca_game/bonus/levels.py` | 199 | pending | |
+| `orca_game/bonus/levels.py` | 205 | reviewed | 2027-01-01: full builder inspected: source-level selection, stable world metadata, nearest-floor placement, enemy spawn and pickup snapping, Echo hazard/platform/collectible transforms, boss arena and Convergence identity. Found and fixed shared WORLD_THEMES mutation from create_level; now deep-copies theme. Enforced exact integer source/bonus indices and removed unreachable one-way platform offset (create_level intentionally omits one-way platforms); added all-seven solid-platform parity and theme mutation regressions. Tests not executed. |
 | `orca_game/bonus/__init__.py` | 9 | pending | |
 | `orca_game/tide_trials.py` | 641 | pending | |
 
