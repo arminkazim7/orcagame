@@ -7,7 +7,7 @@ import pytest
 
 from orca_game.game import Game
 from orca_game.level_fourteen import (
-    BUOYANCY_STIFFNESS, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
+    BUOYANCY_STIFFNESS, FLOES, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
     WATER_DRAG, LevelFourteenPuzzle,
 )
 from orca_game.models import Player
