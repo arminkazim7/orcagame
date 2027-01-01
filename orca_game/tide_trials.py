@@ -676,12 +676,6 @@ class TideTrialPuzzle:
         self.last_interaction_id = key
         if key == "echo-core":
             self.last_hint = "Swim into the Echo core to push it through both cradles."
-        elif key in ("west-cradle", "east-cradle"):
-            if self.states.get("echo-core", 0) < 2:
-                self.last_hint = "Move the Echo core into the far cradle first."
-            else:
-                self.states[key] = True
-                self.last_hint = device.label + " aligned."
         elif key == "echo-switch":
             self.states[key] = True
             self.last_hint = "Echo switch awakened."
