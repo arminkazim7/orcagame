@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Source review continuation — `orca_game/world.py` (OG-WORLD-001)
+- Source files created/modified: `orca_game/REQUIREMENTS.md`, `tests/REQUIREMENTS.md`, `tests/test_campaign.py`, `tests/test_puzzle_data_parity.py`, `tests/test_import_all_levels_playable.py`, `tests/test_campaign_current_echo_parity.py`, `docs/project/SOURCE_REVIEW_LEDGER.md`, this handoff.
+- Public API (exports, args, return values, events): Reviewed `CampaignLevel`, `Hazard`, `Decoration`, `EnemySpawnPoint`, `Collectible`, `TrenchLightSource`, `campaign_floors`, `validate_campaign_level`, `create_campaign_level`; exact contracts recorded under OG-WORLD-001.
+- Dependencies and expected interfaces: `Platform`, campaign world catalogue, global world dimensions, Arctic `SurfaceProfile`, level-design contracts and source-parity fixture.
+- State fields read: Authored stage identity, dimensions, start/exit, platforms, hazards, decorations, enemy spawn references, collectibles, optional boss/surface/trench-light metadata and optional mechanic-data slots.
+- State fields this module may mutate: None in a live run. Construction returns new frozen catalogue records; optional mapping payloads are shallowly mutable and must be copied/validated by consumers before mutation.
+- Setup and usage instructions: Use `create_campaign_level(level_number)` for a fresh, validated campaign record. Only built-in integer IDs 1–21 are accepted; invalid inputs raise `ValueError`. Per-level mechanic behavior remains owned by the dedicated puzzle/runtime modules.
+- Test command: `pytest tests/test_campaign.py tests/test_puzzle_data_parity.py tests/test_campaign_current_echo_parity.py tests/test_import_all_levels_playable.py tests/test_rendering_parity.py`; for source fixture coverage set `ORCA_REQUIRE_EXTENDED_PUZZLE_PARITY=1` after CI has generated the extended fixture.
+- Tests actually executed: None; this was a GitHub source/assertion review session without a checked-out runtime environment.
+- Passed / failed / not run: No tests or compile checks run. No Pygbag build, native desktop session, real browser session or visual acceptance run.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-WORLD-001 source and relevant assertions reviewed; implemented, execution unverified.
+- Known issues and limitations: `validate_campaign_level` validates the listed catalogue structure, not every optional profile schema, color token or all geometry bounds; optional payloads remain the responsibility of their consuming subsystems. Extended source-layout parity is mandatory in CI but may skip in local runs without the extended fixture.
+- Integration notes and initialization order: Requirements now specify the exact 21-level builder registry, world mapping, geometry/validation/floor/pickup rules, boss IDs, trench lights, Arctic surface profiles, flora and acceptance tests. Corrected stale requirement text from `NotImplementedError` to `ValueError`. Ledger promoted world.py from partial to reviewed; next first outstanding ledger row remains `orca_game/game.py` (partial).
