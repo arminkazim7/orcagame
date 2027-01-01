@@ -172,7 +172,7 @@ This inventory extends the audit to every currently tracked non-Python path. The
 | `.github/workflows/editor-acceptance.yml` | Run cross-platform headless editor regression tests and produce a Pygbag build artifact on PR/manual dispatch. | Text content inspected in this pass. |
 | `.github/workflows/pygame-port.yml` | Run parity fixture refresh, package compile/import, full pytest suite, and browser build for Pygame changes. | Text content inspected in this pass. |
 | `.github/workflows/python-port.yml` | Run package/test compile, full pytest and world-map benchmark on main/feature pushes and PRs. | Text content inspected in this pass. |
-| `.github/workflows/render-alternative-boss-pngs.yml` | Render and verify alternate boss SVG sheets to PNG, then commit only changed canonical sheet.png outputs. | Text content inspected in this pass. |
+| `.github/workflows/render-alternative-boss-pngs.yml` | Render only variants whose SVG is the authoritative atlas for the matching runtime grid; never overwrite a separately authored 6×6 PNG with a 4×6 SVG raster. Verify per-boss dimensions, grid metadata and alpha before committing. | Text inspected; currently shares a fixed-size 4×6 renderer, creating a conflict risk for the six-column Coral Warden Ascendant and Ruin Colossus Echo PNGs. |
 | `.gitignore` | Exclude local caches, build outputs and generated test artifacts without hiding authored source, fixtures or required reports. | File/path identified; payload-level or runtime verification remains pending. |
 | `AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | Text content inspected in this pass. |
 | `README.md` | Provide current player-facing installation, controls, campaign, mechanics and usage guidance consistent with runtime behavior. | Text content inspected in this pass. |
@@ -266,6 +266,12 @@ This inventory extends the audit to every currently tracked non-Python path. The
 | `tests/failedtests` | Retain the repository's test failure triage artifact only if its format and maintenance role are documented; otherwise classify as obsolete/generated. | File/path identified; payload-level or runtime verification remains pending. |
 | `tests/fixtures/puzzle-data-parity.json` | Provide the checked-in deterministic source-derived parity fixture consumed by tests; refresh only from the pinned JavaScript reference and verify freshness. | File/path identified; payload-level or runtime verification remains pending. |
 
+
+
+
+### Cross-file issue found during artifact review
+
+- **Boss PNG generation conflict (open requirement):** `orca_game/boss_sprites.py` has per-boss PNG grid metadata for the 6×6 Coral Warden Ascendant and Ruin Colossus Echo atlases. Their SVG sources remain 4×6/2048×3072, while `tools/render_alternative_boss_pngs.py` rasterizes every variant to 2048×3072 and `.github/workflows/render-alternative-boss-pngs.yml` runs that renderer on SVG changes. The workflow can therefore replace a valid 6×6 PNG with a 4×6 PNG while the runtime still slices it as 6×6. The generator and workflow need per-variant authority/grid metadata and a regression that proves the six-column PNGs are not overwritten or mis-sliced. This is a source-review finding, not a verified runtime reproduction; no workflow was run.
 
 ## Python test-file requirements (101 files)
 
