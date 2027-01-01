@@ -287,3 +287,52 @@ The following requirements capture the merged fixes in PRs #642–#658. They des
 - The default co-op partner remains the authored raccoon character; test expectations must follow the runtime contract rather than a transient local change.
 - Custom editor layer enumeration must include each collection item once, keyed by its collection name and source index.
 - Pressure warning timers must settle at exact zero before scheduling their pending burst, avoiding tiny positive/negative floating-point residue at the transition.
+
+
+## Full two-week merged-fix requirements audit (2026-12-18–2027-01-01)
+
+This section supplements the module-specific contracts above and records the broader merged work reviewed across PRs #455–#659. It is an implementation/requirements reconciliation, not a claim that every historical test or manual acceptance gate has passed.
+
+### Live-save import and persistence
+- Echo 3 `void-tide` and Echo 6 `deep-pressure-pulse` snapshots preserve validated phase identity, finite phase cursor, authored period, active/rest window and offset across import and resume. Reject out-of-range or mismatched phase data before mutating live state.
+- Hostile projectile snapshots retain the firing enemy/guardian identity. Validate that identity against the active roster and route imported projectiles to the matching runtime. Legacy snapshots without owner IDs remain readable only through conservative fallback; reject unknown owners and do not guess when attribution is ambiguous.
+- Level 2 predator/prey resume state is accepted only when its roster, actor references, hunt ownership, relationship IDs, hunt-state keys and event ledger validate against a fresh authored runtime. Do not synthesize a default ecosystem runtime for campaign snapshots when Level 2 has no authored profile; reject injected checkpoints before restore.
+- Portable imports must be rejected during custom runs before parsing or replacement-game construction. Back up profile and resume stores before a confirmed import; commit transactionally and roll back both stores on failure. Desktop exports use a same-directory temporary file, flush and atomic replace.
+- Save migrations preserve older supported schemas, validate newly introduced IDs/fields, and do not fabricate progression. Explorer clears, Boss Mode defeated IDs and remapped Shade controls must round-trip without conflating campaign completion or resume state.
+
+### Campaign, difficulty and standalone encounters
+- The canonical campaign is seven regular worlds and 21 levels, with stable IDs and three-level world groupings sourced from the campaign catalogue. World 8 remains the bonus/Echo/Convergence grouping, not an eighth regular world.
+- Explorer is a peaceful campaign difficulty: regular enemy attacks and guardian attacks are suppressed, player damage/fall penalties are disabled, while puzzle and weak-point progression remain playable. Persist and validate the mode.
+- World-map completion presentation distinguishes Easy, Hard and Explorer clears while retaining the combined completion set used for unlocks.
+- Boss Mode launches any registered standard or alternate campaign guardian, plus Primordial Convergence, directly in its arena. Boss Mode clears are independent of campaign completion, badge progression and campaign resume. Persist defeated boss/variant IDs and validate them against the selector roster.
+- Campaign boss arenas start when either co-op diver enters the boundary. The default Player 2 character is the raccoon; do not let a temporary test fixture redefine the runtime default.
+
+### Simulation, custom levels and co-op
+- Custom puzzle device conditions compare both type and value: boolean `True` is not integer `1`. Apply this consistently to movable-object locks, water-volume gates/hold conditions, pressure emitters and optical receiver references.
+- Pressure emitter runtime state is keyed by emitter identity, not only shared controller identity. Queue rising-edge bursts while cooling down; cancel queued work when the controller becomes inactive. Bound warning timers at zero.
+- Tide Trials are mode-isolated from campaign systems even when they reuse a campaign realm number. Do not construct campaign pressure, Shade, floe, platform or entity-current systems based on realm number alone; dispatch by exact puzzle type or explicit capability.
+- Puzzle update contracts and campaign objective/completion messaging use explicit registries/capabilities. Unknown puzzle runtime types fail clearly rather than silently inheriting a generic update fallback.
+- Keep simulation order stable when extracting helpers. Game initialization, player movement, boss, puzzle, custom environment, pressure/enemy and environment-transition validation/commit phases must preserve their prior order and validate candidates before mutating live state.
+- Co-op input release clears both divers and touch/mouse-held actions when opening options. Menu-origin key events must not leak into newly started gameplay. Partner anchor interaction edges are tracked independently. Both divers receive shared sonar feedback, including positional returns, edge markers and accessible captions.
+- Player calls emit their global audio feedback in all modes; puzzle listeners opt in through an explicit capability. Seedshot hits dispatch to the matching shootable puzzle device ID. Active gameplay messages must not be overwritten by recurring exit hints.
+- Transient audio and journal event queues remain bounded (256 and 128 respectively) and evict oldest entries when consumers lag.
+
+### World, pickups, hazards and editor
+- Campaign levels are dispatched through an explicit 1–21 builder registry. Invalid IDs and malformed authored records raise clear errors. Campaign validation covers stable IDs, finite geometry, bounds, spawn indices, collectible kinds and power-up consistency.
+- Campaign floor identity comes from explicit authored platform IDs, not size heuristics. `campaign_floors()` accepts both campaign records and platform tuples where geometry transformations require either form.
+- Pickup placement checks hazards that overlap the pickup's vertical collision band and uses hazard-aware floor support; pearls retain their authored placement behavior. Preserve the deliberate Level 6 8,200 px arena divergence from the archived 4,800 px base layout.
+- Native editor placement supports tide pools with a single click, unique pool IDs, exact unsnapped drag deltas, and Tab/Shift+Tab traversal including fixed start/exit anchors and native profile objects. Browser editor mode uses a cooperative async frame loop and a dedicated `?editor=1` route; desktop and browser entry points remain distinct.
+- Tide-memory pools use bounded animated waterlines, paired sluice/bell controls, validated geometry/references, buoyancy and drag, and editor selection/resize/save-load support.
+- Level 5 magnetic/pressure assistance and Level 6 sanctuary route/weak-point affordances retain their authored puzzle intent and have dedicated regression expectations.
+
+### Presentation, audio and assets
+- The score HUD exposes progress to the next life using the shared 10,000-point threshold without changing score awards; the semantic label includes remaining points and progress resets at a life milestone.
+- Deep Sea Trench Levels 7–9 use authored darkness/lantern profiles, bounded light counts, player-light reservations and platform occlusion. The seasonal original soundtrack is selected for local-calendar dates December 24–31 inclusive and overrides campaign/boss music selection only within that window.
+- Renderer font instances are cached by pixel size; do not claim a performance improvement until representative platform profiling measures it.
+- Boss atlas loading is asset-specific: preserve actual grid metadata, proportional crop boundaries, source-frame aspect ratio and deterministic PNG selection. Canonical `sheet.png` wins; one descriptive PNG is acceptable; multiple noncanonical PNGs are an error; SVG is the fallback only when no PNG exists.
+- Seven standard and seven alternate guardians are selectable/renderable in Boss Mode; Echo/alternate sprite identity remains distinct from the base combat-mechanics identity.
+
+### Acceptance and evidence
+- Keep automated pytest/compile checks, Pygbag package builds, real browser interaction, desktop play, visual parity, co-op and assistive-technology checks as separate evidence gates.
+- Historical uploaded test reports are not current green baselines. Test expectations must follow authored defaults and ownership: no duplicate default Level 2 ecosystem, raccoon Player 2 default, Level 13 breath owned by shared `BreathSystem`, and editor layers enumerated once.
+- Every future requirements update must record the exact merged PR range, modules/contracts touched, tests actually executed, and any pending manual/performance acceptance. Never infer test success from a merged PR.
