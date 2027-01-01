@@ -440,6 +440,9 @@ def test_level_sixteen_puzzle_states_reject_boolean_integer_and_float_aliases():
 
     puzzle = LevelSixteenPuzzle()
     puzzle.states["north-station-valve"] = 1
+    puzzle.pressure_warning_seconds = 0.01
+    puzzle.update(0.05)
+    assert puzzle.pressure_pulse_seconds == 0.0
     assert puzzle._requirements_met("north-pressure-core") is False
     puzzle._update_water_surface(0.05)
     assert puzzle.water_surface_y == 395.0
@@ -453,6 +456,10 @@ def test_level_sixteen_puzzle_states_reject_boolean_integer_and_float_aliases():
     puzzle.states["north-deflector"] = 2.0
     assert puzzle._requirements_met("hidden-sponge-receiver") is False
     assert puzzle.nearest(at(1450, 335)).id == "north-deflector"
+    player = Player(x=900, y=300)
+    puzzle.update(0.05, player)
+    assert player.vx == 0.0
+    assert player.vy == 0.0
     assert puzzle.sonar(at(2500, 330)) == ()
 
     puzzle.interact(at(1450, 335))
