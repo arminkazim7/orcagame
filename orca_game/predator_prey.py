@@ -258,6 +258,7 @@ def select_prey_target(
     if (type(target_release_multiplier) not in (int, float) or
             not math.isfinite(target_release_multiplier) or not 1 <= target_release_multiplier <= 2):
         raise ValueError("target_release_multiplier must be finite and between 1 and 2")
+    walls = tuple(tuple(rect) for rect in occluders)
     for rect in walls:
         if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
             raise ValueError("occluders must be finite [x, y, width, height] rectangles")
@@ -636,7 +637,6 @@ def step_predator_prey_frame(
         if predator.get("active") is True:
             species_id = predator.get("species_id")
             predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
-    walls = tuple(tuple(rect) for rect in occluders)
     if any(not _non_empty(tag) for tag in active_puzzle_tags):
         raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
