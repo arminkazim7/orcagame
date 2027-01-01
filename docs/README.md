@@ -33,3 +33,6 @@ This directory contains the maintained technical, design and acceptance document
 - Keep current player instructions in the root README, not in a second player-guide document.
 - Record implementation contracts and actual verification evidence separately. Automated tests, desktop playtesting and Pygbag/browser acceptance are independent gates.
 - Treat old handoffs and archived reports as historical records; do not present them as current acceptance evidence.
+
+
+- [File-level implementation requirements audit](project/FILE_REQUIREMENTS_AUDIT.md) — per-file contracts for Python runtime, editor, persistence, rendering, campaign and tool modules.
