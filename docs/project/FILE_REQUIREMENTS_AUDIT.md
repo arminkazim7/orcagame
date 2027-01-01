@@ -456,3 +456,19 @@ Reviewed `tests/test_javascript_live_import.py` assertion sections and the input
 - **Integration gap:** this converter returns a validated snapshot and note but deliberately does not write resume data itself. The caller's transaction/persistence behavior and user-facing import flow must be audited separately; no end-to-end UI import was executed here.
 
 No tests, compile checks, browser runs, or desktop acceptance runs were executed for this documentation/source-review pass.
+
+
+
+### JavaScript live-save import — stage and survival coverage extension
+
+A further pass over later sections of `tests/test_javascript_live_import.py` extends the focused coverage recorded above:
+
+- Parameterized campaign identity tests cover all 21 campaign stages and assert each converted snapshot passes `validate_resume` with the expected level.
+- Parameterized Echo identity tests cover all seven Echo stages; a separate test covers the convergence finale and its unlock evidence.
+- Parameterized Echo/finale encounter tests cover all eight bonus-stage guardians, regular enemies, and owner-mapped projectiles. They also restore the converted snapshot into a new game, compare the restored Echo walker state, take a fresh snapshot, and validate the round trip.
+- A deterministic RNG test asserts identical source snapshots derive identical Echo RNG state, while a changed boss attack timer changes that derived state. The converter note explicitly documents that JavaScript does not persist its `Math.random` state.
+- Dedicated tests cover Level 13 breath timer conversion, Level 19 Norn shade trace conversion and invalid trace rejection, Level 18 pressure-depth conversion for both divers, and out-of-range/inconsistent pressure-depth rejection.
+- The all-campaign-level identity test supplies the required environment payload shape for Levels 13, 16–19 and asserts each result is accepted by `validate_resume`. This is a conversion/validation check, not a complete gameplay parity test for every environment mechanic.
+- **Remaining qualification:** the review did not execute these tests. The campaign identity test uses the default minimal actor/puzzle fixture plus selected stage-specific environment data; it does not prove every optional source field or every possible runtime state is mapped. The Echo restore/round-trip assertion is stronger but is not a full playthrough test.
+
+This extension narrows the earlier stated uncertainty: the reviewed module does have explicit all-21 campaign, seven Echo, finale, Level 13 breath, Level 18 pressure, and Level 19 shade coverage. It does not remove the need for broader end-to-end import UI and persistence transaction tests.
