@@ -1080,8 +1080,8 @@ def step_prey_lifecycle_recovery(*, actor, target, bounds, dt, speed=90.0, obsta
             type(actor.get("active")) is not bool or
             any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
                 for key in ("x", "y")) or
-            actor.get("lifecycle_state") not in recoverable or
-            actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
+            not isinstance(actor.get("lifecycle_state"), str) or actor.get("lifecycle_state") not in recoverable or
+            not isinstance(actor.get("recovery_policy"), str) or actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
         raise ValueError("invalid prey lifecycle recovery actor")
     if actor["recovery_policy"] == "remain_absent":
         return {"actor": dict(actor), "recovered": False, "absent": True}
@@ -1111,7 +1111,8 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             any(not isinstance(actor, Mapping) or not valid_id(actor.get("id")) or
                 type(actor.get("active")) is not bool or
                 (actor.get("lifecycle_state") is not None and
-                 actor.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES)
+                 (not isinstance(actor.get("lifecycle_state"), str) or
+                  actor.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES))
                 for actor in roster) or
             len({actor["id"] for actor in roster}) != len(roster) or
             len(processed) > 4096 or any(not _non_empty(event_id) for event_id in processed) or
@@ -1127,7 +1128,7 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             not isinstance(prey, Mapping) or not isinstance(predator, Mapping) or
             not valid_id(prey.get("id")) or not valid_id(predator.get("id")) or
             prey["id"] == predator["id"] or
-            prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
+            not isinstance(prey.get("lifecycle_state"), str) or prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
             type(prey.get("active")) is not bool or
             prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
             (prey["lifecycle_state"] == "consumed") != (prey["active"] is False) or
