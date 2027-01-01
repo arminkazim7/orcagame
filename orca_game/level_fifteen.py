@@ -145,20 +145,21 @@ class LevelFifteenPuzzle:
             self.sequence_progress += 1
             self.last_hint = f"{device.label} restored in the aurora sequence."
         elif key == "prism-wheel":
-            if not self.states["crown-beacon"]:
+            if not self._matches_state(self.states["crown-beacon"], True):
                 self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
                 return self.last_hint
             orientation = self.states[key]
             if type(orientation) is not int or orientation not in range(4):
                 orientation = 0
             self.states[key] = (orientation + 1) % 4
-            self.last_hint = "The prism wheel focuses the aurora route." if self.states[key] == 2 else f"Prism wheel orientation {self.states[key]}; align it to 2."
+            self.last_hint = "The prism wheel focuses the aurora route." if self._matches_state(self.states[key], 2) else f"Prism wheel orientation {self.states[key]}; align it to 2."
         elif key == "vault-frost-relay":
             self.states[key] = True
             self.frost_control_active = self.frost_temperature <= self.frost_control_activate_at
             self.last_hint = "VAULT FROST RELAY ENGAGED — thermal control online."
         elif key == "hidden-archive-receiver":
-            if not (self.states["aurora-prism"] and self.states["aurora-ice-prism"]):
+            if not (self._matches_state(self.states["aurora-prism"], True)
+                    and self._matches_state(self.states["aurora-ice-prism"], True)):
                 self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
                 return self.last_hint
             self.states[key] = True
