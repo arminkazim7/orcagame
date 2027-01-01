@@ -1,0 +1,19 @@
+# Tooling requirements
+
+Requirements for repository-maintenance and asset-generation tools. Tools must be deterministic, scoped to their declared inputs and safe by default; destructive or generated-file operations must validate before writing.
+
+## Per-file requirements
+
+| File | Requirement | Existing status note |
+|---|---|---|
+| `tools/benchmark_world_map.py` | Measure cached world-map steady-state rendering under documented SDL dummy settings and report reproducible timing; benchmark is evidence, not a functional test. | Requirement added here; WMP-002 pending measured run. |
+| `tools/integrate_boss_sprite.py` | Legacy Coral Warden-only installer: accept the documented 4×6, 2048×3072 atlas and install it as `assets/bosses/coral-warden/sheet.png`; reject other dimensions. It is not a generic installer for the newer 6×6 Echo atlases, which use their own asset registration/rasterization path. | Source inspected; fixed 4×6 scope confirmed. Keep the tool-specific contract separate from runtime per-boss atlas metadata. |
+| `tools/render_alternative_boss_pngs.py` | Rasterize only variants whose SVG is authoritative; use each variant's declared grid and never replace a custom 6×6 PNG with a 4×6 SVG raster. Validate dimensions, alpha and frame layout against boss_sprites metadata before writing. | Text inspected; current fixed 2048×3072 output does not encode per-variant columns and can overwrite six-column custom PNGs. |
+| `tools/test_report.py` | Parse test reports defensively, distinguish failures/skips/missing data and never treat stale archived reports as the current test baseline. | Requirement added here; report parser tests. |
+
+## Shared tooling invariants
+
+- Dry-run modes must not write files; normal runs must preserve completed checklist/report state where applicable.
+- Asset installers must declare their supported variant and grid rather than acting as universal installers.
+- Test-report parsers must distinguish failures, skips, missing data and stale reports; archived reports are never the current baseline.
+- Benchmarks report reproducible measurements and are not substitutes for functional tests.
