@@ -70,12 +70,23 @@ def render_variant(
     expected_size = (width, height)
 
     if not svg_authoritative:
-        if not target.is_file():
+        candidates = sorted(folder.glob("*.png"))
+        if target.is_file():
+            authoritative_png = target
+        elif len(candidates) == 1:
+            authoritative_png = candidates[0]
+        elif not candidates:
             raise FileNotFoundError(
-                f"{variant} has an authoritative custom PNG but {target} is missing"
+                f"{variant} has an authoritative custom PNG but none exists in {folder}"
             )
-        verify_png(target, expected_size, columns)
-        return f"Kept authoritative custom atlas {target}"
+        else:
+            names = ", ".join(candidate.name for candidate in candidates)
+            raise ValueError(
+                f"Ambiguous custom PNG atlases for {variant}: {names}; "
+                "select the intended atlas as sheet.png"
+            )
+        verify_png(authoritative_png, expected_size, columns)
+        return f"Kept authoritative custom atlas {authoritative_png}"
 
     if not source.is_file():
         raise FileNotFoundError(source)
