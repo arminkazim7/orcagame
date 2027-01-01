@@ -399,3 +399,13 @@ This section records a limited content-level review of selected high-risk tests 
 - Exercise import transaction rollback and backup failure paths against real temporary-file stores and a browser-storage test double; add assertions for failed rollback reporting.
 - Continue assertion-level review of the remaining test modules and implementation files, especially resume validation/restoration and Level 13 breath/surface ownership.
 - Run the relevant pytest subsets and full suite in a repository checkout; no test execution is claimed by this review pass.
+
+
+### Level 13 breath/surface state — additional assertion check
+
+Read `tests/test_level_thirteen.py`, the `BreathSystem` implementation in `orca_game/environment.py`, and the resume-state methods in `orca_game/surface.py`.
+
+- Verified Level 13 tests cover authored mirror dependencies, beam splitting, sonar reveal, puzzle completion, under-ice air drain/refill, grace-before-damage timing, level geometry, and the F13 shortcut.
+- Verified breath resume validation constrains diver indices to solo/co-op mode, checks exact boolean flags, and bounds air/grace/damage timers against authored limits before restore.
+- Verified surface resume validation constrains diver indices, exact boolean flags, finite nonnegative timers, authored timer limits, and mutually exclusive airborne/spyhop state.
+- **Coverage gap:** the Level 13 test module does not exercise co-op independence of breath budgets, malformed breath/surface snapshots, or a full snapshot → validate → restore round trip. Those behaviors may be covered elsewhere, but they were not established by this focused file review. Actual game-level acceptance remains outstanding.
