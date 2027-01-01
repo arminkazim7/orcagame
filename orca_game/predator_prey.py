@@ -1017,13 +1017,22 @@ def plan_school_scatter_destinations(*, members, safe_points, threat, obstacles=
     point_owner = {}
 
     def assign(member_id, seen_points):
-        for point in reachable[member_id]:
+        options = reachable[member_id]
+        # Preserve the straightforward stable ordering whenever an unused
+        # destination is available; only reroute an earlier member when needed
+        # to complete a full matching.
+        for point in options:
+            point_id = point["id"]
+            if point_id not in point_owner and point_id not in seen_points:
+                point_owner[point_id] = member_id
+                return True
+        for point in options:
             point_id = point["id"]
             if point_id in seen_points:
                 continue
             seen_points.add(point_id)
             previous = point_owner.get(point_id)
-            if previous is None or assign(previous, seen_points):
+            if previous is not None and assign(previous, seen_points):
                 point_owner[point_id] = member_id
                 return True
         return False
