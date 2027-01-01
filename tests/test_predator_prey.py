@@ -876,6 +876,23 @@ def test_frame_commit_rejects_incomplete_or_non_finite_movement_proposals():
         )
 
 
+def test_prey_recovery_rejects_unhashable_lifecycle_and_policy_values():
+    malformed = actor(
+        "minnow-1", "silver-minnow", 180, 100,
+        active=False, lifecycle_state=[], recovery_policy="remain_absent",
+    )
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+    malformed["lifecycle_state"] = "consumed"
+    malformed["recovery_policy"] = []
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+
+
 def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_absent_inactive():
     base = actor(
         "minnow-1", "silver-minnow", 180, 100,
