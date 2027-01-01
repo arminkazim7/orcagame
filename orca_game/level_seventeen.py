@@ -1,6 +1,6 @@
 """Hadal Depths Dive 2: Black Smoker Fields puzzle and environmental hazards.
 
-Requirements: OG-L17-001.
+Requirements: OG-L17-001, OG-L17-002, OG-L17-003, OG-L17-004.
 """
 from __future__ import annotations
 
@@ -32,6 +32,21 @@ LEVEL_SEVENTEEN_REQUIRED = (
     ("east-basalt-baffle", 3),
     ("smoker-regulator", True),
 )
+LEVEL_SEVENTEEN_STATE_TYPES = {
+    "hidden-smoker-receiver": bool,
+    "west-basalt-baffle": int,
+    "smoker-burst-valve": bool,
+    "smoker-core": int,
+    "smoker-cradle": bool,
+    "east-basalt-baffle": int,
+    "smoker-regulator": bool,
+    "smoker-thermal-relay": bool,
+}
+LEVEL_SEVENTEEN_INTEGER_STATE_RANGES = {
+    "west-basalt-baffle": range(4),
+    "smoker-core": range(2),
+    "east-basalt-baffle": range(4),
+}
 
 
 class LevelSeventeenPuzzle:
@@ -41,6 +56,11 @@ class LevelSeventeenPuzzle:
     sonar_range = 850.0
     phase_period_seconds = 4.2
     phase_active_seconds = 1.8
+    resume_state_fields = (
+        "elapsed_phase_seconds", "phase_active", "pressure_warning_seconds",
+        "pressure_pulse_seconds", "pressure_cooldown_seconds", "core_vx", "core_vy",
+        "thermal_exposure", "thermal_warned", "thermal_warning", "revealed",
+    )
     enemy_pressure_burst = {
         "x": 2180.0, "y": 345.0, "radius": 720.0,
         "direction": (1.0, 0.0), "half_angle": 0.42, "strength": 320.0,
@@ -85,13 +105,39 @@ class LevelSeventeenPuzzle:
     def core(self) -> LevelSeventeenDevice:
         return next(item for item in self.devices if item.id == "smoker-core")
 
+    @staticmethod
+    def _matches_state(actual: object, expected: bool | int) -> bool:
+        """Keep boolean device states distinct from integer baffle/core states."""
+        return type(actual) is type(expected) and actual == expected
+
+    @classmethod
+    def validate_puzzle_state(cls, value: object) -> bool:
+        if not isinstance(value, dict) or set(value) != set(LEVEL_SEVENTEEN_STATE_TYPES):
+            return False
+        for key, expected_type in LEVEL_SEVENTEEN_STATE_TYPES.items():
+            state = value[key]
+            if type(state) is not expected_type:
+                return False
+            if key in LEVEL_SEVENTEEN_INTEGER_STATE_RANGES and state not in LEVEL_SEVENTEEN_INTEGER_STATE_RANGES[key]:
+                return False
+        return True
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_SEVENTEEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_SEVENTEEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == value for key, value in LEVEL_SEVENTEEN_REQUIRED), len(LEVEL_SEVENTEEN_REQUIRED)
+        return (
+            sum(
+                self._matches_state(self.states[key], expected)
+                for key, expected in LEVEL_SEVENTEEN_REQUIRED
+            ),
+            len(LEVEL_SEVENTEEN_REQUIRED),
+        )
 
     def _requirements_met(self, key: str) -> bool:
         dependencies = {
@@ -103,8 +149,13 @@ class LevelSeventeenPuzzle:
         }
         requirement = dependencies.get(key)
         if key == "smoker-core":
-            return self.states["west-basalt-baffle"] == 2 and self.states["smoker-burst-valve"] is True
-        return requirement is None or self.states[requirement[0]] == requirement[1]
+            return (
+                self._matches_state(self.states["west-basalt-baffle"], 2)
+                and self._matches_state(self.states["smoker-burst-valve"], True)
+            )
+        return requirement is None or self._matches_state(
+            self.states[requirement[0]], requirement[1]
+        )
 
     def _blocked_hint(self, key: str) -> str:
         return {
@@ -123,13 +174,13 @@ class LevelSeventeenPuzzle:
                 continue
             if device.external or device.id == "smoker-cradle":
                 continue
-            if device.id == "smoker-core" and self.states["smoker-core"] == 1:
+            if device.id == "smoker-core" and self._matches_state(self.states["smoker-core"], 1):
                 continue
-            if device.id == "smoker-regulator" and self.states["smoker-regulator"]:
+            if device.id == "smoker-regulator" and self._matches_state(self.states["smoker-regulator"], True):
                 continue
-            if device.id == "west-basalt-baffle" and self.states[device.id] == 2:
+            if device.id == "west-basalt-baffle" and self._matches_state(self.states[device.id], 2):
                 continue
-            if device.id == "east-basalt-baffle" and self.states[device.id] == 3:
+            if device.id == "east-basalt-baffle" and self._matches_state(self.states[device.id], 3):
                 continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
@@ -152,19 +203,26 @@ class LevelSeventeenPuzzle:
             self.states[key] = True
             self.last_hint = "HIDDEN SMOKER RECEIVER AWAKENED — the western baffle is unlocked."
         elif key == "west-basalt-baffle":
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "Western basalt baffle aligned." if self.states[key] == 2 else f"Western baffle orientation {self.states[key]}; align it to 2."
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
+            self.last_hint = "Western basalt baffle aligned." if self._matches_state(self.states[key], 2) else f"Western baffle orientation {self.states[key]}; align it to 2."
         elif key == "smoker-burst-valve":
-            self.states[key] = not bool(self.states[key])
-            if self.states[key] and self.pressure_cooldown_seconds <= 1e-9:
+            current = self.states[key] if type(self.states[key]) is bool else False
+            self.states[key] = not current
+            if self._matches_state(self.states[key], True) and self.pressure_cooldown_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.35
             elif not self.states[key]:
                 self.pressure_warning_seconds = 0.0
             self.last_hint = ("SMOKER PRESSURE WARNING — clear the pulse lane."
-                              if self.states[key] else "SMOKER BURST VALVE CLOSED — the pulse lane is quiet.")
+                              if self._matches_state(self.states[key], True) else "SMOKER BURST VALVE CLOSED — the pulse lane is quiet.")
         elif key == "east-basalt-baffle":
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "Eastern basalt baffle aligned." if self.states[key] == 3 else f"Eastern baffle orientation {self.states[key]}; align it to 3."
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
+            self.last_hint = "Eastern basalt baffle aligned." if self._matches_state(self.states[key], 3) else f"Eastern baffle orientation {self.states[key]}; align it to 3."
         elif key == "smoker-regulator":
             self.states[key] = True
             self.last_hint = "SMOKER REGULATOR STABILIZED — the abyss gate is open."
@@ -172,7 +230,7 @@ class LevelSeventeenPuzzle:
 
     def sonar(self, player: Player) -> tuple[str, ...]:
         distance = math.hypot(player.center_x - 760.0, player.center_y - 335.0)
-        if distance <= self.sonar_range and not self.states["hidden-smoker-receiver"]:
+        if distance <= self.sonar_range and not self._matches_state(self.states["hidden-smoker-receiver"], True):
             self.revealed.add("hidden-smoker-receiver")
             self.last_hint = "SONAR REVEAL — Hidden smoker receiver detected."
         else:
@@ -227,9 +285,9 @@ class LevelSeventeenPuzzle:
 
     def _update_thermal(self, dt: float, players: Player | tuple[Player, ...] | None) -> None:
         hot_active = self.phase_active
-        cooling_active = bool(self.states["smoker-burst-valve"])
+        cooling_active = self._matches_state(self.states["smoker-burst-valve"], True)
         relay_temperature = 58.0 if hot_active else 0.0
-        was_active = bool(self.states["smoker-thermal-relay"])
+        was_active = self._matches_state(self.states["smoker-thermal-relay"], True)
         self.states["smoker-thermal-relay"] = relay_temperature >= (30.0 if was_active else 45.0)
 
         fields = (
@@ -276,15 +334,15 @@ class LevelSeventeenPuzzle:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.0
-                if self.states["smoker-burst-valve"]:
+                if self._matches_state(self.states["smoker-burst-valve"], True):
                     self._fire_pressure_burst(actors)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         # Both active divers receive the same authored current fields.
         current_regions = (
-            (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
+            (self._matches_state(self.states["west-basalt-baffle"], 2), 1320, 280, 560, 180, 95, -8),
             (self.phase_active, 2440, 280, 440, 180, 105, 0),
-            (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
+            (self._matches_state(self.states["east-basalt-baffle"], 3), 3340, 280, 560, 180, 90, 8),
         )
         for actor in actors:
             for active, x, y, width, height, vx, vy in current_regions:
@@ -294,12 +352,13 @@ class LevelSeventeenPuzzle:
 
         # The active smoker pulse lane pushes its linked core; either diver can
         # add swimming momentum when approaching it from the left.
-        if (self.phase_active and self.states["west-basalt-baffle"] == 2
-                and self.states["smoker-burst-valve"]
+        if (self.phase_active and self._matches_state(self.states["west-basalt-baffle"], 2)
+                and self._matches_state(self.states["smoker-burst-valve"], True)
                 and self.core.x + 28 > 2440 and self.core.x - 28 < 2880
                 and self.core.y + 23 > 280 and self.core.y - 23 < 460):
             self.core_vx = max(-360.0, min(360.0, self.core_vx + 105.0 * step))
-        if self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
+        if (self._matches_state(self.states["smoker-burst-valve"], True)
+                and self._matches_state(self.states["smoker-core"], 0)):
             for actor in actors:
                 overlaps = (actor.x < self.core.x + 28 and actor.x + actor.width > self.core.x - 28
                             and actor.y < self.core.y + 23 and actor.y + actor.height > self.core.y - 23)
@@ -318,6 +377,74 @@ class LevelSeventeenPuzzle:
                 self.core_vx = self.core_vy = 0.0
         self._sync_cradle()
         self._update_thermal(step, actors)
+
+    def resume_state(self) -> dict[str, object]:
+        """Persist the linked core position and deterministic SURGE/QUIET phase."""
+        return {
+            "version": 1,
+            "core_position": [self.core.x, self.core.y],
+            "elapsed_phase_seconds": self.elapsed_phase_seconds,
+        }
+
+    @classmethod
+    def validate_resume_state(cls, value: object) -> bool:
+        if not isinstance(value, dict) or set(value) != {
+            "version", "core_position", "elapsed_phase_seconds",
+        }:
+            return False
+        if type(value.get("version")) is not int or value["version"] != 1:
+            return False
+        position = value.get("core_position")
+        if (not isinstance(position, list) or len(position) != 2
+                or any(type(item) not in (int, float) or not math.isfinite(item) for item in position)
+                or not 2440.0 <= position[0] <= 2840.0
+                or not 295.0 <= position[1] <= 425.0):
+            return False
+        elapsed = value.get("elapsed_phase_seconds")
+        return (
+            type(elapsed) in (int, float) and math.isfinite(elapsed)
+            and 0.0 <= elapsed < cls.phase_period_seconds
+        )
+
+    def restore_resume_state(self, value: dict[str, object]) -> None:
+        if not self.validate_resume_state(value):
+            raise ValueError("Invalid Level 17 smoker-core resume state.")
+        self.core.x, self.core.y = map(float, value["core_position"])
+        self.elapsed_phase_seconds = float(value["elapsed_phase_seconds"])
+        self.phase_active = self.elapsed_phase_seconds < self.phase_active_seconds
+        # Core impulse, burst timing, sonar reveal and thermal exposure are transient.
+        self.core_vx = self.core_vy = 0.0
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.revealed.clear()
+        self.thermal_exposure = {
+            "smoker-hot-plume": 0.0,
+            "smoker-cooling-current": 0.0,
+        }
+        self.thermal_warned.clear()
+        self.thermal_warning = ""
+        self.nearby = None
+        self._update_thermal(0.0, None)
+
+    def reset_legacy_resume_state(self) -> None:
+        """Load pre-specialized snapshots without trusting transient puzzle fields."""
+        self.core.x, self.core.y = 2500.0, 345.0
+        self.elapsed_phase_seconds = 0.0
+        self.phase_active = True
+        self.core_vx = self.core_vy = 0.0
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.revealed.clear()
+        self.thermal_exposure = {
+            "smoker-hot-plume": 0.0,
+            "smoker-cooling-current": 0.0,
+        }
+        self.thermal_warned.clear()
+        self.thermal_warning = ""
+        self.nearby = None
+        self._update_thermal(0.0, None)
 
     def update_currents(self, player: Player) -> None:
         # These authored lanes apply force directly; no surf bonus is defined.

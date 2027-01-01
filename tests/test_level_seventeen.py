@@ -1,10 +1,13 @@
-"""Requirements referenced by this module: OG-L17-001, OG-ENV-001."""
+"""Requirements referenced by this module: OG-L17-001, OG-L17-002, OG-L17-003, OG-L17-004, OG-ENV-001."""
 
 from __future__ import annotations
+
+import copy
 
 from orca_game.game import Game
 from orca_game.level_seventeen import LEVEL_SEVENTEEN_REQUIRED, LevelSeventeenPuzzle
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
 
@@ -165,3 +168,114 @@ def test_player_two_receives_hadal_currents_pressure_burst_and_thermal_tracking(
     assert puzzle.thermal_exposure["player2:smoker-cooling-current"] == 11.0
     assert "player2:smoker-cooling-current" in puzzle.thermal_warned
     assert "PLAYER 2" in puzzle.thermal_warning
+
+
+
+def test_level_seventeen_states_require_exact_types_and_fail_closed():
+    puzzle = LevelSeventeenPuzzle()
+    for key, expected in LEVEL_SEVENTEEN_REQUIRED:
+        puzzle.states[key] = expected
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_SEVENTEEN_REQUIRED), len(LEVEL_SEVENTEEN_REQUIRED))
+
+    puzzle.states["smoker-core"] = True
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_SEVENTEEN_REQUIRED) - 1, len(LEVEL_SEVENTEEN_REQUIRED))
+    assert puzzle.nearest(at(2500, 345)).id == "smoker-core"
+
+    puzzle = LevelSeventeenPuzzle()
+    puzzle.states["hidden-smoker-receiver"] = 1
+    assert puzzle._requirements_met("west-basalt-baffle") is False
+    puzzle.sonar(at(760, 335))
+    assert "hidden-smoker-receiver" in puzzle.revealed
+    puzzle.interact(at(760, 335))
+    assert puzzle.states["hidden-smoker-receiver"] is True
+
+    puzzle.states["west-basalt-baffle"] = 2.0
+    assert puzzle._requirements_met("smoker-burst-valve") is False
+    assert puzzle.nearest(at(1500, 335)).id == "west-basalt-baffle"
+    puzzle.interact(at(1500, 335))
+    assert puzzle.states["west-basalt-baffle"] == 1
+
+    puzzle = LevelSeventeenPuzzle()
+    puzzle.states["smoker-burst-valve"] = 1
+    puzzle._update_thermal(0.05, at(3000, 335))
+    assert puzzle.thermal_exposure["smoker-cooling-current"] == 0.0
+    assert puzzle._matches_state(puzzle.states["smoker-burst-valve"], True) is False
+
+    puzzle = LevelSeventeenPuzzle()
+    puzzle.states["west-basalt-baffle"] = 2.0
+    west_actor = Player(x=1400, y=300)
+    puzzle.update(0.05, west_actor)
+    assert west_actor.vx == 0.0
+    assert west_actor.vy == 0.0
+
+    puzzle.states["east-basalt-baffle"] = 3.0
+    east_actor = Player(x=3400, y=300)
+    puzzle.update(0.05, east_actor)
+    assert east_actor.vx == 0.0
+    assert east_actor.vy == 0.0
+
+
+def test_level_seventeen_resume_preserves_core_position_and_phase_only():
+    game = Game(level_number=17)
+    puzzle = game.puzzle
+    puzzle.core.x, puzzle.core.y = 2710.0, 360.0
+    puzzle.core_vx, puzzle.core_vy = 130.0, -25.0
+    puzzle.elapsed_phase_seconds = 2.3
+    puzzle.phase_active = False
+    puzzle.pressure_warning_seconds = 0.2
+    puzzle.pressure_pulse_seconds = 0.1
+    puzzle.pressure_cooldown_seconds = 1.0
+    puzzle.thermal_exposure["smoker-hot-plume"] = 5.0
+    puzzle.thermal_warned.add("smoker-hot-plume")
+    puzzle.revealed.add("hidden-smoker-receiver")
+
+    snapshot = snapshot_game(game)
+    assert validate_resume(snapshot) == (True, "")
+    assert "puzzle_resume" in snapshot
+    for transient in (
+        "elapsed_phase_seconds", "phase_active", "core_vx", "core_vy",
+        "pressure_warning_seconds", "pressure_pulse_seconds",
+        "pressure_cooldown_seconds", "thermal_exposure", "thermal_warned",
+        "thermal_warning", "revealed",
+    ):
+        assert transient not in snapshot["puzzle_state"]
+
+    restored = Game(level_number=17)
+    restore_game(restored, snapshot)
+    target = restored.puzzle
+    assert (target.core.x, target.core.y) == (2710.0, 360.0)
+    assert target.elapsed_phase_seconds == 2.3
+    assert target.phase_active is False
+    assert (target.core_vx, target.core_vy) == (0.0, 0.0)
+    assert target.pressure_warning_seconds == 0.0
+    assert target.pressure_pulse_seconds == 0.0
+    assert target.pressure_cooldown_seconds == 0.0
+    assert target.thermal_exposure["smoker-hot-plume"] == 0.0
+    assert target.thermal_warned == set()
+    assert target.revealed == set()
+
+    malformed = copy.deepcopy(snapshot)
+    malformed["puzzle_resume"]["core_position"][0] = 9000.0
+    assert validate_resume(malformed)[0] is False
+
+    malformed = copy.deepcopy(snapshot)
+    malformed["puzzle_resume"]["elapsed_phase_seconds"] = 4.2
+    assert validate_resume(malformed)[0] is False
+
+    malformed = copy.deepcopy(snapshot)
+    malformed["puzzle_state"]["states"]["smoker-burst-valve"] = 1
+    assert validate_resume(malformed)[0] is False
+
+    legacy = copy.deepcopy(snapshot)
+    del legacy["puzzle_resume"]
+    legacy["puzzle_state"]["elapsed_phase_seconds"] = 3.0
+    legacy["puzzle_state"]["phase_active"] = False
+    legacy["puzzle_state"]["core_vx"] = 100.0
+    legacy_restored = Game(level_number=17)
+    restore_game(legacy_restored, legacy)
+    assert (legacy_restored.puzzle.core.x, legacy_restored.puzzle.core.y) == (2500.0, 345.0)
+    assert legacy_restored.puzzle.elapsed_phase_seconds == 0.0
+    assert legacy_restored.puzzle.phase_active is True
+    assert (legacy_restored.puzzle.core_vx, legacy_restored.puzzle.core_vy) == (0.0, 0.0)

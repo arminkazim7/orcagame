@@ -4,7 +4,7 @@ The three authored floes are dynamic, buoyant platforms. Players can push them,
 enabled crossing currents impart drift, and each floe settles into its mooring.
 
 
-Requirements: OG-L14-001.
+Requirements: OG-L14-001, OG-L14-002.
 """
 from __future__ import annotations
 
@@ -106,13 +106,27 @@ class LevelFourteenPuzzle:
                        (basin["x"] + basin["width"], self.water_surface_levels[basin["id"]])),
         } for basin in WATER_BASINS)
 
+    @staticmethod
+    def _matches_state(actual: object, expected: bool | int) -> bool:
+        """Keep boolean device states distinct from integer floe/mirror states."""
+        return type(actual) is type(expected) and actual == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_FOURTEEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_FOURTEEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == value for key, value in LEVEL_FOURTEEN_REQUIRED), len(LEVEL_FOURTEEN_REQUIRED)
+        return (
+            sum(
+                self._matches_state(self.states[key], expected)
+                for key, expected in LEVEL_FOURTEEN_REQUIRED
+            ),
+            len(LEVEL_FOURTEEN_REQUIRED),
+        )
 
     def floe_position(self, floe_id: str) -> tuple[float, float]:
         motion = self.floe_motion[floe_id]
@@ -219,7 +233,7 @@ class LevelFourteenPuzzle:
             "east-current-valve": ("east-mooring", "Guide the eastern floe into its mooring before opening the final crossing current."),
         }
         requirement = requirements.get(device_id)
-        if requirement and not self.states[requirement[0]]:
+        if requirement and not self._matches_state(self.states[requirement[0]], True):
             return requirement[1]
         return None
 
@@ -228,11 +242,11 @@ class LevelFourteenPuzzle:
         for device in self.devices:
             if device.id.endswith("-mooring") or device.id.endswith("-receiver"):
                 continue
-            if device.id.endswith("-floe") and self.states[device.id] == 1:
+            if device.id.endswith("-floe") and self._matches_state(self.states[device.id], 1):
                 continue
-            if device.id.endswith("-current-valve") and self.states[device.id]:
+            if device.id.endswith("-current-valve") and self._matches_state(self.states[device.id], True):
                 continue
-            if device.id == "refraction-mirror" and self.states[device.id] == 1:
+            if device.id == "refraction-mirror" and self._matches_state(self.states[device.id], 1):
                 continue
             x, y = (self.floe_position(device.id) if device.id.endswith("-floe") else (device.x, device.y))
             candidate = math.hypot(player.center_x - x, player.center_y - y)
@@ -263,7 +277,10 @@ class LevelFourteenPuzzle:
             self.states[key] = True
             self.last_hint = f"The {key.removesuffix('-current-valve')} ice current begins to flow."
         else:
-            self.states[key] = (int(self.states[key]) + 1) % 4
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
             self.last_hint = "The optional refraction mirror aligns." if self.states[key] == 1 else f"Refraction mirror orientation {self.states[key]}; align it to 1."
         self.update(0.0)
         return self.last_hint
@@ -298,7 +315,7 @@ class LevelFourteenPuzzle:
             return
         for floe in FLOES:
             motion = self.floe_motion[floe.id]
-            if self.states[floe.id] == 1:
+            if self._matches_state(self.states[floe.id], 1):
                 continue
             x, y = motion["x"], motion["y"]
             ax = 0.0
@@ -388,8 +405,9 @@ class LevelFourteenPuzzle:
                 break
 
     def _refresh_light_network(self) -> None:
-        self.states["ice-cyan-receiver"] = self.states["refraction-mirror"] == 1
-        self.states["ice-amber-receiver"] = self.states["refraction-mirror"] == 1
+        aligned = self._matches_state(self.states["refraction-mirror"], 1)
+        self.states["ice-cyan-receiver"] = aligned
+        self.states["ice-amber-receiver"] = aligned
         self.beam_segments = [{
             "from": (2600.0, 210.0), "to": (3000.0, 300.0),
             "colour": "#e8fbff", "width": 7.0, "harmful": False, "source": "ice-side lantern",

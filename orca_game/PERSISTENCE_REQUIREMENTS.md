@@ -15,7 +15,7 @@ Package-local contract for save_data.py, resume_data.py, save_transfer.py, impor
 ## OG-PERSIST-002 — resume_data.py: active-run snapshots *(implemented-unverified baseline)*
 - Serialize JSON primitives within the payload ceiling. Validate identity, types, finite values, bounds, known IDs, actor ownership and mode constraints before live mutation.
 - Keep campaign/custom resume paths separate; custom resume identity is bound to source-document content. Editing a level invalidates its old run. Tide Trials are not resumable.
-- Preserve supported deterministic continuation state without inventing fields absent from source snapshots.
+- Preserve supported deterministic continuation state without inventing fields absent from source snapshots. Level 17 Black Smoker resume validates and stores the linked core position and elapsed phase time; core velocity, pressure burst windows, thermal exposure/warnings and sonar reveal are transient and reset. The Level 17 phase-active flag is derived from saved elapsed time.
 - Co-op snapshots preserve both actors and per-diver survival state. Validate diver indices for solo/co-op and validate breath/surface state before applying either.
 - Level 2 predator/prey snapshots must validate roster, species, relationship IDs, hunt ownership/state, event ledger and actors against a fresh authored runtime. Never synthesize a campaign ecosystem where none is authored.
 - Desktop writes use temp-file plus atomic replace; browser writes use the dedicated localStorage key. Surface errors through last_error.

@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L16-001, OG-ENV-001."""
+"""Requirements referenced by this module: OG-L16-001, OG-L16-002, OG-ENV-001."""
 
 from __future__ import annotations
 
@@ -423,3 +423,77 @@ def test_sponge_gallery_pressure_is_a_sustained_device_gated_field_for_both_dive
     puzzle.update(0.05, player, partner)
     assert player.vx == pytest.approx(19.7)
     assert player.vy == pytest.approx(-1.2)
+
+
+
+def test_level_sixteen_puzzle_states_reject_boolean_integer_and_float_aliases():
+    puzzle = LevelSixteenPuzzle()
+    for key, expected in LEVEL_SIXTEEN_REQUIRED:
+        puzzle.states[key] = expected
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_SIXTEEN_REQUIRED), len(LEVEL_SIXTEEN_REQUIRED))
+
+    puzzle.states["north-pressure-core"] = True
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_SIXTEEN_REQUIRED) - 1, len(LEVEL_SIXTEEN_REQUIRED))
+    assert puzzle.nearest(at(1000, 340)).id == "north-pressure-core"
+
+    puzzle = LevelSixteenPuzzle()
+    puzzle.states["north-station-valve"] = 1
+    puzzle.pressure_warning_seconds = 0.01
+    puzzle.update(0.05)
+    assert puzzle.pressure_pulse_seconds == 0.0
+    assert puzzle._requirements_met("north-pressure-core") is False
+    puzzle._update_water_surface(0.05)
+    assert puzzle.water_surface_y == 395.0
+    puzzle.interact(at(700, 340))
+    assert puzzle.states["north-station-valve"] is True
+    assert puzzle.pressure_warning_seconds == 0.35
+
+    puzzle = LevelSixteenPuzzle()
+    puzzle.states["north-station-valve"] = True
+    puzzle.states["north-pressure-cradle"] = True
+    puzzle.states["north-deflector"] = 2.0
+    assert puzzle._requirements_met("hidden-sponge-receiver") is False
+    assert puzzle.nearest(at(1450, 335)).id == "north-deflector"
+    player = Player(x=900, y=300)
+    puzzle.update(0.05, player)
+    assert player.vx == 0.0
+    assert player.vy == 0.0
+    assert puzzle.sonar(at(2500, 330)) == ()
+
+    puzzle.interact(at(1450, 335))
+    assert puzzle.states["north-deflector"] == 1
+    assert puzzle.pressure_field_render_data[0]["active"] is False
+
+    puzzle = LevelSixteenPuzzle()
+    puzzle.states["hidden-sponge-receiver"] = 1
+    assert puzzle.pressure_field_render_data[0]["active"] is False
+    player = Player(x=1950, y=300)
+    puzzle.update(0.05, player)
+    assert player.vx == 0.0
+    assert player.vy == 0.0
+
+    puzzle.states["lower-lock-valve"] = 1
+    assert puzzle._requirements_met("transit-relief-wheel") is False
+    assert puzzle.nearest(at(3500, 340)).id == "lower-lock-valve"
+
+    puzzle = LevelSixteenPuzzle()
+    puzzle.states["transit-relief-wheel"] = True
+    assert puzzle.nearest(at(4250, 330)).id == "transit-relief-wheel"
+    assert puzzle.completed is False
+
+
+def test_level_sixteen_resume_keeps_only_core_and_wave_state_transient_windows_reset():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.pressure_warning_seconds = 0.2
+    puzzle.pressure_pulse_seconds = 0.1
+    puzzle.pressure_cooldown_seconds = 0.8
+    snapshot = puzzle.resume_state()
+    assert set(snapshot) == set(puzzle.resume_state_fields)
+
+    restored = LevelSixteenPuzzle()
+    restored.restore_resume_state(snapshot)
+    assert restored.pressure_warning_seconds == 0.0
+    assert restored.pressure_pulse_seconds == 0.0
+    assert restored.pressure_cooldown_seconds == 0.0

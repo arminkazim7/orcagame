@@ -4,7 +4,7 @@ Puzzle device positions, light sources, mirror normals, prism outputs, receiver
 locations and objective requirements are transcribed from puzzle-data.js.
 
 
-Requirements: OG-L13-001.
+Requirements: OG-L13-001, OG-L13-002.
 """
 from __future__ import annotations
 
