@@ -1121,6 +1121,15 @@ def test_predator_prey_runtime_restore_rejects_bad_lifecycle_hunt_state_and_extr
         runtime.restore_state(invalid)
     assert runtime.snapshot_state() == before
 
+    invalid = deepcopy(before)
+    invalid["assignments"] = [{
+        "predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow",
+        "target_id": "minnow-1", "unexpected": True,
+    }]
+    with pytest.raises(ValueError, match="exact ownership schema"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
 
 def test_predator_prey_runtime_restore_enforces_relationship_hunt_capacity():
     from copy import deepcopy
