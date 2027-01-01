@@ -25,6 +25,13 @@ Package-local contract for save_data.py, resume_data.py, save_transfer.py, impor
 - Browser upload/download and desktop path dialogs remain distinct. Validate imported content before store mutation.
 - Transfer success is not schema-validation or transaction success; those belong to the import pipeline. Desktop tests do not establish browser acceptance.
 
+## OG-PERSIST-006 — save_transfer.py: bounded and safe transport *(implemented-unverified)*
+- All imported/exported text is UTF-8 and at most 1,000,000 bytes. Desktop import reads at most limit+1 bytes before rejecting oversize files; desktop/browser exports reject non-string or oversize content before writing.
+- Browser export filename is a non-empty safe basename ending in `.json`; reject slash/backslash path components and ASCII control characters. Browser upload listener requires a callable callback. Browser-only operations fail clearly outside Emscripten; desktop picker operations fail clearly inside it.
+- Desktop import/export picker cancellation returns `None`; Tk roots are always destroyed after a dialog. Selected import text must decode as UTF-8. Browser download returns the validated filename after invoking the Pygbag download hook.
+- Desktop export writes a temporary file in the destination directory, flushes and fsyncs it, atomically replaces the destination, and removes the temporary file on every failure. An existing valid destination remains untouched if replacement fails.
+- Transfer helpers do not parse or authorize save schema, do not mutate save stores and do not claim a successful import transaction; callers validate content and commit through the import transaction.
+
 ## OG-PERSIST-004 — import_transaction.py: multi-store commit *(implemented-unverified baseline)*
 - Profile and resume stores are independent; there is no cross-file or cross-key atomic transaction. Back up prior raw documents before destructive import where supported.
 - Read/check both stores before mutation. Commit resume before profile progression; if a later step fails, attempt to restore every changed store and surface rollback failure.
