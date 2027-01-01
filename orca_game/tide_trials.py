@@ -23,6 +23,10 @@ _CODES = {"easy": "E", "medium": "M", "hard": "H"}
 _FROM_CODE = {value: key for key, value in _CODES.items()}
 
 
+def _finite_number(value) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
 def _hash_seed(value: str) -> int:
     result = 2166136261
     for char in value:
@@ -220,10 +224,16 @@ def validate_tide_trial_layout(config, layout):
 
 def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed: int | None = None) -> dict:
     """Generate a deterministic arena, validate it, solve it, and replay the proof."""
-    if tier not in TIERS:
+    if type(tier) is not str or tier not in TIERS:
         raise ValueError("Tide Trials tier must be easy, medium or hard")
-    normalized = _valid_date(trial_date or datetime.now(timezone.utc).date().isoformat()) if seed is None else None
-    daily_seed = _hash_seed(normalized) if seed is None else seed
+    if seed is None:
+        normalized = _valid_date(datetime.now(timezone.utc).date().isoformat() if trial_date is None else trial_date)
+        daily_seed = _hash_seed(normalized)
+    else:
+        daily_seed = seed
+        normalized = _valid_date(trial_date) if trial_date is not None else None
+        if normalized is not None and _hash_seed(normalized) != daily_seed:
+            raise ValueError("Tide Trials date and explicit seed must identify the same daily challenge.")
     if type(daily_seed) is not int or not 0 <= daily_seed <= 0xFFFFFFFF:
         raise ValueError("Tide Trials seed must be an unsigned 32-bit integer")
     rng = _random(_hash_seed(f"{daily_seed}:{tier}"))
@@ -257,8 +267,17 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
 
 def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     """Validate metadata, template references, objective order and arena geometry."""
-    if not isinstance(trial, dict) or trial.get("tier") not in TIERS:
-        return False, "Unknown Tide Trial tier."
+    required_fields = {
+        "id", "date", "seed", "tier", "realm", "variant", "title", "template_id",
+        "puzzle", "layout", "devices", "sequence", "share_code", "shareCode",
+    }
+    if (
+        not isinstance(trial, dict)
+        or not required_fields.issubset(trial)
+        or not set(trial).issubset(required_fields | {"solution"})
+        or type(trial.get("tier")) is not str or trial.get("tier") not in TIERS
+    ):
+        return False, "Unknown Tide Trial tier or metadata schema."
     if not isinstance(trial.get("realm"), dict) or trial["realm"].get("id") not in {item["id"] for item in REALMS}:
         return False, "Trial realm is not supported."
     if type(trial.get("seed")) is not int or not 0 <= trial["seed"] <= 0xFFFFFFFF:
@@ -285,6 +304,8 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     puzzle, layout = trial.get("puzzle"), trial.get("layout")
     if not isinstance(puzzle, dict) or puzzle.get("id") != trial.get("template_id"):
         return False, "Trial puzzle template is missing or inconsistent."
+    if trial.get("title") != puzzle.get("title"):
+        return False, "Trial title does not match the authored puzzle template."
     if puzzle.get("realmId") != trial["realm"]["id"]:
         return False, "Trial puzzle realm does not match challenge metadata."
     if puzzle != _build_puzzle(trial["tier"], trial["realm"], trial["variant"]):
@@ -307,6 +328,45 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     display_devices = trial.get("devices")
     if not isinstance(display_devices, list) or display_devices != _display_devices(puzzle):
         return False, "Display devices do not match the puzzle template or normalized geometry."
+    if "solution" in trial:
+        solution = trial["solution"]
+        minimum, maximum = SOLUTION_BOUNDS[trial["tier"]]
+        if (
+            not isinstance(solution, dict) or set(solution) != {"verified", "replayed", "actions", "length"}
+            or type(solution["verified"]) is not bool or solution["verified"] is not True
+            or type(solution["replayed"]) is not bool or solution["replayed"] is not True
+            or not isinstance(solution["actions"], list)
+            or type(solution["length"]) is not int
+            or solution["length"] != len(solution["actions"])
+            or not minimum <= solution["length"] <= maximum
+        ):
+            return False, "Tide Trial solver proof metadata is invalid."
+        for action in solution["actions"]:
+            if (
+                not isinstance(action, dict)
+                or action.get("type") not in ("interact", "push")
+                or type(action.get("deviceId")) is not str
+                or (action["type"] == "interact" and set(action) != {"type", "deviceId"})
+                or action["deviceId"] not in expected_ids
+                or (action["type"] == "push" and (
+                    set(action) != {"type", "deviceId", "targetState"}
+                    or action["deviceId"] != "echo-core"
+                    or type(action["targetState"]) is not int or action["targetState"] not in (1, 2)
+                ))
+            ):
+                return False, "Tide Trial solver proof contains an invalid action."
+        solver_state = _initial_solver_state(trial["tier"])
+        for action in solution["actions"]:
+            solver_state = _solver_step(trial["tier"], solver_state, action)
+            if solver_state is None:
+                return False, "Tide Trial solver proof contains an impossible action."
+        goal = (
+            (trial["tier"] == "easy" and solver_state == (True, True))
+            or (trial["tier"] == "medium" and solver_state[:3] == (True, True, True))
+            or (trial["tier"] == "hard" and solver_state == (2, True, True, True, True))
+        )
+        if not goal:
+            return False, "Tide Trial solver proof does not reach the objective."
     return True, ""
 
 
@@ -348,6 +408,11 @@ def _solver_step(tier, state, action):
 
 def solve_tide_trial(trial, max_states=50000, max_depth=16):
     """Bounded breadth-first search over the same authored trial primitives."""
+    if (
+        type(max_states) is not int or not 1 <= max_states <= 100000
+        or type(max_depth) is not int or not 1 <= max_depth <= 32
+    ):
+        raise ValueError("Tide Trial solver bounds must be positive bounded integers.")
     valid, reason = validate_tide_trial(trial)
     if not valid:
         raise ValueError("Invalid Tide Trial: " + reason)
@@ -383,6 +448,8 @@ def solve_tide_trial(trial, max_states=50000, max_depth=16):
         for action in candidates:
             next_state = _solver_step(tier, state, action)
             if next_state is not None and next_state not in visited:
+                if len(visited) >= max_states:
+                    raise ValueError("Tide Trial solver exhausted its bounded search")
                 visited.add(next_state)
                 queue.append((next_state, actions + [action]))
     raise ValueError("Tide Trial solver exhausted its bounded search")
@@ -390,7 +457,25 @@ def solve_tide_trial(trial, max_states=50000, max_depth=16):
 
 def replay_tide_trial_solution(trial, actions, world_width=960):
     """Replay the abstract plan in a fresh game puzzle instance."""
+    if not isinstance(actions, (list, tuple)):
+        raise ValueError("Tide Trial replay requires a bounded action sequence.")
     puzzle = TideTrialPuzzle(trial, world_width)
+    if len(actions) > SOLUTION_BOUNDS[trial["tier"]][1]:
+        raise ValueError("Tide Trial replay exceeds the tier action bound.")
+    for action in actions:
+        if action["deviceId"] not in puzzle.required_ids:
+            raise ValueError("Tide Trial replay references an unknown device.")
+        if (
+            not isinstance(action, dict)
+            or action.get("type") not in ("interact", "push")
+            or type(action.get("deviceId")) is not str
+            or (action["type"] == "interact" and set(action) != {"type", "deviceId"})
+            or (action["type"] == "push" and (
+                set(action) != {"type", "deviceId", "targetState"}
+                or type(action["targetState"]) is not int or action["targetState"] not in (1, 2)
+            ))
+        ):
+            raise ValueError("Tide Trial replay contains an invalid action record.")
     for action in actions:
         if action["type"] == "push":
             puzzle.apply_solver_push(action["deviceId"], action["targetState"])
@@ -406,7 +491,7 @@ def solve_tide_trial_legacy_ids(trial):
     return [action["deviceId"] for action in solve_tide_trial(trial)]
 
 def generate_daily_tide_trials(trial_date: str | None = None) -> dict[str, dict]:
-    normalized = _valid_date(trial_date or datetime.now(timezone.utc).date().isoformat())
+    normalized = _valid_date(datetime.now(timezone.utc).date().isoformat() if trial_date is None else trial_date)
     seed = _hash_seed(normalized)
     return {
         tier: {**generate_tide_trial(tier, seed=seed), "date": normalized}
@@ -415,7 +500,7 @@ def generate_daily_tide_trials(trial_date: str | None = None) -> dict[str, dict]
 
 
 def generate_tide_trial_from_share_code(code: str) -> dict:
-    if not isinstance(code, str):
+    if type(code) is not str:
         raise ValueError("Tide Trials share code must be text")
     match = re.fullmatch(r"TT1-([0-9A-Z]{1,7})-([EMH])", code.strip().upper())
     if not match:
@@ -446,6 +531,11 @@ class TideTrialPuzzle:
     interaction_radius = 132.0
 
     def __init__(self, trial: dict, world_width: int, *, world_scale_y: float = 1.0) -> None:
+        valid, reason = validate_tide_trial(trial)
+        if not valid:
+            raise ValueError("Invalid Tide Trial runtime definition: " + reason)
+        if not _finite_number(world_width) or world_width <= 0 or not _finite_number(world_scale_y) or world_scale_y <= 0:
+            raise ValueError("Tide Trial runtime scale must be finite and positive.")
         self.trial = trial
         self.trial_world_width = world_width
         self.world_scale_x = world_width / TRIAL_WIDTH
@@ -502,6 +592,20 @@ class TideTrialPuzzle:
 
     def update(self, dt=0.0, player=None, partner=None):
         """Apply swimmer push, authored stop detection and latched cradle occupancy."""
+        if not _finite_number(dt) or dt < 0:
+            raise ValueError("Tide Trial update delta must be finite and non-negative.")
+        dt = min(float(dt), 0.25)
+        for actor in (player, partner):
+            if actor is None:
+                continue
+            if (
+                any(not _finite_number(getattr(actor, key, None))
+                    for key in ("x", "y", "width", "height"))
+                or getattr(actor, "width", 0) <= 0 or getattr(actor, "height", 0) <= 0
+                or any(not _finite_number(getattr(actor, key, 0.0)) for key in ("vx", "vy"))
+                or (hasattr(actor, "alive") and type(actor.alive) is not bool)
+            ):
+                raise ValueError("Tide Trial swimmer has invalid geometry or velocity.")
         core = next((item for item in self.devices if item.pushable), None)
         if core is None or core.bounds is None:
             return
@@ -551,6 +655,8 @@ class TideTrialPuzzle:
 
     def nearest(self, player):
         import math
+        if not _finite_number(getattr(player, "center_x", None)) or not _finite_number(getattr(player, "center_y", None)):
+            raise ValueError("Tide Trial interaction requires finite player centre coordinates.")
         candidates = [
             (math.hypot(player.center_x - item.x, player.center_y - item.y), item)
             for item in self.devices
@@ -570,12 +676,6 @@ class TideTrialPuzzle:
         self.last_interaction_id = key
         if key == "echo-core":
             self.last_hint = "Swim into the Echo core to push it through both cradles."
-        elif key in ("west-cradle", "east-cradle"):
-            if self.states.get("echo-core", 0) < 2:
-                self.last_hint = "Move the Echo core into the far cradle first."
-            else:
-                self.states[key] = True
-                self.last_hint = device.label + " aligned."
         elif key == "echo-switch":
             self.states[key] = True
             self.last_hint = "Echo switch awakened."
@@ -614,7 +714,7 @@ class TideTrialPuzzle:
 
     def apply_solver_push(self, device_id: str, target_state: int) -> None:
         """Apply one pushable-object stop and latch its linked cradle."""
-        if device_id != "echo-core" or target_state not in (1, 2) or target_state != self.states.get(device_id, 0) + 1:
+        if type(device_id) is not str or device_id != "echo-core" or type(target_state) is not int or target_state not in (1, 2) or target_state != self.states.get(device_id, 0) + 1:
             raise ValueError("Invalid Tide Trial push action")
         self.states[device_id] = target_state
         target_id = "west-cradle" if target_state == 1 else "east-cradle"
