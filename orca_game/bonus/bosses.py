@@ -895,6 +895,7 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
         or (getattr(api, "rng", None) is not None and not callable(api.rng))
         or type(getattr(api, "window_open", None)) is not bool
         or not isinstance(getattr(api, "player_projectiles", None), list)
+        or len(api.player_projectiles) > 512
     ):
         raise ValueError("Bonus boss API has invalid callback, bounds, RNG, window or projectile collection.")
     for bounds in (api.player_bounds, api.arena):
@@ -919,6 +920,9 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
             for key in ("x", "y", "w", "h", "health", "max_health", "vx", "vy",
                         "attack_timer", "defeat_timer", "hit_flash"))
         or boss.w <= 0 or boss.h <= 0 or boss.max_health <= 0
+        or not 0 <= boss.health <= boss.max_health
+        or (boss.defeated != (boss.health == 0))
+        or boss.defeat_timer < 0 or boss.hit_flash < 0
         or type(boss.dir) is not int or boss.dir not in (-1, 1)
         or type(boss.phase) is not int or boss.phase not in (1, 2)
         or type(boss.defeated) is not bool
