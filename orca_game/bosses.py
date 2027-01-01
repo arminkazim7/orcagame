@@ -592,7 +592,7 @@ class BossSystem:
         ):
             return False
         boss = data["boss"]
-        if boss is None and data["last_defeated_id"] is not None:
+        if boss is None and (data["last_defeated_id"] is not None or data["projectiles"]):
             return False
         if boss is not None:
             expected = {
