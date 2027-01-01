@@ -326,3 +326,27 @@ def test_game_keeps_player_outside_campaign_movable_objects_after_swimming():
     object_left = position["x"] - spec.w / 2
     assert position["x"] > 3860.0
     assert player.x + player.width <= object_left + 1e-6
+
+
+def test_required_progress_does_not_alias_boolean_and_integer_states():
+    puzzle = LevelFivePuzzle()
+    expected = dict(SUNKEN_RUINS_LEVEL_FIVE_REQUIRED)
+    puzzle.states.update(expected)
+
+    assert puzzle.completed
+    assert puzzle.progress == (8, 8)
+
+    puzzle.states["archive-iron-relic"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (7, 8)
+    relic = next(device for device in puzzle.devices if device.id == "archive-iron-relic")
+    assert puzzle._is_interactive(relic)
+
+    puzzle.states.update(expected)
+    puzzle.states["reservoir-gate"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (7, 8)
+
+    player = Player(x=1200 - 33, y=350 - 21)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0.0
