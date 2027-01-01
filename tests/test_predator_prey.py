@@ -1331,3 +1331,90 @@ def test_frame_commit_keeps_processed_event_ledger_within_snapshot_limit():
     assert len(ledger) == 512
     assert ledger[0] == "historic-hunt-1"
     assert ledger[-1] == "puzzle-test:7:hunter-1:minnow-1"
+
+
+def test_predator_prey_runtime_rejects_bool_schema_and_invalid_initial_movement_state():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    invalid_schema = _runtime_profile()
+    invalid_schema["schema_version"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        PredatorPreyRuntime(invalid_schema)
+
+    invalid_movement = deepcopy(_runtime_profile())
+    invalid_movement["roster"][0]["vx"] = float("nan")
+    with pytest.raises(ValueError, match="invalid movement state"):
+        PredatorPreyRuntime(invalid_movement)
+
+    invalid_species = deepcopy(_runtime_profile())
+    invalid_species["roster"][0]["species_id"] = []
+    with pytest.raises(ValueError, match="invalid actor"):
+        PredatorPreyRuntime(invalid_species)
+
+
+def test_predator_prey_runtime_restore_rejects_bad_lifecycle_hunt_state_and_extra_keys():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+
+    invalid = deepcopy(before)
+    invalid["roster"][1]["lifecycle_state"] = []
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["hunt_states"] = {"hunter-1": {"state": "not-a-hunt-state"}}
+    with pytest.raises(ValueError, match="hunt states"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["extra"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["assignments"] = [{
+        "predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow",
+        "target_id": "minnow-1", "unexpected": True,
+    }]
+    with pytest.raises(ValueError, match="exact ownership schema"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_enforces_relationship_hunt_capacity():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = deepcopy(_runtime_profile())
+    profile["species"][0]["perception_radius"] = 300
+    profile["relationships"][0]["max_active_hunts"] = 1
+    profile["roster"].extend((
+        {"id": "hunter-2", "species_id": "reef-hunter", "x": 110, "y": 100, "active": True},
+        {"id": "minnow-2", "species_id": "silver-minnow", "x": 170, "y": 100, "active": True},
+    ))
+    runtime = PredatorPreyRuntime(profile)
+    invalid = runtime.snapshot_state()
+    invalid["assignments"] = [
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+        {"predator_id": "hunter-2", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-2"},
+    ]
+    with pytest.raises(ValueError, match="ownership conflicts"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state()["assignments"] == []
+
+
+def test_predator_prey_runtime_update_rejects_non_numeric_delta_time():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    with pytest.raises(ValueError, match="delta_time"):
+        runtime.update(True, {})
+    with pytest.raises(ValueError, match="delta_time"):
+        runtime.update(float("nan"), {})
