@@ -526,17 +526,17 @@ These limitations are intentional and visible in the design. Do not describe the
 #### Level 19 — Rune Fjords
 **Role:** Introduce rune logic as a visual observation and ordered-interaction puzzle.
 
-**Objective:** Activate the three fjord runestones in the sequence shown by the carved shoreline.
+**Objective:** Restore the shore, tide and sky runes in order, then align the fjord gate to light the prism.
 
-**Spatial composition:** Fjord Landing shows three distinct stones; Carved Shore has a relief depicting their order; Rune Bridge is reached by rotating a current deflector; Echo Grotto hides the final rune receiver; Fjord Gate shows the three illuminated runes.
+**Spatial composition:** Fjord Landing presents the shore rune; the Carved Shore relief gives the order; the Tide Channel carries a current after the tide rune is restored; Echo Grotto hides the sky rune and contains the Norn memory sigil; Fjord Gate contains a four-position mirror and the final prism receiver. A separate gravity rune can attract or repel the diver after the tide route is active.
 
-**Puzzle chain:** inspect the relief's shape order → sonar-reveal the sky rune in Echo Grotto → activate shore, tide and sky runes in sequence → align the fjord gate wheel → the gate illuminates and opens.
+**Puzzle chain:** activate the shore rune → activate the tide rune → sonar-reveal and activate the sky rune → rotate the fjord gate to orientation 1 → its traced reflected beam lights the fjord prism. Wrong-order interactions are blocked with a specific hint and do not reset already restored runes. The tide rune gates the +105 x-current; the optional gravity anchor cycles idle/attract/repel and applies a bounded radial field.
 
-**Optional secret:** An incomplete rune pattern on a side wall hints at a hidden collectible, not the main solution.
+**Optional secret:** Record a Norn's Shade route through the hidden memory sigil, replay it so the shade holds the memory plate, activate the memory switch and open the revealed cache. Only the memory sigil interaction is recorded; the plate accepts a playback shade, not a live diver. This optional route never gates campaign completion. The side passage also exposes stone, crystal, soft-silt and absorbing basalt sonar surfaces with distinct non-colour material labels. 
 
-**Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
+**Hazards and recovery:** Mirrors/runes remain re-aimable. Hidden device reveals expire after eight seconds unless solved. Shade recording is capped at eight seconds, 160 samples and 24 allowlisted interactions; each co-op diver owns a separate trace. Malformed trace or actor geometry is rejected. The cache gate remains solid until shade occupancy holds the plate.
 
-**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. The optional side passage now authors stone, crystal, soft-silt and absorbing basalt sonar surfaces; each material has a distinct bounded return, attenuation and non-colour trace cue. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with exact typed rune/gate state, sonar reveal, reflected light with live solid occlusion, conditional current/gravity, bounded independent Norn's Shade recording/playback and a shade-only optional cache. The design has no wrong-order sequence reset or low-chime mechanic; blocked actions preserve progress and return actionable feedback.
 
 #### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
