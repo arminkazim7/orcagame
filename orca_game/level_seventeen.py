@@ -427,6 +427,25 @@ class LevelSeventeenPuzzle:
         self.nearby = None
         self._update_thermal(0.0, None)
 
+    def reset_legacy_resume_state(self) -> None:
+        """Load pre-specialized snapshots without trusting transient puzzle fields."""
+        self.core.x, self.core.y = 2500.0, 345.0
+        self.elapsed_phase_seconds = 0.0
+        self.phase_active = True
+        self.core_vx = self.core_vy = 0.0
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.revealed.clear()
+        self.thermal_exposure = {
+            "smoker-hot-plume": 0.0,
+            "smoker-cooling-current": 0.0,
+        }
+        self.thermal_warned.clear()
+        self.thermal_warning = ""
+        self.nearby = None
+        self._update_thermal(0.0, None)
+
     def update_currents(self, player: Player) -> None:
         # These authored lanes apply force directly; no surf bonus is defined.
         player.current_flow_x = 0.0
