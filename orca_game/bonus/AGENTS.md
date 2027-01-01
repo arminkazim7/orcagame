@@ -77,6 +77,51 @@ data.py is the canonical static record source for seven Echo boss IDs/definition
 
 Acceptance targets: tests/test_bonus.py, tests/test_bonus_runtime.py, tests/test_puzzle_data_parity.py, tests/test_import_all_levels_playable.py.
 
+
+### Authored Echo puzzle data requirements
+
+The following per-stage records are normative. Device IDs, types, initial JSON state types, coordinates, labels, prerequisite values, object dimensions/stops/bounds, light-network geometry, magnetic/current field parameters, phase records and boss-weakness labels/windows in `data.py` are authored requirements, not free implementation choices. Any intentional change must update this document, the pinned source parity fixture and the parity tests together.
+
+**OG-BONUS-005 — Echo 1: Tidal Chorus**
+- Stable stage identity: `echo-tidal-chorus`; guardian `coral-warden-ascendant`; sequence `echo-pearl-a → echo-pearl-b → echo-pearl-c`; sonar range 820; boss weakness window 1,800 ms.
+- Devices: activate pearls A/B/C; rotate `tidal-vane` and `coral-crown-mirror`; externally charged receiver `coral-echo-prism`; polarity `tidal-gravity-anchor`; movable `tidal-gravity-pearl`; linked plate `tidal-gravity-cradle`.
+- Required states: pearls A/B/C=true; vane=1; crown mirror=2; echo prism=true; gravity anchor=1; pearl stop=1; cradle=true. The pearl's plate is derived from its stop state. Preserve the lantern→mirror→receiver light path, the gated current, and magnetic field binding.
+
+**OG-BONUS-006 — Echo 2: Foundry**
+- Stable stage identity: `echo-colossus-foundry`; guardian `ruin-colossus-echo`; boss weakness window 1,700 ms.
+- Devices: movable west/east weights; linked west/east cradle plates; `resonance-switch` toggle; `foundry-gravity-anchor` polarity; `colossus-drum` activate; `foundry-seal-mirror` rotate; externally charged `foundry-seal-prism` receiver.
+- Required states: west weight=1 and west cradle=true; resonance switch=true; east weight=1 and east cradle=true; colossus drum=true; seal mirror=2; seal prism=true; gravity anchor=2. East valve/weight prerequisites must remain ordered and the two independent weight/plate gates must both be satisfied.
+
+**OG-BONUS-007 — Echo 3: Void Hunt**
+- Stable stage identity: `echo-void-hunt`; guardian `abyss-emperor-void`; sequence `void-signature-a → void-signature-b → void-signature-c`; sonar range 920; `void-tide` phase period 3,600 ms, active 1,450 ms, offset 0; boss weakness window 1,500 ms.
+- Devices: hidden activate signatures A/B/C; activate `void-heart-anchor`; polarity `void-gravity-anchor`; movable `void-orbit-shard`; linked `void-orbit-cradle` plate. Signature B requires A; C requires B; orbit shard requires the heart anchor.
+- Required states: all three signatures=true; heart anchor=true; gravity anchor=1; orbit shard=1; orbit cradle=true. Boss vulnerability requires the active void-tide phase and heart anchor together.
+
+**OG-BONUS-008 — Echo 4: Thorn Circuit**
+- Stable stage identity: `echo-thorn-circuit`; guardian `kelp-guardian-thorn`; sequence `thorn-bloom-a → thorn-bloom-b → thorn-bloom-c`; boss weakness window 1,900 ms.
+- Devices: activate blooms A/B/C; rotate `thornheart-fan`; movable `thornheart-seed`; linked `thornheart-cradle` plate; polarity `thornheart-gravity-anchor`; activate `thornheart-seal`.
+- Required states: blooms A/B/C=true; fan=2; seed stop=1; cradle=true; gravity anchor=2; seal=true. Seed movement requires the fan's authored state; seal requires the cradle. Preserve thornheart field and gated current.
+
+**OG-BONUS-009 — Echo 5: Whiteout Prisms**
+- Stable stage identity: `echo-whiteout-prisms`; guardian `ice-leviathan-whiteout`; sonar range 900; boss weakness window 1,600 ms.
+- Devices: rotate mirrors A/B/C; externally charged receiver prisms A/B/C; hidden activate `hidden-whiteout-shard`; polarity `whiteout-gravity-anchor`; movable `whiteout-ice-relic`; linked `whiteout-ice-cradle` plate.
+- Required states: mirror A=1 and prism A=true; mirror B=3 and prism B=true; hidden shard=true; mirror C=2 and prism C=true; gravity anchor=2; relic stop=1; cradle=true. Prism charging requires each complete authored light route; hidden shard/relic dependencies remain enforced.
+
+**OG-BONUS-010 — Echo 6: Pressure Cycle**
+- Stable stage identity: `echo-pressure-cycle`; guardian `hadal-sovereign-pressure`; `deep-pressure-pulse` period 3,600 ms, active 1,400 ms, offset 0; boss weakness window 1,450 ms.
+- Devices: toggle west/east pressure valves; polarity `pressure-gravity-anchor`; movable `deep-pressure-core`; linked `deep-pressure-cradle` plate; rotate `pressure-relief-wheel`; activate `deep-pressure-seal`.
+- Required states: both valves=true; core stop=1; cradle=true; gravity anchor=2; relief wheel=1; seal=true. East valve requires west valve; core/cradle and seal retain their authored dependencies. Puzzle phase drives the pressure corridor only; the guardian's own exhaustion window controls boss vulnerability.
+
+**OG-BONUS-011 — Echo 7: Ragnarok Seal**
+- Stable stage identity: `echo-ragnarok-seal`; guardian `frost-jotunn-ragnarok`; sequence `echo-rune-a → echo-rune-b → echo-rune-c`; sonar range 900; boss weakness window 1,250 ms.
+- Devices: activate runes A/B/C; toggle `echo-root-valve`; polarity `echo-gravity-anchor`; movable `echo-root-anchor`; linked `echo-root-cradle` plate; rotate `ragnarok-echo-mirror`; externally charged `ragnarok-echo-prism`; hidden activate `hidden-aurora-seal`.
+- Required states: runes A/B/C=true; root valve=true; root anchor stop=1; root cradle=true; gravity anchor=1; mirror=2; prism=true; aurora seal=true. Preserve root-valve/cradle prerequisites and the prism light path.
+
+**OG-BONUS-012 — Convergence: Seven Realm Fragments**
+- Stable finale identity: `final-convergence-heart`; guardian `primordial-convergence`; sequence `convergence-shard-a → convergence-shard-b → convergence-shard-c → convergence-shard-d`; boss weakness metadata label `Primordial convergence heart`, 1,100 ms.
+- Devices: activate four shards; rotate west/east mirrors; externally charged west/east receiver prisms; activate `convergence-heart`; polarity `convergence-gravity-anchor`; movable `convergence-gravity-shard`; linked `convergence-gravity-cradle` plate.
+- Required states: all four shards=true; west mirror=1 and prism=true; east mirror=2 and prism=true; convergence heart=true; gravity anchor=1; gravity shard stop=1; cradle=true. Preserve the ordered shard prerequisites, both light routes, heart dependency and balanced gravity-shard cradle.
+
 ### Echo guardian rules — orca_game/bonus/bosses.py
 
 **OG-BONUS-101 — Shared guardian API and lifecycle** *(implemented-unverified)*  
