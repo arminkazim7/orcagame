@@ -1,6 +1,6 @@
 """Every authored campaign level must import, validate and run in the custom runtime (review item R-09).
 
-Requirements referenced by this module: OG-CUSTOM-005, OG-CUSTOM-006, OG-L05-001, OG-L06-001, OG-L07-001, OG-L08-001, OG-L09-001, OG-L10-001, OG-L11-001, OG-L12-001, OG-L13-001, OG-L14-001, OG-L15-001, OG-L16-001, OG-L17-001, OG-L18-001, OG-L19-001, OG-L20-001, OG-L21-001.
+Requirements referenced by this module: OG-WORLD-001, OG-CUSTOM-005, OG-CUSTOM-006, OG-L05-001, OG-L06-001, OG-L07-001, OG-L08-001, OG-L09-001, OG-L10-001, OG-L11-001, OG-L12-001, OG-L13-001, OG-L14-001, OG-L15-001, OG-L16-001, OG-L17-001, OG-L18-001, OG-L19-001, OG-L20-001, OG-L21-001.
 """
 from __future__ import annotations
 
