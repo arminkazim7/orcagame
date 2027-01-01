@@ -118,7 +118,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(data, dict):
         return False, ["Save root must be a JSON object."]
-    if data.get("version") != SAVE_VERSION:
+    if type(data.get("version")) is not int or data.get("version") != SAVE_VERSION:
         errors.append(f"Unsupported save version: {data.get('version')!r}.")
     name = data.get("profile_name")
     if not isinstance(name, str) or not name.strip() or len(name) > 24:
@@ -377,7 +377,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         raise ValueError("Save root must be a JSON object.")
     if _is_javascript_save(data):
         return migrate_javascript_save(data)
-    if data.get("version") == SAVE_VERSION:
+    if type(data.get("version")) is int and data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
         migrated.setdefault("defeated_bosses", [])
     elif data.get("version") in (13, 14):
@@ -491,7 +491,7 @@ def parse_portable_save(source: str | bytes | dict[str, Any]) -> tuple[dict[str,
     if not isinstance(data, dict):
         raise ValueError("Save root must be a JSON object.")
     if data.get("format") == PORTABLE_FORMAT:
-        if data.get("format_version") != PORTABLE_FORMAT_VERSION or set(data) != {
+        if type(data.get("format_version")) is not int or data.get("format_version") != PORTABLE_FORMAT_VERSION or set(data) != {
             "format", "format_version", "progress", "resume"
         }:
             raise ValueError("Unsupported or malformed Pygame transfer document.")
