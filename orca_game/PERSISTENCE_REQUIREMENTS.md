@@ -1,0 +1,42 @@
+# Persistence and import requirements
+
+Package-local contract for save_data.py, resume_data.py, save_transfer.py, import_transaction.py and javascript_live_import.py. Keep these requirements beside the owning persistence modules; the repository audit remains a traceability index, not the sole source.
+
+## save_data.py — portable profile/progression
+- Keep profile/progression data separate from active campaign resume state.
+- Validate complete documents before acceptance: supported schema version, exact bool/int distinctions, finite bounded numbers, known unique IDs, allowlists, real calendar dates and cross-player control-binding uniqueness.
+- Migrations are explicit and deterministic. Reject unknown future versions and malformed records without overwriting valid existing data or fabricating progression.
+- Desktop writes use same-directory temporary files, flush/fsync and atomic replacement; failed writes preserve the previous file and clean temporary files. Browser localStorage is a separate persistence path, not filesystem atomicity.
+- save_if_changed distinguishes unchanged data from failure using its return value and last_error; callers must inspect last_error.
+- Boss Mode clears, Explorer records, badges, Journal discoveries, cosmetics, accessibility, controls, touch layouts and Tide Trial records stay in validated owning fields. Standalone boss victories never award campaign clears, badges or campaign resume.
+
+## resume_data.py — active-run snapshots
+- Serialize JSON primitives within the payload ceiling. Validate identity, types, finite values, bounds, known IDs, actor ownership and mode constraints before live mutation.
+- Keep campaign/custom resume paths separate; custom resume identity is bound to source-document content. Editing a level invalidates its old run. Tide Trials are not resumable.
+- Preserve supported deterministic continuation state without inventing fields absent from source snapshots.
+- Co-op snapshots preserve both actors and per-diver survival state. Validate diver indices for solo/co-op and validate breath/surface state before applying either.
+- Level 2 predator/prey snapshots must validate roster, species, relationship IDs, hunt ownership/state, event ledger and actors against a fresh authored runtime. Never synthesize a campaign ecosystem where none is authored.
+- Desktop writes use temp-file plus atomic replace; browser writes use the dedicated localStorage key. Surface errors through last_error.
+
+## save_transfer.py — platform file adapters
+- Export complete portable saves without mutating live stores. Desktop replacement is atomic and preserves an existing destination on failure.
+- Browser upload/download and desktop path dialogs remain distinct. Validate imported content before store mutation.
+- Transfer success is not schema-validation or transaction success; those belong to the import pipeline. Desktop tests do not establish browser acceptance.
+
+## import_transaction.py — multi-store commit
+- Profile and resume stores are independent; there is no cross-file or cross-key atomic transaction. Back up prior raw documents before destructive import where supported.
+- Read/check both stores before mutation. Commit resume before profile progression; if a later step fails, attempt to restore every changed store and surface rollback failure.
+- Profile-only imports preserve resume. Explicit resume clearing must be rolled back if profile writing fails. A false save_if_changed is a failure only when last_error is set.
+- Fake-based rollback tests do not establish real backup-file, os.replace, browser localStorage or rollback failure behavior.
+
+## javascript_live_import.py — archived-source conversion
+- Accept only bounded JSON and supported source-save versions. Reject bool-as-number, non-finite/out-of-range coordinates, malformed actors, unsupported identities and unknown puzzle IDs.
+- Convert only the supported subset to the current resume DTO and run validate_resume before returning it. Preserve campaign/Echo/finale identity, co-op actors, encounter phase identity and hostile projectile owner identity.
+- Map puzzle state through authored stable IDs and exact value types. Unknown, contradictory or ambiguous metadata falls back to profile/progression-only; never guess projectile ownership or fabricate gameplay state.
+- JavaScript Math.random state was not persisted; any derived Echo RNG state must be deterministic from documented source fields and not described as source-persisted RNG.
+- Conversion returns a validated candidate; backup, confirmation and transactional commit belong to the caller. Converter tests do not prove the user-facing import flow.
+
+## Acceptance boundaries
+- Run focused tests, full pytest and compile checks on the exact candidate commit; record actual results.
+- Browser storage/file transfer, desktop dialogs, permission/disk-full, real backup and rollback failures are separate acceptance cases.
+- Unit-tested stores or a valid converted snapshot do not establish save-menu → export/import → reload → resume end-to-end behavior.
