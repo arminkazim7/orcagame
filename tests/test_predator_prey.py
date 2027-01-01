@@ -1122,6 +1122,28 @@ def test_predator_prey_runtime_restore_rejects_bad_lifecycle_hunt_state_and_extr
     assert runtime.snapshot_state() == before
 
 
+def test_predator_prey_runtime_restore_enforces_relationship_hunt_capacity():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = deepcopy(_runtime_profile())
+    profile["species"][0]["perception_radius"] = 300
+    profile["relationships"][0]["max_active_hunts"] = 1
+    profile["roster"].extend((
+        {"id": "hunter-2", "species_id": "reef-hunter", "x": 110, "y": 100, "active": True},
+        {"id": "minnow-2", "species_id": "silver-minnow", "x": 170, "y": 100, "active": True},
+    ))
+    runtime = PredatorPreyRuntime(profile)
+    invalid = runtime.snapshot_state()
+    invalid["assignments"] = [
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+        {"predator_id": "hunter-2", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-2"},
+    ]
+    with pytest.raises(ValueError, match="ownership conflicts"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state()["assignments"] == []
+
+
 def test_predator_prey_runtime_update_rejects_non_numeric_delta_time():
     from orca_game.predator_prey_runtime import PredatorPreyRuntime
 
