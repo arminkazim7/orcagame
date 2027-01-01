@@ -169,3 +169,8 @@ Automated tests, desktop visual/play acceptance and Pygbag/browser runtime accep
 - Keep authored Level 13 breathing holes and use the shared `BreathSystem`; do not introduce a second puzzle-owned air state.
 - Editor/browser contracts include single-click tide-pool placement, unique IDs, unsnapped drag deltas, complete keyboard traversal and a cooperative async browser editor loop.
 - Treat automated tests, Pygbag packaging, real browser interaction, desktop play, visual parity, accessibility and performance profiling as separate acceptance gates. Record only checks actually run on the exact candidate commit.
+
+
+## Requirement placement rule
+
+Maintain requirements in the closest owning package document: core runtime in `orca_game/REQUIREMENTS.md`, persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`, editor in `orca_game/editor/AGENTS.md`, bonus runtime in `orca_game/bonus/AGENTS.md`, tests in `tests/REQUIREMENTS.md`, assets in `assets/REQUIREMENTS.md`, tooling in `tools/REQUIREMENTS.md`, CI workflows in `.github/REQUIREMENTS.md`, and repository documentation/examples/configuration in `docs/REQUIREMENTS.md`. The central audit remains an index. When a file is moved, renamed or added, update its local package map and the central index together.

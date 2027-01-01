@@ -1045,3 +1045,34 @@ Standalone rectangular light-network obstacles are native canvas objects in the 
 15. Typed inspector edits preserve orca-level v1, unknown legacy properties and malformed/non-object records read-only. Use bounded actions/path-aware mutation, preserve stable indices/references, and reject invalid edits atomically.
 16. Reference pickers include imported authored-puzzle IDs from top-level and nested objective containers. Deletion of referenced objects must detach with confirmation/warning or safely rebind; never leave dangling references.
 17. The 250-step history bound and keyboard-complete navigation are separate from proving every command/compound gesture undoable. Narration, focus traversal, desktop usability and real-browser interaction need separate evidence.
+
+
+## Per-file editor requirements (traceability)
+
+| File | Requirement | Existing status note |
+|---|---|---|
+| `orca_game/editor/__init__.py` | Keep editor package import lightweight and side-effect free. | Requirement added here; import smoke check. |
+| `orca_game/editor/__main__.py` | Delegate module execution to the editor entry point without duplicating bootstrap behavior. | Requirement added here; desktop editor launch acceptance. |
+| `orca_game/editor/accessibility.py` | Provide editor focus narration and accessible selection feedback without duplicate announcements. | Requirement added here; editor accessibility tests. |
+| `orca_game/editor/app.py` | Provide standalone editor bootstrap and compose editor mixins; keep desktop event loop and browser async loop entry paths correct. | Requirement added here; editor smoke/browser tests. |
+| `orca_game/editor/commands.py` | Maintain bounded snapshot undo/redo history with deterministic restoration and no Pygame dependency. | Requirement added here; editor command tests. |
+| `orca_game/editor/dialogs.py` | Own text-entry/import/modal workflows; validate input and preserve cancellation/no-mutation semantics. | Requirement added here; editor dialog tests. |
+| `orca_game/editor/editing.py` | Implement placement, drag, selection, duplication, deletion and file workflows; preserve unique IDs, exact drag deltas and one-item layer enumeration. | Mapped cross-cutting; editor acceptance/smoke tests. |
+| `orca_game/editor/events.py` | Route keyboard/pointer events deterministically; support Tab/Shift+Tab traversal and avoid event leakage across editor/game modes. | Mapped cross-cutting; editor event tests. |
+| `orca_game/editor/geometry.py` | Provide pure snapping, coordinate, bounds, resize and hit-test helpers shared by draw and pointer interactions. | Requirement added here; geometry/editor tests. |
+| `orca_game/editor/icons.py` | Generate deterministic procedural icons at requested sizes without external raster assets or mutation of shared surfaces. | Requirement added here; editor rendering tests. |
+| `orca_game/editor/inspector.py` | Edit validated object properties and layers through typed controls; preserve references, defaults and authored document schema. | Mapped; typed inspector tests. |
+| `orca_game/editor/lifecycle.py` | Own editor frame loop, shutdown and recoverable error presentation; keep browser execution cooperative and non-blocking. | Mapped cross-cutting; browser/editor acceptance. |
+| `orca_game/editor/menus.py` | Route menu/context actions and display-scale settings without bypassing document validation or undo history. | Requirement added here; editor smoke tests. |
+| `orca_game/editor/model.py` | Own window-independent document/selection state and unique object ID allocation; avoid Pygame imports. | Requirement added here; editor architecture tests. |
+| `orca_game/editor/palette.py` | Filter/cycle palette tools and cache icon artwork without changing authored object definitions. | Requirement added here; editor palette tests. |
+| `orca_game/editor/predator_prey_inspector.py` | Author structured predator/prey profiles with validated species, roster, relationship and refuge references. | Mapped; predator/prey inspector tests. |
+| `orca_game/editor/recovery.py` | Save recoverable autosaves and restore document lifecycle safely without overwriting newer valid work. | Requirement added here; editor recovery tests. |
+| `orca_game/editor/rendering.py` | Render editor canvas, overlays, selection and error screens from model state; rendering must not mutate document data. | Requirement added here; editor rendering/acceptance tests. |
+| `orca_game/editor/shared.py` | Provide shared editor constants/document helpers without introducing duplicate ownership or divergent defaults. | Requirement added here; editor architecture tests. |
+| `orca_game/editor/typed_collections.py` | Edit structured collections through typed controls while preserving v1 schema, references, validation and stable collection indices. | Mapped cross-cutting; typed collection tests. |
+| `orca_game/editor/validation_panel.py` | Present validation issues with stable severity/labels and no window dependency. | Requirement added here; editor validation tests. |
+| `orca_game/editor/widgets.py` | Keep pure UI scale/window layout helpers bounded and consistent with the editor's logical coordinate model. | Requirement added here; editor widget tests. |
+| `orca_game/editor/AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | File/path identified; payload-level or runtime verification remains pending. |
+| `orca_game/editor/handoffs/2026-12-14-pygame-editor-rw7-configurable-gap.md` | Define the file's authored data or supporting role; verify references, schema, packaging and consumers before modifying. | File/path identified; payload-level or runtime verification remains pending. |
+| `orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` | Define the file's authored data or supporting role; verify references, schema, packaging and consumers before modifying. | File/path identified; payload-level or runtime verification remains pending. |
