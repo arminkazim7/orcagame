@@ -380,3 +380,95 @@ Each test module has an explicit verification responsibility. The inventory is b
 | `tests/test_walker_gameplay.py` | Regression requirements for walker gameplay: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
 | `tests/test_world_map.py` | Regression requirements for world map: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
 | `tests/test_wp7_engine_hardening.py` | Regression requirements for wp7 engine hardening: assert the public runtime contract, relevant edge cases, invalid-input handling and state round trips for this subsystem. | Test function names/coverage declarations inspected; assertions and execution still require review. |
+
+
+## Assertion-level review — focused pass
+
+This section records a limited content-level review of selected high-risk tests and their directly related implementation. It does not change the overall inventory status to fully audited.
+
+| Area | Files read in full for this pass | Verified assertions / behavior | Remaining gap or finding |
+|---|---|---|---|
+| Boss sprite loading | `tests/test_boss_sprite_loading.py`, `tools/render_alternative_boss_pngs.py`, `.github/workflows/render-alternative-boss-pngs.yml` | Tests assert original 4×6 frame slicing, six-column atlas slicing for Coral Warden Ascendant and Ruin Colossus Echo, independent cell boundaries, non-square aspect-ratio preservation, PNG-over-SVG precedence, and rejection of ambiguous noncanonical PNG candidates. | **Open generation risk:** the renderer still declares one fixed `EXPECTED_SIZE = (2048, 3072)`, applies that size to every listed variant, and rasterizes each SVG directly to `sheet.png`. The workflow stages all alternate `sheet.png` files after SVG-triggered runs. The tests exercise runtime loading and slicing, not the generator/workflow overwrite path. No workflow execution or destructive reproduction was performed. |
+| Import transaction | `tests/test_import_transaction.py`, `orca_game/import_transaction.py`, relevant `ResumeDataStore.save_if_changed` / `clear` implementation in `orca_game/resume_data.py` | Tests cover resume-write failure before profile mutation, profile-write failure followed by resume rollback, profile-only import preserving resume, and clearing resume then rolling it back after profile-write failure. The implementation snapshots prior values, checks store `last_error`, writes resume before profile, and attempts restoration on exceptions. | Tests use fakes and do not exercise filesystem atomic-replace failures, browser localStorage failures, backup-write failures, or rollback failures. The store's `save_if_changed` can return `False` for an unchanged valid snapshot as well as an error (the latter sets `last_error`); the transaction currently distinguishes these through `last_error`. This pass did not establish browser parity. |
+| Custom puzzle state semantics | `tests/test_custom_puzzle_state_semantics.py` | Assertions specifically guard Python's bool/int subtype trap: boolean `True` must not satisfy integer state `1`; transition scheduling and sequence progress use exact state types; interaction prerequisites reject a mismatched state type. | The focused test module was read, but the complete custom-puzzle subsystem and all state transition branches were not exhaustively audited. |
+| Campaign world map | `tests/test_world_map.py`, `orca_game/world_map.py`, `orca_game/campaign.py` | Tests cover progression unlocks, locked-node hit feedback, all 21 node positions, desktop/browser-sized rendering, alignment of hit targets with rendered nodes, completion-mode colours, high-contrast rendering, cache stability, text-size minimums, and agreement with the canonical seven-world catalogue. | Hit testing intentionally returns locked nodes for feedback; the `completed` argument is not used to filter hit targets. This matches the explicit locked-node feedback test. Visual acceptance on actual desktop/browser displays remains unperformed. |
+
+### Follow-up checks still required
+
+- Add deterministic tests for the boss renderer's per-variant dimensions/grid and for the workflow not overwriting authored six-column PNGs; then fix the generator/workflow.
+- Exercise import transaction rollback and backup failure paths against real temporary-file stores and a browser-storage test double; add assertions for failed rollback reporting.
+- Continue assertion-level review of the remaining test modules and implementation files, especially resume validation/restoration and Level 13 breath/surface ownership.
+- Run the relevant pytest subsets and full suite in a repository checkout; no test execution is claimed by this review pass.
+
+
+### Level 13 breath/surface state — additional assertion check
+
+Read `tests/test_level_thirteen.py`, the `BreathSystem` implementation in `orca_game/environment.py`, and the resume-state methods in `orca_game/surface.py`.
+
+- Verified Level 13 tests cover authored mirror dependencies, beam splitting, sonar reveal, puzzle completion, under-ice air drain/refill, grace-before-damage timing, level geometry, and the F13 shortcut.
+- Verified breath resume validation constrains diver indices to solo/co-op mode, checks exact boolean flags, and bounds air/grace/damage timers against authored limits before restore.
+- Verified surface resume validation constrains diver indices, exact boolean flags, finite nonnegative timers, authored timer limits, and mutually exclusive airborne/spyhop state.
+- **Coverage gap:** the Level 13 test module does not exercise co-op independence of breath budgets, malformed breath/surface snapshots, or a full snapshot → validate → restore round trip. Those behaviors may be covered elsewhere, but they were not established by this focused file review. Actual game-level acceptance remains outstanding.
+
+
+### Resume and import persistence — deeper source/test pass
+
+Read `tests/test_resume_data.py`, `tests/test_import_transaction.py`, `orca_game/resume_data.py`, `orca_game/save_data.py`, and `orca_game/import_transaction.py`.
+
+- The resume tests cover ordinary campaign snapshot round trips, co-op partner restoration, corrupted/tampered fields, enemy and guardian mid-encounter state, deterministic RNG continuation, Echo-stage state, custom-document resume isolation, custom ecosystem/waterline/pressure state, and several specialized puzzle states.
+- The resume tests include an injected browser-localStorage happy-path round trip and clear operation. They do **not** inject browser get/set/remove failures or filesystem `os.replace`/fsync failures in the reviewed module.
+- Verified `validate_resume` validates Level 13–15 breath and surface payloads against dedicated system validators before `restore_game` applies any live-game mutations. The restore routine then restores the validated survival payloads and recomputes transient puzzle geometry/occupancy.
+- Verified `ResumeDataStore` and `CustomResumeDataStore` use temporary files plus `os.replace` on desktop, and localStorage keys in browser mode; both retain errors in `last_error` and enforce a 1 MB serialized payload ceiling.
+- Verified import commits read and check the existing stores, back up raw documents, write/clear the resume store before saving profile progress, and attempt rollback of both stores after a later failure. Profile writes raise on failure; resume writes/clears expose failures through `last_error`.
+- **Import test gap:** the four tests use in-memory fakes and cover resume-write failure, profile-write failure rollback, profile-only preservation, and transfer-clear rollback. They do not exercise real backup files, backup failure, atomic replace failure, browser localStorage failure, or rollback failure. These remain unverified rather than presumed broken.
+- **Resume test gap:** the focused resume module contains no direct breath-state test by name/content search; Level 13's separate tests cover air drain/refill and grace/damage timing. The earlier-identified co-op breath-budget and malformed breath/surface round-trip cases remain to be checked across other test modules.
+
+No test execution or desktop/browser acceptance is claimed for this source-review pass.
+
+
+### Application-level resume handoff
+
+Read `tests/test_app_resume.py` and the corresponding helpers in `orca_game/app.py`.
+
+- Verified the app tests assert restored campaign level/player/score/deaths, while applying the *current* presentation identity, palette, trail, victory effect, and accessibility settings rather than stale presentation data from the snapshot.
+- Verified `_build_campaign_game` constructs the appropriate campaign/Echo game from snapshot run settings and delegates gameplay restoration to `restore_game`; `_restore_campaign_resume` then applies current presentation settings and updates presentation mode/death bookkeeping.
+- **Coverage gap:** the reviewed app-level tests do not simulate malformed snapshot handling through the UI resume entry point, persistence-store read errors, or a full save-menu → reload → resume interaction. Those integration paths remain unverified in this pass.
+
+
+
+### Custom-level conversion and editor acceptance — focused assertion pass
+
+Reviewed selected assertion blocks in `tests/test_custom_level.py`, the custom-level normalization/provenance/conversion implementation in `orca_game/custom_level.py`, and the campaign import acceptance cases in `tests/test_editor_acceptance.py`.
+
+- Verified custom-level tests assert JSON round-trip preservation of unknown top-level extension keys; conversion of platform references and explicit enemy types; rejection/reporting of missing enemy platforms and missing device-state-machine effect targets; acceptance of valid device/light-receiver targets; checkpoint support warnings and actionable editor selection; configurable platform-gap warnings; rejection of invalid levels before conversion; and readable malformed-JSON errors.
+- The parameterized campaign import tests cover all 21 authored levels for selected core fields (dimensions, start/exit, platforms, hazards, collectibles, surface profile), provenance schema/hash shape, authored puzzle inventory presence, JSON serialization, and absence of validation errors. Separate cases exercise Level 13 breath profile, Level 16 pressure field, Level 18 pressure networks, and Level 3's four-heart completion objective.
+- The editor acceptance module asserts rendering/layout at four framebuffer sizes (960×540 through 2560×1440), explicitly treating the larger cases as stress tests rather than native HiDPI certification; it also imports all 21 campaign levels through serialize/deserialize/convert, advances each game for 30 updates, and checks startup remains on custom world number 0. Additional assertions cover UI scale clamping/persistence and palette icon fallback when sprite decoding fails.
+- **Coverage qualification:** these are selected-field round trips and short startup/update smoke checks, not proof that every authored campaign mechanic behaves identically after import. The campaign import tests assert explicit mechanics only for selected levels and profiles; full playthrough parity, all editor interactions, and native/browser visual acceptance remain unestablished. The 30-update acceptance check does not exercise completion or long-running simulation.
+- **Source-review note:** `custom_level.py` documents that campaign provenance stores a SHA-256 fingerprint and that the instantiated puzzle inventory is declarative JSON, not executable Python source. The review confirmed the bounded JSON-safe snapshot helper and the explicit mechanic coverage map, but did not inspect every mechanic-specific serializer/validator branch in this pass.
+
+### JavaScript live-save import — focused assertion pass
+
+Reviewed `tests/test_javascript_live_import.py` assertion sections and the input-validation, actor restoration, puzzle ID mapping, and survival-state conversion paths in `orca_game/javascript_live_import.py`.
+
+- Verified tests cover supported player/puzzle conversion and final `validate_resume` acceptance; profile-only saves; malformed player values without progress mutation; completed-stage fallback; co-op restoration with both actor snapshots; deterministic recreation/alignment when source co-op metadata records two players but omits a partner snapshot; malformed active enemy/projectile rejection; enemy and player projectile routing; explicit hostile projectile owner mapping; campaign guardian and legacy encounter-schema normalization; unsupported encounter-schema fallback; puzzle device ID mapping and rejection of unknown IDs; unmapped dynamic object fallback; missing/ambiguous solo/co-op metadata; contradictory player-count metadata; and mismatched puzzle identity.
+- Verified converter contract in source: JSON input is capped at 1 MB; accepted save versions are explicitly limited; numeric fields reject booleans, non-finite values, and excessive coordinates; actor booleans and character identity are type/allowlist checked; puzzle state is mapped by authored IDs and exact value types; ambiguous or unsupported state returns profile/progression-only rather than silently fabricating a gameplay adapter; the final constructed snapshot is passed through `validate_resume`.
+- **Coverage gap:** the reviewed test sections establish substantial campaign/player/encounter/puzzle coverage, but do not by themselves establish complete parity for every campaign level, all seven Echo stages, finale state, every survival/environment adapter, and every optional field. Additional targeted test sections exist later in the module; this focused pass did not claim exhaustive review of the entire test module or converter.
+- **Integration gap:** this converter returns a validated snapshot and note but deliberately does not write resume data itself. The caller's transaction/persistence behavior and user-facing import flow must be audited separately; no end-to-end UI import was executed here.
+
+No tests, compile checks, browser runs, or desktop acceptance runs were executed for this documentation/source-review pass.
+
+
+
+### JavaScript live-save import — stage and survival coverage extension
+
+A further pass over later sections of `tests/test_javascript_live_import.py` extends the focused coverage recorded above:
+
+- Parameterized campaign identity tests cover all 21 campaign stages and assert each converted snapshot passes `validate_resume` with the expected level.
+- Parameterized Echo identity tests cover all seven Echo stages; a separate test covers the convergence finale and its unlock evidence.
+- Parameterized Echo/finale encounter tests cover all eight bonus-stage guardians, regular enemies, and owner-mapped projectiles. They also restore the converted snapshot into a new game, compare the restored Echo walker state, take a fresh snapshot, and validate the round trip.
+- A deterministic RNG test asserts identical source snapshots derive identical Echo RNG state, while a changed boss attack timer changes that derived state. The converter note explicitly documents that JavaScript does not persist its `Math.random` state.
+- Dedicated tests cover Level 13 breath timer conversion, Level 19 Norn shade trace conversion and invalid trace rejection, Level 18 pressure-depth conversion for both divers, and out-of-range/inconsistent pressure-depth rejection.
+- The all-campaign-level identity test supplies the required environment payload shape for Levels 13, 16–19 and asserts each result is accepted by `validate_resume`. This is a conversion/validation check, not a complete gameplay parity test for every environment mechanic.
+- **Remaining qualification:** the review did not execute these tests. The campaign identity test uses the default minimal actor/puzzle fixture plus selected stage-specific environment data; it does not prove every optional source field or every possible runtime state is mapped. The Echo restore/round-trip assertion is stronger but is not a full playthrough test.
+
+This extension narrows the earlier stated uncertainty: the reviewed module does have explicit all-21 campaign, seven Echo, finale, Level 13 breath, Level 18 pressure, and Level 19 shade coverage. It does not remove the need for broader end-to-end import UI and persistence transaction tests.
