@@ -5,7 +5,7 @@ movement proposals, authorized capture outcomes, lifecycle recovery and IDs.
 Protected actors and the player are never part of the authored prey roster.
 
 
-Requirements: OG-ECOLOGY-003, OG-ECOLOGY-004, OG-ECOLOGY-006.
+Requirements: OG-ECOLOGY-003, OG-ECOLOGY-004, OG-ECOLOGY-006, OG-ECOLOGY-007.
 """
 from __future__ import annotations
 
@@ -361,10 +361,14 @@ class PredatorPreyRuntime:
         occluders=(),
     ) -> tuple[dict[str, Any], ...]:
         """Advance one bounded transaction and return committed lifecycle outcomes."""
-        if type(delta_time) not in (int, float) or not math.isfinite(delta_time) or delta_time < 0:
-            raise ValueError("predator_prey delta_time must be finite and non-negative")
-        if not isinstance(states, Mapping):
-            raise ValueError("predator_prey requires the current puzzle state mapping")
+        if (
+            type(delta_time) not in (int, float)
+            or not math.isfinite(delta_time) or delta_time < 0
+            or not isinstance(states, Mapping)
+            or not isinstance(ecosystem_fields, (list, tuple)) or len(ecosystem_fields) > 64
+            or not isinstance(occluders, (list, tuple)) or len(occluders) > 32
+        ):
+            raise ValueError("predator_prey update requires finite non-negative delta and bounded typed inputs")
         dt = min(float(delta_time), 0.25)
         if dt <= 0.0:
             return ()
@@ -379,7 +383,7 @@ class PredatorPreyRuntime:
         ]
         active_tags = tuple(tag for tag in self.puzzle_tags if states.get(tag) is True)
         walls = list(self.occluders)
-        walls.extend(tuple(rect) for rect in occluders)
+        walls.extend(self._rectangles(occluders, "runtime occluders"))
         source_states: dict[str, Any] = {}
         for field in ecosystem_fields:
             source_id = getattr(field, "source_id", None)
