@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-BOSS-001, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-BOSS-005."""
+"""Requirements referenced by this module: OG-BOSS-001, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-BOSS-005, OG-BOSS-006."""
 
 import math
 import random
@@ -365,3 +365,56 @@ def test_each_campaign_guardian_completes_attack_phase_and_defeat_lifecycle(boss
     assert defeated[0].boss.id == boss_id
     assert system.defeated
     assert not [event for event in system.update(1 / 60, target) if event.kind == "defeated"]
+
+
+def test_boss_public_inputs_require_finite_arena_and_update_values():
+    system = BossSystem()
+    with pytest.raises(ValueError, match="Unknown difficulty"):
+        system.spawn("coral-warden", [], ARENA)
+    with pytest.raises(ValueError, match="finite coordinates"):
+        system.spawn("coral-warden", "easy", (0, 0, float("nan"), 300))
+
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    with pytest.raises(ValueError, match="finite non-negative"):
+        system.update(float("nan"), Player(x=100, y=100))
+    with pytest.raises(ValueError, match="finite non-negative"):
+        system.update(0.01, Player(x=100, y=100), boss_vulnerable=1)
+    with pytest.raises(ValueError, match="positive integer"):
+        system.damage(True)
+    with pytest.raises(ValueError, match="positive integer"):
+        system.damage(101)
+
+
+def test_boss_projectiles_expire_beyond_left_and_top_world_edges():
+    system = BossSystem()
+    system.spawn("coral-warden", "easy", ARENA)
+    system.projectiles = [
+        BossProjectile(-60, 100, 0, 0, 1, 0, (255, 0, 0)),
+        BossProjectile(100, -60, 0, 0, 1, 0, (255, 0, 0)),
+    ]
+    system.update(0.01, Player(x=100, y=100))
+    assert system.projectiles == []
+
+
+def test_boss_resume_rejects_unknown_dash_phase_and_oversized_projectiles():
+    system = BossSystem()
+    boss = system.spawn("abyss-emperor", "easy", ARENA)
+    boss.dash_state = {"phase": "teleport", "timer": 0.2}
+    snapshot = system.resume_state()
+    assert not system.validate_resume_state(snapshot)
+
+    boss.dash_state = None
+    system.projectiles = [BossProjectile(100, 100, 0, 0, 1, 0, (255, 0, 0), radius=65)]
+    snapshot = system.resume_state()
+    assert not system.validate_resume_state(snapshot)
+
+
+def test_boss_resume_uses_deterministic_fallback_for_rng_without_state_methods():
+    class NoStateRng:
+        def random(self):
+            return 0.5
+
+    system = BossSystem(rng=NoStateRng())
+    snapshot = system.resume_state()
+    assert system.validate_resume_state(snapshot)
+    system.restore_resume_state(snapshot)
