@@ -346,3 +346,8 @@ The per-file implementation contract inventory is maintained in [`FILE_REQUIREME
 ### Boss atlas rasterization and generated PNG safety
 - `tools/integrate_boss_sprite.py` is a legacy Coral Warden installer for a 4×6, 2048×3072 transparent PNG; it is not the installer for the newer six-column atlases.
 - `tools/render_alternative_boss_pngs.py` and its GitHub Actions workflow must honor per-variant atlas authority and grid metadata. Never regenerate a six-column custom PNG from a four-column SVG source or overwrite a canonical PNG with a mismatched raster. Validate the output grid against `orca_game/boss_sprites.py` before writing. The current shared fixed-size renderer appears capable of overwriting the 6×6 Coral Warden Ascendant and Ruin Colossus Echo PNGs; this is an open review finding pending a focused regression and workflow-safe implementation.
+
+
+## Local requirement documents
+
+The detailed core runtime contracts are mirrored in the package-local [Orca Game requirements](../../orca_game/REQUIREMENTS.md). Persistence/import contracts live in [persistence requirements](../../orca_game/PERSISTENCE_REQUIREMENTS.md); editor and bonus requirements live in their respective package `AGENTS.md` files. Use the local documents as the day-to-day requirement location and this file as the cross-cutting architecture/specification reference. Tests, assets, tools, CI workflows, and repository documentation each have package-local maps: [tests](../../tests/REQUIREMENTS.md), [assets](../../assets/REQUIREMENTS.md), [tools](../../tools/REQUIREMENTS.md), [CI](../../.github/REQUIREMENTS.md), and [docs/examples/configuration](../REQUIREMENTS.md).
