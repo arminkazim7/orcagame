@@ -422,3 +422,19 @@ def test_boss_resume_uses_deterministic_fallback_for_rng_without_state_methods()
     snapshot = system.resume_state()
     assert system.validate_resume_state(snapshot)
     system.restore_resume_state(snapshot)
+
+
+def test_boss_resume_round_trip_preserves_phase_dash_projectiles_and_rng():
+    system = BossSystem(rng=random.Random(23))
+    boss = system.spawn("kelp-guardian", "hard", ARENA)
+    boss.attack_timer = 0.8
+    boss.dash_state = {"phase": "telegraph", "timer": 0.2, "auto": False}
+    system.projectiles.append(
+        BossProjectile(100, 120, 45, -20, 1, 0, (187, 143, 206), radius=7, ttl=3.5)
+    )
+    snapshot = system.resume_state()
+
+    restored = BossSystem(rng=random.Random(99))
+    assert restored.validate_resume_state(snapshot)
+    restored.restore_resume_state(snapshot)
+    assert restored.resume_state() == snapshot
