@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 55 pending, 16 partial and 19 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 55 pending, 15 partial and 20 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -26,7 +26,7 @@ At this ledger snapshot, the implementation review counts are 55 pending, 16 par
 | `orca_game/controls.py` | 97 | reviewed | 2026-12-21 |
 | `orca_game/display_scale.py` | 60 | reviewed | 2026-12-21 |
 | `orca_game/physics.py` | 270 | reviewed | 2026-12-21 |
-| `orca_game/world.py` | 1621 | partial | 2026-12-21: campaign factory rejects invalid level IDs; pickup placement rejects unsafe hazard fallback; Levels 7–9 carry immutable PP-12 trench-light records; static campaign layout parity compares exact platform, hazard and spawn records plus source decorations and the two intentional Pygame flora additions; PR #563 fixes candidate-platform hazard-height references in pickup floor-support selection; per-level puzzle/mechanic authoring review remains pending |
+| `orca_game/world.py` | 1818 | reviewed | 2027-01-01: full source inspection of record schemas, validator, floor allowlist/support/remapping, all 21 explicit builders, world identity, boss/surface/trench-light metadata, realm flora and final validation. Assertion review: `test_campaign.py`, `test_puzzle_data_parity.py`, `test_campaign_current_echo_parity.py`, `test_import_all_levels_playable.py`, `test_rendering_parity.py`; all-level source fixture enforces exact retained solid geometry, hazards, spawn and collectible records plus decoration multisets with two Pygame flora entries. `create_campaign_level` invalid input contract corrected to `ValueError`. Source/assertions reviewed; tests and manual acceptance not run |
 | `orca_game/surface.py` | 368 | reviewed | 2026-12-21 |
 | `orca_game/moving_platforms.py` | 253 | reviewed | 2026-12-21: water-valve and current-zone gates compare state values and types with strict equality; covered by boolean/integer regression tests |
 | `orca_game/movable_objects.py` | 451 | reviewed | 2026-12-21 |
