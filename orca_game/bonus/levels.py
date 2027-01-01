@@ -168,8 +168,9 @@ def create_bonus_level(index: int) -> dict:
         # Every other hazard is nudged 180px east so the route differs from the campaign level.
         "hazards": [{**h, "id": f"bonus-{index}-{h['id']}", "x": h["x"] + (180 if i % 2 == 0 else 0)}
                     for i, h in enumerate(source["hazards"])],
-        "platforms": [{**p, "y": max(300, p["y"] + (12 if i % 2 else -10))} if p.get("oneWay") else dict(p)
-                      for i, p in enumerate(source["platforms"])],
+        # create_level deliberately retains only solid campaign platforms; Echo stages
+        # preserve those records unchanged rather than applying a dead one-way offset.
+        "platforms": [dict(p) for p in source["platforms"]],
         "enemySpawnPoints": [dict(p) for p in source["enemySpawnPoints"]],
         "boss": {**source["boss"], "id": BONUS_BOSS_IDS[index - 1], "arena": dict(source["boss"]["arena"])},
         "background": backdrop["palette"], "theme": backdrop["theme"], "bonusBackdrop": backdrop,
