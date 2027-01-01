@@ -541,17 +541,17 @@ These limitations are intentional and visible in the design. Do not describe the
 #### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
 
-**Objective:** Seat two root weights and align the World Tree mirror to reconnect the submerged World Tree.
+**Objective:** Seat both root weights through the authored polarity sequence and align the World Tree mirror to reconnect the submerged tree.
 
-**Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
+**Spatial composition:** Root Basin contains the western weight/cradle; East Root Hall contains the eastern weight/cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart contains the mirror and root prism. The western anchor also applies a bounded radial field to active divers.
 
-**Puzzle chain:** open the root-current valve → set the western rune anchor to attract and the eastern anchor to repel → let the two gravity fields and current lanes route each weight into its own linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
+**Puzzle chain:** open the root-current valve → set the western anchor to attract so the west weight translates into its cradle → sonar-reveal and activate rune A then rune B → set the eastern repel anchor to orientation 2 so the east weight translates into its cradle → rotate the World Tree mirror to orientation 2 → the reflected beam lights the root prism and completes the route. Both current lanes are active while the valve is open. The western anchor controls the only player gravity field; the eastern anchor controls the east weight only.
 
-**Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
+**Optional secret:** A side root/secondary beam collectible remains a design backlog item and is not implemented by the current Level 20 adapter.
 
-**Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
+**Hazards and recovery:** Weight movement is deterministic horizontal translation at 220 px/s with fixed end positions and derived plate thresholds. The weights are not freely pushable and do not use collision-aware movable-object physics; a future physical-weight implementation is a separate requirement. The mirror can be re-aimed.
 
-**Runtime fit:** Implemented with two bounded magnetic pushable weights, two distinct required polarity anchors and collision-aware gravity wells, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general rigid-body collision remain out of scope.
+**Runtime fit:** Implemented with two auto-translated root weights, exact linked plate states, two conditional current lanes, a sonar-revealed ordered rune pair, a western player gravity field, an eastern weight polarity control, a traced World Tree mirror and an external root-prism receiver. General rigid-body weight movement and the optional secondary beam secret remain unimplemented.
 
 #### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
