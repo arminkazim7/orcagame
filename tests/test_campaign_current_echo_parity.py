@@ -1,3 +1,5 @@
+"""Campaign-to-custom adapter parity checks for authored campaign current and sonar data. Requirements referenced by this module: OG-WORLD-001, OG-CUSTOM-005, OG-CUSTOM-006."""
+
 from __future__ import annotations
 
 import os
