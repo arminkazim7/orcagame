@@ -688,3 +688,21 @@ def test_v14_save_migrates_with_default_shade_bindings():
     assert migrated["control_bindings"]["player2"]["shade_record"] == "keypad divide"
     assert migrated["control_bindings"]["player2"]["shade_play"] == "keypad 5"
     assert validate_save(migrated) == (True, [])
+
+
+def test_save_and_portable_envelope_versions_require_exact_integers():
+    import pytest
+    from orca_game.save_data import create_portable_save, parse_portable_save
+
+    current = default_save()
+    for version in (15.0, True, "15"):
+        invalid = dict(current, version=version)
+        assert validate_save(invalid)[0] is False
+        with pytest.raises(ValueError):
+            migrate_save(invalid)
+
+    envelope = create_portable_save(current)
+    for version in (1.0, True, "1"):
+        invalid_envelope = dict(envelope, format_version=version)
+        with pytest.raises(ValueError, match="Unsupported or malformed"):
+            parse_portable_save(invalid_envelope)
