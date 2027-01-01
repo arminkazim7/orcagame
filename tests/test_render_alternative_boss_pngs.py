@@ -37,7 +37,7 @@ def test_custom_six_column_atlas_is_never_overwritten(tmp_path):
     variant = "ruin-colossus-echo"
     folder = tmp_path / "assets" / "bosses" / variant
     _write_svg(folder, 2048, 3072)  # Legacy SVG has the wrong grid and dimensions.
-    target = folder / "sheet.png"
+    target = folder / "Pixel-Art Stone Golem Animation Sheet.png"
     original = _png_header(2048, 1536)
     target.write_bytes(original)
 
