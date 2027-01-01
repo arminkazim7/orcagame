@@ -59,3 +59,20 @@ Per-file asset contract index. Asset bytes and visual frame contents must be val
 - Do not assume one atlas grid or output size applies to all PNGs. Canonical `sheet.png` wins; one descriptive PNG is acceptable; multiple noncanonical PNG candidates are ambiguous; SVG is fallback only when no PNG exists.
 - Generated PNGs may be written only when the matching SVG is authoritative and its per-variant grid/dimensions match runtime metadata. Never overwrite separately authored six-column atlases with a four-column raster.
 - Keep original artwork and source files intact; record any binary/visual validation separately from text inspection.
+
+
+## Alternate boss atlas authority and grids
+
+The runtime and generator must agree on each variant's atlas contract:
+
+| Variant | Authoritative source | Pixel dimensions | Grid |
+|---|---|---:|---:|
+| `coral-warden-ascendant` | Sole custom descriptive PNG (`Coral Warden Boss Sprite Sheet.png`); sibling SVG is not a raster source | 2048×3072 | 6×6 |
+| `ruin-colossus-echo` | Sole custom descriptive PNG (`Pixel-Art Stone Golem Animation Sheet.png`); sibling SVG is not a raster source | 2048×1536 | 6×6 |
+| `abyss-emperor-void` | `sheet.svg` | 2048×3072 | 4×6 |
+| `kelp-guardian-thorn` | `sheet.svg` | 2048×3072 | 4×6 |
+| `ice-leviathan-whiteout` | `sheet.svg` | 2048×3072 | 4×6 |
+| `hadal-sovereign-pressure` | `sheet.svg` | 2048×3072 | 4×6 |
+| `frost-jotunn-ragnarok` | `sheet.svg` | 2048×3072 | 4×6 |
+
+A generator must fail closed on missing or ambiguous custom PNGs, unexpected SVG dimensions, invalid PNG headers, missing alpha, or mismatched output dimensions. For a custom variant, a canonical `sheet.png` wins; otherwise exactly one descriptive PNG is required. A workflow trigger on an SVG edit does not grant that SVG authority over a separately authored PNG.

@@ -10,7 +10,7 @@ Per-workflow execution contract. Keep triggers, checkout depth, SDL environment,
 | `.github/workflows/editor-acceptance.yml` | Run cross-platform headless editor regression tests and produce a Pygbag build artifact on PR/manual dispatch. | Text content inspected in this pass. |
 | `.github/workflows/pygame-port.yml` | Run parity fixture refresh, package compile/import, full pytest suite, and browser build for Pygame changes. | Text content inspected in this pass. |
 | `.github/workflows/python-port.yml` | Run package/test compile, full pytest and world-map benchmark on main/feature pushes and PRs. | Text content inspected in this pass. |
-| `.github/workflows/render-alternative-boss-pngs.yml` | Render only variants whose SVG is the authoritative atlas for the matching runtime grid; never overwrite a separately authored 6×6 PNG with a 4×6 SVG raster. Verify per-boss dimensions, grid metadata and alpha before committing. | Text inspected; currently shares a fixed-size 4×6 renderer, creating a conflict risk for the six-column Coral Warden Ascendant and Ruin Colossus Echo PNGs. |
+| `.github/workflows/render-alternative-boss-pngs.yml` | Invoke the per-variant generator; it must preserve the custom six-column PNGs and rasterize only the five SVG-authoritative four-column variants. Commit generated PNGs only after dimensions and alpha validation. | Workflow continues to call the guarded generator; generated artifacts must still be checked in CI. |
 
 ## Shared CI invariants
 
