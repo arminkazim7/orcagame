@@ -90,6 +90,11 @@ class PredatorPreyRuntime:
                         "respawn_at_origin", "return_to_school", "remain_absent",
                     }
                 ))
+                or ("recovery_grace_remaining" in actor and (
+                    type(actor["recovery_grace_remaining"]) not in (int, float)
+                    or not math.isfinite(actor["recovery_grace_remaining"])
+                    or not 0 < actor["recovery_grace_remaining"] <= 1.5
+                ))
             ):
                 raise ValueError("predator_prey roster contains an invalid actor")
             seen.add(actor_id)
@@ -106,6 +111,19 @@ class PredatorPreyRuntime:
                 "displaced", "recovering", "returned",
             }:
                 raise ValueError("predator_prey roster contains an invalid lifecycle_state")
+            if "recovery_policy" in actor and (
+                not isinstance(actor["recovery_policy"], str)
+                or actor["recovery_policy"] not in {
+                    "respawn_at_origin", "return_to_school", "remain_absent",
+                }
+            ):
+                raise ValueError("predator_prey roster contains an invalid recovery_policy")
+            if "recovery_grace_remaining" in actor and (
+                type(actor["recovery_grace_remaining"]) not in (int, float)
+                or not math.isfinite(actor["recovery_grace_remaining"])
+                or not 0 < actor["recovery_grace_remaining"] <= 1.5
+            ):
+                raise ValueError("predator_prey roster contains an invalid recovery grace timer")
             self.roster.append(actor)
         self.refuges = self._rectangles(definition.get("refuges", ()), "refuges")
         self.occluders = self._rectangles(definition.get("occluders", ()), "occluders")
