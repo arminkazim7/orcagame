@@ -1153,7 +1153,8 @@ class WalkerSystem:
             if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in projectile_numeric):
                 return False
             if (
-                type(projectile["damage"]) is not int or projectile["damage"] < 0
+                type(projectile["damage"]) is not int
+                or projectile["damage"] < 0 or projectile["damage"] > 100
                 or type(projectile["alive"]) is not bool
                 or projectile["radius"] <= 0 or projectile["radius"] > 64
                 or projectile["ttl"] <= 0
