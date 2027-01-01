@@ -966,8 +966,8 @@ def step_school_scatter_reform(
 
 
 
-def plan_school_scatter_destinations(*, members, safe_points, threat):
-    """Assign authored safe points deterministically; this helper does not mutate members."""
+def plan_school_scatter_destinations(*, members, safe_points, threat, obstacles=()):
+    """Assign stable safe points whose destination and direct route are unobstructed."""
     valid_id = lambda value: (
         isinstance(value, str) and len(value) <= 64 and
         bool(re.fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
@@ -982,14 +982,28 @@ def plan_school_scatter_destinations(*, members, safe_points, threat):
             len(safe_points) < len(members) or not isinstance(threat, Mapping) or
             type(threat.get("x")) not in (int, float) or not math.isfinite(threat["x"]) or
             type(threat.get("y")) not in (int, float) or not math.isfinite(threat["y"]) or
+            not isinstance(obstacles, (list, tuple)) or len(obstacles) > 32 or
+            any(not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                rect[2] <= 0 or rect[3] <= 0 for rect in obstacles) or
             any(not valid_point(member) for member in members) or
             any(not valid_point(point) for point in safe_points) or
             len({member["id"] for member in members}) != len(members) or
             len({point["id"] for point in safe_points}) != len(safe_points)):
         raise ValueError("invalid school scatter destination input")
+    usable_points = [
+        point for point in safe_points
+        if not any(_point_in_rect(point, rect) for rect in obstacles)
+        and all(
+            not _segment_intersects_rect(member, point, rect)
+            for member in members for rect in obstacles
+        )
+    ]
+    if len(usable_points) < len(members):
+        raise ValueError("school requires enough unobstructed safe points for every member")
     ordered_members = sorted(members, key=lambda member: member["id"])
     ordered_points = sorted(
-        safe_points,
+        usable_points,
         key=lambda point: (
             -(point["x"] - threat["x"]) ** 2 - (point["y"] - threat["y"]) ** 2,
             point["id"],
