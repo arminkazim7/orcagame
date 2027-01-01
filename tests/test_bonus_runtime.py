@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-BONUS-101, OG-BONUS-102, OG-BONUS-103, OG-BONUS-104, OG-BONUS-105, OG-BONUS-106, OG-BONUS-107, OG-BONUS-108, OG-BONUS-109, OG-BONUS-110, OG-BONUS-111, OG-BONUS-112, OG-BONUS-113."""
+"""Requirements referenced by this module: OG-BONUS-101, OG-BONUS-102, OG-BONUS-103, OG-BONUS-104, OG-BONUS-105, OG-BONUS-106, OG-BONUS-107, OG-BONUS-108, OG-BONUS-109, OG-BONUS-110, OG-BONUS-111, OG-BONUS-112, OG-BONUS-113, OG-BONUS-114."""
 
 from orca_game.bonus_runtime import BonusProjectile, EchoEncounter, EchoPuzzle, create_echo_world
 from orca_game.game import Game
@@ -489,3 +489,75 @@ def test_echo_puzzle_typed_state_matching_rejects_inverse_and_missing_values():
 
     puzzle.states["state"] = False
     assert puzzle._state_matches("state", False)
+
+
+
+def test_echo_stage_adapters_reject_boolean_and_out_of_range_stage_ids():
+    import pytest
+    from orca_game.bonus_runtime import create_echo_world
+
+    for stage in (True, 0, 9, 1.0, "1"):
+        with pytest.raises(ValueError, match="integer from 1 through 8"):
+            EchoPuzzle(stage)
+        with pytest.raises(ValueError, match="integer from 1 through 8"):
+            create_echo_world(stage)
+
+
+def test_echo_puzzle_update_and_seedshot_reject_non_finite_inputs():
+    import pytest
+
+    puzzle = EchoPuzzle(1)
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        puzzle.update(float("nan"))
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        puzzle.update(True)
+    with pytest.raises(ValueError, match="finite numbers"):
+        puzzle.activate_projectile(float("inf"), 10)
+
+
+def test_echo_encounter_rejects_invalid_stage_arena_difficulty_and_update_inputs():
+    import pytest
+
+    for stage, arena, difficulty in (
+        (True, (0, 0, 100, 100), "easy"),
+        (9, (0, 0, 100, 100), "easy"),
+        (1, (0, 0, float("nan"), 100), "easy"),
+        (1, (0, 0, 100, 100), "normal"),
+    ):
+        with pytest.raises(ValueError):
+            EchoEncounter(stage, arena, difficulty)
+
+    encounter = EchoEncounter(1, (0, 0, 1000, 210))
+    player = Player(x=100, y=100)
+    for delta in (True, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite non-negative delta"):
+            encounter.update(delta, player, [], 1000, 840)
+    with pytest.raises(ValueError, match="positive world bounds"):
+        encounter.update(0.1, player, [], 0, 840)
+
+
+def test_echo_resume_rejects_impossible_defeat_phase_and_projectile_records():
+    import copy
+
+    encounter = EchoEncounter(1, (0, 0, 1000, 210))
+    snapshot = encounter.resume_state()
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["boss"]["defeated"] = True
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["boss"]["phase"] = 2
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["projectiles"] = [{
+        "x": 10.0, "y": 10.0, "vx": 0.0, "vy": 0.0, "damage": 1,
+        "gravity": 0.0, "colour": [255, 255, 255], "radius": 65.0,
+        "ttl": 1.0, "alive": True,
+    }]
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid["projectiles"][0]["radius"] = 6.0
+    invalid["projectiles"][0]["ttl"] = 31.0
+    assert not encounter.validate_resume_state(invalid)
