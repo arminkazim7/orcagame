@@ -152,3 +152,13 @@ def test_campaign_source_builder_rejects_source_without_solid_platforms(monkeypa
     monkeypatch.setitem(levels.SOURCE_LEVELS, 3, source)
     with pytest.raises(ValueError, match="no solid platform"):
         levels.create_level(3)
+
+
+def test_floor_placement_rejects_platforms_too_narrow_for_requested_actor_margin():
+    from orca_game.bonus.levels import _near_floor
+
+    with pytest.raises(ValueError, match="wide enough"):
+        _near_floor(
+            [{"x": 0, "y": 480, "w": 60, "h": 80}],
+            [], [], 30, enemy_spawn=True,
+        )
