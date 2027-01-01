@@ -404,6 +404,10 @@ def test_boss_resume_rejects_unknown_dash_phase_and_oversized_projectiles():
     assert not system.validate_resume_state(snapshot)
 
     boss.dash_state = None
+    boss.phase = 2
+    snapshot = system.resume_state()
+    assert not system.validate_resume_state(snapshot)
+    boss.phase = 1
     system.projectiles = [BossProjectile(100, 100, 0, 0, 1, 0, (255, 0, 0), radius=65)]
     snapshot = system.resume_state()
     assert not system.validate_resume_state(snapshot)
