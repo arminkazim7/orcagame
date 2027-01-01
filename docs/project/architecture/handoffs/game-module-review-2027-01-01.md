@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Source review continuation — `orca_game/game.py` (OG-GAME-001..008)
+- Source files created/modified: `orca_game/game.py` module requirement header only; `orca_game/REQUIREMENTS.md`; `tests/REQUIREMENTS.md`; module requirement headers in `tests/test_custom_level.py`, `tests/test_gameplay.py`, `tests/test_coop.py`, `tests/test_custom_environment.py`, `tests/test_level_eighteen.py`, `tests/test_level_nineteen.py`; `docs/project/SOURCE_REVIEW_LEDGER.md`; this handoff.
+- Public API (exports, args, return values, events): Reviewed `Game` construction/update/step, custom runtime adapters, custom ecosystem snapshot/restore, shade controls, geometry synchronization, calls/sonar/interact, boss start/encounter updates, damage/score/projectile/collectible/respawn/exit paths.
+- Dependencies and expected interfaces: Puzzle-class update/geometry adapters, `CustomLevelPuzzle`, `MovableObjectSet`, current/water/pressure/gravity/light/moving-platform runtimes, breath/surface/pressure systems, walker and boss systems, shade runtime, custom ecosystem snapshot contract.
+- State fields read: Campaign/custom/bonus/Tide Trial mode, active platforms, per-diver controls and edge states, puzzle states/progress, custom environment profiles, movable positions/stops, pressure warnings/cooldowns, shades, boss encounter, projectiles, journal and sonar markers.
+- State fields this module may mutate: Live per-run game state only; authored custom document data is read, and restore paths validate candidate snapshots before committing.
+- Setup and usage instructions: Construct Game through one supported mode; run `update(dt)`; custom-level adapters are activated only by validated authored profiles. New adapter behavior requires an OG-GAME requirement and focused acceptance tests before implementation.
+- Test command: `pytest tests/test_gameplay.py tests/test_custom_environment.py tests/test_custom_level.py tests/test_coop.py tests/test_bosses.py tests/test_level_eighteen.py tests/test_level_nineteen.py tests/test_resume_data.py`.
+- Tests actually executed: None; source and selected assertion review only.
+- Passed / failed / not run: No tests or compile checks run. No Pygbag, desktop, browser, visual or manual gameplay acceptance run.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-GAME-001..008 source reviewed; implemented, execution unverified.
+- Known issues and limitations: No direct Game-level test covers `_resolve_movable_object_collisions`; no separate assertion covers the Game-level legacy schema-1 movable-position fallback in `restore_custom_ecosystem_state`. `tests/test_custom_level.py` is a very large file; only the relevant assertion regions were inspected, not every assertion in that module.
+- Integration notes and initialization order: Added OG-GAME-008 for custom adapter/encounter integration and linked focused tests. Ledger promoted game.py from partial to reviewed while preserving explicit test gaps. Next outstanding ledger row in table order is `orca_game/app.py` (partial).
