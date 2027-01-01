@@ -274,6 +274,11 @@ class PredatorPreyRuntime:
         relationship_ids = {item.id for item in self.relationships}
         used_predators: set[str] = set()
         used_prey: set[str] = set()
+        predator_counts: dict[str, int] = {}
+        for actor in restored:
+            if actor["active"] and self.species_registry[actor["species_id"]].ecosystem_role == "predator":
+                predator_counts[actor["species_id"]] = predator_counts.get(actor["species_id"], 0) + 1
+        relationship_counts: dict[str, int] = {}
         normalized_assignments = []
         for item in assignments:
             if not isinstance(item, Mapping):
@@ -298,6 +303,9 @@ class PredatorPreyRuntime:
                 relationship.enabled is not True
                 or relationship.predator_species != predator["species_id"]
                 or relationship.prey_species != prey["species_id"]
+                or predator_counts.get(predator["species_id"], 0) < relationship.min_predator_count
+                or (relationship.max_active_hunts is not None and
+                    relationship_counts.get(relationship_id, 0) >= relationship.max_active_hunts)
                 or prey["active"] is not True
                 or prey.get("protected") is True
                 or prey.get("huntable") is False
@@ -306,6 +314,7 @@ class PredatorPreyRuntime:
                 raise ValueError("predator/prey snapshot ownership conflicts with its relationship")
             used_predators.add(predator_id)
             used_prey.add(target_id)
+            relationship_counts[relationship_id] = relationship_counts.get(relationship_id, 0) + 1
             normalized_assignments.append({
                 "predator_id": predator_id,
                 "relationship_id": relationship_id,
