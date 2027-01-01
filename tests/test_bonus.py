@@ -161,3 +161,17 @@ def test_bonus_boss_public_api_rejects_invalid_arena_damage_and_update_inputs():
     for delta in (True, -0.1, float("nan"), float("inf")):
         with pytest.raises(ValueError, match="finite and non-negative"):
             update_boss(boss, delta, api)
+
+
+def test_bonus_rule_state_rejects_impossible_rune_sequence_and_convergence_cursor():
+    from copy import deepcopy
+
+    rune = create_boss(BONUS_BOSS_IDS[6], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid_rune = deepcopy(rune.bonus)
+    invalid_rune["seq"] = [0, 0, 1]
+    assert not validate_bonus_state(rune, invalid_rune)
+
+    convergence = create_boss("primordial-convergence", {"x": 0, "y": 480, "w": 1500, "h": 250})
+    invalid_cycle = deepcopy(convergence.bonus)
+    invalid_cycle["cycle"] = 7
+    assert not validate_bonus_state(convergence, invalid_cycle)
