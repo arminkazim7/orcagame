@@ -201,7 +201,7 @@ class BossSystem:
         x, y, width, height = arena
         boss = Boss(
             definition=definition,
-            arena=arena,
+            arena=tuple(arena),
             difficulty=difficulty,
             x=x + width / 2 - definition.width / 2,
             y=y - definition.height,
@@ -565,6 +565,12 @@ class BossSystem:
                 "defeat_event_sent": boss.defeat_event_sent,
                 "minions_spawned": boss.minions_spawned,
             }
+        getstate = getattr(self.rng, "getstate", None)
+        rng_state = (
+            self._list_state(getstate())
+            if callable(getstate)
+            else self._list_state(random.Random(7).getstate())
+        )
         return {
             "version": 1,
             "boss": boss_state,
@@ -572,7 +578,7 @@ class BossSystem:
             "last_defeated_id": self.last_defeated_id,
             # Resume snapshots are JSON-shaped; normalize Random's nested tuples
             # just like WalkerSystem so direct round-trips compare consistently.
-            "rng_state": self._list_state(self.rng.getstate()),
+            "rng_state": rng_state,
         }
 
     def validate_resume_state(self, data: object) -> bool:
@@ -586,6 +592,8 @@ class BossSystem:
         ):
             return False
         boss = data["boss"]
+        if boss is None and data["last_defeated_id"] is not None:
+            return False
         if boss is not None:
             expected = {
                 "id", "arena", "difficulty", "x", "y", "health", "max_health",
@@ -611,7 +619,9 @@ class BossSystem:
                     return False
             expected_health = BOSS_DEFINITIONS[boss["id"]].easy_health * (2 if boss["difficulty"] == "hard" else 1)
             if (
-                boss["max_health"] != expected_health or boss["health"] > boss["max_health"]
+                (boss["defeated"] and data["last_defeated_id"] != boss["id"])
+                or (not boss["defeated"] and data["last_defeated_id"] is not None)
+                or boss["max_health"] != expected_health or boss["health"] > boss["max_health"]
                 or boss["minions_spawned"] > 3 or boss["attack_timer"] < 0
                 or boss["hit_flash"] < 0 or boss["animation_time"] < 0
                 or (not boss["defeated"] and boss["defeat_timer"] != 0)
@@ -694,7 +704,9 @@ class BossSystem:
             for item in data["projectiles"]
         ]
         self.last_defeated_id = data["last_defeated_id"]
-        self.rng.setstate(self._tuple_state(data["rng_state"]))
+        setstate = getattr(self.rng, "setstate", None)
+        if callable(setstate):
+            setstate(self._tuple_state(data["rng_state"]))
 
     def clear(self) -> None:
         self.boss = None
