@@ -107,3 +107,57 @@ def test_bonus_builders_detach_mutable_world_and_backdrop_templates():
     assert rebuilt["world"]["palette"] == world_palette
     assert rebuilt["background"] == backdrop_palette
     assert rebuilt["theme"] == backdrop_theme
+
+
+def test_bonus_rule_state_requires_registered_modes_and_exact_known_fields():
+    from copy import deepcopy
+
+    for boss_id in (*BONUS_BOSS_IDS, "primordial-convergence"):
+        boss = create_boss(boss_id, {"x": 0, "y": 480, "w": 1500, "h": 210})
+        assert validate_bonus_state(boss, boss.bonus)
+
+        missing_mode = deepcopy(boss.bonus)
+        missing_mode.pop("mode")
+        assert not validate_bonus_state(boss, missing_mode)
+
+        unknown_field = deepcopy(boss.bonus)
+        unknown_field["unapproved-feature"] = True
+        assert not validate_bonus_state(boss, unknown_field)
+
+
+def test_bonus_rule_state_rejects_malformed_nested_target_records():
+    from copy import deepcopy
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    invalid = deepcopy(boss.bonus)
+    invalid["targets"] = [{
+        "kind": "pearl", "x": 100, "y": 100, "r": 16, "hp": 1,
+        "unapproved": True,
+    }]
+    assert not validate_bonus_state(boss, invalid)
+
+
+def test_bonus_boss_public_api_rejects_invalid_arena_damage_and_update_inputs():
+    from orca_game.bonus.bosses import damage_boss
+
+    for boss_id, arena, difficulty in (
+        ([], {"x": 0, "y": 480, "w": 1500, "h": 210}, "easy"),
+        (BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": float("nan"), "h": 210}, "easy"),
+        (BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210}, True),
+    ):
+        with pytest.raises(ValueError):
+            create_boss(boss_id, arena, difficulty)
+
+    boss = create_boss(BONUS_BOSS_IDS[0], {"x": 0, "y": 480, "w": 1500, "h": 210})
+    for amount in (True, 0, -1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite positive"):
+            damage_boss(boss, amount)
+
+    api = BossApi(
+        lambda *args: None,
+        {"x": 100, "y": 300, "w": 24, "h": 24},
+        {"x": 0, "y": 480, "w": 1500, "h": 210},
+    )
+    for delta in (True, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite and non-negative"):
+            update_boss(boss, delta, api)
