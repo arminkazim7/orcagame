@@ -764,6 +764,8 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
         if (
             len(state["runes"]) != 3 or len(state["seq"]) not in (0, 3, 4)
             or any(type(index) is not int or not 0 <= index < 3 for index in state["seq"])
+            or (len(state["seq"]) == 3 and len(set(state["seq"])) != 3)
+            or any(left == right for left, right in zip(state["seq"], state["seq"][1:]))
             or type(state["prog"]) is not int or not 0 <= state["prog"] <= len(state["seq"])
             or any(not all(_finite_number(rune[key]) for key in ("x", "y", "r", "flash"))
                    or rune["r"] <= 0 or type(rune["hp"]) is not int or rune["hp"] < 0
@@ -786,6 +788,9 @@ def validate_bonus_state(boss: "Boss", state) -> bool:
                    or item["r"] <= 0 or type(item["hp"]) is not int or item["hp"] < 1
                    for item in state["pods"])
         ):
+            return False
+    elif rule_id == "convergence-cycle":
+        if type(state["cycle"]) is not int or not -1 <= state["cycle"] <= 6:
             return False
     return True
 
