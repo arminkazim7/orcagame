@@ -795,6 +795,34 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
 
 
 
+def test_species_field_tags_and_prey_lifecycle_reject_unhashable_values_cleanly():
+    valid = {
+        "species_id": "minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+        "perception_radius": 100, "cruise_speed": 40, "pursuit_speed": 0,
+        "escape_speed": 80, "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="field_response_tags"):
+        create_species_registry(({**valid, "field_response_tags": ([],)},))
+
+    registry = species()
+    prey = actor("minnow-1", "silver-minnow", 120, 100, lifecycle_state=[])
+    assert select_prey_target(
+        actor("hunter-1", "reef-hunter", 100, 100), (prey,), registry,
+        relationships(registry),
+    ) is None
+
+
+def test_frame_rejects_unhashable_active_puzzle_tags_as_value_error():
+    registry = species()
+    with pytest.raises(ValueError, match="active puzzle tags"):
+        step_predator_prey_frame(
+            predators=(actor("hunter-1", "reef-hunter", 100, 100),),
+            creatures=(actor("minnow-1", "silver-minnow", 120, 100),),
+            species_registry=registry, relationships=relationships(registry),
+            bounds=(0, 0, 500, 300), dt=0.1, active_puzzle_tags=([],),
+        )
+
+
 def test_capture_respects_remain_absent_policy_and_rejects_malformed_enum_values():
     registry = species()
     relationship = replace(relationships(registry)[0], prey_recovery="remain_absent")
