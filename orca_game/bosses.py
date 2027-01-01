@@ -627,7 +627,9 @@ class BossSystem:
                     boss["minions_spawned"] != 0 or boss["attack_count"] != 0
                 ))
                 or (BOSS_DEFINITIONS[boss["id"]].pattern != "dash-charge" and boss["dash_state"] is not None)
-                or (BOSS_DEFINITIONS[boss["id"]].pattern == "radial-summon" and boss["attack_count"] > 3)
+                or (BOSS_DEFINITIONS[boss["id"]].pattern == "radial-summon" and (
+                    boss["minions_spawned"] != min(3, boss["attack_count"] // 3)
+                ))
                 or boss["hit_flash"] < 0 or boss["animation_time"] < 0
                 or (not boss["defeated"] and boss["defeat_timer"] != 0)
                 or (boss["defeated"] != (boss["health"] == 0))
