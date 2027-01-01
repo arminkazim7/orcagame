@@ -718,9 +718,18 @@ Call-pulse and pressure-burst reactions affect only enemy classes and states tha
 Projectile damage, enemy defeat and minion spawning preserve health/death idempotence and authored spawn limits. Reset returns the system to authored initial state without retaining projectiles, attack timers or stale events.
 
 **OG-ENEMY-006 — Resume contract** *(implemented-unverified)*  
-Serialize mutable enemy/projectile/event state needed for supported continuation. Validate container and record shapes, exact types, finite bounded numeric fields, registered enemy IDs and ownership before mutating live state. Invalid snapshots fail closed.
+Serialize mutable enemy/projectile/event state needed for supported continuation. Validate container and record shapes, exact types, finite bounded numeric fields, registered enemy IDs, AI-state enums and projectile lifetime before mutating live state. Preserve only explicit legacy defaults for the three pressure fields and projectile gravity. Invalid snapshots fail closed.
 
-Acceptance targets: tests/test_enemies.py, tests/test_enemy_encounters.py, tests/test_walker_gameplay.py, tests/test_resume_data.py.
+Acceptance targets: tests/test_enemy_encounters.py, tests/test_walker_gameplay.py, tests/test_enemy_animation_states.py, tests/test_gameplay.py, tests/test_resume_data.py, and tests/test_bosses.py for boss-summoned minions.
+
+**OG-ENEMY-007 — Strict public inputs and bounded resume records.**
+- Difficulty is exactly one of `easy`, `hard` or `explorer`; invalid types/values raise `ValueError`. Explorer creates no regular enemies. Enemy update requires finite non-negative delta and gravity; delta is capped at 0.1 s per call. Player input is one Player or a non-empty iterable of Players.
+- Public call-pulse coordinates must be finite built-in numeric values; invalid coordinates affect zero enemies. Pressure-burst coordinates, radius, angle, strength, interrupt strength and direction components must be finite built-in numbers; radius is non-negative, half-angle is in [0,π], interrupt strength in [0,1], and direction is non-zero and normalized before cone testing. Invalid input affects zero enemies. Strength is capped at 360 before applying interrupt strength.
+- Projectile hits require finite coordinates/radius, radius in [0,64], and exact integer damage in [0,100]; invalid input returns `(False, False)` without mutating enemy health. A valid hit damages at most the first overlapping living enemy and sets a 0.12 s hit flash.
+- Boss minion spawning accepts only a registered string enemy type, finite x/y and optional finite increasing patrol bounds. It selects a nearby solid platform, then the nearest solid fallback; it raises if no solid platform exists. IDs are unique relative to the current enemy list.
+- Resume schema v1 has exact top-level keys, matching exact level/difficulty, at most 250 enemies and 500 projectiles. Enemy IDs are unique positive exact integers; enemy type/difficulty/level/direction, booleans and AI-state enums are validated; numeric values are finite; width/height are in (0,128], speed in [0,500], patrol_max exceeds patrol_min, pressure-stun time is non-negative, and palette channels are exact RGB integers. Projectile numeric fields are finite, radius in (0,64], TTL positive, damage exact integer in [0,100], alive exact boolean and colour exact RGB integers.
+- Backward compatibility is limited to the documented legacy omissions: enemy pressureStunMs/pressureVx/pressureVy default to zero and projectile gravity defaults to zero. Unknown keys, unknown AI states, malformed shapes and invalid RNG state fail validation before live mutation. Restore rebuilds records and restores RNG state only when the supplied RNG supports setstate; otherwise deterministic default RNG behavior remains.
+- Reset clones the authored initial enemy list and clears all projectiles. Dead enemies remain in the encounter list for stable identity but are excluded by `living()`, targeting, collision and projectile-hit selection.
 
 ### Campaign guardians — orca_game/bosses.py
 
