@@ -278,6 +278,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         )
         if not breath_probe.validate_resume_state(data["breath_state"], coop=data["coop"]):
             return False, "Invalid Arctic breath resume state."
+    if level == 17:
+        from .level_seventeen import LevelSeventeenPuzzle
+        if not LevelSeventeenPuzzle.validate_puzzle_state(data["puzzle_state"].get("states")):
+            return False, "Invalid Level 17 smoker puzzle state types."
     if "puzzle_resume" in data:
         if not isinstance(data["puzzle_resume"], dict):
             return False, "Invalid specialized puzzle resume state."
@@ -291,9 +295,8 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                 return False, "Invalid Level 16 pressure-core resume state."
         elif data.get("level") == 17:
             from .level_seventeen import LevelSeventeenPuzzle
-            if (not LevelSeventeenPuzzle.validate_resume_state(data["puzzle_resume"])
-                    or not LevelSeventeenPuzzle.validate_puzzle_state(data["puzzle_state"].get("states"))):
-                return False, "Invalid Level 17 smoker-core or puzzle-state resume data."
+            if not LevelSeventeenPuzzle.validate_resume_state(data["puzzle_resume"]):
+                return False, "Invalid Level 17 smoker-core resume data."
         else:
             return False, "This campaign level does not support specialized puzzle resume state."
     if "ecosystem_resume" in data:
