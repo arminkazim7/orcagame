@@ -776,3 +776,14 @@ def test_level_two_without_authored_predator_prey_rejects_injected_checkpoint():
     with pytest.raises(ValueError, match="predator-prey"):
         restore_game(target, unsupported)
     assert target.player.x == 1234.5
+
+
+def test_campaign_resume_version_requires_exact_integer():
+    source = Game(1)
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+
+    for version in (1.0, True, "1"):
+        invalid = copy.deepcopy(snapshot)
+        invalid["version"] = version
+        assert validate_resume(invalid)[0] is False

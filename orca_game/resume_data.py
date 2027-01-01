@@ -153,7 +153,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
 
 
 def validate_resume(data: Any) -> tuple[bool, str]:
-    if not isinstance(data, dict) or data.get("version") != RESUME_VERSION:
+    if (not isinstance(data, dict) or type(data.get("version")) is not int
+            or data.get("version") != RESUME_VERSION):
         return False, "Unsupported or malformed resume snapshot."
     bonus = data.get("bonus_stage")
     level = data.get("level")
