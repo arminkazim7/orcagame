@@ -308,7 +308,12 @@ class AppController:
         try:
             active_resume = (
                 snapshot_game(game)
-                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
+                if (
+                    game is not None
+                    and not game.level_complete
+                    and not getattr(game, "is_tide_trial", False)
+                    and not getattr(game, "is_boss_mode", False)
+                )
                 else resume_snapshot
             )
             payload = create_portable_save(self.presentation.export_progress(), active_resume)
