@@ -218,4 +218,8 @@ The source review ledger remains a module-by-module reading plan. This PR record
 
 ## File-level requirements traceability
 
-[`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now lists the 99 tracked Python implementation/entry-point/tool files individually with a behavioral requirement and suggested focused verification. This is a requirements coverage inventory, not a source-review completion status: existing `pending`/`partial` states remain authoritative, and tests/manual acceptance are not implied.
+[`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now inventories all 100 tracked Python implementation/entry-point/tool/review files, all 101 Python test modules and all 97 non-Python tracked artifacts with per-file requirement rows. This is still not proof that every source line, assertion or binary asset has been independently validated. This is a requirements coverage inventory, not a source-review completion status: existing `pending`/`partial` states remain authoritative, and tests/manual acceptance are not implied.
+
+
+### Open cross-file asset-generation finding
+- `tools/render_alternative_boss_pngs.py` and `.github/workflows/render-alternative-boss-pngs.yml` use a shared 2048×3072 raster target for variants whose PNG runtime metadata includes six-column atlases. Their SVG sources remain four-column layouts. This can overwrite the six-column PNG with a mismatched four-column raster. Keep the tool/workflow requirement open until per-variant grid/authority metadata and a regression prevent this destructive overwrite.
