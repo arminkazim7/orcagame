@@ -5,7 +5,7 @@ and advances all fifteen authored regular enemy types. Level 1 still resolves
 to four reef walkers because the source spawn table keeps walker as its fallback.
 
 
-Requirements: OG-ENEMY-001, OG-ENEMY-002, OG-ENEMY-003, OG-ENEMY-004, OG-ENEMY-005, OG-ENEMY-006.
+Requirements: OG-ENEMY-001, OG-ENEMY-002, OG-ENEMY-003, OG-ENEMY-004, OG-ENEMY-005, OG-ENEMY-006, OG-ENEMY-007.
 """
 
 from __future__ import annotations
@@ -225,7 +225,7 @@ class WalkerSystem:
         difficulty: str = "easy",
         rng: random.Random | None = None,
     ) -> None:
-        if difficulty not in DIFFICULTY:
+        if not isinstance(difficulty, str) or difficulty not in DIFFICULTY:
             raise ValueError(f"Unknown difficulty: {difficulty}")
         self.level = level
         self.difficulty = difficulty
@@ -786,7 +786,14 @@ class WalkerSystem:
         """Advance enemies; AI selects the nearest diver and can hit either diver."""
         # Game drives this system with fixed substeps; standalone callers and
         # tests may supply a larger frame delta that should be fully simulated.
-        dt = max(0.0, min(float(delta_time), 0.1))
+        if (
+            type(delta_time) not in (int, float)
+            or not math.isfinite(delta_time) or delta_time < 0
+            or type(gravity) not in (int, float)
+            or not math.isfinite(gravity) or gravity < 0
+        ):
+            raise ValueError("Enemy update delta and gravity must be finite non-negative numbers.")
+        dt = min(float(delta_time), 0.1)
         players = self._players(player)
         surfaces = tuple(platforms)
         events: list[EnemyEvent] = []
@@ -866,7 +873,10 @@ class WalkerSystem:
 
     def apply_call_pulse(self, x: float, y: float) -> int:
         """Apply the source's brief radial displacement to reactive small fish."""
-        if not math.isfinite(x) or not math.isfinite(y):
+        if (
+            type(x) not in (int, float) or type(y) not in (int, float)
+            or not math.isfinite(x) or not math.isfinite(y)
+        ):
             return 0
         reactive = {"flyer", "clownfish", "angelfish", "lanternfish"}
         affected = 0
@@ -897,13 +907,24 @@ class WalkerSystem:
         interrupt_strength: float = 1.0,
     ) -> int:
         """Stun and knock back enemies inside an authored directional pressure cone."""
-        if (not isinstance(direction, (tuple, list)) or len(direction) != 2
-                or not all(math.isfinite(value) for value in (x, y, radius, *direction)) or radius < 0):
+        if (
+            not isinstance(direction, (tuple, list)) or len(direction) != 2
+            or any(
+                type(value) not in (int, float) or not math.isfinite(value)
+                for value in (x, y, radius, half_angle, strength, interrupt_strength, *direction)
+            )
+            or radius < 0 or not 0 <= half_angle <= math.pi
+            or strength < 0 or not 0 <= interrupt_strength <= 1
+        ):
             return 0
-        strength = max(0.0, min(360.0, strength)) * max(0.0, min(1.0, interrupt_strength))
+        strength = min(360.0, strength) * interrupt_strength
         if strength <= 0:
             return 0
-        direction_x, direction_y = direction
+        direction_length = math.hypot(direction[0], direction[1])
+        if direction_length <= 1e-9:
+            return 0
+        direction_x = direction[0] / direction_length
+        direction_y = direction[1] / direction_length
         affected = 0
         for enemy in self.enemies:
             if enemy.dead:
@@ -928,6 +949,14 @@ class WalkerSystem:
         damage: int = 1,
     ) -> tuple[bool, bool]:
         """Return (hit, defeated); each shot damages at most one living enemy."""
+        if (
+            type(x) not in (int, float) or type(y) not in (int, float)
+            or type(radius) not in (int, float) or not all(
+                math.isfinite(value) for value in (x, y, radius)
+            )
+            or radius < 0 or type(damage) is not int or damage < 0
+        ):
+            return False, False
         for enemy in self.enemies:
             if enemy.dead:
                 continue
@@ -952,8 +981,21 @@ class WalkerSystem:
         patrol_bounds: tuple[float, float] | None = None,
     ) -> Walker:
         """Create a boss-summoned enemy and constrain it to the boss arena."""
-        if enemy_type not in ENEMY_PALETTES:
-            raise ValueError(f"Unknown enemy type: {enemy_type}")
+        if (
+            not isinstance(enemy_type, str) or enemy_type not in ENEMY_PALETTES
+            or type(x) not in (int, float) or type(y) not in (int, float)
+            or not math.isfinite(x) or not math.isfinite(y)
+        ):
+            raise ValueError("Boss minion type and position must be valid finite authored values.")
+        if patrol_bounds is not None and (
+            not isinstance(patrol_bounds, (tuple, list)) or len(patrol_bounds) != 2
+            or any(
+                type(value) not in (int, float) or not math.isfinite(value)
+                for value in patrol_bounds
+            )
+            or patrol_bounds[1] <= patrol_bounds[0]
+        ):
+            raise ValueError("Boss minion patrol bounds must be a finite increasing pair.")
 
         support = min(
             (
@@ -1070,6 +1112,23 @@ class WalkerSystem:
                 return False
             if any(type(enemy[k]) is not int or (k == "hp" and enemy[k] < 0) for k in integer_enemy):
                 return False
+            if (
+                enemy["width"] <= 0 or enemy["height"] <= 0
+                or enemy["width"] > 128 or enemy["height"] > 128
+                or enemy["speed"] < 0 or enemy["speed"] > 500
+                or enemy["patrol_max"] <= enemy["patrol_min"]
+                or enemy.get("pressureStunMs", 0) < 0
+            ):
+                return False
+            state_allowlists = {
+                "biteState": {"patrol", "bite"},
+                "chargeState": {"cruise", "windup", "charge"},
+                "chaseState": {"patrol", "windup", "dash"},
+                "lungeState": {"cruise", "windup", "lunge"},
+                "blinkState": {"drift", "vanish"},
+            }
+            if any(enemy[field_name] not in allowed for field_name, allowed in state_allowlists.items()):
+                return False
             if any(type(enemy[k]) is not bool for k in boolean_enemy):
                 return False
             if any(not isinstance(enemy[k], str) for k in string_enemy):
@@ -1090,7 +1149,12 @@ class WalkerSystem:
             projectile_numeric = numeric_projectile | ({"gravity"} if "gravity" in projectile else set())
             if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in projectile_numeric):
                 return False
-            if type(projectile["damage"]) is not int or projectile["damage"] < 0 or type(projectile["alive"]) is not bool:
+            if (
+                type(projectile["damage"]) is not int or projectile["damage"] < 0
+                or type(projectile["alive"]) is not bool
+                or projectile["radius"] <= 0 or projectile["radius"] > 64
+                or projectile["ttl"] <= 0
+            ):
                 return False
             colour = projectile["colour"]
             if not isinstance(colour, (list, tuple)) or len(colour) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in colour):
