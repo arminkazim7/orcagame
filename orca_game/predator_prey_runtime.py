@@ -265,8 +265,10 @@ class PredatorPreyRuntime:
         relationship_counts: dict[str, int] = {}
         normalized_assignments = []
         for item in assignments:
-            if not isinstance(item, Mapping):
-                raise ValueError("predator/prey snapshot assignments must be objects")
+            if not isinstance(item, Mapping) or set(item) != {
+                "predator_id", "relationship_id", "target_id",
+            }:
+                raise ValueError("predator/prey snapshot assignments must use the exact ownership schema")
             predator_id = item.get("predator_id")
             target_id = item.get("target_id")
             relationship_id = item.get("relationship_id")
