@@ -156,3 +156,23 @@ def test_authored_school_rejects_negative_or_non_finite_update_deltas(delta):
     assert school is not None
     with pytest.raises(ValueError, match="invalid authored school timestep"):
         school.update(delta, {}, ())
+
+
+def test_scatter_destinations_exclude_blocked_points_and_routes():
+    school = make_school()
+    destinations = school.scatter_school(
+        {"x": 0, "y": 20}, obstacles=((24, 0, 8, 100),),
+    )
+    assert {item["id"] for item in destinations.values()} == {"north", "south"}
+    assert all(item["x"] < 24 for item in destinations.values())
+
+
+def test_scatter_rejects_too_few_unobstructed_destinations_atomically():
+    school = make_school()
+    before = school.snapshot()
+    with pytest.raises(ValueError, match="unobstructed safe points"):
+        school.scatter_school(
+            {"x": 0, "y": 20},
+            obstacles=((0, 0, 100, 100),),
+        )
+    assert school.snapshot() == before
