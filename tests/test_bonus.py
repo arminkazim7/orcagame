@@ -221,3 +221,59 @@ def test_bonus_package_exports_only_the_documented_public_api():
     }
     assert set(bonus.__all__) == expected
     assert all(hasattr(bonus, name) for name in expected)
+
+
+
+def test_campaign_bonus_source_builder_rejects_non_integer_level_number():
+    with pytest.raises(ValueError, match="Only levels"):
+        create_level(3.0)
+    with pytest.raises(ValueError, match="Only levels"):
+        create_level(True)
+    with pytest.raises(ValueError, match="Bonus stage"):
+        create_bonus_level(1.0)
+    with pytest.raises(ValueError, match="Bonus stage"):
+        create_bonus_level(True)
+
+
+def test_campaign_source_builder_detaches_world_theme_template():
+    from orca_game.bonus import levels
+
+    original = dict(levels.WORLD_THEMES["coral-coast"])
+    first = levels.create_level(3)
+    first["theme"]["accent"] = "#010203"
+    first["theme"]["terrain"] = "#040506"
+
+    assert levels.WORLD_THEMES["coral-coast"] == original
+    rebuilt = levels.create_level(3)
+    assert rebuilt["theme"] == original
+
+
+@pytest.mark.parametrize("index", range(1, 8))
+def test_echo_builder_preserves_solid_platforms_and_omits_one_way_source_platforms(index):
+    from orca_game.bonus.levels import create_level
+
+    source = create_level(index * 3)
+    echo = create_bonus_level(index)
+    assert all(not platform.get("oneWay", False) for platform in source["platforms"])
+    assert echo["platforms"] == source["platforms"]
+
+
+def test_campaign_source_builder_rejects_source_without_solid_platforms(monkeypatch):
+    from copy import deepcopy
+    from orca_game.bonus import levels
+
+    source = deepcopy(levels.SOURCE_LEVELS[3])
+    source["platforms"] = []
+    monkeypatch.setitem(levels.SOURCE_LEVELS, 3, source)
+    with pytest.raises(ValueError, match="no solid platform"):
+        levels.create_level(3)
+
+
+def test_floor_placement_rejects_platforms_too_narrow_for_requested_actor_margin():
+    from orca_game.bonus.levels import _near_floor
+
+    with pytest.raises(ValueError, match="wide enough"):
+        _near_floor(
+            [{"x": 0, "y": 480, "w": 60, "h": 80}],
+            [], [], 30, enemy_spawn=True,
+        )
