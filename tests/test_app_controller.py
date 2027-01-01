@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006."""
+"""Requirements referenced by this module: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006, OG-APP-008."""
 
 from __future__ import annotations
 
@@ -385,3 +385,33 @@ def test_controller_update_owns_clock_audio_and_autosave_tick(monkeypatch, tmp_p
     assert ("audio", dt) in calls
     assert ("autosave", dt) in calls
     assert calls[0] == ("start",)
+
+def test_controller_export_preserves_campaign_checkpoint_during_boss_mode(monkeypatch, tmp_path):
+    import orca_game.app as app
+
+    presentation = Presentation()
+    captured = {}
+    controller = AppController(
+        presentation, FakeStore(), tmp_path,
+        file_picker={
+            "is_browser": lambda: True,
+            "download_browser_text": lambda _text: "campaign-save.json",
+        },
+    )
+    monkeypatch.setattr(
+        app, "snapshot_game",
+        lambda _game: (_ for _ in ()).throw(AssertionError("boss mode is not a resumable campaign run")),
+    )
+    monkeypatch.setattr(
+        app, "create_portable_save",
+        lambda progress, resume: captured.update(progress=progress, resume=resume) or {"format": "test"},
+    )
+    boss_mode = SimpleNamespace(
+        level_complete=False, is_tide_trial=False, is_boss_mode=True,
+    )
+    previous_campaign_checkpoint = {"level": 4, "score": 120}
+
+    controller.export_save(boss_mode, previous_campaign_checkpoint)
+
+    assert captured["resume"] == previous_campaign_checkpoint
+    assert presentation.save_notice == "Save exported: campaign-save.json"

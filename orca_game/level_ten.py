@@ -106,13 +106,18 @@ class LevelTenPuzzle:
         self.anchor_owner: Player | None = None
         self.companion_owner: Player | None = None
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self)->bool:
-        return all(self.states[key]==value for key,value in LEVEL_TEN_REQUIRED)
+        return all(self._matches_state(self.states[key], value) for key,value in LEVEL_TEN_REQUIRED)
 
     @property
     def progress(self)->tuple[int,int]:
-        return sum(self.states[k]==v for k,v in LEVEL_TEN_REQUIRED),len(LEVEL_TEN_REQUIRED)
+        return sum(self._matches_state(self.states[k], v) for k,v in LEVEL_TEN_REQUIRED),len(LEVEL_TEN_REQUIRED)
 
     @property
     def companion_position(self)->tuple[float,float]:
@@ -124,11 +129,14 @@ class LevelTenPuzzle:
     def nearest(self,player:Player)->PuzzleDevice|None:
         best=None
         distance_limit=self.interaction_radius
+        required = dict(LEVEL_TEN_REQUIRED)
         for device in self.devices:
-            if self.states[device.id] is True: continue
-            if device.id=="kelp-fan" and not self.states["seedling-bud"]: continue
-            if device.id=="side-root-switch" and self.states["kelp-fan"]!=1: continue
-            if device.id=="heart-root-gate" and (self.sequence_progress<2 or self.states["kelp-fan"]!=1): continue
+            expected = required.get(device.id)
+            if expected is not None and self._matches_state(self.states[device.id], expected):
+                continue
+            if device.id=="kelp-fan" and not self._matches_state(self.states["seedling-bud"], True): continue
+            if device.id=="side-root-switch" and not self._matches_state(self.states["kelp-fan"], 1): continue
+            if device.id=="heart-root-gate" and (self.sequence_progress<2 or not self._matches_state(self.states["kelp-fan"], 1)): continue
             distance=math.hypot(player.center_x-device.x,player.center_y-device.y)
             if distance<=distance_limit: best,distance_limit=device,distance
         self.nearby=best
@@ -145,16 +153,20 @@ class LevelTenPuzzle:
             return self.last_hint
         device=self.nearest(player)
         if device is None:
-            self.last_hint=("Wake the seedling bud first." if not self.states["seedling-bud"] else
-                "Turn the kelp fan to orientation 1." if self.states["kelp-fan"]!=1 else
-                "Activate the side-root switch beyond the fan gate." if not self.states["side-root-switch"] else
+            self.last_hint=("Wake the seedling bud first." if not self._matches_state(self.states["seedling-bud"], True) else
+                "Turn the kelp fan to orientation 1." if not self._matches_state(self.states["kelp-fan"], 1) else
+                "Activate the side-root switch beyond the fan gate." if not self._matches_state(self.states["side-root-switch"], True) else
                 "Command the kelp sprite to assist the heart root gate.")
             return self.last_hint
         if device.id=="seedling-bud":
             self.states[device.id]=True; self.sequence_progress=1
             self.last_hint="The seedling bud wakes. The kelp fan can now be turned."
         elif device.id=="kelp-fan":
-            self.states[device.id]=(int(self.states[device.id])+1)%4
+            current_state = self.states[device.id]
+            if type(current_state) is not int or current_state not in (0, 1, 2, 3):
+                self.last_hint = "The kelp fan has an invalid saved orientation."
+                return self.last_hint
+            self.states[device.id]=(current_state+1)%4
             self.last_hint=("The kelp fan aligns. The root current opens." if self.states[device.id]==1
                             else f"Kelp fan orientation {self.states[device.id]}. Align it to 1.")
         elif device.id=="side-root-switch":
@@ -176,7 +188,7 @@ class LevelTenPuzzle:
         elif self.companion_mode=="wait":
             target_x,target_y=self.companion_wait_position
         else:
-            if self.states["heart-root-gate"]:
+            if self._matches_state(self.states["heart-root-gate"], True):
                 self.companion_task_index = 1
                 self.companion_task_complete = True
                 self.companion_mode="follow"; return
@@ -188,7 +200,7 @@ class LevelTenPuzzle:
         if distance<=step or distance<1.0: self.companion_x,self.companion_y=target_x,target_y
         else: self.companion_x+=dx/distance*step; self.companion_y+=dy/distance*step
         if self.companion_mode=="assist" and math.hypot(3910-self.companion_x,340-self.companion_y)<=self.companion_task_range:
-            if self.sequence_progress>=2 and self.states["kelp-fan"]==1:
+            if self.sequence_progress>=2 and self._matches_state(self.states["kelp-fan"], 1):
                 self.states["heart-root-gate"]=True; self.companion_task_complete=True
                 self.companion_task_index=1
                 self.companion_mode="follow"
@@ -207,7 +219,7 @@ class LevelTenPuzzle:
             self.anchor_owner = None
             flow_x=flow_y=0.0
             for current in LEVEL_TEN_CURRENTS:
-                if self.states[current.device_id] != current.active_value:
+                if not self._matches_state(self.states[current.device_id], current.active_value):
                     continue
                 if current.x <= anchor.x <= current.x+current.width and current.y <= anchor.y <= current.y+current.height:
                     flow_x += current.vx
@@ -234,7 +246,7 @@ class LevelTenPuzzle:
         player.current_flow_x=player.current_flow_y=0.0; player.current_surf_multiplier=1.0
         if self.anchor_owner is player or player.kelp_anchor_launch_impulse:return
         for current in LEVEL_TEN_CURRENTS:
-            if self.states[current.device_id]!=current.active_value:continue
+            if not self._matches_state(self.states[current.device_id], current.active_value):continue
             if player.x < current.x+current.width and player.x+player.width > current.x and player.y < current.y+current.height and player.y+player.height > current.y:
                 player.current_flow_x=current.vx; player.current_flow_y=current.vy; break
 
@@ -259,10 +271,10 @@ class LevelTenPuzzle:
     def update(self,dt:float)->None:
         step=max(0.0,min(float(dt),0.1))
         for field in LEVEL_TEN_FIELDS:
-            target=1.0 if self.states[field.device_id]==field.active_value else 0.0
+            target=1.0 if self._matches_state(self.states[field.device_id], field.active_value) else 0.0
             flow_x=flow_y=0.0
             for current in LEVEL_TEN_CURRENTS:
-                if current.device_id==field.device_id and self.states[current.device_id]==current.active_value and current.x<=field.x+field.width/2<=current.x+current.width and current.y<=field.y+field.height/2<=current.y+current.height:
+                if current.device_id==field.device_id and self._matches_state(self.states[current.device_id], current.active_value) and current.x<=field.x+field.width/2<=current.x+current.width and current.y<=field.y+field.height/2<=current.y+current.height:
                     flow_x+=current.vx; flow_y+=current.vy
             boost=min(0.35,math.hypot(flow_x,flow_y)/320*0.35*field.flow_response)
             rate=field.growth_rate*(1+boost); growth=self.fields[field.id]

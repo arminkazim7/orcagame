@@ -56,6 +56,11 @@ def hit_test_world_map(
     pos: tuple[int, int], size: tuple[int, int],
     completed: set[int] | list[int] | tuple[int, ...], *, all_unlocked: bool = False,
 ) -> int | None:
+    """Return the nearest hit node, including locked nodes for caller feedback.
+
+    The progress arguments remain in the call contract but do not filter hits;
+    Presentation must separately authorize selection with unlocked_campaign_levels.
+    """
     _radius, hit_radius, positions = node_metrics(size)
     candidates = []
     for level, (px, py) in enumerate(positions, start=1):

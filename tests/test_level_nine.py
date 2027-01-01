@@ -127,3 +127,26 @@ def test_interaction_outside_rift_devices_does_not_change_puzzle_state():
     assert "Swim closer" in message or "Use sonar" in message
     assert puzzle.states == before
     assert puzzle.progress == (0, 4)
+
+
+def test_required_progress_does_not_alias_boolean_and_integer_states():
+    puzzle = LevelNinePuzzle()
+    expected = {
+        "echo-anchor": True,
+        "current-anchor": True,
+        "light-anchor": True,
+        "rift-resonant-crystal": 1,
+    }
+    puzzle.states.update(expected)
+    assert puzzle.completed
+    assert puzzle.progress == (4, 4)
+
+    puzzle.states["rift-resonant-crystal"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    assert puzzle.nearest(player_at(1800, 335)).id == "rift-resonant-crystal"
+
+    puzzle.states.update(expected)
+    puzzle.states["echo-anchor"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)

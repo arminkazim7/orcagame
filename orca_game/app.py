@@ -1,6 +1,6 @@
 """Desktop and browser entry point with title, menu and touch flows.
 
-Requirements: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006, OG-APP-007.
+Requirements: OG-APP-001, OG-APP-002, OG-APP-003, OG-APP-004, OG-APP-005, OG-APP-006, OG-APP-007, OG-APP-008.
 """
 
 from __future__ import annotations
@@ -308,7 +308,12 @@ class AppController:
         try:
             active_resume = (
                 snapshot_game(game)
-                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
+                if (
+                    game is not None
+                    and not game.level_complete
+                    and not getattr(game, "is_tide_trial", False)
+                    and not getattr(game, "is_boss_mode", False)
+                )
                 else resume_snapshot
             )
             payload = create_portable_save(self.presentation.export_progress(), active_resume)

@@ -234,3 +234,38 @@ def test_level_six_expanded_floor_sections_cover_the_longer_route():
     assert level.platforms[-1].x + level.platforms[-1].width == level.width
     assert level.exit_bounds[0] + level.exit_bounds[2] <= level.width
     assert level.enemy_spawn_points[-1].platform_index == 4
+
+
+def test_required_progress_does_not_alias_boolean_and_integer_states():
+    puzzle = LevelSixPuzzle()
+    expected = {
+        "weight-gallery": 1,
+        "colossus-pressure-plate": True,
+        "observatory-mirror": 2,
+        "colossus-prism": True,
+        "engine-valve-a": True,
+        "engine-valve-b": True,
+        "colossus-attractor": 1,
+        "colossus-repeller": 2,
+        "colossus-magnetic-core": 2,
+        "colossus-core-cradle-west": True,
+        "colossus-core-cradle-east": True,
+    }
+    puzzle.states.update(expected)
+    assert puzzle.completed
+    assert puzzle.progress == (11, 11)
+
+    puzzle.states["colossus-attractor"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (10, 11)
+    attractor = next(device for device in puzzle.devices if device.id == "colossus-attractor")
+    assert puzzle._interactive(attractor)
+
+    puzzle.states.update(expected)
+    puzzle.states["engine-valve-a"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (10, 11)
+
+    player = Player(x=5800 - 33, y=350 - 21)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0.0

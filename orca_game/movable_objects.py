@@ -329,7 +329,7 @@ def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
         return
     totals: dict[str, list[float]] = {}
     for field, polarity in active_fields:
-        if polarity not in (1, 2):
+        if type(polarity) is not int or polarity not in (1, 2):
             continue
         for object_id in field.object_ids:
             pos = positions.get(object_id)

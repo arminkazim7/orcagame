@@ -289,3 +289,27 @@ def test_sonar_keeps_pending_audio_events_bounded():
 
     assert len(puzzle.audio_events) == 64
     assert puzzle.audio_events[-1] == ("pulse", 1.0)
+
+
+def test_required_progress_does_not_alias_boolean_and_integer_states():
+    puzzle = LevelSevenPuzzle()
+    expected = {
+        "mouth-beacon": True,
+        "gallery-beacon": True,
+        "vault-beacon": True,
+        "memory-cache": False,
+        "resonant-crystal": 1,
+    }
+    puzzle.states.update(expected)
+    assert puzzle.completed
+    assert puzzle.progress == (4, 4)
+
+    puzzle.states["resonant-crystal"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    assert puzzle.nearest(player_at(1700, 445)).id == "resonant-crystal"
+
+    puzzle.states.update(expected)
+    puzzle.states["mouth-beacon"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)

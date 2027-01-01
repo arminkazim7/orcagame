@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-L02-001, OG-INPUT-002."""
+"""Requirements referenced by this module: OG-L02-001, OG-PUZZLE-001, OG-INPUT-002."""
 
 from dataclasses import replace
 
@@ -440,6 +440,24 @@ def test_predator_prey_runtime_snapshot_round_trips_and_rejects_invalid_data_ato
     invalid_ledger["processed_event_ids"] = ["duplicate", "duplicate"]
     with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
         puzzle.restore_predator_prey(invalid_ledger)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_version = puzzle.snapshot_predator_prey()
+    invalid_version["version"] = True
+    with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
+        puzzle.restore_predator_prey(invalid_version)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_schema = puzzle.snapshot_predator_prey()
+    invalid_schema["unrecognized"] = "must bump schema version"
+    with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
+        puzzle.restore_predator_prey(invalid_schema)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_assignment_schema = puzzle.snapshot_predator_prey()
+    invalid_assignment_schema["assignments"][0]["unrecognized"] = True
+    with pytest.raises(ValueError, match="invalid predator-prey snapshot assignment"):
+        puzzle.restore_predator_prey(invalid_assignment_schema)
     assert puzzle.snapshot_predator_prey() == before
 
 

@@ -53,7 +53,7 @@ class PuzzleDevice:
     hidden: bool = False
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class CurrentField:
     x: float
     y: float
@@ -580,7 +580,9 @@ class LevelTwoPuzzle:
             if snapshot is None:
                 return True
             raise ValueError("predator-prey snapshot supplied to a level without the runtime")
-        if (not isinstance(snapshot, dict) or snapshot.get("version") != 1 or
+        if (not isinstance(snapshot, dict) or
+                set(snapshot) != {"version", "roster", "assignments", "hunt_states", "processed_event_ids", "tick_id"} or
+                type(snapshot.get("version")) is not int or snapshot["version"] != 1 or
                 not isinstance(snapshot.get("roster"), (list, tuple)) or
                 len(snapshot["roster"]) != len(runtime["roster"]) or
                 not isinstance(snapshot.get("assignments"), (list, tuple)) or
@@ -660,7 +662,8 @@ class LevelTwoPuzzle:
         assigned_predators, assigned_prey = set(), set()
         active_tags = {tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True}
         for item in snapshot["assignments"]:
-            if not isinstance(item, dict):
+            if (not isinstance(item, dict) or
+                    set(item) != {"predator_id", "relationship_id", "target_id"}):
                 raise ValueError("invalid predator-prey snapshot assignment")
             predator_id = item.get("predator_id")
             target_id = item.get("target_id")

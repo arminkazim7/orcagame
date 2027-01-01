@@ -101,17 +101,22 @@ class LevelFivePuzzle:
             PuzzleDevice("archive-weight", self.weight_x, self.weight_y, "Push the stone weight into the east current"),
         )
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Keep Python bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
         return all(
-            self.states[key] == expected
+            self._matches_state(self.states[key], expected)
             for key, expected in SUNKEN_RUINS_LEVEL_FIVE_REQUIRED
         )
 
     @property
     def progress(self) -> tuple[int, int]:
         complete = sum(
-            self.states[key] == expected
+            self._matches_state(self.states[key], expected)
             for key, expected in SUNKEN_RUINS_LEVEL_FIVE_REQUIRED
         )
         return complete, len(SUNKEN_RUINS_LEVEL_FIVE_REQUIRED)
@@ -119,17 +124,18 @@ class LevelFivePuzzle:
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
         """Advance the relic: swimmer pushes, then the polarity field, then state sync."""
         self.objects.positions = self.object_positions
-        locked = frozenset() if self.states["east-waterwheel-gate"] else frozenset(("archive-weight",))
+        waterwheel_open = self._matches_state(self.states["east-waterwheel-gate"], True)
+        locked = frozenset() if waterwheel_open else frozenset(("archive-weight",))
         stops = self.objects.step(
             delta_time, (player, partner),
             {
                 "archive-polarity-control": self.states["archive-polarity-control"],
-                "east-waterwheel-gate": int(bool(self.states["east-waterwheel-gate"])),
+                "east-waterwheel-gate": int(waterwheel_open),
             },
             field_active=lambda field: (
-                bool(self.states["west-current-gate"])
+                self._matches_state(self.states["west-current-gate"], True)
                 if field.id == "archive-relic-field"
-                else bool(self.states["east-waterwheel-gate"])
+                else waterwheel_open
             ),
             locked=locked,
         )
@@ -142,11 +148,11 @@ class LevelFivePuzzle:
         if device.id in ("archive-magnetic-cradle", "archive-cradle"):
             return False
         if device.id == "archive-iron-relic":
-            return self.states[device.id] != 1
+            return not self._matches_state(self.states[device.id], 1)
         if device.id == "archive-weight":
-            return self.states[device.id] != 2
+            return not self._matches_state(self.states[device.id], 2)
         if device.id in ("reservoir-gate", "west-current-gate", "east-waterwheel-gate"):
-            return not bool(self.states[device.id])
+            return not self._matches_state(self.states[device.id], True)
         if device.id == "archive-polarity-control":
             return self.states[device.id] != 2
         return False
@@ -187,21 +193,21 @@ class LevelFivePuzzle:
             label = ("neutral", "attract", "repel")[polarity]
             self.last_hint = f"Archive magnetic polarity set to {label} ({polarity}/2)."
         elif key == "archive-iron-relic":
-            if not self.states["west-current-gate"]:
+            if not self._matches_state(self.states["west-current-gate"], True):
                 self.last_hint = "Open the west current valve before using the magnetic field."
                 return self.last_hint
-            if self.states["archive-polarity-control"] != 2:
+            if not self._matches_state(self.states["archive-polarity-control"], 2):
                 self.last_hint = "Set the archive magnetic control to repel before guiding the relic."
                 return self.last_hint
             self.last_hint = "The repel field is live. Swim into the relic to push it; the field carries it west into the cradle."
         elif key == "east-waterwheel-gate":
-            if not self.states["archive-magnetic-cradle"]:
+            if not self._matches_state(self.states["archive-magnetic-cradle"], True):
                 self.last_hint = "Seat the iron relic in its magnetic cradle before opening the waterwheel sluice."
                 return self.last_hint
             self.states[key] = True
             self.last_hint = "The east waterwheel sluice opens. Its current and magnetic assist draw the stone weight into the pressure cradle; swim into it to speed it up."
         elif key == "archive-weight":
-            if not self.states["east-waterwheel-gate"]:
+            if not self._matches_state(self.states["east-waterwheel-gate"], True):
                 self.last_hint = "Open the east waterwheel sluice before moving the stone weight."
                 return self.last_hint
             self.last_hint = "Swim into the stone weight to speed it east; the waterwheel magnetic assist will also pull it into the pressure cradle."
@@ -214,10 +220,10 @@ class LevelFivePuzzle:
         player.current_surf_multiplier = 1.0
         center_x, center_y = player.center_x, player.center_y
         currents = (
-            (self.states["reservoir-gate"], 1050, 285, 760, 170, 115.0),
-            (self.states["west-current-gate"], 1950, 285, 760, 170, -130.0),
-            (self.states["east-waterwheel-gate"], 2850, 285, 720, 170, 145.0),
-            (self.states["east-waterwheel-gate"], 4000, 280, 280, 175, 130.0),
+            (self._matches_state(self.states["reservoir-gate"], True), 1050, 285, 760, 170, 115.0),
+            (self._matches_state(self.states["west-current-gate"], True), 1950, 285, 760, 170, -130.0),
+            (self._matches_state(self.states["east-waterwheel-gate"], True), 2850, 285, 720, 170, 145.0),
+            (self._matches_state(self.states["east-waterwheel-gate"], True), 4000, 280, 280, 175, 130.0),
         )
         for active, x, y, width, height, vx in currents:
             if active and x <= center_x <= x + width and y <= center_y <= y + height:
