@@ -110,6 +110,8 @@ def create_level(number: int) -> dict:
     world = copy.deepcopy(WORLDS[world_index])
 
     platforms = [p for p in authored["platforms"] if p and not p.get("oneWay")]
+    if not platforms:
+        raise ValueError(f"Source level {number} has no solid platform for placement or boss arena.")
     hazards, decorations, pickups = authored["hazards"], authored["decorations"], authored["pickups"]
     # Receivers don't occupy floor space, so enemy spawns only avoid the other devices.
     device_xs = [d["x"] for d in CAMPAIGN_DEVICES[number] if d["type"] != "receiver"]
