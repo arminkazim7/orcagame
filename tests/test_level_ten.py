@@ -177,3 +177,36 @@ def test_non_environment_levels_keep_normal_swimming_velocity_during_update():
     game.update(1 / 60)
 
     assert game.player.vx > 0
+
+
+def test_required_states_and_gates_do_not_alias_boolean_and_integer_values():
+    puzzle = LevelTenPuzzle()
+    expected = {
+        "seedling-bud": True,
+        "kelp-fan": 1,
+        "side-root-switch": True,
+        "heart-root-gate": True,
+    }
+    puzzle.states.update(expected)
+    assert puzzle.completed
+    assert puzzle.progress == (4, 4)
+
+    puzzle.states["kelp-fan"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    fan = puzzle.nearest(at(1370, 330))
+    assert fan is not None and fan.id == "kelp-fan"
+    puzzle.interact(at(1370, 330))
+    assert "invalid saved orientation" in puzzle.last_hint.lower()
+
+    puzzle.states.update(expected)
+    puzzle.states["side-root-switch"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (3, 4)
+    current = at(2500, 340)
+    puzzle.update_currents(current)
+    assert current.current_flow_x == 0.0
+
+    puzzle.states["seedling-bud"] = 1
+    puzzle.states["kelp-fan"] = 0
+    assert puzzle.nearest(at(1370, 330)) is None
