@@ -79,22 +79,6 @@ class PredatorPreyRuntime:
                 or not self.bounds[1] <= actor["y"] <= self.bounds[3]
                 or ("protected" in actor and type(actor["protected"]) is not bool)
                 or ("huntable" in actor and type(actor["huntable"]) is not bool)
-                or not isinstance(actor.get("lifecycle_state"), str)
-                or actor.get("lifecycle_state") not in {
-                    "active", "fleeing", "in-refuge", "consumed", "scattered",
-                    "displaced", "recovering", "returned",
-                }
-                or ("recovery_policy" in actor and (
-                    not isinstance(actor["recovery_policy"], str)
-                    or actor["recovery_policy"] not in {
-                        "respawn_at_origin", "return_to_school", "remain_absent",
-                    }
-                ))
-                or ("recovery_grace_remaining" in actor and (
-                    type(actor["recovery_grace_remaining"]) not in (int, float)
-                    or not math.isfinite(actor["recovery_grace_remaining"])
-                    or not 0 < actor["recovery_grace_remaining"] <= 1.5
-                ))
             ):
                 raise ValueError("predator_prey roster contains an invalid actor")
             seen.add(actor_id)
