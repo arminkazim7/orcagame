@@ -409,3 +409,18 @@ Read `tests/test_level_thirteen.py`, the `BreathSystem` implementation in `orca_
 - Verified breath resume validation constrains diver indices to solo/co-op mode, checks exact boolean flags, and bounds air/grace/damage timers against authored limits before restore.
 - Verified surface resume validation constrains diver indices, exact boolean flags, finite nonnegative timers, authored timer limits, and mutually exclusive airborne/spyhop state.
 - **Coverage gap:** the Level 13 test module does not exercise co-op independence of breath budgets, malformed breath/surface snapshots, or a full snapshot → validate → restore round trip. Those behaviors may be covered elsewhere, but they were not established by this focused file review. Actual game-level acceptance remains outstanding.
+
+
+### Resume and import persistence — deeper source/test pass
+
+Read `tests/test_resume_data.py`, `tests/test_import_transaction.py`, `orca_game/resume_data.py`, `orca_game/save_data.py`, and `orca_game/import_transaction.py`.
+
+- The resume tests cover ordinary campaign snapshot round trips, co-op partner restoration, corrupted/tampered fields, enemy and guardian mid-encounter state, deterministic RNG continuation, Echo-stage state, custom-document resume isolation, custom ecosystem/waterline/pressure state, and several specialized puzzle states.
+- The resume tests include an injected browser-localStorage happy-path round trip and clear operation. They do **not** inject browser get/set/remove failures or filesystem `os.replace`/fsync failures in the reviewed module.
+- Verified `validate_resume` validates Level 13–15 breath and surface payloads against dedicated system validators before `restore_game` applies any live-game mutations. The restore routine then restores the validated survival payloads and recomputes transient puzzle geometry/occupancy.
+- Verified `ResumeDataStore` and `CustomResumeDataStore` use temporary files plus `os.replace` on desktop, and localStorage keys in browser mode; both retain errors in `last_error` and enforce a 1 MB serialized payload ceiling.
+- Verified import commits read and check the existing stores, back up raw documents, write/clear the resume store before saving profile progress, and attempt rollback of both stores after a later failure. Profile writes raise on failure; resume writes/clears expose failures through `last_error`.
+- **Import test gap:** the four tests use in-memory fakes and cover resume-write failure, profile-write failure rollback, profile-only preservation, and transfer-clear rollback. They do not exercise real backup files, backup failure, atomic replace failure, browser localStorage failure, or rollback failure. These remain unverified rather than presumed broken.
+- **Resume test gap:** the focused resume module contains no direct breath-state test by name/content search; Level 13's separate tests cover air drain/refill and grace/damage timing. The earlier-identified co-op breath-budget and malformed breath/surface round-trip cases remain to be checked across other test modules.
+
+No test execution or desktop/browser acceptance is claimed for this source-review pass.
