@@ -114,6 +114,9 @@ BossApi projectile creation uses the explicit enemy owner tag, authored damage/c
 
 Acceptance targets: tests/test_bonus.py, tests/test_bonus_runtime.py, tests/test_resume_data.py, tests/test_rendering_parity.py. Existing broad loop tests establish that rules update and produce projectiles, but direct assertions for each timed/blocked/damage/reflection condition should be added before claiming complete behavioral verification.
 
+**OG-BONUS-117 — Stable bonus package public exports** *(implemented-unverified)*  
+The exact public `__all__` set is `BONUS_LEVELS`, `create_bonus_level`, `create_final_level`, `create_level`, `BONUS_RULES`, `Boss`, `BossApi`, `bonus_hud`, `create_boss`, `damage_boss`, `update_boss`, `validate_bonus_state`, `BONUS_BACKDROPS`, `BONUS_BOSS_IDS`, `BONUS_PUZZLE_LEVELS` and `FINAL_CONVERGENCE_PUZZLE`. Each listed name must be importable from `orca_game.bonus`; do not expand wildcard exports accidentally. Package import may construct detached static `BONUS_LEVELS` data but must not initialize Pygame/audio/window/persistence/network services or award progression.
+
 ### Echo runtime adapter — orca_game/bonus_runtime.py
 
 **OG-BONUS-112 — Echo world, puzzle and encounter adapters** *(implemented-unverified)*  
@@ -139,7 +142,7 @@ The per-file module IDs identify the file that owns a contract. The feature IDs 
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
-| OG-BONUS-MOD-001 | `orca_game/bonus/__init__.py` | Export the stable public API for Echo level builders, guardian rules and authored bonus data without runtime side effects. | Requirement added here; bonus API tests. |
+| OG-BONUS-MOD-001 | `orca_game/bonus/__init__.py` | Export the exact documented Echo/Convergence builder, guardian, HUD, validation and static-data API through `__all__`; importing the package must not initialize Pygame, audio, windows, persistence or network services. | OG-BONUS-117; package export test. |
 | OG-BONUS-MOD-002 | `orca_game/bonus/bosses.py` | Implement seven Echo guardian rule engines and Convergence behavior with isolated JSON-able rule state, damage rules and HUD captions. | Requirement added here; bonus runtime tests. |
 | OG-BONUS-MOD-003 | `orca_game/bonus/data.py` | Preserve authored Echo/Convergence level, backdrop, puzzle and guardian constants as source-compatible static data; do not mutate shared templates. | Requirement added here; bonus data parity tests. |
 | OG-BONUS-MOD-004 | `orca_game/bonus/levels.py` | Build seven Echo levels and final Convergence arena from authored source data without leaking mutations between builds. | Requirement added here; bonus level tests. |
