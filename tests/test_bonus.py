@@ -131,3 +131,13 @@ def test_campaign_source_builder_detaches_world_theme_template():
     assert levels.WORLD_THEMES["coral-coast"] == original
     rebuilt = levels.create_level(3)
     assert rebuilt["theme"] == original
+
+
+@pytest.mark.parametrize("index", range(1, 8))
+def test_echo_builder_preserves_solid_platforms_and_omits_one_way_source_platforms(index):
+    from orca_game.bonus.levels import create_level
+
+    source = create_level(index * 3)
+    echo = create_bonus_level(index)
+    assert all(not platform.get("oneWay", False) for platform in source["platforms"])
+    assert echo["platforms"] == source["platforms"]
