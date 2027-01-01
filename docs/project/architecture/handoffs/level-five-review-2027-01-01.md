@@ -11,5 +11,5 @@
 - Tests actually executed: None; source and all focused Level 5 assertions inspected.
 - Passed / failed / not run: No tests or compile checks run. No Pygbag, desktop/browser or manual gameplay acceptance run.
 - Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-L05-001 source and assertions reviewed; implemented, execution unverified.
-- Known issues and limitations: No full playthrough/visual acceptance. The shared magnetic field helper still deserves its own exact bool/int input review in the movable_objects.py ledger row.
+- Known issues and limitations: No full playthrough/visual acceptance. The shared magnetic field helper now requires exact built-in integer polarity; bool/int aliasing is covered by the Level 5 integration regression.
 - Integration notes and initialization order: Added exact type equality for Level 5 required states and gate checks; boolean True/1 can no longer alias. Tests already directly cover Game-level post-swim movable collision dispatch. Ledger promoted level_five.py from pending to reviewed.
