@@ -71,7 +71,7 @@ class LevelSixteenPuzzle:
     water_wave_max_offset = 22.0
     water_wave_max_velocity = 150.0
     resume_state_fields = (
-        "core_position", "core_velocity", "core_angle", "core_angular_velocity",
+        "version", "core_position", "core_velocity", "core_angle", "core_angular_velocity",
         "water_surface_y", "water_surface_offsets", "water_surface_velocities",
     )
 
