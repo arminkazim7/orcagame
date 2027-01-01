@@ -141,3 +141,14 @@ def test_echo_builder_preserves_solid_platforms_and_omits_one_way_source_platfor
     echo = create_bonus_level(index)
     assert all(not platform.get("oneWay", False) for platform in source["platforms"])
     assert echo["platforms"] == source["platforms"]
+
+
+def test_campaign_source_builder_rejects_source_without_solid_platforms(monkeypatch):
+    from copy import deepcopy
+    from orca_game.bonus import levels
+
+    source = deepcopy(levels.SOURCE_LEVELS[3])
+    source["platforms"] = []
+    monkeypatch.setitem(levels.SOURCE_LEVELS, 3, source)
+    with pytest.raises(ValueError, match="no solid platform"):
+        levels.create_level(3)
