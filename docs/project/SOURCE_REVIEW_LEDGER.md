@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 53 pending, 11 partial and 26 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 52 pending, 11 partial and 27 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -56,7 +56,7 @@ At this ledger snapshot, the implementation review counts are 53 pending, 11 par
 |---|---|---|---|
 | `orca_game/level_five.py` | 226 | reviewed | 2027-01-01: full source inspection of eight-state objective, gate/polarity dependencies, relic/weight specs and fields, exact state progress/completion, interaction gating, continuous movement, cradle occupancy and four current zones. Found bool/int alias in required state comparison and gate logic; added exact-type state matcher across completion/progress/interaction/field activation/current gates with regression tests; shared magnetic helper now rejects bool polarity values. Assertions inspected across all 18 Level 5 tests, including Game-level post-swim movable collision dispatcher. Tests not executed |
 | `orca_game/level_six.py` | 314 | reviewed | 2027-01-01: full source inspection of 11-state objective, core ObjectSpec/stops, attract/repel FieldSpec source gates, latched cradle state, mirror/prism reflection, pressure-valve current zones, sonar and 5-second boss weakness window. Found bool/int alias in completion/progress/prerequisite/current/beam checks; added exact typed matcher and regression tests. All 15 Level 6 assertions inspected; tests not executed |
-| `orca_game/level_seven.py` | 584 | pending | |
+| `orca_game/level_seven.py` | 588 | reviewed | 2027-01-01: full source inspection of required beacon/crystal states, sonar range/player identity, five surface material profiles, ray occlusion/attenuation, recording/replay/cancel timing, optional memory-cache solution, live/audio buffer caps, exact-key JSON-safe resume validator and restore transaction. Found bool/int alias in crystal/beacon completion and interaction; added exact-type matcher and regression. All 18 Level 7 assertions inspected; tests not executed |
 | `orca_game/level_eight.py` | 159 | pending | |
 | `orca_game/level_nine.py` | 178 | pending | |
 | `orca_game/level_ten.py` | 269 | pending | |
