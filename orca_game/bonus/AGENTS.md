@@ -55,3 +55,14 @@ The automated suite checks all seven Echo level records, required-device referen
 - Encounter state used for resume/import is JSON-compatible and validated against registered guardian/stage identity before restoration. Invalid phase cursors, timing ranges or cross-guardian state fail closed before live mutation.
 - Runtime adapters preserve projectile ownership, collision routing to either diver, stage-specific puzzle requirements and deterministic update order. Echo sprite identity remains distinct from base combat-mechanics identity.
 - Focused tests do not establish full browser playthrough, animation quality, visual parity or manual co-op acceptance; record these separately.
+
+
+## Per-file bonus requirements (traceability)
+
+| File | Requirement | Existing status note |
+|---|---|---|
+| `orca_game/bonus/__init__.py` | Export the stable public API for Echo level builders, guardian rules and authored bonus data without runtime side effects. | Requirement added here; bonus API tests. |
+| `orca_game/bonus/bosses.py` | Implement seven Echo guardian rule engines and Convergence behavior with isolated JSON-able rule state, damage rules and HUD captions. | Requirement added here; bonus runtime tests. |
+| `orca_game/bonus/data.py` | Preserve authored Echo/Convergence level, backdrop, puzzle and guardian constants as source-compatible static data; do not mutate shared templates. | Requirement added here; bonus data parity tests. |
+| `orca_game/bonus/levels.py` | Build seven Echo levels and final Convergence arena from authored source data without leaking mutations between builds. | Requirement added here; bonus level tests. |
+| `orca_game/bonus/AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | File/path identified; payload-level or runtime verification remains pending. |
