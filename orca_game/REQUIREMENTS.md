@@ -775,6 +775,13 @@ School scatter destinations are deterministic, stable regardless of member itera
 **OG-ECOLOGY-006 — Snapshot and restore** *(implemented-unverified)*  
 Predator/prey and school snapshots preserve stable roster/member identity, state, ownership and bounded processed-event history. Validate against the fresh authored profile and restore atomically; do not manufacture a roster or ecosystem for a campaign level with no authored profile.
 
+ 
+**OG-ECOLOGY-007 — Runtime adapter input and checkpoint boundary** *(implemented-unverified)*  
+- Construct only from exact schema-version integer 1, finite ordered world bounds, a bounded roster (≤256), at least one explicit directed relationship, unique actor IDs, known species, finite actor motion and positions inside bounds. Reject boolean-as-number/version values.
+- Keep refuges and occluders to ≤32 finite rectangles each; puzzle tags and recovery targets are unique/profile-bound; recovery targets apply only to prey; `return_to_school` requires a target for every matching prey actor. Recovery speed remains finite and within 1–260 px/s.
+- Each update accepts finite non-negative numeric delta (boolean rejected; simulation step capped at 0.25 s), a state mapping, at most 64 ecosystem fields and at most 32 additional occluders. Validate external occluder rectangles before invoking pure frame helpers. Zero delta performs no mutation.
+- Checkpoints have exactly the version-1 top-level fields, preserve the complete authored roster and stable IDs, and validate actor coordinates/motion/lifecycle, exclusive predator/prey ownership against a matching relationship, recognized hunt states and finite non-negative timers, unique nonblank processed-event IDs (≤512), and exact non-negative integer tick ID. Restore is all-or-nothing; invalid data must not mutate any live field. Schema additions require a version bump.
+
 Acceptance targets: tests/test_predator_prey.py, tests/test_school_runtime.py, tests/test_custom_environment.py, tests/test_resume_data.py.
 
 ### Tide Trials — orca_game/tide_trials.py
