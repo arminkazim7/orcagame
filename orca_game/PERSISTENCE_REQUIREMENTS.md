@@ -31,6 +31,13 @@ Package-local contract for save_data.py, resume_data.py, save_transfer.py, impor
 - Profile-only imports preserve resume. Explicit resume clearing must be rolled back if profile writing fails. A false save_if_changed is a failure only when last_error is set.
 - Fake-based rollback tests do not establish real backup-file, os.replace, browser localStorage or rollback failure behavior.
 
+## OG-PERSIST-007 — import_transaction.py: backup and transaction preflight *(implemented-unverified)*
+- `progress` must be a dict, `resume` a dict or None, and `clear_resume` an exact bool. Supplying a resume payload while also requesting `clear_resume=True` is ambiguous and rejected before reading or mutating stores.
+- Read and check the existing profile before mutation. Read the resume only when a resume payload will be written or the existing resume will be cleared. A profile-only import must not read or back up the resume store and must preserve it byte-for-byte.
+- Before changing any store, atomically back up each affected desktop raw document using a same-directory temporary file, flush/fsync and os.replace. Browser raw values are copied to their dedicated backup key. Backup failure aborts before profile/resume mutation.
+- Commit a resume write/clear first, then profile progression. On any failure, attempt to restore every store that may have changed; surface rollback failures together with the original error. A successful rollback re-raises the original failure. The stores are not a true cross-file/cross-key atomic transaction.
+- Backup and rollback are best effort where platform storage can fail; real disk-full, permission, localStorage quota and rollback failure remain explicit manual/host acceptance cases.
+
 ## OG-PERSIST-005 — javascript_live_import.py: archived-source conversion *(implemented-unverified baseline)*
 - Accept only bounded JSON and supported source-save versions. Reject bool-as-number, non-finite/out-of-range coordinates, malformed actors, unsupported identities and unknown puzzle IDs.
 - Convert only the supported subset to the current resume DTO and run validate_resume before returning it. Preserve campaign/Echo/finale identity, co-op actors, encounter phase identity and hostile projectile owner identity.
