@@ -27,8 +27,6 @@ LEVEL_TWENTY_REQUIRED = (
     ("east-root-plate", True), ("world-tree-mirror", 2),
     ("world-root-prism", True),
 )
-WEST_WEIGHT_STOPS = ((850.0, 345.0), (1200.0, 345.0))
-EAST_WEIGHT_STOPS = ((3300.0, 345.0), (3600.0, 345.0))
 ROOT_CURRENT_FIELDS = (
     (760.0, 280.0, 500.0, 180.0, 105.0),
     (3160.0, 280.0, 500.0, 180.0, 105.0),
@@ -41,6 +39,7 @@ class LevelTwentyPuzzle:
 
     interaction_radius = 112.0
     sonar_range = 900.0
+    resume_state_fields = ("beam_segments",)
 
     def __init__(self) -> None:
         self.devices = (
