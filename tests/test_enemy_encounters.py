@@ -550,6 +550,10 @@ def test_enemy_public_input_boundaries_fail_closed():
     ) == 0
     assert system.hit_by_projectile(100, 100, damage=-1) == (False, False)
     assert system.hit_by_projectile(float("nan"), 100) == (False, False)
+    assert system.hit_by_projectile(100, 100, damage=101) == (False, False)
+    assert system.apply_pressure_burst(
+        100, 100, 200, (1, 0), strength=300, interrupt_strength=1.5
+    ) == 0
 
     with pytest.raises(ValueError, match="finite authored values"):
         system.spawn_minion("walker", float("nan"), 100)
@@ -565,6 +569,10 @@ def test_enemy_resume_rejects_unknown_ai_states_and_invalid_geometry():
 
     snapshot = system.resume_state()
     snapshot["enemies"][0]["width"] = 0
+    assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["enemies"][0]["width"] = "invalid"
     assert not system.validate_resume_state(snapshot)
 
     snapshot = system.resume_state()
