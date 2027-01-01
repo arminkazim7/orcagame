@@ -582,3 +582,11 @@ def test_enemy_resume_rejects_unknown_ai_states_and_invalid_geometry():
         "ttl": 0.0, "alive": True, "gravity": 0.0,
     }]
     assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["projectiles"] = [{
+        "x": 100.0, "y": 100.0, "vx": 0.0, "vy": 0.0,
+        "radius": 5.0, "damage": 101, "colour": [255, 107, 107],
+        "ttl": 1.0, "alive": True, "gravity": 0.0,
+    }]
+    assert not system.validate_resume_state(snapshot)
