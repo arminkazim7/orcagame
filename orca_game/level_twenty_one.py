@@ -200,8 +200,6 @@ class LevelTwentyOnePuzzle:
                 self.last_hint = "Solo release engaged. The optional sanctum cache opens."
             else:
                 self.last_hint = "Solo release stored. It will work if only one diver remains."
-        elif key == "sanctum-duet-cache":
-            self.last_hint = "The cache responds automatically while both assigned runes are held."
         self._refresh_derived()
         return self.last_hint
 
