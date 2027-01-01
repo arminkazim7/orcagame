@@ -219,6 +219,11 @@ class PredatorPreyRuntime:
                 or not self.bounds[1] <= actor["y"] <= self.bounds[3]
                 or ("protected" in actor and type(actor["protected"]) is not bool)
                 or ("huntable" in actor and type(actor["huntable"]) is not bool)
+                or type(actor.get("lifecycle_state", "active")) is not str
+                or actor.get("lifecycle_state", "active") not in {
+                    "active", "fleeing", "in-refuge", "consumed", "scattered",
+                    "displaced", "recovering", "returned",
+                }
             ):
                 raise ValueError("predator/prey snapshot contains an invalid actor")
             restored.append(copy.deepcopy(dict(actor)))
