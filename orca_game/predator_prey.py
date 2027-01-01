@@ -736,7 +736,7 @@ def step_predator_prey_frame(
             },
             species_registry=species_registry, bounds=bounds, dt=dt,
             hunt=states.get(ownership.predator_id, {}),
-            occluders=walls, refuges=refuges,
+            occluders=walls, refuges=safe_zones,
             ecosystem_fields=ecosystem_fields, source_states=source_states or {},
         ))
     return {"assignments": tuple(assignments), "encounters": tuple(encounters)}
