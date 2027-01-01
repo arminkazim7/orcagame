@@ -11,6 +11,6 @@
 - Tests actually executed: Not run in this GitHub-only editing session; CI must execute the focused tests.
 - Passed / failed / not run: Not run locally. No claim of passing.
 - Requirement status (implemented and tested / implemented untested / partial / not implemented): Per-variant atlas authority and dimensions implemented; regression tests added but not executed here.
-- Known issues and limitations: PNG verification checks the PNG signature/IHDR, dimensions, alpha channel and minimum grid usability; it does not decode pixels or visually certify frame contents. Browser/desktop visual acceptance remains separate.
+- Known issues and limitations: PNG verification checks the PNG signature/IHDR, dimensions, alpha channel and minimum grid usability; regression assertions also keep generator columns/rows aligned with runtime slicing. It does not decode pixels or visually certify frame contents. Browser/desktop visual acceptance remains separate.
 - Integration notes and initialization order: The workflow still invokes the same script; custom six-column PNGs are verified and preserved, while only the five declared SVG-authoritative 4×6 variants are rasterized.
 - Documentation updated: Tool, asset, CI, test and central file-audit requirements updated.
