@@ -795,6 +795,34 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
 
 
 
+def test_species_field_tags_and_prey_lifecycle_reject_unhashable_values_cleanly():
+    valid = {
+        "species_id": "minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+        "perception_radius": 100, "cruise_speed": 40, "pursuit_speed": 0,
+        "escape_speed": 80, "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="field_response_tags"):
+        create_species_registry(({**valid, "field_response_tags": ([],)},))
+
+    registry = species()
+    prey = actor("minnow-1", "silver-minnow", 120, 100, lifecycle_state=[])
+    assert select_prey_target(
+        actor("hunter-1", "reef-hunter", 100, 100), (prey,), registry,
+        relationships(registry),
+    ) is None
+
+
+def test_frame_rejects_unhashable_active_puzzle_tags_as_value_error():
+    registry = species()
+    with pytest.raises(ValueError, match="active puzzle tags"):
+        step_predator_prey_frame(
+            predators=(actor("hunter-1", "reef-hunter", 100, 100),),
+            creatures=(actor("minnow-1", "silver-minnow", 120, 100),),
+            species_registry=registry, relationships=relationships(registry),
+            bounds=(0, 0, 500, 300), dt=0.1, active_puzzle_tags=([],),
+        )
+
+
 def test_capture_respects_remain_absent_policy_and_rejects_malformed_enum_values():
     registry = species()
     relationship = replace(relationships(registry)[0], prey_recovery="remain_absent")
@@ -848,6 +876,23 @@ def test_frame_commit_rejects_incomplete_or_non_finite_movement_proposals():
         )
 
 
+def test_prey_recovery_rejects_unhashable_lifecycle_and_policy_values():
+    malformed = actor(
+        "minnow-1", "silver-minnow", 180, 100,
+        active=False, lifecycle_state=[], recovery_policy="remain_absent",
+    )
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+    malformed["lifecycle_state"] = "consumed"
+    malformed["recovery_policy"] = []
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+
+
 def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_absent_inactive():
     base = actor(
         "minnow-1", "silver-minnow", 180, 100,
@@ -879,6 +924,11 @@ def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_abs
     assert absent["absent"] is True
     assert absent["actor"]["active"] is False
     assert absent["actor"]["lifecycle_state"] == "consumed"
+    already_active = step_prey_lifecycle_recovery(
+        actor={**base, "active": True, "recovery_policy": "remain_absent"},
+        target=None, bounds=(0, 0, 500, 300), dt=0.1,
+    )
+    assert already_active["actor"]["active"] is False
     with pytest.raises(ValueError, match="authored target"):
         step_prey_lifecycle_recovery(
             actor=base, target=None, bounds=(0, 0, 500, 300), dt=0.1,
