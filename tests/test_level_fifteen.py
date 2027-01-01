@@ -220,6 +220,7 @@ def test_objective_and_derived_prism_states_require_exact_types():
     assert "restore all three" in puzzle.last_hint.lower()
 
     puzzle = LevelFifteenPuzzle()
+    puzzle.states["crown-beacon"] = True
     puzzle.states["prism-wheel"] = 2.0
     puzzle._refresh_light_network()
     assert puzzle.states["aurora-prism"] is False
