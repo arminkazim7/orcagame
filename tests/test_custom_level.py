@@ -540,6 +540,18 @@ def test_legacy_campaign_mechanics_snapshot_is_preserved_and_checksum_checked() 
     )
 
 
+def test_level_validation_rejects_oversized_numeric_values_without_raising() -> None:
+    document = sample_level()
+    document["start"]["x"] = 10**10000
+
+    issues = validate_level(document)
+
+    assert any(
+        issue.severity == "error" and "start.x must be finite" in issue.message
+        for issue in issues
+    )
+
+
 @pytest.mark.parametrize("format_version", [True, 1.0])
 def test_level_format_version_rejects_bool_and_float_aliases(format_version: object) -> None:
     document = sample_level()
