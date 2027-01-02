@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 0 pending, 2 partial and 88 reviewed. These are review statuses, not requirement-completeness or test-pass counts. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 0 pending, 2 partial and 88 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
