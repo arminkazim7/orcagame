@@ -8,3 +8,5 @@ Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`.
 - Preserve authored source files. A generated artifact may replace only an explicitly generated target; a generation workflow must prove source authority for that variant first.
 - Validate file identity, dimensions, alpha and frame slicing. Binary decoding and visual acceptance are separate evidence gates.
 - Update `REQUIREMENTS.md`, the consuming runtime manifest and relevant tests together when an asset is added or changed.
+
+- Consolidate shared asset-family contracts once in `REQUIREMENTS.md`; per-file rows are stable locators and must state only artifact-specific roles or exceptions. Never infer that adjacent files share source authority or generation behavior.
