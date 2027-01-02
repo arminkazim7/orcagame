@@ -54,6 +54,7 @@ def test_unknown_requirement_id_is_rejected(tmp_path):
     errors = validate_python_file("orca_game/game.py", _documents(), tmp_path)
     assert any("requirement IDs not defined in owning document" in item for item in errors)
 
+
 def test_root_python_artifacts_resolve_to_their_owning_documents():
     assert owner_document("main.py") == "AGENTS.md"
     assert owner_document("conftest.py") == "tests/REQUIREMENTS.md"
