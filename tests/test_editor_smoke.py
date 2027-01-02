@@ -377,3 +377,24 @@ def test_authored_device_conversion_keeps_original(make_editor) -> None:
         assert editor.selected[0] == "puzzle_devices"
     finally:
         editor.running = False
+
+def test_nested_authored_device_can_be_converted_to_editable_device(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc["objective"]["authored_puzzle"] = {
+            "schema_version": 1,
+            "devices": [{
+                "id": "nested-switch", "label": "Nested switch",
+                "x": 260.0, "y": 300.0, "initial_state": False,
+                "required": True, "interaction_radius": 96.0,
+            }],
+        }
+        editor.selected = ("authored_puzzle_devices", 0)
+
+        assert editor.convert_authored_device()
+        assert editor.doc["objective"]["authored_puzzle"]["devices"][0]["id"] == "nested-switch"
+        assert editor.doc["puzzle_devices"][0]["id"] == "nested-switch"
+        assert editor.selected == ("puzzle_devices", 0)
+    finally:
+        editor.running = False
+
