@@ -6,6 +6,7 @@ from orca_game.game import Game
 from orca_game.level_twenty_one import (
     BOSS_WEAKNESS_WINDOW_MS,
     LEVEL_TWENTY_ONE_REQUIRED,
+    ROOT_ANCHOR_TARGET_X,
     LevelTwentyOnePuzzle,
 )
 from orca_game.models import Player
