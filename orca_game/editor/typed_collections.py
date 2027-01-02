@@ -787,6 +787,14 @@ def _new_collection_item(self: Any, scope: str, path: str, option: str | None = 
     return None
 
 
+def _record_before(editor: Any, document: dict[str, Any]) -> None:
+    """Commit a pre-edit document snapshot after a typed edit is known to succeed."""
+    editor.history.push(document)
+    editor.undo = editor.history.undo
+    editor.redo = editor.history.redo
+    editor.dirty = True
+
+
 def _apply_ep7_action(self: Any, scope: str, path: str, index: int, action: str) -> None:
     if scope == "profile" and path == "recovery_targets":
         root = self.doc.get("predator_prey", {})
@@ -832,7 +840,7 @@ def install_typed_collection_inspector(Editor: type) -> None:
     def apply_inspector_value(self, field: str, value: object) -> None:
         if field.startswith("ep7:"):
             parts = field.split("|")
-            self.snapshot()
+            before = copy.deepcopy(self.doc)
             if field.startswith("ep7:add|"):
                 _, scope, path = parts
                 created = _new_collection_item(self, scope, path, str(value) if value is not None else None)
@@ -1031,7 +1039,8 @@ def install_typed_collection_inspector(Editor: type) -> None:
             elif field.startswith("ep7:readonly:") or field.startswith("ep7:record|"):
                 self.message = "This legacy structured value is preserved; edit its typed child fields instead"
                 return
-            self.dirty = True
+            if self.doc != before:
+                _record_before(self, before)
             if not self.message:
                 self.message = "Updated structured property"
             return
