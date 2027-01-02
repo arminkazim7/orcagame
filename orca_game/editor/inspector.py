@@ -1500,8 +1500,11 @@ class EditorInspectorMixin:
                 elif not (key == "companion_plates" and field in {"active_state", "inactive_state"}) and isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool):
                     try:
                         numeric = float(value)
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         self.message = f"{field.replace('_', ' ').title()} must be numeric"
+                        return
+                    if not math.isfinite(numeric):
+                        self.message = f"{field.replace('_', ' ').title()} must be finite"
                         return
                     value = int(numeric) if isinstance(item.get(field), int) else numeric
         if self.selected and self.selected[0] == "kelp_fields" and field == "gate":
