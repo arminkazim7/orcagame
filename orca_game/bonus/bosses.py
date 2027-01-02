@@ -899,7 +899,7 @@ def update_boss(boss: Boss, dt: float, api: BossApi) -> None:
     (the sonar weak-point window; keep True if your game has no such window).
     """
     if not isinstance(boss, Boss) or not _finite_number(dt) or dt < 0:
-        raise ValueError("Bonus boss update requires a Boss and finite non-negative delta.")
+        raise ValueError("Bonus boss update requires a Boss and finite and non-negative delta_time.")
     if (
         not callable(getattr(api, "fire_projectile", None))
         or not isinstance(getattr(api, "player_bounds", None), dict)
