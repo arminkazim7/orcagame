@@ -275,6 +275,31 @@ def test_editor_recovery_ignores_malformed_source_metadata(make_editor, tmp_path
     assert editor.dirty is True
 
 
+def test_editor_recovery_does_not_attach_unrelated_existing_source(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    source = tmp_path / "unrelated.orcalevel.json"
+    source.write_text("{}", encoding="utf-8")
+    candidate = editor._recovery_path_for(None)
+    recovered = copy.deepcopy(editor.doc)
+    recovered["__editor_recovery__"] = {"source": str(source)}
+    candidate.write_text(json.dumps(recovered), encoding="utf-8")
+
+    assert editor.recover_selected()
+    assert editor.path is None
+
+
+def test_editor_recovery_candidates_use_name_as_mtime_tiebreaker(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    names = (".zeta.autosave.json", ".alpha.autosave.json")
+    for name in names:
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+        os.utime(tmp_path / name, (100, 100))
+
+    assert [path.name for path in editor._find_recovery_files()] == sorted(names)
+
+
 def test_editor_recovery_cleanup_continues_after_one_unlink_failure(
     make_editor, tmp_path, monkeypatch
 ) -> None:
