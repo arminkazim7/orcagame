@@ -920,7 +920,7 @@ Acceptance targets: tests/test_character_sprite_loading.py, tests/test_enemy_spr
 Accept UTF-8 JSON only in the supported orca-level format/version. Enforce file-size/nesting limits and required core fields. Preserve unknown JSON-safe extension keys during normalization and round trip; reject unknown explicit sub-schema versions.
 
 **OG-CUSTOM-002 — Strict validation before use** *(implemented-unverified)*  
-Validate finite bounded dimensions/coordinates/numbers, non-empty stable IDs, unique identities, known enums, actor/device references, rectangle geometry and collection limits. Produce structured issues with object/field context; malformed levels never reach runtime conversion.
+Validate finite bounded dimensions/coordinates/numbers, non-empty stable IDs, unique identities, actor/device references, rectangle geometry and collection limits. Structural and typed-sub-schema violations are errors and block runtime conversion. Unknown enemy, hazard, collectible-kind and power-up enum values are warnings in v1; the converter omits those unsupported records from the runtime model rather than inventing placeholder gameplay. Preserve unknown top-level JSON-safe extension keys for round trip. Produce structured issues with object/field context.
 
 **OG-CUSTOM-003 — Mechanic-specific validation** *(implemented-unverified)*  
 Validate puzzle devices/state machines/sequences, movable objects/fields, currents, ecosystem fields, echo surfaces, gravity, kelp, moving platforms, predator/prey, light networks, breath/surface/pressure profiles and authored campaign mechanics with each section's exact field types, allowed ranges and reference graph. Reject dangling/cyclic/ambiguous references where the subsystem forbids them.
@@ -932,7 +932,7 @@ When a custom document derives from a campaign level, preserve its level identit
 Convert valid documents to campaign runtime records without mutating input data or shared authored templates. Preserve IDs, geometry, platform/hazard relationships, objectives, mechanic profiles, unknown extension data where round-trip applies and intentional custom-mode identity (world/level number zero).
 
 **OG-CUSTOM-006 — Reverse conversion and round trip** *(implemented-unverified)*  
-Convert campaign levels to editable custom documents deterministically. Preserve the supported authored mechanic inventory and provenance shape; validate the result before save or editor use.
+Convert campaign levels to editable custom documents deterministically. Export mechanics covered by typed v1 sections as editable data, and retain legacy campaign/source snapshots as inert provenance only; they must never execute as imported Python or imply runtime parity. If authored behavior has no typed-section coverage, report a validation warning and do not silently import it as executable behavior. Preserve the supported mechanic inventory and provenance shape; validate the result before save or editor use.
 
 **OG-CUSTOM-007 — File IO and error behavior** *(implemented-unverified)*  
 Loading reports readable errors for malformed JSON, unsupported versions and I/O failure. Saving writes a complete validated document through the declared safe replacement path; failure must not leave a truncated target or silently discard user work.
