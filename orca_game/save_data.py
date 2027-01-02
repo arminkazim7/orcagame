@@ -558,9 +558,15 @@ class SaveDataStore:
                             legacy_key = key
                             break
                 if raw is None:
+                    self._last_written = None
+                    self.last_error = None
+                    self._blocked = False
                     return default_save()
             else:
                 if not self.path.exists():
+                    self._last_written = None
+                    self.last_error = None
+                    self._blocked = False
                     return default_save()
                 raw = self.path.read_text(encoding="utf-8")
             if len(raw.encode("utf-8")) > 1_000_000:

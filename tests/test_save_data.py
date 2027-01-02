@@ -32,6 +32,44 @@ def test_store_round_trips_progression_and_avoids_redundant_writes(tmp_path):
     assert loaded == data
 
 
+def test_save_store_recreates_file_removed_after_a_successful_load(tmp_path):
+    path = tmp_path / "progress.json"
+    store = SaveDataStore(path)
+    data = default_save()
+    data["profile_name"] = "Restored after external deletion"
+    assert store.save_if_changed(data)
+    assert store.load() == data
+
+    path.unlink()
+    assert store.load() == default_save()
+
+    assert store.save_if_changed(data)
+    assert json.loads(path.read_text(encoding="utf-8"))["profile_name"] == data["profile_name"]
+
+
+def test_save_store_replace_failure_preserves_previous_file_and_cleans_temp(
+    tmp_path, monkeypatch
+):
+    path = tmp_path / "progress.json"
+    store = SaveDataStore(path)
+    original = default_save()
+    store.save(original)
+    previous = path.read_bytes()
+    replacement = default_save()
+    replacement["profile_name"] = "Replacement profile"
+
+    def fail_replace(_source, _target):
+        raise OSError("injected replace failure")
+
+    monkeypatch.setattr("orca_game.save_data.os.replace", fail_replace)
+    import pytest
+    with pytest.raises(OSError, match="injected replace failure"):
+        store.save(replacement)
+
+    assert path.read_bytes() == previous
+    assert list(tmp_path.glob("progress.json.*.tmp")) == []
+
+
 def test_unversioned_legacy_progress_is_migrated(tmp_path):
     legacy = {
         "profile_name": "Old Diver",
@@ -198,6 +236,23 @@ def test_progress_store_uses_injected_browser_local_storage():
     assert store.save_if_changed(data)
     assert SaveDataStore(browser_storage=storage).load() == data
 
+
+
+def test_browser_save_store_recreates_key_removed_after_a_successful_load():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+
+    storage = FakeLocalStorage()
+    store = SaveDataStore(browser_storage=storage)
+    data = default_save()
+    data["profile_name"] = "Restored browser profile"
+    assert store.save_if_changed(data)
+    assert store.load() == data
+
+    storage.removeItem(BROWSER_PROGRESS_KEY)
+    assert store.load() == default_save()
+
+    assert store.save_if_changed(data)
+    assert json.loads(storage.getItem(BROWSER_PROGRESS_KEY))["profile_name"] == data["profile_name"]
 
 
 def test_version_one_pygame_progress_migrates_to_current_version():
