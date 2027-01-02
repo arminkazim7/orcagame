@@ -594,6 +594,12 @@ class AudioManager:
             return
         self._motif_notes.append(frequency)
         self.played_motif_notes.append(frequency)
+        # Keep diagnostic motif history useful without allowing long sessions
+        # to grow these per-stage traces indefinitely.
+        if len(self._motif_notes) > 256:
+            del self._motif_notes[:-256]
+        if len(self.played_motif_notes) > 256:
+            del self.played_motif_notes[:-256]
         sound = self._tone(frequency, duration, volume * self.master_volume * 0.24, "sine")
         if sound is None or self._motif_channel is None:
             return
