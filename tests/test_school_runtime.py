@@ -78,6 +78,32 @@ def test_snapshot_restore_is_validated_and_atomic():
     assert restored.snapshot() == before
 
 
+def test_snapshot_restore_rejects_unknown_top_level_fields_atomically():
+    school = make_school()
+    school.scatter_school({"x": 0, "y": 0})
+    saved = school.snapshot()
+    restored = make_school()
+    restored.restore(saved)
+    before = restored.snapshot()
+
+    malformed = deepcopy(saved)
+    malformed["unreviewed_extension"] = {"enabled": True}
+    with pytest.raises(ValueError, match="invalid school runtime snapshot"):
+        restored.restore(malformed)
+
+    assert restored.snapshot() == before
+
+
+def test_snapshot_restore_accepts_legacy_omission_of_processed_event_ids():
+    school = make_school()
+    saved = school.snapshot()
+    saved.pop("processed_event_ids")
+    restored = make_school()
+
+    assert restored.restore(saved)
+    assert restored.processed_event_ids == []
+
+
 def test_authored_roster_and_safe_points_are_bounded_and_unique():
     with pytest.raises(ValueError):
         SchoolMemberRuntime(
