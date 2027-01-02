@@ -14,7 +14,7 @@ Open findings for fixing agents are in [review-findings/README.md](review-findin
 
 A file-level requirement row allocates ownership; it does not prove that the file's individual features have complete acceptance contracts. The requirements-first goal is that every observable behavior, stable API, state field, configuration option, asset, UI action and side effect has an approved requirement ID in its owning document, with test/acceptance references. Source review is a separate activity: the reviewer must inspect the full relevant implementation and assertions before changing a module from pending/partial to reviewed.
 
-At this ledger snapshot, the implementation review counts are 13 pending, 1 partial and 76 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
+At this ledger snapshot, the implementation review counts are 12 pending, 2 partial and 76 reviewed. These are review statuses, not requirement-completeness or test-pass counts. The current Python inventory has 93 files under orca_game/; editor and bonus nested packages maintain their local agent documents.
 
 ## 1 Foundation
 
@@ -115,7 +115,7 @@ At this ledger snapshot, the implementation review counts are 13 pending, 1 part
 
 | Module | Lines | Status | Notes |
 |---|---|---|---|
-| `orca_game/custom_level.py` | 4872 | pending | |
+| `orca_game/custom_level.py` | 4872 | partial | 2027-01-02: partial source pass covering document normalization and optional-key preservation; numeric/text/colour/mapping helpers; campaign provenance and authored-puzzle snapshot extraction; bounded JSON parsing, UTF-8/size/nesting guards, source-byte loading, serialization and atomic backup/replacement; top-level validation orchestration and `CampaignLevel` conversion. Inspected `tests/test_custom_level.py` and `tests/test_level_document_io.py` for JSON round trips, unknown extensions, invalid references, campaign imports, profile conversion, atomic save/backup and failed-open recovery. Remaining: full mechanic-specific validator/runtime adapter review, remaining custom-level assertions and editor/runtime integration. Tests and compile not run |
 | `orca_game/custom_puzzle.py` | 3160 | partial | 2026-12-21: typed state equality, completion/progress, device transitions, sequence advancement and interaction prerequisites reviewed; PR #555 also reviews smoker runtime reset; remaining runtime behavior pending |
 | `orca_game/custom_level_catalog.py` | 51 | reviewed | 2027-01-01: reviewed stable filename ordering, recovery/backup exclusion, readable invalid entries, validation warning/error presentation and missing-directory behavior; inspected catalog and custom-game isolation regressions. Source/assertions reviewed; tests not executed |
 
