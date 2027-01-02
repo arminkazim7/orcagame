@@ -755,7 +755,7 @@ def _new_collection_item(self: Any, scope: str, path: str, option: str | None = 
             if not predators or not prey:
                 return None
             record = {
-                "id": f"hunt-{len(values) + 1}",
+                "id": self._unique_id("hunt"),
                 "predator_species": predators[0]["species_id"],
                 "prey_species": prey[0]["species_id"], "enabled": True,
                 "min_predator_count": 1, "max_active_hunts": None,
@@ -771,7 +771,7 @@ def _new_collection_item(self: Any, scope: str, path: str, option: str | None = 
             if not species_id:
                 return None
             record = {
-                "id": f"creature-{len(values) + 1}", "species_id": species_id,
+                "id": self._unique_id("creature"), "species_id": species_id,
                 "x": float(profile.get("bounds", [0, 0])[0]) + 120.0,
                 "y": float(profile.get("bounds", [0, 0])[1]) + 120.0,
                 "active": True, "protected": False, "huntable": True,
