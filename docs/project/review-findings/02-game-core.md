@@ -380,20 +380,12 @@ x,y=level_position(4,r); print(hit_test_world_map((x,y-15),size,set(),all_unlock
 EOF`
   - Related: `tests/test_world_map.py`, `orca_game/presentation.py`
 
-- [ ] **WMP-002** · Medium · Confirmed in the code read: The whole atlas is redrawn from scratch every frame (about 9.7 ms)
-  - Evidence: `draw_world_map` takes 9.66 ms per call at 960 x 540 (100-call average, pygame-ce 2.5.9, software surface), which is 58% of a 60 FPS frame budget. A profile of 60 calls shows 72 `Font.render` calls and about 1,170 `pygame.draw.line` calls per frame, spent on the static background gradient, grid, band tints, tags, legend and labels. Creating the five fonts costs only 0.26 ms of that, so caching fonts alone is not the fix.
-  - Impact: The atlas runs near the frame budget on slow CPUs and the browser build, and it competes with audio and narration.
-  - Fix: Render the static layers (gradient, grid, bands, tags, legend, realm art) once per (size, high-contrast, completion state) into a cached surface and blit it each frame. Cache text surfaces keyed by (text, font size, colour). Redraw only the selection ring and anything that changes.
-  - Done when: A benchmark test or script shows a steady-state draw below 3 ms at 960 x 540, with identical pixels to the uncached output in a golden-image comparison.
-  - Verify: `python - <<'EOF'
-import os, time; os.environ['SDL_VIDEODRIVER']='dummy'
-import pygame; pygame.init(); pygame.display.set_mode((960,540))
-from orca_game.world_map import draw_world_map
-s=pygame.Surface((960,540)); t=time.perf_counter()
-for _ in range(100): draw_world_map(s,set(range(1,10)),selected=4)
-print(round((time.perf_counter()-t)*10,2),'ms/frame')
-EOF`
-  - Related: `orca_game/presentation.py`
+- [ ] **WMP-002** · Medium · Static atlas layers are cached; steady-state performance acceptance remains unverified
+  - Evidence: `draw_world_map` now caches the full static atlas surface by size, pixel format, accessibility mode and completion/access state, then blits it on later frames. The changing footer and selected-node ring are redrawn separately. `test_repeated_atlas_draw_uses_cached_pixels_and_selection_overlay` checks stable repeated output, and `test_atlas_static_cache_rebuilds_only_when_visual_state_changes` checks that selection-only changes do not rebuild the static atlas while completion-state changes do.
+  - Remaining impact: The prior 9.66 ms measurement predates the static-surface cache. Current steady-state cost, especially the dynamic footer, has not yet been measured on the current implementation.
+  - Remaining acceptance: Run `python3 -m tools.benchmark_world_map` at 960×540 and record a result below 3 ms/frame; compare the cached output against the uncached static render plus dynamic selection/footer layers in a pixel-equivalence test before closing this finding.
+  - Benchmark: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 -m tools.benchmark_world_map`
+  - Related: `orca_game/world_map.py`, `tools/benchmark_world_map.py`, `tests/test_world_map.py`
 
 - [x] **WMP-003** · Low · Confirmed in the code read: `reduced_motion` is accepted and never used
   - Evidence: `draw_world_map(..., reduced_motion=False, ...)` has no reference to the parameter in its body, and `presentation.py` passes `self.options["reduced_motion"]` to it. The test `test_atlas_renders_accessible_modes_without_relying_on_motion` passes the flag but asserts nothing about motion.
