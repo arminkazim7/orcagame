@@ -189,3 +189,32 @@ def test_atlas_static_cache_rebuilds_only_when_visual_state_changes(monkeypatch)
 
     world_map.draw_world_map(surface, {1, 2, 3, 4}, selected=3)
     assert calls == 2
+
+
+
+def test_cached_static_atlas_matches_uncached_render(monkeypatch):
+    import orca_game.world_map as world_map
+
+    pygame.font.init()
+    completed = {1, 2, 3}
+    options = {
+        "high_contrast": True,
+        "large_text": True,
+        "orcalord_unlocked": False,
+        "all_unlocked": False,
+        "easy_completed": {1},
+        "hard_completed": {3},
+        "explorer_completed": {2},
+    }
+    monkeypatch.setattr(world_map, "_MAP_CACHE_KEY", None)
+    monkeypatch.setattr(world_map, "_MAP_CACHE_SURFACE", None)
+
+    rendered = pygame.Surface((960, 540))
+    world_map.draw_world_map(rendered, completed, selected=4, **options)
+
+    uncached = pygame.Surface((960, 540))
+    world_map._render_world_map(uncached, completed, selected=0, **options)
+    assert world_map._MAP_CACHE_SURFACE is not None
+    assert pygame.image.tostring(world_map._MAP_CACHE_SURFACE, "RGB") == (
+        pygame.image.tostring(uncached, "RGB")
+    )
