@@ -332,7 +332,7 @@ def test_echo_guardian_ai_and_inflight_projectiles_resume_mid_encounter():
     source.boss_started = True
     boss = encounter.boss
     boss.x += 47.5
-    boss.health = boss.max_health - 18
+    boss.health = boss.max_health // 2
     boss.phase = 2
     boss.bonus["mode"] = "recall"
     boss.bonus["t"] = 8.4
