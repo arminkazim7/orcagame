@@ -380,7 +380,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
     if type(data.get("version")) is int and data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
         migrated.setdefault("defeated_bosses", [])
-    elif data.get("version") in (13, 14):
+    elif type(data.get("version")) is int and data.get("version") in (13, 14):
         migrated = default_save()
         migrated.update({key: json.loads(json.dumps(value)) for key, value in data.items() if key in migrated and key != "version"})
         migrated["easy_completed_levels"] = sorted(set(migrated.get("completed_levels", [])) - set(migrated.get("hard_completed_levels", [])))
