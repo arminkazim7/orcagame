@@ -1043,9 +1043,13 @@ class ResumeDataStore:
             if self._browser:
                 raw = self._local_storage().getItem(BROWSER_RESUME_KEY)
                 if raw is None:
+                    self._last = None
+                    self.last_error = None
                     return None
             else:
                 if not self.path.exists():
+                    self._last = None
+                    self.last_error = None
                     return None
                 raw = self.path.read_text(encoding="utf-8")
             if len(raw.encode("utf-8")) > 1_000_000:
