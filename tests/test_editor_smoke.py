@@ -406,3 +406,28 @@ def test_failed_palette_placements_do_not_create_undo_or_dirty_state(make_editor
     finally:
         editor.running = False
 
+def test_nested_authored_device_can_be_selected_and_converted(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc["objective"]["authored_puzzle"] = {
+            "schema_version": 1,
+            "devices": [{
+                "id": "nested-switch", "label": "Nested switch",
+                "x": 260.0, "y": 300.0, "initial_state": False,
+                "required": True, "interaction_radius": 96.0,
+            }],
+        }
+        editor.selected = ("authored_puzzle_devices", 0)
+
+        assert editor.hit_test((260.0, 300.0)) == ("authored_puzzle_devices", 0)
+        assert editor._selection_item("authored_puzzle_devices", 0) is editor.doc["objective"]["authored_puzzle"]["devices"][0]
+        assert ("authored_puzzle_devices", 0) in {
+            (key, index) for key, index, _item in editor._layer_items()
+        }
+        assert editor.convert_authored_device()
+        assert editor.doc["objective"]["authored_puzzle"]["devices"][0]["id"] == "nested-switch"
+        assert editor.doc["puzzle_devices"][0]["id"] == "nested-switch"
+        assert editor.selected == ("puzzle_devices", 0)
+    finally:
+        editor.running = False
+
