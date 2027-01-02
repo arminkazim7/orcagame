@@ -36,6 +36,13 @@ def test_predator_prey_bounds_and_recovery_speed_are_bounded():
         _parse_profile_value("predator_prey.recovery_speed", "0")
 
 
+def test_predator_prey_inspector_rejects_oversized_numeric_values_readably():
+    with pytest.raises(ValueError, match="bounds must be"):
+        _parse_profile_value("predator_prey.bounds", [0, 0, 10**10000, 840])
+    with pytest.raises(ValueError, match="recovery speed must be numeric"):
+        _parse_profile_value("predator_prey.recovery_speed", 10**10000)
+
+
 def test_editor_exposes_typed_predator_prey_profile_and_preserves_level_v1(tmp_path):
     from orca_game.custom_level import load_level, save_level, validate_level
     from orca_game.editor import Editor
