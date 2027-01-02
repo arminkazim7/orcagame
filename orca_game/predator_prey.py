@@ -531,6 +531,7 @@ def step_owned_hunt(
         capture_radius=predator_species.capture_radius,
         cooldown_seconds=(relationship.cooldown_seconds if relationship.cooldown_seconds is not None else predator_species.cooldown_seconds),
     )
+    safe_zones = tuple(tuple(rect) for rect in refuges)
     predator_movement = _apply_ecosystem_field_movement(
         step_predator_prey_steering(
             predator, predator_species, "pursuit", prey, bounds, dt,
@@ -539,7 +540,6 @@ def step_owned_hunt(
         predator, predator_species, ecosystem_fields, source_states or {}, dt, bounds, walls,
     )
     prey_visible = not blocked and distance <= prey_species.perception_radius
-    safe_zones = tuple(tuple(rect) for rect in refuges)
     refuge_targets = []
     if prey_visible and "refuge_seeking" in prey_species.behavior_tags:
         for rect in safe_zones:
