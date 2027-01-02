@@ -391,6 +391,11 @@ def test_nested_authored_device_can_be_converted_to_editable_device(make_editor)
         }
         editor.selected = ("authored_puzzle_devices", 0)
 
+        assert editor.hit_test((260.0, 300.0)) == ("authored_puzzle_devices", 0)
+        assert editor._selection_item("authored_puzzle_devices", 0) is editor.doc["objective"]["authored_puzzle"]["devices"][0]
+        assert ("authored_puzzle_devices", 0) in {
+            (key, index) for key, index, _item in editor._layer_items()
+        }
         assert editor.convert_authored_device()
         assert editor.doc["objective"]["authored_puzzle"]["devices"][0]["id"] == "nested-switch"
         assert editor.doc["puzzle_devices"][0]["id"] == "nested-switch"
