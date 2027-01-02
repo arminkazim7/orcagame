@@ -4,7 +4,7 @@ The editor and the custom-level runtime have **no JavaScript counterpart**; the 
 
 ## Requirements
 
-All existing OG-EDITOR-REQ-001 through OG-EDITOR-REQ-017 entries below describe implemented editor baseline behavior and have status implemented-unverified unless the source-review ledger and candidate-commit checks provide stronger evidence. They authorize preservation and conformance fixes for the exact described behavior, not additional unlisted editor capabilities. New editor features require an approved requirement ID and acceptance criteria before implementation.
+All existing OG-EDITOR-REQ-001 through OG-EDITOR-REQ-018 entries below describe implemented editor baseline behavior and have status implemented-unverified unless the source-review ledger and candidate-commit checks provide stronger evidence. They authorize preservation and conformance fixes for the exact described behavior, not additional unlisted editor capabilities. New editor features require an approved requirement ID and acceptance criteria before implementation.
 1. [OG-EDITOR-REQ-001] **Never modify authored content.** The 21 campaign levels, Echo/Convergence stages, boss definitions and enemy AI are read-only inputs; `from_campaign_level` imports them as starting points and must not change them. Custom levels run as internal level number `0`.
 2. [OG-EDITOR-REQ-002] **No new dependencies** beyond `pygame-ce` (and CairoSVG for sprites). No native file dialogs (absent under Pygbag): the editor has its own file browser. It must not crash when the SVG rasteriser or audio is missing.
 3. [OG-EDITOR-REQ-003] **Keyboard-complete.** All core actions (create, select, cycle with Tab/Shift+Tab, nudge, resize, edit properties, save, play-test) work without a mouse. Tab cycling must reach every object class, including puzzle devices, mechanic fields, moving platforms, nested predator/prey and light objects. Native profile canvas objects must also participate: Acoustic Memory bounds/console, Shade plates, companion actor/task anchors and occupancy plates, breath zones/pockets and pressure zones/domes/fields/emitters/relays.
@@ -20,8 +20,6 @@ All existing OG-EDITOR-REQ-001 through OG-EDITOR-REQ-017 entries below describe 
 9. [OG-EDITOR-REQ-009] **Runtime.** `to_campaign_level(doc)` + `custom_puzzle.py` run a custom level through `Game(custom_level=…, custom_objective=…)` with exactly one enemy per placed spawn (no random extras) and a data-driven objective. Light networks, breath/pressure, currents, echo surfaces, gravity, kelp, moving platforms, ecosystem fields and predator/prey reuse the shared runtime systems instead of duplicating them.
 10. [OG-EDITOR-REQ-010] **Docs truthfulness.** Update the remaining packages and C4 in this file in the same change as behaviour, and state what was run and what was not.
 11. [OG-EDITOR-REQ-011] **Accessible focus output.** Route standalone editor focus transitions through `orca_game.narration.Narrator`, the same desktop screen-reader/Braille and browser speech adapter used by the game. Announce palette/search, canvas selection, inspector rows and choices, menus/context menus, draw-order navigation and dialogs. Keep speech opt-in, persist the setting, and provide Ctrl+Alt+N to toggle it.
-
-12. [OG-EDITOR-REQ-018] **Dialog clipboard text encoding.** Copy/cut writes the selected dialog text to Pygame's `SCRAP_TEXT` clipboard as UTF-8 bytes terminated by NUL. Paste reads the first NUL-terminated byte sequence and decodes UTF-8 with replacement for malformed sequences; unavailable clipboard data must fail safely without crashing.
 
 ## Launch, runtime rules and campaign-adapter notes
 - Run: `python main.py --editor [path]` opens the editor; `python main.py --level path.orcalevel.json` plays a custom level. CI for the editor: `.github/workflows/editor-acceptance.yml` (plus the import check in `pygame-port.yml`).
@@ -1049,6 +1047,7 @@ Standalone rectangular light-network obstacles are native canvas objects in the 
 15. [OG-EDITOR-REQ-015] Typed inspector edits preserve orca-level v1, unknown legacy properties and malformed/non-object records read-only. Use bounded actions/path-aware mutation, preserve stable indices/references, and reject invalid edits atomically.
 16. [OG-EDITOR-REQ-016] Reference pickers include imported authored-puzzle IDs from top-level and nested objective containers. Deletion of referenced objects must detach with confirmation/warning or safely rebind; never leave dangling references.
 17. [OG-EDITOR-REQ-017] The 250-step history bound and keyboard-complete navigation are separate from proving every command/compound gesture undoable. Narration, focus traversal, desktop usability and real-browser interaction need separate evidence.
+18. [OG-EDITOR-REQ-018] **Dialog clipboard text encoding.** Copy/cut writes the selected dialog text to Pygame's `SCRAP_TEXT` clipboard as UTF-8 bytes terminated by NUL. Paste reads the first NUL-terminated byte sequence and decodes UTF-8 with replacement for malformed sequences; unavailable clipboard data must fail safely without crashing.
 
 
 ## Per-file editor requirements (traceability)
