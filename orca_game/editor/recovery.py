@@ -25,7 +25,10 @@ class EditorRecoveryMixin:
     def _find_recovery_files(self) -> list[Path]:
         directory = self._recovery_directory()
         try:
-            return sorted(directory.glob("*.autosave.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+            return sorted(
+                directory.glob("*.autosave.json"),
+                key=lambda item: (-item.stat().st_mtime, item.name),
+            )
         except OSError:
             return []
 
