@@ -171,6 +171,40 @@ def test_prerequisite_pickers_expose_only_valid_non_self_references(make_editor)
 
 
 
+
+def test_deleting_device_detaches_sequence_and_predator_puzzle_tag_references(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "device-a", "label": "Device A", "x": 200, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+            {"id": "device-b", "label": "Device B", "x": 400, "y": 300,
+             "initial_state": False, "required": True, "interaction_radius": 100,
+             "requires": []},
+        ]
+        editor.doc["objective"] = {
+            "type": "sequence_devices",
+            "steps": [{"id": "device-a", "state": True}, {"id": "device-b", "state": False}],
+            "required_states": [{"id": "device-a", "state": True}],
+        }
+        editor.doc["predator_prey"] = {"puzzle_tags": ["device-a", "device-b"]}
+
+        dependents = editor._reference_dependents({"device-a"})
+        assert "objective.steps[0].id" in dependents
+        assert "objective.required_states[0].id" in dependents
+        assert "predator_prey.puzzle_tags[0]" in dependents
+
+        editor._detach_references({"device-a"})
+        assert [item["id"] for item in editor.doc["puzzle_devices"]] == ["device-b"]
+        assert editor.doc["objective"]["steps"] == [{"id": "device-b", "state": False}]
+        assert editor.doc["objective"]["required_states"] == []
+        assert editor.doc["predator_prey"]["puzzle_tags"] == ["device-b"]
+    finally:
+        editor.running = False
+
+
 def test_deleting_controller_rebinds_magnetic_field_to_remaining_device(make_editor) -> None:
     editor = make_editor()
     try:
