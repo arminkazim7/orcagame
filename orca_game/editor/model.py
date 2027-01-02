@@ -62,6 +62,7 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
         document.get("light_network", {}).get("obstacles", []),
         document.get("objective", {}).get("school", {}).get("route", []),
         document.get("objective", {}).get("diver_plates", []),
+        document.get("objective", {}).get("companion", {}).get("plates", []),
         document.get("predator_prey", {}).get("relationships", []),
         document.get("predator_prey", {}).get("roster", []),
         document.get("predator_prey", {}).get("refuges", []),
