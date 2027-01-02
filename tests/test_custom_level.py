@@ -540,6 +540,19 @@ def test_legacy_campaign_mechanics_snapshot_is_preserved_and_checksum_checked() 
     )
 
 
+@pytest.mark.parametrize("format_version", [True, 1.0])
+def test_level_format_version_rejects_bool_and_float_aliases(format_version: object) -> None:
+    document = sample_level()
+    document["version"] = format_version
+
+    issues = validate_level(document)
+
+    assert any(
+        issue.severity == "error" and "unsupported level version" in issue.message
+        for issue in issues
+    )
+
+
 @pytest.mark.parametrize("schema_version", [True, 1.0, "1"])
 @pytest.mark.parametrize(
     ("section", "payload"),
