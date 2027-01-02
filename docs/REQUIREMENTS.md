@@ -1,6 +1,6 @@
 # Documentation, examples and repository metadata requirements
 
-Requirements for documentation, examples, configuration and retained reports. Keep player-facing guidance, design contracts, architecture records and historical evidence clearly distinguished.
+Requirements for documentation, examples, repository configuration and retained reports. Runtime/bootstrap, test-fixture and executable maintenance-tool contracts live in their owning root, tests and tools documents; this file indexes only artifacts whose normative owner is documentation, examples or repository metadata.
 
 ## Per-file requirements
 
@@ -8,9 +8,6 @@ Each row has a stable OG-DOC requirement ID. It governs the documented purpose o
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
-| OG-DOC-001 | `main.py` | Select the game or editor entry point from explicit desktop arguments/browser query; keep browser detection deterministic and do not launch the editor accidentally. | Requirement added here; tests `test_editor_browser.py` / editor acceptance. |
-| OG-DOC-002 | `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults or creating duplicate runtime actors. | Requirement added here; fixture behavior needs suite validation. |
-| OG-DOC-003 | `review_004_orca_game_world_map.py` | Reproducibly generate/update the world-map review findings and ledger link; dry-run must not write, and generated checklists must preserve completed items. | Requirement added here; script-specific dry-run/write behavior still needs execution verification. |
 | OG-DOC-004 | `.gitignore` | Exclude local caches, build outputs and generated test artifacts without hiding authored source, fixtures or required reports. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-005 | `AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | Text content inspected in this pass. |
 | OG-DOC-006 | `README.md` | Provide current player-facing installation, controls, campaign, mechanics and usage guidance consistent with runtime behavior. | Text content inspected in this pass. |
