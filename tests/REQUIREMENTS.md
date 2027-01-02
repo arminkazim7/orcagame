@@ -117,6 +117,7 @@ Each test artifact has an OG-TEST-MOD-NNN locator ID. A module locator does not 
 | OG-TEST-MOD-105 | `tests/AGENTS.md` | Govern test generation: every feature assertion links to its approved product requirement IDs; define public behavior, invalid/blocked/failure/round-trip and execution evidence rules. | Local test-agent rules added. |
 
 | OG-TEST-MOD-106 | `tests/test_requirement_traceability.py` | Test that changed production Python and test files must carry a resolvable feature requirement ID in the header, that the ID belongs to the owning document, and that test modules have a per-file ownership row and reference a product/tool feature ID. | New guard tests added; execution pending. |
+| OG-TEST-MOD-107 | `tests/test_editor_dialogs.py` | Assert editor dialog clipboard copy/paste preserves Unicode text and uses NUL-terminated UTF-8 Pygame scrap payloads. | Added during the repository-wide ownership audit; focused test execution remains pending. |
 
 ## Generated test-report artifacts
 
