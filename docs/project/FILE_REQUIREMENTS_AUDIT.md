@@ -260,9 +260,9 @@ This inventory extends the audit to every currently tracked non-Python path. The
 | `orca_game/editor/handoffs/2026-12-14-pygame-editor-rw7-configurable-gap.md` | Define the file's authored data or supporting role; verify references, schema, packaging and consumers before modifying. | File/path identified; payload-level or runtime verification remains pending. |
 | `orca_game/editor/handoffs/AGENT_HANDOFF_PYGAME_LEVEL_EDITOR.md` | Define the file's authored data or supporting role; verify references, schema, packaging and consumers before modifying. | File/path identified; payload-level or runtime verification remains pending. |
 | `pyproject.toml` | Declare supported Python version, runtime and optional dependencies, package discovery and pytest defaults. | Text content inspected in this pass. |
-| `test-reports/REPORT.md` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
-| `test-reports/junit.xml` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
-| `test-reports/report.json` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
+| `test-reports/REPORT.md` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | Normative owner: `tests/REQUIREMENTS.md` (OG-DOC-041); regeneration and freshness validation remain separate checks. |
+| `test-reports/junit.xml` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | Normative owner: `tests/REQUIREMENTS.md` (OG-DOC-042); regeneration and freshness validation remain separate checks. |
+| `test-reports/report.json` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | Normative owner: `tests/REQUIREMENTS.md` (OG-DOC-043); regeneration and freshness validation remain separate checks. |
 | `tests/failedtests` | Retain the repository's test failure triage artifact only if its format and maintenance role are documented; otherwise classify as obsolete/generated. | File/path identified; payload-level or runtime verification remains pending. |
 | `tests/fixtures/puzzle-data-parity.json` | Provide the checked-in deterministic source-derived parity fixture consumed by tests; refresh only from the pinned JavaScript reference and verify freshness. | File/path identified; payload-level or runtime verification remains pending. |
 
@@ -509,7 +509,7 @@ Reviewed tests/test_wp7_engine_hardening.py, tests/test_save_data.py, tests/test
 
 ## Local requirement ownership map
 
-The root entry point is owned by root `AGENTS.md` (OG-DOC-001); root `conftest.py` is owned by `tests/REQUIREMENTS.md` (OG-DOC-002); and the root-level world-map review script is owned by `tools/REQUIREMENTS.md` (OG-DOC-003). Their IDs are preserved for traceability, but their normative text has been moved out of the documentation requirements file.
+The root entry point is owned by root `AGENTS.md` (OG-DOC-001); root `conftest.py` is owned by `tests/REQUIREMENTS.md` (OG-DOC-002); and the root-level world-map review script is owned by `tools/REQUIREMENTS.md` (OG-DOC-003). Their IDs are preserved for traceability, but their normative text has been moved out of the documentation requirements file. Generated root `test-reports/` artifacts are owned by `tests/REQUIREMENTS.md` (OG-DOC-041..043); archived historical reports under `docs/archive/` remain documentation-owned.
 
 The file inventory below remains the repository-wide traceability index. Day-to-day requirements are also placed beside their owning areas:
 
