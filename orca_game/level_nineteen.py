@@ -310,6 +310,8 @@ class NornsShadeSystem:
 class LevelNineteenPuzzle:
     """Three ordered runes, optional Norn shade cache and the fjord light path."""
 
+    _same_typed_state = staticmethod(_same_typed_state)
+
     interaction_radius = 112.0
     sonar_range = 900.0
     shade_device_ids = SHADE_ALLOWED_INTERACTIONS
