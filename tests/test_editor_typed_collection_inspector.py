@@ -379,9 +379,12 @@ def test_timed_transition_limit_keeps_specific_inline_validation_message():
             for _ in range(16)
         ]
         editor.selected = ("puzzle_devices", 0)
+        undo_count = len(editor.history.undo)
         editor._apply_inspector_value("ep7:add|selected|transitions", None)
         assert len(editor.doc["puzzle_devices"][0]["transitions"]) == 16
         assert "supported limit" in editor.message
+        assert len(editor.history.undo) == undo_count
+        assert not editor.dirty
     finally:
         editor.running = False
 
@@ -396,6 +399,7 @@ def test_kelp_gate_rejects_non_positive_dimensions_atomically():
         }]
         editor.selected = ("kelp_fields", 0)
         before = copy.deepcopy(editor.doc["kelp_fields"][0]["gate"])
+        undo_count = len(editor.history.undo)
 
         for field, invalid_value in (
             ("ep7:value|selected|gate.2", "-1"),
@@ -404,5 +408,7 @@ def test_kelp_gate_rejects_non_positive_dimensions_atomically():
             editor._apply_inspector_value(field, invalid_value)
             assert editor.doc["kelp_fields"][0]["gate"] == before
             assert "must be positive" in editor.message
+            assert len(editor.history.undo) == undo_count
+            assert not editor.dirty
     finally:
         editor.running = False
