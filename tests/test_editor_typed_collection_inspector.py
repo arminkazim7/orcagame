@@ -396,6 +396,10 @@ def test_added_predator_relationships_and_roster_records_keep_unique_ids():
         editor._apply_inspector_value("ep7:add|profile|relationships", None)
         editor._apply_inspector_value("ep7:add|profile|roster", None)
 
+        from orca_game.editor.typed_collections import _apply_ep7_action
+        _apply_ep7_action(editor, "profile", "relationships", 0, "insert")
+        _apply_ep7_action(editor, "profile", "roster", 0, "insert")
+
         profile = editor.doc["predator_prey"]
         relationship_ids = [item["id"] for item in profile["relationships"]]
         actor_ids = [item["id"] for item in profile["roster"]]
