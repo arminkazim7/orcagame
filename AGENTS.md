@@ -14,6 +14,10 @@ When the port and archived JavaScript source disagree, follow the JavaScript beh
 - The archived JavaScript source at tag `javascript-final` remains available for direct source comparison.
 - Approved requirement documents are the source of truth. Existing code and tests are evidence of the current baseline, not authorization for undocumented behavior. If code, tests, and requirements disagree, stop and reconcile the contract against the archived source/design decision; update requirements, tests and implementation together. Do not silently promote current code into the specification.
 
+## Repository governance requirement — OG-DOC-005
+
+- This root guide is the normative repository-wide contributor contract: define source-of-truth boundaries, architecture and campaign identity, safety and implementation constraints, asset rules, test/acceptance boundaries, branch/PR workflow and handoff evidence. Keep subsystem-specific feature contracts in their nearest owning package documents; do not duplicate them here. Update this guide when repository-wide policy changes and keep the module index aligned.
+
 ## Root entry-point requirement — OG-DOC-001
 
 - `main.py` is the single desktop/browser bootstrap. It selects the game or editor only from explicit supported desktop arguments or the documented browser query parameter; ordinary browser launch and desktop launch default to the game. Browser detection and query parsing must be deterministic, and no incidental argument or URL may launch the editor. Keep the SDL lifecycle in the bootstrap and delegate application behavior to `orca_game/app.py`. Preserve the existing CLI/browser contract and cover both routes plus default isolation in editor browser/acceptance tests.
