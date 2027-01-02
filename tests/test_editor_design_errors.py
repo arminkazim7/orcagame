@@ -28,3 +28,23 @@ def test_malformed_documents_are_still_blocked(make_editor) -> None:
     editor.doc["platforms"] = "not a list"
     assert editor._document_errors()
     editor.draw()  # shows the repair screen without raising
+
+def test_inspector_rejects_non_finite_numeric_edits_without_mutation_or_history(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc["platforms"] = [{
+            "id": "platform-a", "x": 240.0, "y": 300.0,
+            "w": 160.0, "h": 20.0, "one_way": False, "angle": 0.0,
+        }]
+        editor.selected = ("platforms", 0)
+        editor.selected_items = {editor.selected}
+        undo_count = len(editor.history.undo)
+        for invalid in ("1e9999", 10**10000):
+            editor._apply_inspector_value("x", invalid)
+            assert editor.doc["platforms"][0]["x"] == 240.0
+            assert len(editor.history.undo) == undo_count
+            assert not editor.dirty
+            assert "finite" in editor.message
+    finally:
+        editor.running = False
+
