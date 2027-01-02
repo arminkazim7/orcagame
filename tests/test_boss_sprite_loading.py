@@ -190,7 +190,7 @@ def test_ruin_colossus_echo_png_uses_its_six_by_six_template(pygame_surface):
     assert len(sheets._frames[boss_id]) == 6
     assert all(len(row) == 6 for row in sheets._frames[boss_id])
     # The checked-in atlas is 1024×768: six columns produce 170/171px
-    # cells and six rows produce 256px-tall frames.
+    # cells and six rows produce 128px-tall frames.
     assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {170, 171}
     assert all(frame.get_height() == 128 for row in sheets._frames[boss_id] for frame in row)
 
