@@ -3446,7 +3446,11 @@ def _validate_device_state_machines(
                     issues.append(ValidationIssue(
                         "error", f"{machine_id} needs at least one cycle state", machine_id,
                     ))
-                elif "target_state" in machine and machine["target_state"] not in values:
+                elif "target_state" in machine and not any(
+                    type(machine["target_state"]) is type(value)
+                    and machine["target_state"] == value
+                    for value in values
+                ):
                     issues.append(ValidationIssue(
                         "error", f"{machine_id}.target_state must be one of its cycle states",
                         machine_id,
