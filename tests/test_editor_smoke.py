@@ -218,6 +218,18 @@ def test_friendly_creatures_are_placeable_and_visible_in_editor(make_editor, tmp
         editor.running = False
 
 
+def test_companion_plate_placement_allocates_unique_ids(make_editor) -> None:
+    editor = make_editor()
+    try:
+        assert editor._place_companion_plate(220.0, 300.0)
+        assert editor._place_companion_plate(420.0, 300.0)
+        plates = editor.doc["objective"]["companion"]["plates"]
+        ids = [plate["id"] for plate in plates]
+        assert len(ids) == len(set(ids))
+    finally:
+        editor.running = False
+
+
 def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_path) -> None:
     editor = make_editor()
     recovery_attempts = []
