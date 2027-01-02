@@ -787,3 +787,28 @@ def test_campaign_resume_version_requires_exact_integer():
         invalid = copy.deepcopy(snapshot)
         invalid["version"] = version
         assert validate_resume(invalid)[0] is False
+
+
+
+def test_resume_validation_rejects_unrepresentably_large_integer_fields():
+    snapshot = snapshot_game(Game(1))
+    invalid_cases = (
+        ("player", "x"),
+        ("elapsed_seconds", None),
+        ("checkpoint", None),
+        ("projectiles", None),
+    )
+    for section, field in invalid_cases:
+        invalid = copy.deepcopy(snapshot)
+        if section == "player":
+            invalid[section][field] = 10 ** 10000
+        elif section == "elapsed_seconds":
+            invalid[section] = 10 ** 10000
+        elif section == "checkpoint":
+            invalid[section] = [10 ** 10000, 0.0]
+        else:
+            invalid[section] = [{
+                "x": 10 ** 10000, "y": 0.0, "vx": 0.0, "vy": 0.0,
+                "radius": 4.0, "alive": True, "damage": 1,
+            }]
+        assert validate_resume(invalid)[0] is False, (section, field)
