@@ -274,15 +274,6 @@ def test_each_valve_gated_water_level_is_preserved_by_campaign_resume(side):
 
 
 
-@pytest.mark.parametrize(
-    ("device_id", "wrong_type_value"),
-    (
-        ("west-floe", True),
-        ("west-mooring", 1),
-        ("west-current-valve", 1),
-        ("refraction-mirror", True),
-    ),
-)
 def test_objective_states_require_exact_boolean_and_integer_types():
     puzzle = LevelFourteenPuzzle()
     for floe in ("west-floe", "middle-floe", "east-floe"):
