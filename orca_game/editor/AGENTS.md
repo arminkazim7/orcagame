@@ -1043,7 +1043,7 @@ Standalone rectangular light-network obstacles are native canvas objects in the 
 
 ## Additional existing editor requirements (2027-01-01)
 
-12. [OG-EDITOR-REQ-012] Recovery copies deep-copy the document and record source path, timestamp, optional-key presence and mechanic snapshots. Recovery parses JSON without applying editor defaults, restores optional-key presence, reattaches only an existing custom-level source path, and marks the result dirty. Malformed or missing recovery data must leave the current document untouched.
+12. [OG-EDITOR-REQ-012] Recovery copies deep-copy the document and record source path, timestamp, optional-key presence and mechanic snapshots. Recovery parses JSON without applying editor defaults, restores optional-key presence, and reattaches a source path only when it exists and its derived per-document recovery filename matches the candidate. Malformed metadata must not crash recovery; malformed or missing recovery data must leave the current document untouched. Successful recovery marks the result dirty.
 13. [OG-EDITOR-REQ-013] Recovery cleanup removes only files older than the requested threshold; per-file OS errors must not prevent cleanup of other files. Candidate ordering is deterministic and selection indices are clamped after cleanup.
 14. [OG-EDITOR-REQ-014] Fatal-error diagnostics/recovery copies are distinct from periodic dirty-only autosave. Do not claim the autosave interval or filesystem failure behavior is verified unless tested.
 15. [OG-EDITOR-REQ-015] Typed inspector edits preserve orca-level v1, unknown legacy properties and malformed/non-object records read-only. Use bounded actions/path-aware mutation, preserve stable indices/references, and reject invalid edits atomically.

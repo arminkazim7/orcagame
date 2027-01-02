@@ -1,8 +1,11 @@
-"""Requirements referenced by this module: OG-EDITOR-REQ-001, OG-EDITOR-REQ-003, OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-008, OG-EDITOR-REQ-009."""
+"""Requirements referenced by this module: OG-EDITOR-REQ-001, OG-EDITOR-REQ-003, OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-006, OG-EDITOR-REQ-008, OG-EDITOR-REQ-009, OG-EDITOR-REQ-012, OG-EDITOR-REQ-013, OG-EDITOR-REQ-014."""
 
 from __future__ import annotations
 
 from pathlib import Path
+import copy
+import json
+import os
 
 import pytest
 
@@ -242,6 +245,110 @@ def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_
     assert editor.fatal_error == details
     assert (tmp_path / "editor-errors.log").read_text(encoding="utf-8").endswith(details + "\n")
     assert recovery_attempts == [True]
+
+
+def test_editor_recovery_malformed_json_leaves_current_document_untouched(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    candidate = editor._recovery_path_for(None)
+    candidate.write_text("{not valid json", encoding="utf-8")
+    before = copy.deepcopy(editor.doc)
+    editor.dirty = False
+
+    assert not editor.recover_selected()
+    assert editor.doc == before
+    assert editor.dirty is False
+
+
+def test_editor_recovery_ignores_malformed_source_metadata(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    candidate = editor._recovery_path_for(None)
+    recovered = copy.deepcopy(editor.doc)
+    recovered["name"] = "Recovered safely"
+    recovered["__editor_recovery__"] = {"source": ["not", "a", "path"]}
+    candidate.write_text(json.dumps(recovered), encoding="utf-8")
+
+    assert editor.recover_selected()
+    assert editor.doc["name"] == "Recovered safely"
+    assert editor.path is None
+    assert editor.dirty is True
+
+
+def test_editor_recovery_does_not_attach_unrelated_existing_source(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    source = tmp_path / "unrelated.orcalevel.json"
+    source.write_text("{}", encoding="utf-8")
+    candidate = editor._recovery_path_for(None)
+    recovered = copy.deepcopy(editor.doc)
+    recovered["__editor_recovery__"] = {"source": str(source)}
+    candidate.write_text(json.dumps(recovered), encoding="utf-8")
+
+    assert editor.recover_selected()
+    assert editor.path is None
+
+
+def test_editor_recovery_candidates_use_name_as_mtime_tiebreaker(make_editor, tmp_path) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    names = (".zeta.autosave.json", ".alpha.autosave.json")
+    for name in names:
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+        os.utime(tmp_path / name, (100, 100))
+
+    assert [path.name for path in editor._find_recovery_files()] == sorted(names)
+
+
+def test_editor_recovery_cleanup_continues_after_one_unlink_failure(
+    make_editor, tmp_path, monkeypatch
+) -> None:
+    editor = make_editor()
+    editor._recovery_directory = lambda: tmp_path
+    failed = tmp_path / ".failed.autosave.json"
+    removable = tmp_path / ".removable.autosave.json"
+    failed.write_text("{}", encoding="utf-8")
+    removable.write_text("{}", encoding="utf-8")
+    old_time = 1
+    os.utime(failed, (old_time, old_time))
+    os.utime(removable, (old_time, old_time))
+    original_unlink = Path.unlink
+
+    def unlink_with_one_failure(path, *args, **kwargs):
+        if path == failed:
+            raise OSError("simulated locked recovery file")
+        return original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", unlink_with_one_failure)
+    editor.recovery_index = 99
+
+    removed = editor.cleanup_recovery_files(max_age_days=30)
+
+    assert removed == [removable]
+    assert failed.exists()
+    assert not removable.exists()
+    assert editor.recovery_candidates == [failed]
+    assert editor.recovery_index == 0
+
+
+def test_editor_periodic_recovery_autosave_is_dirty_only(make_editor) -> None:
+    editor = make_editor()
+    writes = []
+    editor._write_recovery_copy = lambda: writes.append(True)
+    editor.draw = lambda: None
+
+    class MinuteClock:
+        def tick(self, _rate):
+            return 60_000
+
+    editor.clock = MinuteClock()
+    editor.dirty = False
+    editor._run_frame()
+    assert writes == []
+
+    editor.dirty = True
+    editor._run_frame()
+    assert writes == [True]
 
 
 def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_path) -> None:

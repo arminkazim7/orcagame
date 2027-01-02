@@ -25,7 +25,10 @@ class EditorRecoveryMixin:
     def _find_recovery_files(self) -> list[Path]:
         directory = self._recovery_directory()
         try:
-            return sorted(directory.glob("*.autosave.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+            return sorted(
+                directory.glob("*.autosave.json"),
+                key=lambda item: (-item.stat().st_mtime, item.name),
+            )
         except OSError:
             return []
 
@@ -97,11 +100,23 @@ class EditorRecoveryMixin:
                     if key not in present:
                         recovered.pop(key, None)
         source = metadata.get("source", "") if isinstance(metadata, dict) else ""
-        source_path = Path(source) if source else None
-        self.path = (
-            source_path if source_path is not None and source_path.name.endswith(".orcalevel.json")
-            and source_path.exists() else None
-        )
+        source_path: Path | None = None
+        if isinstance(source, str) and source:
+            try:
+                candidate_source = Path(source)
+                # The recovery filename is derived from the resolved source path.
+                # Bind metadata back to that identity before enabling Save to
+                # overwrite the source; recovery JSON is user-editable data.
+                if (
+                    candidate_source.name.endswith(".orcalevel.json")
+                    and candidate_source.exists()
+                    and self._recovery_path_for(candidate_source).resolve() == candidate.resolve()
+                ):
+                    source_path = candidate_source
+            except (OSError, RuntimeError, ValueError):
+                # Malformed paths or symlink loops must not make recovery crash.
+                source_path = None
+        self.path = source_path
         self.doc = recovered
         self.recovery_path = candidate
         self.recovery_candidates = candidates
