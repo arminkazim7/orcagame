@@ -164,3 +164,26 @@ def test_campaign_world_lookup_uses_authored_level_ranges():
     for index, (_world_id, _name, first, last) in enumerate(CAMPAIGN_WORLDS):
         assert campaign_world_index(first) == index
         assert campaign_world_index(last) == index
+
+
+def test_atlas_static_cache_rebuilds_only_when_visual_state_changes(monkeypatch):
+    import orca_game.world_map as world_map
+
+    pygame.font.init()
+    calls = 0
+    original = world_map._render_world_map
+
+    def counted_render(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(world_map, "_render_world_map", counted_render)
+    surface = pygame.Surface((960, 540))
+    world_map.draw_world_map(surface, {1, 2, 3}, selected=1)
+    world_map.draw_world_map(surface, {1, 2, 3}, selected=2)
+    world_map.draw_world_map(surface, {1, 2, 3}, selected=3)
+    assert calls == 1
+
+    world_map.draw_world_map(surface, {1, 2, 3, 4}, selected=3)
+    assert calls == 2
