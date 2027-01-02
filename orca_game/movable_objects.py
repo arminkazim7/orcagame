@@ -442,7 +442,11 @@ class MovableObjectSet:
         players = tuple(players)
         push_objects(self.positions, tuple(self.specs.values()), players, dt, locked, solids)
         active = [
-            (field, int(controls.get(field.controller_id, 0)))
+            (
+                field,
+                controls.get(field.controller_id, 0)
+                if type(controls.get(field.controller_id, 0)) is int else 0,
+            )
             for field in self.fields if field_active(field)
         ]
         apply_magnetic_fields(self.positions, self.specs, active, dt, solids, locked)

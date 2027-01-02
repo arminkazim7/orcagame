@@ -1399,6 +1399,7 @@ def test_predator_prey_runtime_restore_enforces_relationship_hunt_capacity():
         {"id": "hunter-2", "species_id": "reef-hunter", "x": 110, "y": 100, "active": True},
         {"id": "minnow-2", "species_id": "silver-minnow", "x": 170, "y": 100, "active": True},
     ))
+    profile["recovery_targets"]["minnow-2"] = {"x": 260, "y": 100}
     runtime = PredatorPreyRuntime(profile)
     invalid = runtime.snapshot_state()
     invalid["assignments"] = [

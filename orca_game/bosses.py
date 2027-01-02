@@ -520,6 +520,7 @@ class BossSystem:
                 projectile.ttl <= 0
                 or projectile.x < -50
                 or projectile.x > world_width + 50
+                or projectile.y < -50
                 or projectile.y > world_height + 50
             ):
                 projectile.alive = False
@@ -623,9 +624,8 @@ class BossSystem:
                 or (not boss["defeated"] and data["last_defeated_id"] is not None)
                 or boss["max_health"] != expected_health or boss["health"] > boss["max_health"]
                 or boss["minions_spawned"] > 3 or boss["attack_timer"] < 0
-                or (BOSS_DEFINITIONS[boss["id"]].pattern != "radial-summon" and (
-                    boss["minions_spawned"] != 0 or boss["attack_count"] != 0
-                ))
+                or (BOSS_DEFINITIONS[boss["id"]].pattern != "radial-summon"
+                    and boss["minions_spawned"] != 0)
                 or (BOSS_DEFINITIONS[boss["id"]].pattern != "dash-charge" and boss["dash_state"] is not None)
                 or (BOSS_DEFINITIONS[boss["id"]].pattern == "radial-summon" and (
                     boss["minions_spawned"] != min(3, boss["attack_count"] // 3)

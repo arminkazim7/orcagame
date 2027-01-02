@@ -380,7 +380,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
     if type(data.get("version")) is int and data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
         migrated.setdefault("defeated_bosses", [])
-    elif data.get("version") in (13, 14):
+    elif type(data.get("version")) is int and data.get("version") in (13, 14):
         migrated = default_save()
         migrated.update({key: json.loads(json.dumps(value)) for key, value in data.items() if key in migrated and key != "version"})
         migrated["easy_completed_levels"] = sorted(set(migrated.get("completed_levels", [])) - set(migrated.get("hard_completed_levels", [])))
@@ -393,7 +393,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
                 if isinstance(player_bindings, dict):
                     for action in ("shade_record", "shade_play"):
                         player_bindings.setdefault(action, defaults[action])
-    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) and "profile_name" in data and "progression" not in data:
+    elif type(data.get("version")) is int and data.get("version") in range(1, 13) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",

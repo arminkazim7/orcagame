@@ -100,6 +100,10 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             puzzle_state[key] = _safe(value)
         except (TypeError, ValueError):
             continue
+    # Keep the authored Level 17 phase cursor visible in the puzzle snapshot;
+    # the full resume adapter also stores it with the other phase runtime fields.
+    if game.world.number == 17:
+        puzzle_state["elapsed_phase_seconds"] = _safe(game.puzzle.elapsed_phase_seconds)
     return {
         "version": RESUME_VERSION,
         "bonus_stage": game.bonus_stage,

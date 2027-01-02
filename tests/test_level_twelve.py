@@ -181,7 +181,8 @@ def test_required_states_and_light_current_gates_do_not_alias_boolean_and_intege
     puzzle.states["tide-deflector"] = True
     puzzle.update(0.0)
     assert not puzzle.completed
-    assert puzzle.progress == (7, 8)
+    # The tide receiver is derived from the exact integer deflector state.
+    assert puzzle.progress == (6, 8)
     assert puzzle.states["tide-receiver"] is False
     assert len(puzzle.beam_segments) == 1
     deflector = puzzle.nearest(at(1010, 330))

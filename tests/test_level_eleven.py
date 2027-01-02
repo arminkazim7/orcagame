@@ -267,7 +267,7 @@ def test_required_states_and_current_gates_do_not_alias_boolean_and_integer_valu
     before = puzzle.school_position
     puzzle.update_entities_current(0.05)
     assert puzzle.school_position == before
-    assert puzzle._route_target() == GLOWFISH_ROUTE[2]
+    assert puzzle._route_target() == level_eleven.GLOWFISH_ROUTE[2]
     puzzle.interact(at(2200, 330))
     assert "invalid saved orientation" in puzzle.last_hint.lower()
 

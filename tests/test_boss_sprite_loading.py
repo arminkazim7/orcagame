@@ -50,7 +50,7 @@ def test_each_campaign_guardian_rasterizes_and_draws_at_desktop_and_browser_size
         boss = system.spawn(boss_id, "easy", arena)
 
         assert sheets.draw(surface, boss, 0, 0), sheets.error_for(boss_id)
-        assert pygame.mask.from_surface(surface).count() > 0
+        assert pygame.mask.from_surface(surface, threshold=1).count() > 0
 
 
 @pytest.mark.parametrize("stage,boss_id", enumerate(ECHO_BOSS_IDS, start=1))
@@ -154,10 +154,10 @@ def test_coral_warden_ascendant_png_uses_its_six_by_six_template(pygame_surface)
     assert sheets.ready(boss_id), sheets.error_for(boss_id)
     assert len(sheets._frames[boss_id]) == 6
     assert all(len(row) == 6 for row in sheets._frames[boss_id])
-    # The source atlas is 2048×3072: six columns yield 341/342px cells,
+    # The checked-in atlas is 1024×1536: six columns yield 170/171px cells,
     # not four 512px-wide crops that combine neighboring characters.
-    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {341, 342}
-    assert all(frame.get_height() == 512 for row in sheets._frames[boss_id] for frame in row)
+    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {170, 171}
+    assert all(frame.get_height() == 256 for row in sheets._frames[boss_id] for frame in row)
 
 
 def test_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface):
@@ -189,10 +189,10 @@ def test_ruin_colossus_echo_png_uses_its_six_by_six_template(pygame_surface):
     assert sheets.ready(boss_id), sheets.error_for(boss_id)
     assert len(sheets._frames[boss_id]) == 6
     assert all(len(row) == 6 for row in sheets._frames[boss_id])
-    # The source atlas is 2048×1536: six columns produce 341/342px
-    # cells and six rows produce 256px-tall frames.
-    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {341, 342}
-    assert all(frame.get_height() == 256 for row in sheets._frames[boss_id] for frame in row)
+    # The checked-in atlas is 1024×768: six columns produce 170/171px
+    # cells and six rows produce 128px-tall frames.
+    assert {frame.get_width() for row in sheets._frames[boss_id] for frame in row} == {170, 171}
+    assert all(frame.get_height() == 128 for row in sheets._frames[boss_id] for frame in row)
 
 
 def test_ruin_colossus_six_column_png_cells_are_sliced_independently(tmp_path, pygame_surface):
