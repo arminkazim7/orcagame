@@ -172,6 +172,8 @@ EchoEncounter(stage, arena, difficulty) constructs the matching registered guard
 
 EchoEncounter resume DTO schema, stage/guardian/difficulty identity, hostile-projectile bounds, PRNG validation and atomic restore are specified centrally by `orca_game/PERSISTENCE_REQUIREMENTS.md` (OG-PERSIST-002). Keep this adapter responsible for constructing the encounter-local state and applying that shared contract; do not restate a second snapshot schema here.
 
+Game-level encounter start, defeat-animation and exit/completion transitions are owned by OG-GAME-008 in `orca_game/REQUIREMENTS.md`. This package contract covers guardian rules and the Echo adapter; it does not independently define campaign/Boss Mode lifecycle or progression.
+
 Acceptance targets: tests/test_bonus_runtime.py (stage/world identity, all stage puzzles, current/light/object/sequence behavior, guardian selection, nearest-diver targeting, both-diver projectile collision, stage/difficulty-bound resume and invalid snapshot rejection), tests/test_resume_data.py and tests/test_rendering_parity.py.
 
 **OG-BONUS-113 — Type-strict Echo puzzle state semantics** *(implemented-unverified; approved before implementation)*  
