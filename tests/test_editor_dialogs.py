@@ -1,3 +1,8 @@
+"""Regression tests for editor dialog text and clipboard behavior.
+
+Requirements: OG-EDITOR-REQ-018.
+"""
+
 from __future__ import annotations
 
 import pygame
