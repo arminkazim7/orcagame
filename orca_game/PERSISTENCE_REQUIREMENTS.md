@@ -31,6 +31,13 @@ Package-local contract for save_data.py, resume_data.py, save_transfer.py, impor
 - Profile-only imports preserve resume. Explicit resume clearing must be rolled back if profile writing fails. A false save_if_changed is a failure only when last_error is set.
 - Fake-based rollback tests do not establish real backup-file, os.replace, browser localStorage or rollback failure behavior.
 
+## OG-PERSIST-006 — cross-module import eligibility and runtime identity *(implemented-unverified baseline)*
+- Reject portable imports during an active custom-level run before parsing the payload or constructing a replacement game. Import eligibility is a caller/runtime gate; a valid profile document does not override it.
+- Echo 3 `void-tide` and Echo 6 `deep-pressure-pulse` resume snapshots preserve validated phase identity, finite phase cursor, authored period, active/rest window and offset. Reject out-of-range or mismatched phase data before mutating live state.
+- Hostile projectile snapshots retain the firing enemy/guardian identity. Validate it against the active roster and restore ownership to the matching runtime. Legacy snapshots without owner IDs may use only the documented conservative fallback; reject unknown owners and ambiguous attribution.
+- Level 2 predator/prey resume state is accepted only when roster, actor references, hunt ownership, relationship IDs, hunt-state keys and event ledger validate against a fresh authored runtime. Do not synthesize a default ecosystem runtime when the campaign level has no authored profile; reject injected checkpoints before restore.
+- These checks complement the general resume DTO validation in OG-PERSIST-002 and conversion rules in OG-PERSIST-005; they do not authorize new snapshot fields or cross-mode state transfer.
+
 ## OG-PERSIST-007 — import_transaction.py: backup and transaction preflight *(implemented-unverified)*
 - `progress` must be a dict, `resume` a dict or None, and `clear_resume` an exact bool. Supplying a resume payload while also requesting `clear_resume=True` is ambiguous and rejected before reading or mutating stores.
 - Read and check the existing profile before mutation. Read the resume only when a resume payload will be written or the existing resume will be cleared. A profile-only import must not read or back up the resume store and must preserve it byte-for-byte.
