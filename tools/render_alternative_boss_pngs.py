@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Requirements: OG-TOOL-003."""
+"""Rasterize only alternate boss SVGs that are authoritative for their atlas.
 
-"""Rasterize only alternate boss SVGs that are authoritative for their atlas."""
+Requirements: OG-TOOL-003.
+"""
 
 from __future__ import annotations
 
