@@ -540,6 +540,70 @@ def test_legacy_campaign_mechanics_snapshot_is_preserved_and_checksum_checked() 
     )
 
 
+@pytest.mark.parametrize("format_version", [True, 1.0])
+def test_level_format_version_rejects_bool_and_float_aliases(format_version: object) -> None:
+    document = sample_level()
+    document["version"] = format_version
+
+    issues = validate_level(document)
+
+    assert any(
+        issue.severity == "error" and "unsupported level version" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("schema_version", [True, 1.0, "1"])
+@pytest.mark.parametrize(
+    ("section", "payload"),
+    [
+        ("campaign_provenance", {
+            "campaign_level": 1,
+            "level_module_sha256": "0" * 64,
+        }),
+        ("campaign_mechanics", {
+            "campaign_level": 1,
+            "source_modules": [{
+                "path": "puzzle.py",
+                "source": "",
+                "sha256": hashlib.sha256(b"").hexdigest(),
+            }],
+        }),
+        ("authored_puzzle", {
+            "campaign_level": 1,
+            "devices": [],
+            "initial_states": {},
+            "settings": {},
+            "module_constants": {},
+            "required_states": [],
+        }),
+        ("predator_prey", {
+            "bounds": [0, 0, 4800, 840],
+            "species": [],
+            "relationships": [],
+            "roster": [],
+            "refuges": [],
+            "occluders": [],
+            "puzzle_tags": [],
+            "recovery_targets": {},
+        }),
+    ],
+)
+def test_versioned_custom_level_sections_reject_non_integer_schema_versions(
+    section: str, payload: dict, schema_version: object,
+) -> None:
+    document = sample_level()
+    document[section] = {"schema_version": schema_version, **payload}
+
+    issues = validate_level(document)
+
+    assert any(
+        issue.severity == "error"
+        and "schema_version must be 1" in issue.message
+        for issue in issues
+    )
+
+
 def test_campaign_validator_warns_for_behaviour_marked_snapshot_only(monkeypatch) -> None:
     monkeypatch.setitem(CAMPAIGN_MECHANIC_SNAPSHOT_ONLY, 1, ("unported authored callback",))
     document = from_campaign_level(create_campaign_level(1))
