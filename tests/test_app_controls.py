@@ -168,6 +168,7 @@ def test_development_shortcuts_require_desktop_opt_in_and_reject_custom_runs():
         DEV_SHORTCUTS_ENV,
         _development_shortcuts_enabled,
         _development_shortcut_target,
+        _function_key_code,
     )
 
     assert _development_shortcuts_enabled({}, platform="linux") is False
@@ -178,7 +179,7 @@ def test_development_shortcuts_require_desktop_opt_in_and_reject_custom_runs():
         {DEV_SHORTCUTS_ENV: "true"}, platform="emscripten",
     ) is False
 
-    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F21, mod=0)
+    event = pygame.event.Event(pygame.KEYDOWN, key=_function_key_code(21), mod=0)
     assert _development_shortcut_target(
         event, custom_mode=False, enabled=True,
     ) == ("campaign", 21)
