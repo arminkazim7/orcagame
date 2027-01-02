@@ -215,6 +215,23 @@ def test_progress_store_uses_injected_browser_local_storage():
 
 
 
+def test_browser_save_store_recreates_key_removed_after_a_successful_load():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+
+    storage = FakeLocalStorage()
+    store = SaveDataStore(browser_storage=storage)
+    data = default_save()
+    data["profile_name"] = "Restored browser profile"
+    assert store.save_if_changed(data)
+    assert store.load() == data
+
+    storage.removeItem(BROWSER_PROGRESS_KEY)
+    assert store.load() == default_save()
+
+    assert store.save_if_changed(data)
+    assert json.loads(storage.getItem(BROWSER_PROGRESS_KEY))["profile_name"] == data["profile_name"]
+
+
 def test_version_one_pygame_progress_migrates_to_current_version():
     old = default_save()
     old["version"] = 1
