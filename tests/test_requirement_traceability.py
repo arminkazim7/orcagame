@@ -58,4 +58,4 @@ def test_root_python_artifacts_resolve_to_their_owning_documents():
     assert owner_document("main.py") == "AGENTS.md"
     assert owner_document("conftest.py") == "tests/REQUIREMENTS.md"
     assert owner_document("review_004_orca_game_world_map.py") == "tools/REQUIREMENTS.md"
-\n
+
