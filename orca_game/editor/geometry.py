@@ -94,6 +94,20 @@ def profile_item(document: dict[str, Any], key: str, index: int) -> dict[str, An
     return None
 
 
+def authored_puzzle_devices(document: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return read-only authored devices from top-level and objective snapshots."""
+    records: list[dict[str, Any]] = []
+    sections = [document.get("authored_puzzle", {})]
+    objective = document.get("objective", {})
+    if isinstance(objective, dict):
+        sections.append(objective.get("authored_puzzle", {}))
+    for section in sections:
+        devices = section.get("devices", []) if isinstance(section, dict) else []
+        if isinstance(devices, list):
+            records.extend(item for item in devices if isinstance(item, dict))
+    return records
+
+
 def profile_collection(document: dict[str, Any], key: str) -> list[dict[str, Any]]:
     """Return one profile collection for box-selection and keyboard cycling."""
     if key in PROFILE_ARRAY_PATHS:
@@ -179,7 +193,7 @@ def object_bounds(document: dict[str, Any], key: str, index: int) -> pygame.Rect
                                max(1, round(float(item["w"]))), max(1, round(float(item["h"]))))
         return None
     if key == "authored_puzzle_devices":
-        devices = document.get("authored_puzzle", {}).get("devices", [])
+        devices = authored_puzzle_devices(document)
         if index < 0 or index >= len(devices):
             return None
         item = devices[index]
@@ -354,6 +368,11 @@ def hit_test(document: dict[str, Any], point: tuple[float, float]) -> tuple[str,
             if (float(item["x"]) <= x <= float(item["x"]) + float(item["w"])
                     and float(item["y"]) <= y <= float(item["y"]) + float(item["h"])):
                 return "surface_openings", i
+    authored_devices = authored_puzzle_devices(document)
+    for i in range(len(authored_devices) - 1, -1, -1):
+        bounds = object_bounds(document, "authored_puzzle_devices", i)
+        if bounds is not None and bounds.collidepoint(x, y):
+            return "authored_puzzle_devices", i
     for key in ("current_zones", "echo_surfaces", "kelp_fields"):
         items = document.get(key, [])
         for i in range(len(items) - 1, -1, -1):
