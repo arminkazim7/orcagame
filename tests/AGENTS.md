@@ -10,6 +10,8 @@ Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. Th
 - Every new production feature needs tests; every test must map back to an approved or explicitly proposal-only requirement. Remove orphan tests or document the maintenance/tooling contract that justifies them.
 - Do not loosen/remove a failing assertion to make implementation pass unless the owning requirement is deliberately changed first.
 - Record exact pytest/compile results. Test definitions, test count, CI workflow configuration and old reports are not execution evidence.
+
+- Shared coverage dimensions are defined once in `REQUIREMENTS.md`; a per-file row narrows module scope and does not imply every listed dimension is asserted by every test file.
 - Keep manual desktop, browser, visual, accessibility and playthrough acceptance distinct from automated test success.
 
 Root `test-reports/` generated outputs are test artifacts and are owned by `REQUIREMENTS.md`; historical reports under `docs/archive/` remain documentation records.
