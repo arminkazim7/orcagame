@@ -179,6 +179,8 @@ def test_atlas_static_cache_rebuilds_only_when_visual_state_changes(monkeypatch)
         return original(*args, **kwargs)
 
     monkeypatch.setattr(world_map, "_render_world_map", counted_render)
+    monkeypatch.setattr(world_map, "_MAP_CACHE_KEY", None)
+    monkeypatch.setattr(world_map, "_MAP_CACHE_SURFACE", None)
     surface = pygame.Surface((960, 540))
     world_map.draw_world_map(surface, {1, 2, 3}, selected=1)
     world_map.draw_world_map(surface, {1, 2, 3}, selected=2)
