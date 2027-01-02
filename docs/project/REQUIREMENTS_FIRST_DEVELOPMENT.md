@@ -16,6 +16,14 @@ The reverse direction must also hold:
 
 A file inventory or a one-line file responsibility is only a traceability locator. It does not by itself specify all behavior in a feature.
 
+## Consolidating overlapping requirements
+
+- Before adding a requirement, search the owning document and linked domain documents for an existing contract with the same observable behavior and acceptance criteria.
+- If multiple files implement the same contract, define the shared behavior once in the nearest normative owner. Keep stable per-file IDs as locators that point to the shared contract; record only file-specific differences in each locator row.
+- If two requirements have similar wording but different inputs, state transitions, failure semantics, consumers or acceptance evidence, keep them separate and make the distinction explicit.
+- Do not delete or repurpose stable IDs. When a feature-level requirement is genuinely superseded, preserve an explicit supersession link and update source/test references atomically.
+- Avoid using generic copy such as “regression requirements for X” as a product contract. Test-module rows are coverage locators; concrete assertions must reference the feature requirement they enforce.
+
 ## What counts as a feature
 
 A requirement is needed for any behavior that changes what a player, author, operator, another module, or saved document can observe or rely on. This includes:

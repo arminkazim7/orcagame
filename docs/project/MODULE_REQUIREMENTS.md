@@ -51,3 +51,8 @@ The current source review ledger remains the authority for source-review progres
 ## Historical provenance
 
 Detailed module contracts were originally collected in this central document during the source-vs-runtime audits. They have been moved to orca_game/REQUIREMENTS.md, orca_game/PERSISTENCE_REQUIREMENTS.md, orca_game/editor/AGENTS.md and orca_game/bonus/AGENTS.md. Keep this page as a pointer only so future agents cannot mistake duplicated prose for multiple sources of truth.
+
+
+## Consolidation rule
+
+Use one normative statement for each shared behavior. Keep per-file OG-*-MOD and OG-DOC/OG-ASSET locator IDs stable for path traceability, but make them point to the shared contract instead of repeating it. Preserve genuinely distinct file-specific constraints in the locator row or a dedicated feature requirement. Do not merge requirements merely because two files have similar names or share an implementation helper; merge only when their observable contract and acceptance criteria are actually the same.
