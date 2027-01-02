@@ -7661,6 +7661,32 @@ def test_ep5_cycle_state_machine_wraps_and_blocks_until_prerequisite() -> None:
     assert hints[0] == "Aligned."
 
 
+def test_cycle_state_machine_target_rejects_bool_integer_alias() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "deflector", "label": "Deflector", "x": 300, "y": 300,
+        "initial_state": 1,
+    }]
+    document["objective"]["campaign_runtime"] = {
+        "kind": "custom_campaign",
+        "device_state_machines": [{
+            "id": "deflector-cycle",
+            "mode": "cycle",
+            "device_id": "deflector",
+            "states": [1, 2, 3],
+            "target_state": True,
+        }],
+    }
+
+    issues = validate_level(document)
+
+    assert any(
+        issue.severity == "error"
+        and "target_state must be one of its cycle states" in issue.message
+        for issue in issues
+    )
+
+
 def test_ep5_light_network_effects_enable_sources_set_mirror_and_gate_receivers() -> None:
     from orca_game.light_beams import trace_light_network
 
