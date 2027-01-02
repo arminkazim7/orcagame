@@ -1,6 +1,6 @@
 # AGENTS.md — automated acceptance tests
 
-Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. This folder contains executable acceptance criteria, not the product source of truth.
+Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. This folder contains executable acceptance criteria, not the product source of truth. The repository-root `conftest.py` is also part of this test scope and is normatively specified in `tests/REQUIREMENTS.md`.
 
 - Read the owning feature requirements before writing or changing a test. A test must assert a stated requirement; do not use test setup or a test name to invent product behavior.
 - Link every feature-focused test/module to the requirement IDs it verifies. Prefer a module docstring line such as `Requirements: OG-GAME-001, OG-INPUT-002`; use specific IDs, not only a subsystem name.
