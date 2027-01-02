@@ -520,6 +520,7 @@ class BossSystem:
                 projectile.ttl <= 0
                 or projectile.x < -50
                 or projectile.x > world_width + 50
+                or projectile.y < -50
                 or projectile.y > world_height + 50
             ):
                 projectile.alive = False
