@@ -565,6 +565,40 @@ def test_custom_resume_store_recreates_file_removed_after_a_successful_load(tmp_
     assert json.loads(path.read_text(encoding="utf-8")) == snapshot
 
 
+def test_custom_resume_browser_store_recreates_removed_document_key(tmp_path):
+    from orca_game.resume_data import (
+        CUSTOM_BROWSER_RESUME_PREFIX, CustomResumeDataStore, snapshot_custom_game,
+    )
+
+    class FakeLocalStorage:
+        def __init__(self):
+            self.items = {}
+
+        def getItem(self, key):
+            return self.items.get(key)
+
+        def setItem(self, key, value):
+            self.items[key] = value
+
+        def removeItem(self, key):
+            self.items.pop(key, None)
+
+    level_id = "8" * 64
+    storage = FakeLocalStorage()
+    store = CustomResumeDataStore(
+        tmp_path / "level.resume.json", level_id, browser_storage=storage
+    )
+    snapshot = snapshot_custom_game(_custom_resume_game(), level_id)
+    key = CUSTOM_BROWSER_RESUME_PREFIX + level_id
+
+    assert store.save_if_changed(snapshot)
+    assert store.load() == snapshot
+    storage.removeItem(key)
+    assert store.load() is None
+    assert store.save_if_changed(snapshot)
+    assert json.loads(storage.getItem(key)) == snapshot
+
+
 def test_custom_resume_store_clears_only_its_document_checkpoint(tmp_path):
     from orca_game.resume_data import CustomResumeDataStore, snapshot_custom_game
 
