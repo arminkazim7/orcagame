@@ -43,17 +43,26 @@ def _parse_profile_value(field: str, value: Any) -> Any:
             raise ValueError(f"Predator/prey {message}")
         if name == "puzzle_tags" and any(not isinstance(item, str) or not item.strip() for item in parsed):
             raise ValueError("Predator/prey puzzle tags must contain non-empty device IDs")
-        if name == "bounds" and (
-            len(parsed) != 4
-            or any(type(item) not in (int, float) or not math.isfinite(float(item)) for item in parsed)
-            or parsed[0] < 0 or parsed[1] < 0 or parsed[2] <= parsed[0] or parsed[3] <= parsed[1]
-        ):
-            raise ValueError("Predator/prey bounds must be [min_x,min_y,max_x,max_y]")
+        if name == "bounds":
+            try:
+                valid_bounds = (
+                    len(parsed) == 4
+                    and all(
+                        type(item) in (int, float) and math.isfinite(float(item))
+                        for item in parsed
+                    )
+                    and parsed[0] >= 0 and parsed[1] >= 0
+                    and parsed[2] > parsed[0] and parsed[3] > parsed[1]
+                )
+            except (OverflowError, TypeError, ValueError):
+                valid_bounds = False
+            if not valid_bounds:
+                raise ValueError("Predator/prey bounds must be [min_x,min_y,max_x,max_y]")
         return parsed
     if name == "recovery_speed":
         try:
             speed = float(value)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError("Predator/prey recovery speed must be numeric") from exc
         if not math.isfinite(speed) or not 1 <= speed <= 260:
             raise ValueError("Predator/prey recovery speed must be from 1 to 260")
