@@ -501,6 +501,8 @@ These were checked in the repo when the brief was written.
 | 15 | The app renders at a fixed 960×540 logical surface scaled to a resizable window (`display_scale.py`: `map_event`, `present`). F1–F21 jump to levels. | `app.py` | The editor is a separate window/loop. It may be larger (suggest 1280×720 default, resizable). F-keys are already taken in the game — don't reuse them in the game loop. |
 | 16 | The test suite is 800+ tests and passes; tests construct `Presentation()` and `Game(...)` directly. | `tests/` | Existing tests must keep passing with **no edits** except where a test legitimately needs updating (explain in the handoff). |
 
+**Historical brief clarification:** Part B records the editor's original design assumptions, not the current implementation contract. In particular, B2 row 13 and the earlier B4 conversion note saying campaign imports expose simple fields only are superseded by the current mechanic-section catalogue and OG-CUSTOM-005/006 in `orca_game/REQUIREMENTS.md`. Campaign imports now expose supported mechanics through typed v1 sections; source-only/unsupported mechanics remain inert provenance and are reported as uncovered rather than executed.
+
 ### B3. Non-goals and hard constraints
 
 - Do not modify or regenerate the 21 authored levels, the Echo/Convergence stages, boss definitions, or enemy AI.
@@ -549,10 +551,10 @@ JSON, UTF-8, extension `.orcalevel.json`. Default folder: `custom_levels/` (crea
 
 Rules:
 - Platforms are referenced by **id** in the file (not by index); the loader converts to `platform_index` for `EnemySpawnPoint`. Moving/deleting platforms must keep references valid (deleting a platform detaches its enemies and warns).
-- Unknown top-level keys are preserved on load/save (forward compatibility). Unknown `kind`/`type` values load as a visible "unknown" placeholder and raise a validation **warning**, not a crash.
+- Unknown top-level JSON-safe keys are preserved on load/save (forward compatibility). In the current v1 runtime conversion, unknown enemy types, hazard kinds, collectible kinds and power-up IDs produce validation warnings and those unsupported records are omitted from the runtime model; they are not rendered as runtime placeholders. Structural errors and invalid typed mechanic sections block conversion. Keep editor display/preservation behavior distinct from runtime conversion.
 - A bad file must produce a readable error list in the editor, never a traceback.
 - Write atomically (temp file + rename) and keep one `.bak` of the previous save.
-- Provide `to_campaign_level(data) -> CampaignLevel` and `from_campaign_level(level) -> dict` (the second lets the editor **import any of the 21 authored levels as a starting point** — a very useful feature; simple fields only, mechanics from §2 row 13 are dropped with a notice).
+- Provide `to_campaign_level(data) -> CampaignLevel` and `from_campaign_level(level) -> dict` (the second lets the editor **import any of the 21 authored levels as a starting point**). Supported mechanics are exported through typed v1 sections; behavior without typed coverage is reported as a warning and retained only as inert provenance where applicable, not silently executed.
 
 ### B5. Engine integration (keep changes minimal and covered by tests)
 
