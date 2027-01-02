@@ -1,6 +1,6 @@
 # AGENTS.md — repository tools
 
-Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`.
+Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. Root-level maintenance scripts such as `review_004_orca_game_world_map.py` are owned by this tooling requirements document even though they are not stored under `tools/`.
 
 - Each tool's inputs, outputs, side effects, scope, determinism, dry-run behavior, error handling and overwrite policy must have an approved `OG-TOOL-…` requirement in `REQUIREMENTS.md`.
 - Tools must fail closed on ambiguous or malformed inputs. Generated files may be written only after validating their source authority and output contract.

@@ -14,6 +14,14 @@ When the port and archived JavaScript source disagree, follow the JavaScript beh
 - The archived JavaScript source at tag `javascript-final` remains available for direct source comparison.
 - Approved requirement documents are the source of truth. Existing code and tests are evidence of the current baseline, not authorization for undocumented behavior. If code, tests, and requirements disagree, stop and reconcile the contract against the archived source/design decision; update requirements, tests and implementation together. Do not silently promote current code into the specification.
 
+## Repository governance requirement — OG-DOC-005
+
+- This root guide is the normative repository-wide contributor contract: define source-of-truth boundaries, architecture and campaign identity, safety and implementation constraints, asset rules, test/acceptance boundaries, branch/PR workflow and handoff evidence. Keep subsystem-specific feature contracts in their nearest owning package documents; do not duplicate them here. Update this guide when repository-wide policy changes and keep the module index aligned.
+
+## Root entry-point requirement — OG-DOC-001
+
+- `main.py` is the single desktop/browser bootstrap. It selects the game or editor only from explicit supported desktop arguments or the documented browser query parameter; ordinary browser launch and desktop launch default to the game. Browser detection and query parsing must be deterministic, and no incidental argument or URL may launch the editor. Keep the SDL lifecycle in the bootstrap and delegate application behavior to `orca_game/app.py`. Preserve the existing CLI/browser contract and cover both routes plus default isolation in editor browser/acceptance tests.
+
 ## Campaign identity
 
 - World: a themed campaign region.
@@ -173,7 +181,7 @@ Automated tests, desktop visual/play acceptance and Pygbag/browser runtime accep
 
 ## Requirement placement rule
 
-Maintain requirements in the closest owning package document: core runtime in `orca_game/REQUIREMENTS.md`, persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`, editor in `orca_game/editor/AGENTS.md`, bonus runtime in `orca_game/bonus/AGENTS.md`, tests in `tests/REQUIREMENTS.md`, assets in `assets/REQUIREMENTS.md`, tooling in `tools/REQUIREMENTS.md`, CI workflows in `.github/REQUIREMENTS.md`, and repository documentation/examples/configuration in `docs/REQUIREMENTS.md`. The central audit remains an index. When a file is moved, renamed or added, update its local package map and the central index together.
+Maintain requirements in the closest owning document: the root bootstrap (`main.py`) in this file; core runtime in `orca_game/REQUIREMENTS.md`; persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`; editor in `orca_game/editor/AGENTS.md`; bonus runtime in `orca_game/bonus/AGENTS.md`; test fixtures and test modules (including root `conftest.py`) in `tests/REQUIREMENTS.md`; maintenance tools (including root-level review scripts) in `tools/REQUIREMENTS.md`; assets in `assets/REQUIREMENTS.md`; CI workflows in `.github/REQUIREMENTS.md`; and repository documentation, examples, reports and configuration in `docs/REQUIREMENTS.md`. The central audit remains an index. When a file is moved, renamed or added, update its local package map and the central index together.
 
 
 ## Requirements-first source generation — mandatory

@@ -8,6 +8,7 @@ Each test artifact has an OG-TEST-MOD-NNN locator ID. A module locator does not 
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
+| OG-DOC-002 | `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults, leaking SDL state between tests or creating duplicate runtime actors; keep shared fixtures isolated from production defaults and import-safe. | Existing root fixture contract relocated here from the documentation index; focused fixture assertions and full-suite execution remain verification gates. |
 | OG-TEST-MOD-001 | `tests/failedtests` | Retain the repository's test failure triage artifact only if its format and maintenance role are documented; otherwise classify as obsolete/generated. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-TEST-MOD-002 | `tests/fixtures/puzzle-data-parity.json` | Provide the checked-in deterministic source-derived parity fixture consumed by tests; refresh only from the pinned JavaScript reference and verify freshness. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-TEST-MOD-003 | `tests/conftest.py` | shared deterministic pytest fixtures and test environment setup | Test function names/coverage declarations inspected; assertions and execution still require review. |
@@ -116,6 +117,16 @@ Each test artifact has an OG-TEST-MOD-NNN locator ID. A module locator does not 
 | OG-TEST-MOD-105 | `tests/AGENTS.md` | Govern test generation: every feature assertion links to its approved product requirement IDs; define public behavior, invalid/blocked/failure/round-trip and execution evidence rules. | Local test-agent rules added. |
 
 | OG-TEST-MOD-106 | `tests/test_requirement_traceability.py` | Test that changed production Python and test files must carry a resolvable feature requirement ID in the header, that the ID belongs to the owning document, and that test modules have a per-file ownership row and reference a product/tool feature ID. | New guard tests added; execution pending. |
+
+## Generated test-report artifacts
+
+These root-level report outputs are test artifacts, not maintained documentation. Their generation/retention contract is owned here; archived historical reports under `docs/archive/` remain documentation artifacts.
+
+| Requirement ID | File | Requirement | Existing status note |
+|---|---|---|---|
+| OG-DOC-041 | `test-reports/REPORT.md` | Store generated test-run output only; generated counts must be reproducible and never manually treated as current test evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
+| OG-DOC-042 | `test-reports/junit.xml` | Store generated JUnit output only; preserve machine-readable test results and never treat stale reports as current execution evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
+| OG-DOC-043 | `test-reports/report.json` | Store generated structured test output only; generated counts must be reproducible and never manually treated as current test evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
 
 ## Test execution and evidence
 

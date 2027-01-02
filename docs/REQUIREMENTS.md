@@ -1,18 +1,14 @@
 # Documentation, examples and repository metadata requirements
 
-Requirements for documentation, examples, configuration and retained reports. Keep player-facing guidance, design contracts, architecture records and historical evidence clearly distinguished.
+Requirements for documentation, examples, repository configuration and retained reports. Runtime/bootstrap, test-fixture and executable maintenance-tool contracts live in their owning root, tests and tools documents; this file indexes only artifacts whose normative owner is documentation, examples or repository metadata.
 
 ## Per-file requirements
 
-Each row has a stable OG-DOC requirement ID. It governs the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
+Each row has a stable OG-DOC requirement ID and governs the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
-| OG-DOC-001 | `main.py` | Select the game or editor entry point from explicit desktop arguments/browser query; keep browser detection deterministic and do not launch the editor accidentally. | Requirement added here; tests `test_editor_browser.py` / editor acceptance. |
-| OG-DOC-002 | `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults or creating duplicate runtime actors. | Requirement added here; fixture behavior needs suite validation. |
-| OG-DOC-003 | `review_004_orca_game_world_map.py` | Reproducibly generate/update the world-map review findings and ledger link; dry-run must not write, and generated checklists must preserve completed items. | Requirement added here; script-specific dry-run/write behavior still needs execution verification. |
 | OG-DOC-004 | `.gitignore` | Exclude local caches, build outputs and generated test artifacts without hiding authored source, fixtures or required reports. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-005 | `AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | Text content inspected in this pass. |
 | OG-DOC-006 | `README.md` | Provide current player-facing installation, controls, campaign, mechanics and usage guidance consistent with runtime behavior. | Text content inspected in this pass. |
 | OG-DOC-007 | `docs/PARITY_AND_ACCEPTANCE.md` | Maintain the source-parity findings and separate automated, desktop, accessibility and Pygbag/browser acceptance gates. | Text content inspected in this pass. |
 | OG-DOC-008 | `docs/README.md` | Index maintained project documentation and distinguish current requirements from historical reports. | Text content inspected in this pass. |
@@ -34,9 +30,6 @@ Each row has a stable OG-DOC requirement ID. It governs the documented purpose o
 | OG-DOC-024 | `docs/project/architecture/handoffs/boss-png-discovery.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-025 | `docs/project/architecture/handoffs/boss-sprite-aspect-and-echo-draw-tests.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-026 | `docs/project/architecture/handoffs/ruin-colossus-echo-sprite-grid.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-027 | `docs/project/deployment/Dockerfile` | Build a reproducible deployable application image with required runtime dependencies and entry point. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-028 | `docs/project/deployment/fly.toml` | Declare Fly deployment app, region, build and service configuration consistent with container/runtime ports. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-029 | `docs/project/deployment/nginx.conf` | Serve the built browser application with correct static asset routing, MIME types and SPA fallback/cache behavior. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-030 | `docs/project/review-findings/01-foundation.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-031 | `docs/project/review-findings/02-game-core.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-032 | `docs/project/review-findings/README.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
@@ -48,9 +41,6 @@ Each row has a stable OG-DOC requirement ID. It governs the documented purpose o
 | OG-DOC-038 | `examples/tutorial_reef.orcalevel.json` | Provide a valid, versioned .orcalevel authoring example that exercises its named objective, entities and supported custom-level schema. | Text content inspected in this pass. |
 | OG-DOC-039 | `examples/tutorial_reef.orcalevel.json.resume.json` | Provide a versioned custom-level resume fixture whose identity and state validate against the paired authored level and current resume schema. | Text content inspected in this pass. |
 | OG-DOC-040 | `pyproject.toml` | Declare supported Python version, runtime and optional dependencies, package discovery and pytest defaults. | Text content inspected in this pass. |
-| OG-DOC-041 | `test-reports/REPORT.md` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-042 | `test-reports/junit.xml` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-043 | `test-reports/report.json` | Store generated test-run output only; generated counts must be reproducible and never manually treated as fresh evidence. | File/path identified; payload-level or runtime verification remains pending. |
 
 | OG-DOC-044 | `docs/AGENTS.md` | Govern project/design/architecture documentation: normative source ownership, proposal/implemented/verified state separation, authored intent and truthful evidence boundaries. | Local docs-agent rules added. |
 | OG-DOC-045 | `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md` | Define repository-wide requirement record, stable IDs, owning-document placement, source-generation sequence, bidirectional traceability and PR review gate. | Normative source-generation policy added. |
