@@ -554,7 +554,7 @@ class EditorEditingMixin:
         references: list[str] = []
         reference_ids = target_ids | {f"object:{item}" for item in target_ids}
         scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId", "device_id", "requires_device_id", "receiver_id", "plate_id", "current_zone_id", "cache_device_id", "hold_device_id", "dawn_device", "dusk_device", "solo_switch_device", "cache_device"}
-        list_reference_keys = {"object_ids", "steps"}
+        list_reference_keys = {"object_ids", "steps", "puzzle_tags", "required_states"}
         dependency_keys = {"requires", "gate"}
 
         def visit(value: object, path: str = "", parent_key: str = "") -> None:
@@ -567,6 +567,8 @@ class EditorEditingMixin:
                         for index, entry in enumerate(child):
                             if isinstance(entry, str) and entry in reference_ids:
                                 references.append(f"{child_path}[{index}]")
+                            elif isinstance(entry, dict) and entry.get("id") in reference_ids:
+                                references.append(f"{child_path}[{index}].id")
                     elif key in dependency_keys and isinstance(child, list):
                         for index, entry in enumerate(child):
                             if isinstance(entry, dict) and entry.get("id") in reference_ids:
@@ -579,7 +581,7 @@ class EditorEditingMixin:
         for key, value in self.doc.items():
             if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
                            "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
-                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields", "pressure_profile"}:
+                           "ecosystem_fields", "light_network", "objective", "gravity_fields", "kelp_fields", "pressure_profile", "predator_prey"}:
                 continue
             visit(value, key)
         network = self.doc.get("light_network", {})
@@ -667,7 +669,20 @@ class EditorEditingMixin:
                     if not isinstance(requirement, dict)
                     or requirement.get("id", requirement.get("device_id")) not in reference_ids
                 ]
+        predator_profile = self.doc.get("predator_prey", {})
+        if isinstance(predator_profile, dict) and isinstance(predator_profile.get("puzzle_tags"), list):
+            predator_profile["puzzle_tags"] = [
+                tag for tag in predator_profile["puzzle_tags"]
+                if not isinstance(tag, str) or tag not in target_ids
+            ]
         objective = self.doc.get("objective", {})
+        if isinstance(objective, dict):
+            for field in ("steps", "required_states"):
+                if isinstance(objective.get(field), list):
+                    objective[field] = [
+                        item for item in objective[field]
+                        if not isinstance(item, dict) or item.get("id") not in target_ids
+                    ]
         school = objective.get("school", {}) if isinstance(objective, dict) else {}
         if isinstance(school, dict):
             if isinstance(school.get("route"), list):
