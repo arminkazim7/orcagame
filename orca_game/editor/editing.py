@@ -2038,6 +2038,26 @@ class EditorEditingMixin:
         ):
             self.message = "Add a puzzle device controller and movable object before placing a magnetic field"
             return
+        if tool == "movable_stop" and (
+            not self.selected or self.selected[0] != "movable_objects"
+            or not 0 <= self.selected[1] < len(self.doc.get("movable_objects", []))
+        ):
+            self.message = "Select a movable object, then click to add a stop"
+            return
+        if tool == "kelp_field" and not self.doc.get("puzzle_devices"):
+            self.message = "Add a puzzle device before placing a kelp field"
+            return
+        if tool == "pressure_relay":
+            pressure = self.doc.get("pressure_profile", {})
+            if not isinstance(pressure, dict) or not pressure.get("emitters"):
+                self.message = "Add a pressure emitter before placing a relay"
+                return
+        if tool == "companion_task" and not any(
+            isinstance(device, dict) and device.get("id")
+            for device in self.doc.get("puzzle_devices", [])
+        ):
+            self.message = "Add a puzzle device before placing a companion task target"
+            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
