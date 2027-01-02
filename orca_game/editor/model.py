@@ -62,6 +62,12 @@ def next_object_id(document: dict[str, Any], prefix: str) -> str:
         document.get("light_network", {}).get("obstacles", []),
         document.get("objective", {}).get("school", {}).get("route", []),
         document.get("objective", {}).get("diver_plates", []),
+        document.get("predator_prey", {}).get("relationships", []),
+        document.get("predator_prey", {}).get("roster", []),
+        document.get("predator_prey", {}).get("refuges", []),
+        document.get("predator_prey", {}).get("occluders", []),
+        document.get("authored_puzzle", {}).get("devices", []),
+        document.get("objective", {}).get("authored_puzzle", {}).get("devices", []),
     )
     for items in collections:
         if isinstance(items, list):
