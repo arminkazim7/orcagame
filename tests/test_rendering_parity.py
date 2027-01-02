@@ -192,3 +192,28 @@ def test_coral_coast_level_one_uses_swim_through_bottom_terrain():
     )
     assert level.start[1] < floors[0].y
     assert level.exit_bounds[1] < floors[-1].y
+
+
+def test_bioluminescence_glow_cache_is_bounded_for_many_distinct_sources():
+    import pygame
+    from types import SimpleNamespace
+    from orca_game.renderer import Renderer
+
+    pygame.init()
+    try:
+        renderer = Renderer()
+        sources = [
+            (SimpleNamespace(radius=24, intensity=0.5,
+                             colour=(index, (index * 3) % 256, (index * 7) % 256)),
+             float(index), 80.0)
+            for index in range(200)
+        ]
+        game = SimpleNamespace(
+            bioluminescence=SimpleNamespace(
+                visible_sources=lambda camera, width, height: sources
+            )
+        )
+        renderer._draw_bioluminescence(pygame.Surface((960, 540)), game)
+        assert len(renderer._glow_cache) <= 128
+    finally:
+        pygame.quit()
