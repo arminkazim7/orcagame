@@ -773,6 +773,7 @@ School scatter destinations are deterministic, stable regardless of member itera
 
 **OG-ECOLOGY-006 — Snapshot and restore** *(implemented-unverified)*  
 Predator/prey and school snapshots preserve stable roster/member identity, state, ownership and bounded processed-event history. Validate against the fresh authored profile and restore atomically; do not manufacture a roster or ecosystem for a campaign level with no authored profile.
+School-member snapshots reject unknown top-level fields; the legacy omission of `processed_event_ids` remains accepted as an empty ledger. A newly persisted field requires an explicit requirement update and compatibility decision. Rejected snapshots leave all live school state unchanged.
 
  
 **OG-ECOLOGY-007 — Runtime adapter input and checkpoint boundary** *(implemented-unverified)*  
