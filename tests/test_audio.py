@@ -510,3 +510,15 @@ def test_seasonal_music_overrides_campaign_and_boss_tracks_only_when_enabled():
     assert normal.play_music("gameplay")
     assert normal.current_track == "gameplay"
     normal.dispose()
+
+
+def test_motif_diagnostic_histories_are_bounded():
+    audio = AudioManager()
+    for index in range(300):
+        audio._play_motif_note(float(index + 1))
+
+    assert len(audio._motif_notes) == 256
+    assert len(audio.played_motif_notes) == 256
+    assert audio._motif_notes[0] == 45.0
+    assert audio.played_motif_notes[-1] == 300.0
+    audio.dispose()
