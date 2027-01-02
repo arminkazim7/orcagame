@@ -340,7 +340,17 @@ class SchoolMemberRuntime:
 
     def restore(self, snapshot):
         """Validate all persisted fields before applying any state."""
-        if not isinstance(snapshot, Mapping) or snapshot.get("school_id") != self.school_id:
+        expected_keys = {
+            "school_id", "anchor", "members", "state", "scatter_remaining",
+            "reform_remaining", "destinations", "elapsed", "processed_event_ids",
+        }
+        legacy_keys = expected_keys - {"processed_event_ids"}
+        if (
+            not isinstance(snapshot, Mapping)
+            or set(snapshot) - expected_keys
+            or not legacy_keys.issubset(snapshot)
+            or snapshot.get("school_id") != self.school_id
+        ):
             raise ValueError("invalid school runtime snapshot")
         anchor = self._point(snapshot.get("anchor"))
         if not (self.bounds[0] <= anchor["x"] <= self.bounds[2]
