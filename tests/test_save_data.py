@@ -32,6 +32,21 @@ def test_store_round_trips_progression_and_avoids_redundant_writes(tmp_path):
     assert loaded == data
 
 
+def test_save_store_recreates_file_removed_after_a_successful_load(tmp_path):
+    path = tmp_path / "progress.json"
+    store = SaveDataStore(path)
+    data = default_save()
+    data["profile_name"] = "Restored after external deletion"
+    assert store.save_if_changed(data)
+    assert store.load() == data
+
+    path.unlink()
+    assert store.load() == default_save()
+
+    assert store.save_if_changed(data)
+    assert json.loads(path.read_text(encoding="utf-8"))["profile_name"] == data["profile_name"]
+
+
 def test_unversioned_legacy_progress_is_migrated(tmp_path):
     legacy = {
         "profile_name": "Old Diver",
