@@ -47,6 +47,29 @@ def test_save_store_recreates_file_removed_after_a_successful_load(tmp_path):
     assert json.loads(path.read_text(encoding="utf-8"))["profile_name"] == data["profile_name"]
 
 
+def test_save_store_replace_failure_preserves_previous_file_and_cleans_temp(
+    tmp_path, monkeypatch
+):
+    path = tmp_path / "progress.json"
+    store = SaveDataStore(path)
+    original = default_save()
+    store.save(original)
+    previous = path.read_bytes()
+    replacement = default_save()
+    replacement["profile_name"] = "Replacement profile"
+
+    def fail_replace(_source, _target):
+        raise OSError("injected replace failure")
+
+    monkeypatch.setattr("orca_game.save_data.os.replace", fail_replace)
+    import pytest
+    with pytest.raises(OSError, match="injected replace failure"):
+        store.save(replacement)
+
+    assert path.read_bytes() == previous
+    assert list(tmp_path.glob("progress.json.*.tmp")) == []
+
+
 def test_unversioned_legacy_progress_is_migrated(tmp_path):
     legacy = {
         "profile_name": "Old Diver",
