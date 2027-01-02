@@ -251,6 +251,13 @@ def test_resume_store_uses_injected_browser_local_storage():
 
     assert store.save_if_changed(source)
     assert ResumeDataStore(browser_storage=storage).load() == source
+
+    from orca_game.resume_data import BROWSER_RESUME_KEY
+    storage.removeItem(BROWSER_RESUME_KEY)
+    assert store.load() is None
+    assert store.save_if_changed(source)
+    assert ResumeDataStore(browser_storage=storage).load() == source
+
     store.clear()
     assert ResumeDataStore(browser_storage=storage).load() is None
 
