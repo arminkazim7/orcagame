@@ -823,10 +823,6 @@ def _apply_ep7_action(self: Any, scope: str, path: str, index: int, action: str)
                 inserted["id"] = self._unique_id("hunt")
             elif path == "roster":
                 inserted["id"] = self._unique_id("creature")
-                inserted.pop("recovery_target", None)
-                profile = self.doc.get("predator_prey", {})
-                if isinstance(profile, dict):
-                    profile.get("recovery_targets", {}).pop(str(values[index].get("id")), None)
         values.insert(index + 1, inserted)
     self.dirty = True
     self.message = f"Updated {path.replace('_', ' ')}"
