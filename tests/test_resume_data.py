@@ -70,6 +70,29 @@ def test_resume_store_recreates_file_removed_after_a_successful_load(tmp_path):
     assert json.loads(path.read_text(encoding="utf-8")) == snapshot
 
 
+def test_resume_store_replace_failure_preserves_previous_checkpoint_and_cleans_temp(
+    tmp_path, monkeypatch
+):
+    import pytest
+
+    path = tmp_path / "resume.json"
+    store = ResumeDataStore(path)
+    original = snapshot_game(Game(2))
+    assert store.save_if_changed(original)
+    previous = path.read_bytes()
+    replacement = copy.deepcopy(original)
+    replacement["player"]["x"] += 5.0
+
+    def fail_replace(_source, _target):
+        raise OSError("injected replace failure")
+
+    monkeypatch.setattr("orca_game.resume_data.os.replace", fail_replace)
+    assert not store.save_if_changed(replacement)
+    assert "injected replace failure" in store.last_error
+    assert path.read_bytes() == previous
+    assert list(tmp_path.glob("resume.json.*.tmp")) == []
+
+
 def test_snapshot_validation_rejects_tampered_player_fields():
     snapshot = snapshot_game(Game(1))
     snapshot["player"]["x"] = "not-a-number"
@@ -597,6 +620,32 @@ def test_custom_resume_browser_store_recreates_removed_document_key(tmp_path):
     assert store.load() is None
     assert store.save_if_changed(snapshot)
     assert json.loads(storage.getItem(key)) == snapshot
+
+
+def test_custom_resume_store_replace_failure_preserves_previous_checkpoint_and_cleans_temp(
+    tmp_path, monkeypatch
+):
+    import pytest
+    from orca_game.resume_data import CustomResumeDataStore, snapshot_custom_game
+
+    path = tmp_path / "level.resume.json"
+    level_id = "7" * 64
+    source = _custom_resume_game()
+    store = CustomResumeDataStore(path, level_id)
+    original = snapshot_custom_game(source, level_id)
+    assert store.save_if_changed(original)
+    previous = path.read_bytes()
+    source.player.x += 5.0
+    replacement = snapshot_custom_game(source, level_id)
+
+    def fail_replace(_source, _target):
+        raise OSError("injected replace failure")
+
+    monkeypatch.setattr("orca_game.resume_data.os.replace", fail_replace)
+    assert not store.save_if_changed(replacement)
+    assert "injected replace failure" in store.last_error
+    assert path.read_bytes() == previous
+    assert list(tmp_path.glob("level.resume.json.*.tmp")) == []
 
 
 def test_custom_resume_store_clears_only_its_document_checkpoint(tmp_path):
