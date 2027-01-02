@@ -214,7 +214,7 @@ class Renderer:
 
     def _draw_bioluminescence(self, screen: pygame.Surface, game: Game) -> None:
         """Render bounded, soft local illumination from authored glow sources."""
-        for source, x, y in game.bioluminescence.visible_sources(game.camera, self.width, self.height):
+        for source, x, y in game.bioluminescence.visible_sources(getattr(game, "camera", None), self.width, self.height):
             radius = max(24, min(256, round(source.radius)))
             intensity = round(source.intensity * 100)
             key = (radius, source.colour, intensity)
@@ -1406,8 +1406,8 @@ class Renderer:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
             active = game.puzzle.states.get(device.id, False)
-            active = _level_twenty_device_state(game.world.number, device.id, active)
-            active = _level_twenty_one_device_state(game.world.number, device.id, active)
+            active = _level_twenty_device_state(getattr(getattr(game, "world", None), "number", None), device.id, active)
+            active = _level_twenty_one_device_state(getattr(getattr(game, "world", None), "number", None), device.id, active)
             if device.id == "hadal-sovereign-station":
                 active = bool(getattr(game.puzzle, "boss_station_ready", False))
             colour = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
