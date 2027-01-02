@@ -66,6 +66,12 @@ def changed_python_paths(base: str, head: str = "HEAD", root: Path = ROOT) -> li
 
 def owner_document(path: str) -> str | None:
     """Return the document that owns this Python artifact's requirement."""
+    if path == "main.py":
+        return "AGENTS.md"
+    if path == "conftest.py":
+        return "tests/REQUIREMENTS.md"
+    if path == "review_004_orca_game_world_map.py":
+        return "tools/REQUIREMENTS.md"
     if path.startswith("orca_game/editor/"):
         return "orca_game/editor/AGENTS.md"
     if path.startswith("orca_game/bonus/") or path == "orca_game/bonus_runtime.py":
