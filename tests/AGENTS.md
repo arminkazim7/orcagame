@@ -12,4 +12,6 @@ Follow root `AGENTS.md` and `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md`. Th
 - Record exact pytest/compile results. Test definitions, test count, CI workflow configuration and old reports are not execution evidence.
 - Keep manual desktop, browser, visual, accessibility and playthrough acceptance distinct from automated test success.
 
+Root `test-reports/` generated outputs are test artifacts and are owned by `REQUIREMENTS.md`; historical reports under `docs/archive/` remain documentation records.
+
 Owning details: `REQUIREMENTS.md`. Repository traceability index: `../docs/project/FILE_REQUIREMENTS_AUDIT.md`.
