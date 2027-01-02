@@ -371,6 +371,40 @@ def test_imported_authored_devices_are_available_to_typed_prerequisite_pickers()
         editor.running = False
 
 
+def test_added_predator_relationships_and_roster_records_keep_unique_ids():
+    editor = _editor()
+    try:
+        editor.doc["predator_prey"] = {
+            "schema_version": 1,
+            "bounds": [0, 0, 4800, 840],
+            "species": [
+                {"species_id": "hunter", "ecosystem_role": "predator"},
+                {"species_id": "minnow", "ecosystem_role": "prey"},
+            ],
+            "relationships": [
+                {"id": "hunt-1", "predator_species": "hunter", "prey_species": "minnow"},
+                {"id": "hunt-3", "predator_species": "hunter", "prey_species": "minnow"},
+            ],
+            "roster": [
+                {"id": "creature-1", "species_id": "minnow", "x": 200, "y": 200},
+                {"id": "creature-3", "species_id": "minnow", "x": 240, "y": 200},
+            ],
+            "refuges": [], "occluders": [], "puzzle_tags": [],
+            "recovery_targets": {}, "recovery_speed": 90.0,
+        }
+
+        editor._apply_inspector_value("ep7:add|profile|relationships", None)
+        editor._apply_inspector_value("ep7:add|profile|roster", None)
+
+        profile = editor.doc["predator_prey"]
+        relationship_ids = [item["id"] for item in profile["relationships"]]
+        actor_ids = [item["id"] for item in profile["roster"]]
+        assert len(relationship_ids) == len(set(relationship_ids))
+        assert len(actor_ids) == len(set(actor_ids))
+    finally:
+        editor.running = False
+
+
 def test_timed_transition_limit_keeps_specific_inline_validation_message():
     editor = _editor()
     try:
