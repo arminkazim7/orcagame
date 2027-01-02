@@ -27,6 +27,16 @@ PLAYER_FIELDS = {item.name for item in fields(Player)}
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 
 
+
+def _finite_number(value: Any) -> bool:
+    """Return whether an untrusted JSON number is finite without leaking overflow."""
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
+
 def _safe(value: Any, depth: int = 0) -> Any:
     if depth > 12:
         raise ValueError("Snapshot nesting is too deep.")
@@ -177,7 +187,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         boolean_fields = ("grounded", "is_surfing_current", "double_shot", "kelp_anchor_launch_impulse")
         for field in numeric_fields:
             value = player.get(field)
-            if type(value) not in (int, float) or not math.isfinite(value):
+            if type(value) not in (int, float) or not _finite_number(value):
                 return False, "Invalid player coordinates or motion."
         if any(type(player.get(field)) is not bool for field in boolean_fields):
             return False, "Invalid player flags."
@@ -198,7 +208,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
     elif data.get("partner") is not None:
         return False, "Unexpected co-op partner."
     for key in ("elapsed_seconds",):
-        if type(data.get(key)) not in (int, float) or not math.isfinite(data[key]) or data[key] < 0:
+        if type(data.get(key)) not in (int, float) or not _finite_number(data[key]) or data[key] < 0:
             return False, "Invalid elapsed time."
     for key, maximum in (("lives", 99), ("score", 2_000_000_000), ("deaths", 2_000_000_000)):
         if type(data.get(key)) is not int or not 0 <= data[key] <= maximum:
@@ -219,7 +229,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         }[level]
         numeric = ("x", "y", "wait_x", "wait_y")
         if (any(type(companion.get(key)) not in (int, float)
-                or not math.isfinite(companion[key]) for key in numeric)
+                or not _finite_number(companion[key]) for key in numeric)
                 or not bounds[0] <= companion["x"] <= bounds[1]
                 or not bounds[2] <= companion["y"] <= bounds[3]
                 or not bounds[0] <= companion["wait_x"] <= bounds[1]
@@ -326,13 +336,13 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         if (not isinstance(control, dict)
                 or set(control) != {"follow_seconds", "owner_index", "plate_seconds"}
                 or type(control["follow_seconds"]) not in (int, float)
-                or not math.isfinite(control["follow_seconds"])
+                or not _finite_number(control["follow_seconds"])
                 or not 0 <= control["follow_seconds"] <= 8
                 or (control["owner_index"] is not None
                     and (type(control["owner_index"]) is not int
                          or control["owner_index"] not in (0, 1)))
                 or type(control["plate_seconds"]) not in (int, float)
-                or not math.isfinite(control["plate_seconds"])
+                or not _finite_number(control["plate_seconds"])
                 or not 0 <= control["plate_seconds"] <= 1e9
                 or (control["owner_index"] == 1 and not data["coop"])
                 or data["puzzle_state"].get("school_follow_seconds") != control["follow_seconds"]
@@ -344,7 +354,7 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid ecosystem movable-object IDs."
         shell = objects["garden-shell-weight"]
         if (not isinstance(shell, dict) or set(shell) != {"x", "y"}
-                or any(type(shell[key]) not in (int, float) or not math.isfinite(shell[key])
+                or any(type(shell[key]) not in (int, float) or not _finite_number(shell[key])
                        for key in ("x", "y"))
                 or not 2850 <= shell["x"] <= 3090 or not 400 <= shell["y"] <= 455):
             return False, "Invalid ecosystem movable-object position."
@@ -453,12 +463,12 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         return False, "Invalid collectible or badge state."
     checkpoint = data.get("checkpoint")
     if checkpoint is not None and (not isinstance(checkpoint, list) or len(checkpoint) != 2
-            or any(type(v) not in (int, float) or not math.isfinite(v) for v in checkpoint)):
+            or any(type(v) not in (int, float) or not _finite_number(v) for v in checkpoint)):
         return False, "Invalid checkpoint."
     for projectile in data["projectiles"]:
         if not isinstance(projectile, dict) or set(projectile) != {"x", "y", "vx", "vy", "radius", "alive", "damage"}:
             return False, "Invalid projectile snapshot."
-        if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in ("x", "y", "vx", "vy", "radius")):
+        if any(type(projectile[k]) not in (int, float) or not _finite_number(projectile[k]) for k in ("x", "y", "vx", "vy", "radius")):
             return False, "Invalid projectile motion."
         if type(projectile["alive"]) is not bool or type(projectile["damage"]) is not int:
             return False, "Invalid projectile flags."
@@ -476,7 +486,7 @@ def _compatible(current: Any, saved: Any, depth: int = 0) -> bool:
     # authored coordinate was written as an int or a float. Accept either
     # finite numeric representation for numeric state fields.
     if type(current) in (int, float) and type(saved) in (int, float):
-        return math.isfinite(saved) if type(saved) is float else True
+        return _finite_number(saved) if type(saved) is float else True
     if type(current) is not type(saved):
         return False
     if isinstance(current, dict):
@@ -484,7 +494,7 @@ def _compatible(current: Any, saved: Any, depth: int = 0) -> bool:
     if isinstance(current, list):
         return len(current) == len(saved) and all(_compatible(a, b, depth + 1) for a, b in zip(current, saved))
     if type(current) is float:
-        return math.isfinite(saved)
+        return _finite_number(saved)
     if type(current) in (bool, int, str) or current is None:
         return True
     return False
@@ -504,7 +514,7 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     game.badges = set(data["badges"])
     game.collected_ids = set(data["collected_ids"])
     checkpoint = data.get("checkpoint")
-    if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and math.isfinite(v) for v in checkpoint):
+    if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and _finite_number(v) for v in checkpoint):
         game.checkpoint = (float(checkpoint[0]), float(checkpoint[1]))
     game.projectiles = [Projectile(**item) for item in data["projectiles"]]
     if "pressure_state" in data:
@@ -694,7 +704,7 @@ def _validate_pressure_depth_state(saved: Any, system: Any) -> None:
         raise ValueError("Custom pressure-depth state does not match this level.")
     if (not isinstance(saved, dict)
             or set(saved) != {"exposure", "grace_remaining", "damage_cooldown", "warning"}
-            or any(type(saved[key]) not in (int, float) or not math.isfinite(saved[key])
+            or any(type(saved[key]) not in (int, float) or not _finite_number(saved[key])
                    for key in ("exposure", "grace_remaining", "damage_cooldown"))
             or type(saved["warning"]) is not bool):
         raise ValueError("Invalid custom pressure-depth state.")
@@ -727,7 +737,7 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
                     or not isinstance(volume["id"], str) or not volume["id"]
                     or len(volume["id"]) > 128 or volume["id"] in volume_ids
                     or type(volume["surface_y"]) not in (int, float)
-                    or not math.isfinite(volume["surface_y"])):
+                    or not _finite_number(volume["surface_y"])):
                 return False, "Invalid custom water-volume state."
             volume_ids.add(volume["id"])
     if "pressure_depth" in data and data["pressure_depth"] is not None:
@@ -739,7 +749,7 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
             if saved is not None and (
                 not isinstance(saved, dict)
                 or set(saved) != {"exposure", "grace_remaining", "damage_cooldown", "warning"}
-                or any(type(saved[key]) not in (int, float) or not math.isfinite(saved[key])
+                or any(type(saved[key]) not in (int, float) or not _finite_number(saved[key])
                        for key in ("exposure", "grace_remaining", "damage_cooldown"))
                 or type(saved["warning"]) is not bool
                 or min(saved["exposure"], saved["grace_remaining"], saved["damage_cooldown"]) < 0
@@ -758,10 +768,10 @@ def validate_custom_resume(data: Any, level_id: str) -> tuple[bool, str]:
                     or (network["device_id"] is not None and
                         (not isinstance(network["device_id"], str) or not network["device_id"]))
                     or type(network["cooldown"]) not in (int, float)
-                    or not math.isfinite(network["cooldown"]) or network["cooldown"] < 0
+                    or not _finite_number(network["cooldown"]) or network["cooldown"] < 0
                     or type(network["active"]) is not bool
                     or type(network["warning_seconds"]) not in (int, float)
-                    or not math.isfinite(network["warning_seconds"])
+                    or not _finite_number(network["warning_seconds"])
                     or not 0 <= network["warning_seconds"] <= 3600):
                 return False, "Invalid custom pressure-network state."
             emitter_ids.add(network["emitter_id"])
