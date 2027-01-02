@@ -8,6 +8,7 @@ Each test artifact has an OG-TEST-MOD-NNN locator ID. A module locator does not 
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
+| OG-DOC-002 | `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults, leaking SDL state between tests or creating duplicate runtime actors; keep shared fixtures isolated from production defaults and import-safe. | Existing root fixture contract relocated here from the documentation index; focused fixture assertions and full-suite execution remain verification gates. |
 | OG-TEST-MOD-001 | `tests/failedtests` | Retain the repository's test failure triage artifact only if its format and maintenance role are documented; otherwise classify as obsolete/generated. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-TEST-MOD-002 | `tests/fixtures/puzzle-data-parity.json` | Provide the checked-in deterministic source-derived parity fixture consumed by tests; refresh only from the pinned JavaScript reference and verify freshness. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-TEST-MOD-003 | `tests/conftest.py` | shared deterministic pytest fixtures and test environment setup | Test function names/coverage declarations inspected; assertions and execution still require review. |
