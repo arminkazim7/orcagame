@@ -489,10 +489,8 @@ class EditorEditingMixin:
             for index in range(len(geometry.profile_collection(self.doc, key))):
                 include(key, index)
 
-        authored = self.doc.get("authored_puzzle", {})
-        if isinstance(authored, dict):
-            for index in range(len(authored.get("devices", []))):
-                include("authored_puzzle_devices", index)
+        for index in range(len(geometry.authored_puzzle_devices(self.doc))):
+            include("authored_puzzle_devices", index)
 
         # Start and exit anchors are first-class canvas objects and participate
         # in Select All (Tab traversal intentionally omits these fixed anchors).
@@ -1211,10 +1209,8 @@ class EditorEditingMixin:
             for index in range(len(geometry.profile_collection(self.doc, key))):
                 include(key, index)
 
-        authored = self.doc.get("authored_puzzle", {})
-        if isinstance(authored, dict):
-            for index in range(len(authored.get("devices", []))):
-                include("authored_puzzle_devices", index)
+        for index in range(len(geometry.authored_puzzle_devices(self.doc))):
+            include("authored_puzzle_devices", index)
 
         for key in ("boss", "boss_station"):
             if key == "boss_station":
@@ -2626,6 +2622,8 @@ class EditorEditingMixin:
         elif key == "boss_station":
             item = self.doc.get("objective", {}).get("boss_station")
             return item if index == 0 and isinstance(item, dict) else None
+        elif key == "authored_puzzle_devices":
+            items = geometry.authored_puzzle_devices(self.doc)
         elif key in {"start", "exit"}:
             item = self.doc.get(key)
             return item if isinstance(item, dict) else None
@@ -2887,14 +2885,9 @@ class EditorEditingMixin:
         if not self.selected or self.selected[0] != "authored_puzzle_devices":
             self.message = "Select an authored (read-only) puzzle device first"
             return False
-        authored = self.doc.get("authored_puzzle", {})
-        devices = authored.get("devices", []) if isinstance(authored, dict) else []
+        devices = geometry.authored_puzzle_devices(self.doc)
         index = self.selected[1]
-        if not isinstance(devices, list) or not 0 <= index < len(devices):
-            objective = self.doc.get("objective", {})
-            nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
-            devices = nested.get("devices", []) if isinstance(nested, dict) else []
-        if not isinstance(devices, list) or not 0 <= index < len(devices) or not isinstance(devices[index], dict):
+        if not 0 <= index < len(devices):
             self.message = "That authored device no longer exists"
             return False
         source = devices[index]
