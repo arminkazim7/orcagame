@@ -377,3 +377,20 @@ def test_authored_device_conversion_keeps_original(make_editor) -> None:
         assert editor.selected[0] == "puzzle_devices"
     finally:
         editor.running = False
+
+def test_failed_palette_placements_do_not_create_undo_or_dirty_state(make_editor) -> None:
+    import copy
+
+    editor = make_editor()
+    try:
+        before = copy.deepcopy(editor.doc)
+        undo_count = len(editor.history.undo)
+        for tool in ("movable_stop", "kelp_field", "pressure_relay", "companion_task"):
+            editor.tool = tool
+            editor.place((320.0, 280.0))
+            assert editor.doc == before
+            assert len(editor.history.undo) == undo_count
+            assert not editor.dirty
+    finally:
+        editor.running = False
+
