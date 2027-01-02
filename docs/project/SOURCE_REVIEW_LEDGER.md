@@ -224,7 +224,7 @@ The source review ledger remains a module-by-module reading plan. This PR record
 
 ## File-level requirements traceability
 
-[`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now inventories all 100 tracked Python implementation/entry-point/tool/review files, all 101 Python test modules and all 97 non-Python tracked artifacts with per-file requirement rows. This is still not proof that every source line, assertion or binary asset has been independently validated. This is a requirements coverage inventory, not a source-review completion status: existing `pending`/`partial` states remain authoritative, and tests/manual acceptance are not implied.
+[`FILE_REQUIREMENTS_AUDIT.md`](FILE_REQUIREMENTS_AUDIT.md) now inventories all 100 tracked Python implementation/entry-point/tool/review files, all 101 Python test modules and all 97 non-Python tracked artifacts with per-file requirement rows. This is still not proof that every source line, assertion or binary asset has been independently validated. This is a requirements coverage inventory, not proof of semantic completeness or test execution. At this snapshot the module review table has 0 pending and 0 partial rows; automated tests, benchmark evidence and platform/manual acceptance remain separate gates.
 
 
 ### Resolved cross-file asset-generation finding — PR #669
