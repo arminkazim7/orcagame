@@ -3693,7 +3693,7 @@ def validate_level(
             platform_gap_seconds = RECOMMENDED_PLATFORM_TRAVEL_SECONDS
         if data.get("format") != FORMAT:
             issues.append(ValidationIssue("error", f'format must be "{FORMAT}"'))
-        if data.get("version") != VERSION:
+        if type(data.get("version")) is not int or data.get("version") != VERSION:
             issues.append(ValidationIssue("error", f"unsupported level version: {data.get('version')!r}"))
         width = _number(data.get("width"), "width")
         height = _number(data.get("height"), "height")
