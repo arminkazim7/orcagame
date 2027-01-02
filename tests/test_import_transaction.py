@@ -140,3 +140,47 @@ def test_import_transaction_rejects_ambiguous_resume_action_before_store_reads()
         commit_import_stores(save, resume, {"name": "new"}, {"level": 2}, clear_resume=True)
     assert save.value == {"name": "old"}
     assert resume.value == {"level": 1}
+
+
+
+def test_resume_rollback_failure_is_reported_and_profile_is_still_rolled_back():
+    class ResumeFailsDuringRollback(FakeResumeStore):
+        def __init__(self, value):
+            super().__init__(value)
+            self.save_calls = 0
+
+        def save_if_changed(self, value):
+            self.save_calls += 1
+            if self.save_calls == 2:
+                self.last_error = "injected resume rollback failure"
+                return False
+            return super().save_if_changed(value)
+
+    old_profile = {"name": "old"}
+    old_resume = {"level": 1}
+    save = FakeSaveStore(old_profile)
+    resume = ResumeFailsDuringRollback(old_resume)
+    save.fail_next_save = True
+
+    with pytest.raises(OSError, match="resume rollback failed"):
+        commit_import_stores(save, resume, {"name": "new"}, {"level": 2})
+
+    assert save.value == old_profile
+    assert resume.value == {"level": 2}
+
+
+def test_profile_rollback_failure_is_reported_after_resume_is_restored():
+    class ProfileAlwaysFails(FakeSaveStore):
+        def save(self, value):
+            raise OSError("injected profile rollback failure")
+
+    old_profile = {"name": "old"}
+    old_resume = {"level": 1}
+    save = ProfileAlwaysFails(old_profile)
+    resume = FakeResumeStore(old_resume)
+
+    with pytest.raises(OSError, match="profile rollback failed"):
+        commit_import_stores(save, resume, {"name": "new"}, {"level": 2})
+
+    assert save.value == old_profile
+    assert resume.value == old_resume
