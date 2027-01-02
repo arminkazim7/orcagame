@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-CUSTOM-001, OG-CUSTOM-002, OG-CUSTOM-003, OG-CUSTOM-004, OG-CUSTOM-005, OG-CUSTOM-006, OG-CUSTOM-007, OG-GAME-008."""
+"""Requirements referenced by this module: OG-CUSTOM-001, OG-CUSTOM-002, OG-CUSTOM-003, OG-CUSTOM-004, OG-CUSTOM-005, OG-CUSTOM-006, OG-CUSTOM-007, OG-GAME-008, OG-PERSIST-002."""
 
 from __future__ import annotations
 
@@ -3725,6 +3725,35 @@ def test_custom_ecosystem_restore_restarts_movable_objects_at_rest() -> None:
         source.stop()
         if restored is not None:
             restored.stop()
+
+
+def test_custom_ecosystem_restore_accepts_legacy_schema_one_root_positions() -> None:
+    document = from_campaign_level(create_campaign_level(20))
+    level = to_campaign_level(document)
+    source = Game(custom_level=level, custom_objective=document["objective"])
+    restored = Game(custom_level=level, custom_objective=document["objective"])
+    try:
+        assert source.movable_objects is not None
+        assert restored.movable_objects is not None
+        source.movable_objects.positions["west-root-weight"] = {
+            "x": 1200.0, "y": 345.0,
+        }
+
+        # Schema-1 checkpoints predate the top-level movable_objects payload;
+        # their root positions are carried by the puzzle's legacy field.
+        legacy_snapshot = source.snapshot_custom_ecosystem_state()
+        assert "west-root-weight" in legacy_snapshot["campaign_object_positions"]
+        legacy_snapshot.pop("movable_objects")
+
+        restored.restore_custom_ecosystem_state(legacy_snapshot)
+
+        assert restored.movable_objects.positions["west-root-weight"] == {
+            "x": 1200.0, "y": 345.0,
+        }
+        assert restored.movable_objects.ecosystem_velocities == {}
+    finally:
+        source.stop()
+        restored.stop()
 
 
 def test_custom_ecosystem_restore_rejects_invalid_movable_object_position_atomically() -> None:
