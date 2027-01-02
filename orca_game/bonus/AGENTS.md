@@ -198,7 +198,7 @@ The per-file module IDs identify the file that owns a contract. The feature IDs 
 | OG-BONUS-MOD-002 | `orca_game/bonus/bosses.py` | Implement seven Echo guardian rule engines and Convergence behavior with isolated JSON-able rule state, damage rules and HUD captions. | Requirement added here; bonus runtime tests. |
 | OG-BONUS-MOD-003 | `orca_game/bonus/data.py` | Preserve authored Echo/Convergence level, backdrop, puzzle and guardian constants as source-compatible static data; do not mutate shared templates. | Requirement added here; bonus data parity tests. |
 | OG-BONUS-MOD-004 | `orca_game/bonus/levels.py` | Build seven Echo levels and final Convergence arena from authored source data without leaking mutations between builds. | Requirement added here; bonus level tests. |
-| OG-BONUS-MOD-005 | `orca_game/bonus/AGENTS.md` | Define local source-of-truth, architecture, safety, testing, asset, workflow and handoff requirements for contributors to this scope. | File/path identified; payload-level or runtime verification remains pending. |
+| OG-BONUS-MOD-005 | `orca_game/bonus/AGENTS.md` | Define contributor rules for Echo and Convergence source authority, guardian-state safety, authored bonus data, runtime/test boundaries, asset use and handoff evidence. | File/path identified; payload-level or runtime verification remains pending. |
 
 
 ## Requirements-first generation gate
