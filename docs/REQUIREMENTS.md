@@ -4,12 +4,11 @@ Requirements for documentation, examples, repository configuration and retained 
 
 ## Per-file requirements
 
-Each row has a stable OG-DOC requirement ID. Active rows govern the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements. Rows explicitly labelled deprecated are historical ownership pointers only and are not normative requirements.
+Each row has a stable OG-DOC requirement ID and governs the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
 | OG-DOC-004 | `.gitignore` | Exclude local caches, build outputs and generated test artifacts without hiding authored source, fixtures or required reports. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-005 | `AGENTS.md` | Deprecated ownership pointer: the normative repository governance contract now lives in root `AGENTS.md`; retain this ID only for historical traceability. | Moved to the root owning guide; no longer normative here. |
 | OG-DOC-006 | `README.md` | Provide current player-facing installation, controls, campaign, mechanics and usage guidance consistent with runtime behavior. | Text content inspected in this pass. |
 | OG-DOC-007 | `docs/PARITY_AND_ACCEPTANCE.md` | Maintain the source-parity findings and separate automated, desktop, accessibility and Pygbag/browser acceptance gates. | Text content inspected in this pass. |
 | OG-DOC-008 | `docs/README.md` | Index maintained project documentation and distinguish current requirements from historical reports. | Text content inspected in this pass. |
@@ -31,9 +30,6 @@ Each row has a stable OG-DOC requirement ID. Active rows govern the documented p
 | OG-DOC-024 | `docs/project/architecture/handoffs/boss-png-discovery.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-025 | `docs/project/architecture/handoffs/boss-sprite-aspect-and-echo-draw-tests.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-026 | `docs/project/architecture/handoffs/ruin-colossus-echo-sprite-grid.md` | Record a specific implementation handoff: context, files, behavior, validation evidence and outstanding acceptance; template files define required structure. | File/path identified; payload-level or runtime verification remains pending. |
-| OG-DOC-027 | `docs/project/deployment/Dockerfile` | Deprecated ownership pointer: deployment image build/runtime dependencies and entry point are governed by OG-CI-009 in `.github/REQUIREMENTS.md`. | Moved to `.github/REQUIREMENTS.md` as OG-CI-009; retained only as a historical ID pointer. |
-| OG-DOC-028 | `docs/project/deployment/fly.toml` | Deprecated ownership pointer: Fly app/region/build/service deployment configuration is governed by OG-CI-010 in `.github/REQUIREMENTS.md`. | Moved to `.github/REQUIREMENTS.md` as OG-CI-010; retained only as a historical ID pointer. |
-| OG-DOC-029 | `docs/project/deployment/nginx.conf` | Deprecated ownership pointer: nginx static routing, MIME and fallback/cache deployment behavior is governed by OG-CI-011 in `.github/REQUIREMENTS.md`. | Moved to `.github/REQUIREMENTS.md` as OG-CI-011; retained only as a historical ID pointer. |
 | OG-DOC-030 | `docs/project/review-findings/01-foundation.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-031 | `docs/project/review-findings/02-game-core.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
 | OG-DOC-032 | `docs/project/review-findings/README.md` | Preserve structured source-review findings, severity, evidence, status and follow-up ownership without presenting stale findings as current verification. | File/path identified; payload-level or runtime verification remains pending. |
@@ -45,9 +41,6 @@ Each row has a stable OG-DOC requirement ID. Active rows govern the documented p
 | OG-DOC-038 | `examples/tutorial_reef.orcalevel.json` | Provide a valid, versioned .orcalevel authoring example that exercises its named objective, entities and supported custom-level schema. | Text content inspected in this pass. |
 | OG-DOC-039 | `examples/tutorial_reef.orcalevel.json.resume.json` | Provide a versioned custom-level resume fixture whose identity and state validate against the paired authored level and current resume schema. | Text content inspected in this pass. |
 | OG-DOC-040 | `pyproject.toml` | Declare supported Python version, runtime and optional dependencies, package discovery and pytest defaults. | Text content inspected in this pass. |
-| OG-DOC-041 | `test-reports/REPORT.md` | Deprecated ownership pointer: generated test-run reports are governed by OG-DOC-041 in `tests/REQUIREMENTS.md`. | Moved to `tests/REQUIREMENTS.md`; retained only as a historical ID pointer. |
-| OG-DOC-042 | `test-reports/junit.xml` | Deprecated ownership pointer: generated JUnit output is governed by OG-DOC-042 in `tests/REQUIREMENTS.md`. | Moved to `tests/REQUIREMENTS.md`; retained only as a historical ID pointer. |
-| OG-DOC-043 | `test-reports/report.json` | Deprecated ownership pointer: generated structured test output is governed by OG-DOC-043 in `tests/REQUIREMENTS.md`. | Moved to `tests/REQUIREMENTS.md`; retained only as a historical ID pointer. |
 
 | OG-DOC-044 | `docs/AGENTS.md` | Govern project/design/architecture documentation: normative source ownership, proposal/implemented/verified state separation, authored intent and truthful evidence boundaries. | Local docs-agent rules added. |
 | OG-DOC-045 | `docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md` | Define repository-wide requirement record, stable IDs, owning-document placement, source-generation sequence, bidirectional traceability and PR review gate. | Normative source-generation policy added. |
