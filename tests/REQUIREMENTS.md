@@ -118,6 +118,16 @@ Each test artifact has an OG-TEST-MOD-NNN locator ID. A module locator does not 
 
 | OG-TEST-MOD-106 | `tests/test_requirement_traceability.py` | Test that changed production Python and test files must carry a resolvable feature requirement ID in the header, that the ID belongs to the owning document, and that test modules have a per-file ownership row and reference a product/tool feature ID. | New guard tests added; execution pending. |
 
+## Generated test-report artifacts
+
+These root-level report outputs are test artifacts, not maintained documentation. Their generation/retention contract is owned here; archived historical reports under `docs/archive/` remain documentation artifacts.
+
+| Requirement ID | File | Requirement | Existing status note |
+|---|---|---|---|
+| OG-DOC-041 | `test-reports/REPORT.md` | Store generated test-run output only; generated counts must be reproducible and never manually treated as current test evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
+| OG-DOC-042 | `test-reports/junit.xml` | Store generated JUnit output only; preserve machine-readable test results and never treat stale reports as current execution evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
+| OG-DOC-043 | `test-reports/report.json` | Store generated structured test output only; generated counts must be reproducible and never manually treated as current test evidence. | Moved from the documentation index; regeneration and freshness validation remain separate checks. |
+
 ## Test execution and evidence
 
 - Run the focused module first, then the complete pytest suite and compile check.
