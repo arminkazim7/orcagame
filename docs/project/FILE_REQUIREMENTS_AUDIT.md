@@ -14,14 +14,14 @@ Scope snapshot on the requirements-first candidate branch: 93 Python files under
 
 | File | Requirement / implementation contract | Status / verification |
 |---|---|---|
-| `main.py` | Select the game or editor entry point from explicit desktop arguments/browser query; keep browser detection deterministic and do not launch the editor accidentally. | Requirement added here; tests `test_editor_browser.py` / editor acceptance. |
-| `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults or creating duplicate runtime actors. | Requirement added here; fixture behavior needs suite validation. |
+| `main.py` | Select the game or editor entry point from explicit desktop arguments/browser query; keep browser detection deterministic and do not launch the editor accidentally. | Normative owner: root `AGENTS.md` (stable ID OG-DOC-001); browser/acceptance tests are evidence, not the contract. |
+| `conftest.py` | Configure deterministic, headless Pygame test fixtures without mutating production defaults or creating duplicate runtime actors. | Normative owner: `tests/REQUIREMENTS.md` (stable ID OG-DOC-002); fixture behavior still needs execution validation. |
 | `orca_game/__init__.py` | Expose package identity/version only; importing the package must not initialize SDL, open windows, or start runtime services. | Requirement added here; import smoke check. |
 | `orca_game/bonus/__init__.py` | Export the stable public API for Echo level builders, guardian rules and authored bonus data without runtime side effects. | Requirement added here; bonus API tests. |
 | `orca_game/editor/__init__.py` | Keep editor package import lightweight and side-effect free. | Requirement added here; import smoke check. |
 | `orca_game/editor/__main__.py` | Delegate module execution to the editor entry point without duplicating bootstrap behavior. | Requirement added here; desktop editor launch acceptance. |
 | `tools/benchmark_world_map.py` | Measure cached world-map steady-state rendering under documented SDL dummy settings and report reproducible timing; benchmark is evidence, not a functional test. | Requirement added here; WMP-002 pending measured run. |
-| `review_004_orca_game_world_map.py` | Reproducibly generate/update the world-map review findings and ledger link; dry-run must not write, and generated checklists must preserve completed items. | Requirement added here; script-specific dry-run/write behavior still needs execution verification. |
+| `review_004_orca_game_world_map.py` | Reproducibly generate/update the world-map review findings and ledger link; dry-run must not write, and generated checklists must preserve completed items. | Normative owner: `tools/REQUIREMENTS.md` (stable ID OG-DOC-003); dry-run/write and repeatability checks remain unexecuted. |
 | `tools/integrate_boss_sprite.py` | Legacy Coral Warden-only installer: accept the documented 4×6, 2048×3072 atlas and install it as `assets/bosses/coral-warden/sheet.png`; reject other dimensions. It is not a generic installer for the newer 6×6 Echo atlases, which use their own asset registration/rasterization path. | Source inspected; fixed 4×6 scope confirmed. Keep the tool-specific contract separate from runtime per-boss atlas metadata. |
 | `tools/render_alternative_boss_pngs.py` | Rasterize only variants whose SVG is authoritative; use each variant's declared grid and never replace a custom 6×6 PNG with a 4×6 SVG raster. Validate dimensions, alpha and frame layout against boss_sprites metadata before writing. | Text inspected; current fixed 2048×3072 output does not encode per-variant columns and can overwrite six-column custom PNGs. |
 | `tools/test_report.py` | Parse test reports defensively, distinguish failures/skips/missing data and never treat stale archived reports as the current test baseline. | Requirement added here; report parser tests. |
@@ -508,6 +508,8 @@ Reviewed tests/test_wp7_engine_hardening.py, tests/test_save_data.py, tests/test
 
 
 ## Local requirement ownership map
+
+The root entry point is owned by root `AGENTS.md` (OG-DOC-001); root `conftest.py` is owned by `tests/REQUIREMENTS.md` (OG-DOC-002); and the root-level world-map review script is owned by `tools/REQUIREMENTS.md` (OG-DOC-003). Their IDs are preserved for traceability, but their normative text has been moved out of the documentation requirements file.
 
 The file inventory below remains the repository-wide traceability index. Day-to-day requirements are also placed beside their owning areas:
 
