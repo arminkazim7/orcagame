@@ -137,7 +137,10 @@ def _number(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise LevelFileError(f"{label} must be a number")
-    result = float(value)
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise LevelFileError(f"{label} must be finite") from exc
     if not math.isfinite(result):
         raise LevelFileError(f"{label} must be finite")
     if minimum is not None and result < minimum:
