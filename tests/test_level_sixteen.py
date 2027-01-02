@@ -461,6 +461,8 @@ def test_level_sixteen_puzzle_states_reject_boolean_integer_and_float_aliases():
     assert player.vx == 0.0
     assert player.vy == 0.0
     assert puzzle.sonar(at(2500, 330)) == ()
+    # The update derives cradle occupancy from the live core position.
+    puzzle.states["north-pressure-cradle"] = True
 
     puzzle.interact(at(1450, 335))
     assert puzzle.states["north-deflector"] == 1
