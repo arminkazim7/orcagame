@@ -226,6 +226,10 @@ class Renderer:
                     ring_radius = max(1, round(radius * ring / 16))
                     alpha = max(1, round(intensity * (17 - ring) / 17 * 0.65))
                     pygame.draw.circle(glow, (*source.colour, alpha), (radius, radius), ring_radius)
+                # Custom levels can supply many distinct glow keys over time.
+                # Evict the oldest entry so this render-only cache stays bounded.
+                if len(self._glow_cache) >= 128:
+                    self._glow_cache.pop(next(iter(self._glow_cache)))
                 self._glow_cache[key] = glow
             screen.blit(glow, (round(x) - radius, round(y) - radius))
 
