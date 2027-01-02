@@ -383,7 +383,8 @@ EOF`
 - [ ] **WMP-002** · Medium · Static atlas layers are cached; steady-state performance acceptance remains unverified
   - Evidence: `draw_world_map` now caches the full static atlas surface by size, pixel format, accessibility mode and completion/access state, then blits it on later frames. The changing footer and selected-node ring are redrawn separately. `test_repeated_atlas_draw_uses_cached_pixels_and_selection_overlay` checks stable repeated output, and `test_atlas_static_cache_rebuilds_only_when_visual_state_changes` checks that selection-only changes do not rebuild the static atlas while completion-state changes do.
   - Remaining impact: The prior 9.66 ms measurement predates the static-surface cache. Current steady-state cost, especially the dynamic footer, has not yet been measured on the current implementation.
-  - Remaining acceptance: Run `python3 -m tools.benchmark_world_map` at 960×540 and record a result below 3 ms/frame; compare the cached output against the uncached static render plus dynamic selection/footer layers in a pixel-equivalence test before closing this finding.
+  - Pixel-equivalence coverage: `test_cached_static_atlas_matches_uncached_render` compares the cached static surface byte-for-byte with a direct uncached `_render_world_map` render at 960×540, including high-contrast, large-text and mixed completion-state inputs. The existing repeated-draw test separately checks that the selected overlay changes and remains stable for repeated selection.
+  - Remaining acceptance: Run `python3 -m tools.benchmark_world_map` at 960×540 and record a result below 3 ms/frame before closing this finding. The new and existing tests have not been executed in this environment.
   - Benchmark: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 -m tools.benchmark_world_map`
   - Related: `orca_game/world_map.py`, `tools/benchmark_world_map.py`, `tests/test_world_map.py`
 
