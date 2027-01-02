@@ -808,7 +808,26 @@ def _apply_ep7_action(self: Any, scope: str, path: str, index: int, action: str)
     elif action == "down" and index + 1 < len(values):
         values[index + 1], values[index] = values[index], values[index + 1]
     elif action == "insert":
-        values.insert(index + 1, copy.deepcopy(values[index]))
+        inserted = copy.deepcopy(values[index])
+        if scope == "profile" and isinstance(inserted, dict):
+            if path == "species":
+                base = str(inserted.get("species_id", "species")) or "species"
+                used = set(_species_ids(self))
+                candidate = f"{base}-copy"
+                suffix = 2
+                while candidate in used:
+                    candidate = f"{base}-copy-{suffix}"
+                    suffix += 1
+                inserted["species_id"] = candidate
+            elif path == "relationships":
+                inserted["id"] = self._unique_id("hunt")
+            elif path == "roster":
+                inserted["id"] = self._unique_id("creature")
+                inserted.pop("recovery_target", None)
+                profile = self.doc.get("predator_prey", {})
+                if isinstance(profile, dict):
+                    profile.get("recovery_targets", {}).pop(str(values[index].get("id")), None)
+        values.insert(index + 1, inserted)
     self.dirty = True
     self.message = f"Updated {path.replace('_', ' ')}"
 
