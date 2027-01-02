@@ -1991,7 +1991,7 @@ def _validate_campaign_provenance(data: Mapping[str, Any]) -> list[ValidationIss
     issues: list[ValidationIssue] = []
     try:
         provenance = _mapping(raw, "campaign_provenance")
-        if provenance.get("schema_version") != 1:
+        if type(provenance.get("schema_version")) is not int or provenance.get("schema_version") != 1:
             issues.append(ValidationIssue(
                 "error", "campaign_provenance.schema_version must be 1",
                 "campaign_provenance",
@@ -2034,7 +2034,7 @@ def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssu
     issues: list[ValidationIssue] = []
     try:
         mechanics = _mapping(raw, "campaign_mechanics")
-        if mechanics.get("schema_version") != 1:
+        if type(mechanics.get("schema_version")) is not int or mechanics.get("schema_version") != 1:
             issues.append(ValidationIssue(
                 "error", "campaign_mechanics.schema_version must be 1", "campaign_mechanics"
             ))
@@ -2096,7 +2096,7 @@ def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     try:
         snapshot = _mapping(raw, "authored_puzzle")
-        if snapshot.get("schema_version") != 1:
+        if type(snapshot.get("schema_version")) is not int or snapshot.get("schema_version") != 1:
             issues.append(ValidationIssue("error", "authored_puzzle.schema_version must be 1"))
         level = snapshot.get("campaign_level")
         if type(level) is not int or not 1 <= level <= 21:
@@ -2638,7 +2638,7 @@ def _validate_predator_prey(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 "error", f"predator_prey has unknown properties: {', '.join(sorted(unknown))}",
                 "predator_prey",
             ))
-        if profile.get("schema_version") != 1:
+        if type(profile.get("schema_version")) is not int or profile.get("schema_version") != 1:
             issues.append(ValidationIssue(
                 "error", "predator_prey.schema_version must be 1", "predator_prey"
             ))
