@@ -4,7 +4,7 @@ Requirements for documentation, examples, repository configuration and retained 
 
 ## Per-file requirements
 
-Each row has a stable OG-DOC requirement ID. It governs the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
+Each row has a stable OG-DOC requirement ID. Active rows govern the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements. Rows explicitly labelled deprecated are historical ownership pointers only and are not normative requirements.
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
