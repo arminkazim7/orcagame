@@ -1,4 +1,4 @@
-"""Requirements referenced by this module: OG-CUSTOM-001, OG-CUSTOM-002, OG-CUSTOM-003, OG-CUSTOM-004, OG-CUSTOM-005, OG-CUSTOM-006, OG-CUSTOM-007, OG-GAME-008."""
+"""Requirements referenced by this module: OG-CUSTOM-001, OG-CUSTOM-002, OG-CUSTOM-003, OG-CUSTOM-004, OG-CUSTOM-005, OG-CUSTOM-006, OG-CUSTOM-007, OG-GAME-008, OG-PERSIST-002."""
 
 from __future__ import annotations
 
