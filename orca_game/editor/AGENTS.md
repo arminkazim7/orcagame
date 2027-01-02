@@ -21,6 +21,8 @@ All existing OG-EDITOR-REQ-001 through OG-EDITOR-REQ-017 entries below describe 
 10. [OG-EDITOR-REQ-010] **Docs truthfulness.** Update the remaining packages and C4 in this file in the same change as behaviour, and state what was run and what was not.
 11. [OG-EDITOR-REQ-011] **Accessible focus output.** Route standalone editor focus transitions through `orca_game.narration.Narrator`, the same desktop screen-reader/Braille and browser speech adapter used by the game. Announce palette/search, canvas selection, inspector rows and choices, menus/context menus, draw-order navigation and dialogs. Keep speech opt-in, persist the setting, and provide Ctrl+Alt+N to toggle it.
 
+12. [OG-EDITOR-REQ-018] **Dialog clipboard text encoding.** Copy/cut writes the selected dialog text to Pygame's `SCRAP_TEXT` clipboard as UTF-8 bytes terminated by NUL. Paste reads the first NUL-terminated byte sequence and decodes UTF-8 with replacement for malformed sequences; unavailable clipboard data must fail safely without crashing.
+
 ## Launch, runtime rules and campaign-adapter notes
 - Run: `python main.py --editor [path]` opens the editor; `python main.py --level path.orcalevel.json` plays a custom level. CI for the editor: `.github/workflows/editor-acceptance.yml` (plus the import check in `pygame-port.yml`).
 - Custom levels use internal level number `0`; never add a `level_number ==` branch a custom run can reach without recording it in `tests/test_wp7_engine_hardening.py`.
