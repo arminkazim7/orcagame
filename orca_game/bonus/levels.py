@@ -1,5 +1,7 @@
 """Bonus (Echo) level builders: a port of createBonusLevel / createFinalLevel from src/worlds/levels.js.
 
+Requirements: OG-BONUS-001, OG-BONUS-002, OG-BONUS-003, OG-BONUS-004.
+
 Bonus stage n is built from campaign level n*3, so this module also contains the slice of
 createLevel() that those seven source levels need (platform filtering, enemy/pickup snapping,
 boss arena, world metadata). Everything returns plain dicts shaped like the JS objects.
@@ -63,6 +65,8 @@ def _bioluminescence(number: int):
 def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=0,
                 enemy_spawn=False, avoid_hazards=False):
     """Port of nearestFloor(): the closest standable x on any platform, honouring clearances."""
+    if not isinstance(platforms, (list, tuple)) or not platforms:
+        raise ValueError("Floor placement requires at least one solid platform.")
     inset = 20 if enemy_spawn else 12
     trailing = 50 if enemy_spawn else 42
     candidates = []
@@ -84,12 +88,16 @@ def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=
     for platform in platforms:
         min_x = platform["x"] + inset
         max_x = platform["x"] + platform["w"] - trailing
+        if max_x < min_x:
+            continue
         add(platform, max(min_x, min(max_x, authored_x)))
         x = min_x
         while x <= max_x:
             add(platform, x)
             x += 20
 
+    if not candidates:
+        raise ValueError("No solid platform is wide enough for safe floor placement.")
     safe = [c for c in candidates
             if c["clearance"] >= min_device_clearance and (not avoid_hazards or c["hazardClearance"] >= 0)]
     pool = safe or candidates
@@ -99,13 +107,17 @@ def _near_floor(platforms, hazards, device_xs, authored_x, min_device_clearance=
 
 def create_level(number: int) -> dict:
     """createLevel() for the campaign levels that feed the bonus stages (3, 6, ..., 21)."""
-    if number not in SOURCE_LEVELS:
+    if type(number) is not int or number not in SOURCE_LEVELS:
         raise ValueError(f"Only levels {sorted(SOURCE_LEVELS)} are bundled as bonus sources, got {number}")
     authored = copy.deepcopy(SOURCE_LEVELS[number])
     world_index = (number - 1) // 3
-    world = WORLDS[world_index]
+    # Builder results are mutable runtime documents; detach nested world/theme data
+    # so editing one generated stage cannot mutate the module-level authoring catalog.
+    world = copy.deepcopy(WORLDS[world_index])
 
     platforms = [p for p in authored["platforms"] if p and not p.get("oneWay")]
+    if not platforms:
+        raise ValueError(f"Source level {number} has no solid platform for placement or boss arena.")
     hazards, decorations, pickups = authored["hazards"], authored["decorations"], authored["pickups"]
     # Receivers don't occupy floor space, so enemy spawns only avoid the other devices.
     device_xs = [d["x"] for d in CAMPAIGN_DEVICES[number] if d["type"] != "receiver"]
@@ -142,16 +154,17 @@ def create_level(number: int) -> dict:
         "bioluminescence": _bioluminescence(number),
         "boss": {"world": world_index + 1, "id": world["bossId"],
                  "arena": {"x": boss_floor["x"], "y": GROUND_Y, "w": boss_floor["w"], "h": 210}},
-        "background": world["palette"], "theme": WORLD_THEMES[world["id"]],
+        "background": world["palette"], "theme": copy.deepcopy(WORLD_THEMES[world["id"]]),
     }
 
 
 def create_bonus_level(index: int) -> dict:
     """Bonus stage 1-7 ("Echo" levels): campaign level index*3 with its own puzzle, boss and look."""
-    if not isinstance(index, int) or isinstance(index, bool) or not 1 <= index <= TOTAL_BONUS_STAGES:
+    if type(index) is not int or not 1 <= index <= TOTAL_BONUS_STAGES:
         raise ValueError("Bonus stage must be between 1 and 7")
     source = create_level(index * 3)
-    backdrop = BONUS_BACKDROPS[index - 1]
+    # Backdrops contain nested palette/theme dictionaries; each returned stage owns them.
+    backdrop = copy.deepcopy(BONUS_BACKDROPS[index - 1])
     level = dict(source)
     level.update({
         "id": f"bonus-{index:02d}", "bonus": True, "bonusIndex": index,
@@ -163,8 +176,8 @@ def create_bonus_level(index: int) -> dict:
         # Every other hazard is nudged 180px east so the route differs from the campaign level.
         "hazards": [{**h, "id": f"bonus-{index}-{h['id']}", "x": h["x"] + (180 if i % 2 == 0 else 0)}
                     for i, h in enumerate(source["hazards"])],
-        "platforms": [{**p, "y": max(300, p["y"] + (12 if i % 2 else -10))} if p.get("oneWay") else dict(p)
-                      for i, p in enumerate(source["platforms"])],
+        # Campaign source builders retain solid platforms only; Echo geometry stays identical.
+        "platforms": [dict(p) for p in source["platforms"]],
         "enemySpawnPoints": [dict(p) for p in source["enemySpawnPoints"]],
         "boss": {**source["boss"], "id": BONUS_BOSS_IDS[index - 1], "arena": dict(source["boss"]["arena"])},
         "background": backdrop["palette"], "theme": backdrop["theme"], "bonusBackdrop": backdrop,

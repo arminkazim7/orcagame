@@ -1,4 +1,7 @@
-"""Colossus Sanctuary puzzle and sonar weakness port for campaign level six."""
+"""Colossus Sanctuary puzzle and sonar weakness port for campaign level six.
+
+Requirements: OG-L06-001.
+"""
 
 from __future__ import annotations
 
@@ -85,17 +88,23 @@ class LevelSixPuzzle:
     def core_y(self) -> float:
         return self.core_positions["colossus-magnetic-core"]["y"]
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
         return all(
-            self.states[key] == expected
+            self._matches_state(self.states[key], expected)
             for key, expected in LEVEL_SIX_REQUIRED
         )
 
     @property
     def progress(self) -> tuple[int, int]:
         complete = sum(
-            self.states[key] == expected for key, expected in LEVEL_SIX_REQUIRED
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_SIX_REQUIRED
         )
         return complete, len(LEVEL_SIX_REQUIRED)
 
@@ -122,17 +131,17 @@ class LevelSixPuzzle:
                    "colossus-core-cradle-east", "colossus-prism"):
             return False
         if key == "weight-gallery":
-            return self.states[key] != 1
+            return not self._matches_state(self.states[key], 1)
         if key == "colossus-magnetic-core":
-            return self.states[key] != 2
+            return not self._matches_state(self.states[key], 2)
         if key == "colossus-attractor":
-            return self.states[key] != 1
+            return not self._matches_state(self.states[key], 1)
         if key == "colossus-repeller":
             return self.states[key] != 2
         if key == "observatory-mirror":
             return self.states[key] != 2
         if key in ("engine-valve-a", "engine-valve-b"):
-            return not bool(self.states[key])
+            return not self._matches_state(self.states[key], True)
         return False
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
@@ -166,15 +175,15 @@ class LevelSixPuzzle:
             self.states[key] = 1
             self.last_hint = "Western magnetic coil set to attract."
         elif key == "colossus-magnetic-core":
-            if not self.states["colossus-core-cradle-west"] and self.states["colossus-attractor"] != 1:
+            if not self._matches_state(self.states["colossus-core-cradle-west"], True) and not self._matches_state(self.states["colossus-attractor"], 1):
                 self.last_hint = "Set the western coil to attract before moving the core."
                 return self.last_hint
-            if self.states["colossus-core-cradle-west"] and self.states["colossus-repeller"] != 2:
+            if self._matches_state(self.states["colossus-core-cradle-west"], True) and not self._matches_state(self.states["colossus-repeller"], 2):
                 self.last_hint = "Set the eastern coil to repel before moving the core east."
                 return self.last_hint
             self.last_hint = "Swim into the magnetic core while the coils guide it between the cradles."
         elif key == "colossus-repeller":
-            if not self.states["colossus-core-cradle-west"]:
+            if not self._matches_state(self.states["colossus-core-cradle-west"], True):
                 self.last_hint = "Attract the magnetic core into the western cradle first."
                 return self.last_hint
             self.states[key] = (int(self.states[key]) + 1) % 3
@@ -207,10 +216,10 @@ class LevelSixPuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
         cx, cy = player.center_x, player.center_y
-        if self.states["engine-valve-a"] and 5600 <= cx <= 6000 and 280 <= cy <= 455:
+        if self._matches_state(self.states["engine-valve-a"], True) and 5600 <= cx <= 6000 and 280 <= cy <= 455:
             player.current_flow_x = 90.0
             player.current_flow_y = -12.0
-        elif self.states["engine-valve-b"] and 6000 <= cx <= 6400 and 280 <= cy <= 455:
+        elif self._matches_state(self.states["engine-valve-b"], True) and 6000 <= cx <= 6400 and 280 <= cy <= 455:
             player.current_flow_x = 105.0
             player.current_flow_y = 12.0
 
@@ -222,12 +231,12 @@ class LevelSixPuzzle:
         self.core_objects.positions = self.core_positions
         source_states = {
             "colossus-attractor": (
-                self.states["colossus-attractor"] == 1
-                and not self.states["colossus-core-cradle-west"]
+                self._matches_state(self.states["colossus-attractor"], 1)
+                and not self._matches_state(self.states["colossus-core-cradle-west"], True)
             ),
             "colossus-repeller": (
-                self.states["colossus-repeller"] == 2
-                and self.states["colossus-core-cradle-west"]
+                self._matches_state(self.states["colossus-repeller"], 2)
+                and self._matches_state(self.states["colossus-core-cradle-west"], True)
             ),
         }
         stops = self.core_objects.step(
@@ -240,11 +249,11 @@ class LevelSixPuzzle:
         # as soon as the core starts moving east, stranding it between cradles.
         core_position = self.core_positions["colossus-magnetic-core"]
         self.states["colossus-core-cradle-west"] = (
-            bool(self.states["colossus-core-cradle-west"])
+            self._matches_state(self.states["colossus-core-cradle-west"], True)
             or inside_plate(core_position, CORE_WEST_CRADLE)
         )
         self.states["colossus-core-cradle-east"] = (
-            bool(self.states["colossus-core-cradle-east"])
+            self._matches_state(self.states["colossus-core-cradle-east"], True)
             or inside_plate(core_position, CORE_EAST_CRADLE)
         )
         self.states["colossus-prism"] = False
@@ -268,8 +277,8 @@ class LevelSixPuzzle:
         })
 
         if (
-            self.states["colossus-core-cradle-east"]
-            and self.states["observatory-mirror"] == 2
+            self._matches_state(self.states["colossus-core-cradle-east"], True)
+            and self._matches_state(self.states["observatory-mirror"], 2)
         ):
             nx, ny = -0.11, 0.994
             normal_length = math.hypot(nx, ny)

@@ -1,4 +1,7 @@
-"""Shared bearing, range and screen-edge helpers for sonar feedback."""
+"""Shared bearing, range and screen-edge helpers for sonar feedback.
+
+Requirements: OG-SONAR-001.
+"""
 
 from __future__ import annotations
 

@@ -1,15 +1,19 @@
+"""Requirements referenced by this module: OG-L13-001, OG-L13-002, OG-L13-003, OG-LIGHT-001, OG-ENV-001."""
+
 from __future__ import annotations
 
 import pygame
 
 from orca_game.game import Game
 from orca_game.level_thirteen import (
+    BREATH_HOLES,
     LEVEL_THIRTEEN_REQUIRED,
     LevelThirteenPuzzle,
 )
 from orca_game.models import Player
 from orca_game.world import create_campaign_level
 from orca_game.app import LEVEL_KEYS
+from orca_game.surface import arctic_surface_profile
 
 
 def at(x: float, y: float) -> Player:
@@ -123,3 +127,57 @@ def test_level_thirteen_authored_layout_runtime_and_f13_shortcut():
     assert isinstance(game.puzzle, LevelThirteenPuzzle)
     assert len(BREATH_HOLES) == 5
     assert LEVEL_KEYS[pygame.K_F13] == 13
+
+
+
+def test_level_thirteen_breath_holes_match_surface_profile_and_keep_diver_budgets_independent():
+    profile = arctic_surface_profile()
+    assert BREATH_HOLES == tuple((x, y, width, height) for _, x, y, width, height in profile.holes)
+
+    game = Game(level_number=13, coop=True)
+    breath_system = game.breath_system
+    assert breath_system is not None
+    assert tuple(
+        (pocket.x, pocket.y, pocket.width, pocket.height)
+        for pocket in breath_system.pockets
+    ) == BREATH_HOLES
+    assert breath_system.zone == (0.0, profile.waterline_y, float(game.world.width),
+                                  float(game.world.height) - profile.waterline_y)
+    assert (breath_system.max_air, breath_system.drain_per_second,
+            breath_system.refill_per_second, breath_system.warning_at,
+            breath_system.grace_seconds, breath_system.damage_interval_seconds) == (
+                100.0, 4.0, 40.0, 30.0, 5.0, 2.5
+            )
+
+    partner = game.partner
+    assert partner is not None
+    submerged = at(100, 400)
+    breathing_hole = at(
+        breath_system.pockets[0].x + breath_system.pockets[0].width / 2,
+        breath_system.pockets[0].y + breath_system.pockets[0].height / 2,
+    )
+    breath_system.update(submerged, 5.0, 0)
+    breath_system.update(breathing_hole, 1.0, 1)
+    assert breath_system.state_for(0).air == 80.0
+    assert breath_system.state_for(1).air == 100.0
+
+
+
+def test_level_thirteen_rejects_bool_integer_aliases_and_recovers_invalid_mirror_state():
+    puzzle = LevelThirteenPuzzle()
+    puzzle.states["shore-mirror"] = True
+
+    assert puzzle.progress == (0, len(LEVEL_THIRTEEN_REQUIRED))
+    assert puzzle.completed is False
+    puzzle.interact(at(700, 340))
+    assert puzzle.states["shore-mirror"] == 1
+
+    puzzle.states["shore-prism"] = 1
+    puzzle.states["shore-ice-prism"] = True
+    assert puzzle._dependencies_met("blue-mirror") is False
+
+    puzzle.states["hidden-frost-receiver"] = 1
+    puzzle.states["aurora-mirror"] = 2
+    puzzle._refresh_light_network()
+    assert puzzle.states["aurora-prism"] is False
+    assert puzzle.completed is False

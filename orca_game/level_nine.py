@@ -1,4 +1,7 @@
-"""Rift Below puzzle and sonar weakness port for campaign level nine."""
+"""Rift Below puzzle and sonar weakness port for campaign level nine.
+
+Requirements: OG-L09-001.
+"""
 
 from __future__ import annotations
 
@@ -79,24 +82,36 @@ class LevelNinePuzzle:
         position = self.crystal_positions["rift-resonant-crystal"]
         return position["x"], position["y"]
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_NINE_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_NINE_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        solved = sum(self.states[key] == expected for key, expected in LEVEL_NINE_REQUIRED)
+        solved = sum(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_NINE_REQUIRED
+        )
         return solved, len(LEVEL_NINE_REQUIRED)
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         best = None
         best_distance = self.interaction_radius
         for device in self.devices:
-            if self.states[device.id] is True:
+            if device.id == "rift-resonant-crystal":
+                if self._matches_state(self.states[device.id], 1):
+                    continue
+            elif self._matches_state(self.states[device.id], True):
                 continue
             if device.hidden and device.id not in self.revealed:
-                continue
-            if device.id == "rift-resonant-crystal" and self.states[device.id] == 1:
                 continue
             x, y = self.crystal_position if device.id == "rift-resonant-crystal" else (device.x, device.y)
             distance = math.hypot(player.center_x - x, player.center_y - y)
@@ -164,10 +179,14 @@ class LevelNinePuzzle:
     def update(self, delta_time: float, players: tuple[Player | None, ...] = ()) -> None:
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - max(0.0, delta_time))
         self.crystal_objects.positions = self.crystal_positions
-        locked = frozenset(("rift-resonant-crystal",)) if self.states["current-anchor"] else frozenset()
+        locked = (
+            frozenset(("rift-resonant-crystal",))
+            if self._matches_state(self.states["current-anchor"], True)
+            else frozenset()
+        )
         stops = self.crystal_objects.step(delta_time, players, {}, locked=locked)
         self.states["rift-resonant-crystal"] = max(0, stops["rift-resonant-crystal"])
-        if self.states["rift-resonant-crystal"] == 1 and inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
+        if self._matches_state(self.states["rift-resonant-crystal"], 1) and inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
             self.states["current-anchor"] = True
             self.revealed.add("current-anchor")
             self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."

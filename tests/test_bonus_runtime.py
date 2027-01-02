@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-BONUS-101, OG-BONUS-102, OG-BONUS-103, OG-BONUS-104, OG-BONUS-105, OG-BONUS-106, OG-BONUS-107, OG-BONUS-108, OG-BONUS-109, OG-BONUS-110, OG-BONUS-111, OG-BONUS-112, OG-BONUS-113, OG-BONUS-114."""
+
 from orca_game.bonus_runtime import BonusProjectile, EchoEncounter, EchoPuzzle, create_echo_world
 from orca_game.game import Game
 from orca_game.models import Player, Projectile
@@ -402,3 +404,160 @@ def test_echo_guardian_targets_nearest_diver_and_projectiles_hit_either_player()
     hits = encounter.update(1 / 60, (player_one, player_two), [], 4800, 840)
     assert hits == [("Echo guardian projectile", player_two)]
     assert not encounter.projectiles
+
+
+def test_echo_puzzle_required_progress_and_device_prerequisites_are_type_strict():
+    puzzle = EchoPuzzle(1)
+    puzzle.definition["required"] = [{"deviceId": "gate", "value": True}]
+    puzzle.states["gate"] = 1
+
+    assert puzzle.progress == (0, 1)
+    assert not puzzle.completed
+    assert not puzzle._requirements_met({
+        "requiresDevices": [{"deviceId": "gate", "value": True}]
+    })
+
+    puzzle.states["gate"] = True
+    assert puzzle.progress == (1, 1)
+    assert puzzle.completed
+    assert puzzle._requirements_met({
+        "requiresDevices": [{"deviceId": "gate", "value": True}]
+    })
+
+
+def test_echo_plate_and_magnetic_field_gates_are_type_strict():
+    puzzle = EchoPuzzle(1)
+    puzzle.definition = {
+        "devices": [{
+            "id": "plate",
+            "type": "plate",
+            "linkedObject": "object",
+            "target": True,
+        }],
+        "lightNetwork": {},
+        "magneticFields": [{
+            "id": "field",
+            "when": {"deviceId": "object", "value": True},
+        }],
+    }
+    puzzle.states = {"object": 1}
+
+    puzzle._refresh_plates()
+    assert puzzle.states["plate"] is False
+    assert not puzzle._field_is_active("field")
+
+    puzzle.states["object"] = True
+    puzzle._refresh_plates()
+    assert puzzle.states["plate"] is True
+    assert puzzle._field_is_active("field")
+
+
+def test_echo_current_device_and_phase_gates_are_type_strict():
+    puzzle = EchoPuzzle(1)
+    player = Player(x=100, y=100)
+    puzzle.definition["currents"] = [{
+        "x": 0, "y": 0, "w": 500, "h": 500, "vx": 100, "vy": 0,
+        "when": {"deviceId": "switch", "value": True},
+    }]
+    puzzle.states["switch"] = 1
+
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+    puzzle.states["switch"] = True
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 100
+
+    puzzle.definition["currents"] = [{
+        "x": 0, "y": 0, "w": 500, "h": 500, "vx": 100, "vy": 0,
+        "when": {"phaseId": "surge", "active": 1},
+    }]
+    puzzle.phase_active = True
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+
+    puzzle.definition["currents"][0]["when"]["active"] = True
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 100
+
+
+def test_echo_puzzle_typed_state_matching_rejects_inverse_and_missing_values():
+    puzzle = EchoPuzzle(1)
+    puzzle.states["state"] = 0
+
+    assert not puzzle._state_matches("state", False)
+    assert not puzzle._state_matches("missing", False)
+
+    puzzle.states["state"] = False
+    assert puzzle._state_matches("state", False)
+
+
+
+def test_echo_stage_adapters_reject_boolean_and_out_of_range_stage_ids():
+    import pytest
+    from orca_game.bonus_runtime import create_echo_world
+
+    for stage in (True, 0, 9, 1.0, "1"):
+        with pytest.raises(ValueError, match="integer from 1 through 8"):
+            EchoPuzzle(stage)
+        with pytest.raises(ValueError, match="integer from 1 through 8"):
+            create_echo_world(stage)
+
+
+def test_echo_puzzle_update_and_seedshot_reject_non_finite_inputs():
+    import pytest
+
+    puzzle = EchoPuzzle(1)
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        puzzle.update(float("nan"))
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        puzzle.update(True)
+    with pytest.raises(ValueError, match="finite numbers"):
+        puzzle.activate_projectile(float("inf"), 10)
+
+
+def test_echo_encounter_rejects_invalid_stage_arena_difficulty_and_update_inputs():
+    import pytest
+
+    for stage, arena, difficulty in (
+        (True, (0, 0, 100, 100), "easy"),
+        (9, (0, 0, 100, 100), "easy"),
+        (1, (0, 0, float("nan"), 100), "easy"),
+        (1, (0, 0, 100, 100), "normal"),
+    ):
+        with pytest.raises(ValueError):
+            EchoEncounter(stage, arena, difficulty)
+
+    encounter = EchoEncounter(1, (0, 0, 1000, 210))
+    player = Player(x=100, y=100)
+    for delta in (True, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite non-negative delta"):
+            encounter.update(delta, player, [], 1000, 840)
+    with pytest.raises(ValueError, match="positive world bounds"):
+        encounter.update(0.1, player, [], 0, 840)
+
+
+def test_echo_resume_rejects_impossible_defeat_phase_and_projectile_records():
+    import copy
+
+    encounter = EchoEncounter(1, (0, 0, 1000, 210))
+    snapshot = encounter.resume_state()
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["boss"]["defeated"] = True
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["boss"]["phase"] = 2
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid = copy.deepcopy(snapshot)
+    invalid["projectiles"] = [{
+        "x": 10.0, "y": 10.0, "vx": 0.0, "vy": 0.0, "damage": 1,
+        "gravity": 0.0, "colour": [255, 255, 255], "radius": 65.0,
+        "ttl": 1.0, "alive": True,
+    }]
+    assert not encounter.validate_resume_state(invalid)
+
+    invalid["projectiles"][0]["radius"] = 6.0
+    invalid["projectiles"][0]["ttl"] = 31.0
+    assert not encounter.validate_resume_state(invalid)

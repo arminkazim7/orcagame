@@ -1,4 +1,7 @@
-"""Load and animate the seven original campaign guardian sprite sheets."""
+"""Load and animate the seven original campaign guardian sprite sheets.
+
+Requirements: OG-SPRITE-001, OG-SPRITE-002, OG-SPRITE-003, OG-SPRITE-004, OG-SPRITE-005.
+"""
 
 from __future__ import annotations
 
@@ -24,6 +27,8 @@ BOSS_SPRITE_IDS = BOSS_IDS + ECHO_BOSS_IDS + (CONVERGENCE_BOSS_ID,)
 COLUMNS = 4
 ROWS = 6
 FRAME_SIZE = 512
+# These Echo PNG atlases are 6×6 exports; other uploaded PNG atlases use 4×6.
+PNG_COLUMNS = {"coral-warden-ascendant": 6, "ruin-colossus-echo": 6}
 STATE_ROWS = {
     "idle": 0,
     "move": 1,
@@ -32,6 +37,13 @@ STATE_ROWS = {
     "hurt": 4,
     "defeat": 5,
 }
+
+
+def _fit_frame(frame: pygame.Surface, max_size: int) -> tuple[int, int]:
+    """Return dimensions that fit within a square without distorting the artwork."""
+    width, height = frame.get_size()
+    scale = max_size / max(width, height)
+    return max(1, round(width * scale)), max(1, round(height * scale))
 
 
 def choose_boss_animation(boss: Boss) -> tuple[str, float]:
@@ -67,6 +79,7 @@ def choose_boss_state(boss: Boss) -> str:
     """Return only the animation name for callers that do not need local time."""
     return choose_boss_animation(boss)[0]
 
+
 class BossSpriteSheets:
     """Lazy-loaded original boss art with cached frame scaling and direction flips."""
 
@@ -74,7 +87,8 @@ class BossSpriteSheets:
         self.asset_root = asset_root or Path(__file__).resolve().parents[1] / "assets" / "bosses"
         self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
         self.errors: dict[str, str] = {}
-        self._scaled: dict[tuple[str, int, int, int, bool], pygame.Surface] = {}
+        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
+        self._columns: dict[str, int] = {}
 
     def _load(self, boss_id: str) -> bool:
         if boss_id in self._frames:
@@ -91,7 +105,19 @@ class BossSpriteSheets:
         # canonical sheet.png, then discover a PNG in the boss folder before
         # falling back to the legacy SVG atlas.
         png_candidates = sorted(boss_dir.glob("*.png"))
-        path = png_path if png_path.is_file() else (png_candidates[0] if png_candidates else boss_dir / "sheet.svg")
+        if png_path.is_file():
+            path = png_path
+        elif len(png_candidates) == 1:
+            path = png_candidates[0]
+        elif len(png_candidates) > 1:
+            candidates = ", ".join(candidate.name for candidate in png_candidates)
+            self.errors[boss_id] = (
+                f"Ambiguous boss PNG sprite sheets in {boss_dir}: {candidates}; "
+                "rename the intended atlas to sheet.png"
+            )
+            return False
+        else:
+            path = boss_dir / "sheet.svg"
         if not path.is_file():
             self.errors[boss_id] = f"Missing boss sprite sheet (expected a PNG in {boss_dir} or {boss_dir / 'sheet.svg'})"
             return False
@@ -105,19 +131,26 @@ class BossSpriteSheets:
                 if pygame.display.get_init() and pygame.display.get_surface() is not None:
                     sheet = sheet.convert_alpha()
                 sheet_width, sheet_height = sheet.get_size()
-                if sheet_width % COLUMNS or sheet_height % ROWS:
+                columns = PNG_COLUMNS.get(boss_id, COLUMNS)
+                if sheet_width < columns or sheet_height < ROWS:
                     raise ValueError(
-                        f"PNG dimensions {sheet_width}x{sheet_height} are not divisible "
-                        f"by the {COLUMNS}x{ROWS} animation grid"
+                        f"PNG dimensions {sheet_width}x{sheet_height} are too small "
+                        f"for the {columns}x{ROWS} animation grid"
                     )
-                frame_width = sheet_width // COLUMNS
-                frame_height = sheet_height // ROWS
+                # Use proportional cell boundaries so grids such as this
+                # 2048px-wide, six-column atlas (341/342px cells) retain every
+                # pixel instead of forcing an incorrect four-column crop.
                 frames = [
                     sheet.subsurface(
-                        (column * frame_width, row * frame_height, frame_width, frame_height)
+                        (
+                            column * sheet_width // columns,
+                            row * sheet_height // ROWS,
+                            (column + 1) * sheet_width // columns - column * sheet_width // columns,
+                            (row + 1) * sheet_height // ROWS - row * sheet_height // ROWS,
+                        )
                     ).copy()
                     for row in range(ROWS)
-                    for column in range(COLUMNS)
+                    for column in range(columns)
                 ]
             else:
                 frames = load_svg_sprite_frames(
@@ -126,13 +159,15 @@ class BossSpriteSheets:
                     rows=ROWS,
                     frame_size=(FRAME_SIZE, FRAME_SIZE),
                 )
+            columns = PNG_COLUMNS.get(boss_id, COLUMNS) if path.suffix.lower() == ".png" else COLUMNS
             self._frames[boss_id] = tuple(
                 tuple(
-                    frames[row * COLUMNS + column]
-                    for column in range(COLUMNS)
+                    frames[row * columns + column]
+                    for column in range(columns)
                 )
                 for row in range(ROWS)
             )
+            self._columns[boss_id] = columns
             return True
         except (OSError, pygame.error, ValueError) as error:
             self.errors[boss_id] = f"Could not load {boss_id} sprites from {path}: {error}"
@@ -147,8 +182,10 @@ class BossSpriteSheets:
 
     def preview(self, boss_id: str, size: int = 40) -> pygame.Surface | None:
         """Return the authored idle frame for the editor palette."""
-        if not self._load(boss_id): return None
-        return pygame.transform.smoothscale(self._frames[boss_id][0][0], (size, size))
+        if not self._load(boss_id):
+            return None
+        frame = self._frames[boss_id][0][0]
+        return pygame.transform.smoothscale(frame, _fit_frame(frame, size))
 
     def draw(self, target: pygame.Surface, boss: Boss, camera_x: float, camera_y: float) -> bool:
         if not self._load(boss.id):
@@ -157,14 +194,16 @@ class BossSpriteSheets:
         state, state_time = choose_boss_animation(boss)
         row = STATE_ROWS[state]
         fps = {"idle": 6, "move": 7, "telegraph": 8, "attack": 10, "hurt": 24, "defeat": 3}[state]
-        column = int(max(0.0, state_time) * fps) % COLUMNS
+        column = int(max(0.0, state_time) * fps) % self._columns[boss.id]
         size = max(1, round(max(boss.w, boss.h) * 1.6))
+        source_frame = self._frames[boss.id][row][column]
+        frame_width, frame_height = _fit_frame(source_frame, size)
         flipped = (boss.direction if hasattr(boss, "direction") else boss.dir) < 0
-        key = (boss.id, row, column, size, flipped)
+        key = (boss.id, row, column, frame_width, frame_height, flipped)
 
         frame = self._scaled.get(key)
         if frame is None:
-            frame = pygame.transform.smoothscale(self._frames[boss.id][row][column], (size, size))
+            frame = pygame.transform.smoothscale(source_frame, (frame_width, frame_height))
             if flipped:
                 frame = pygame.transform.flip(frame, True, False)
             self._scaled[key] = frame
@@ -178,5 +217,8 @@ class BossSpriteSheets:
             frame_to_draw = visible_frame
         else:
             frame_to_draw = frame
-        target.blit(frame_to_draw, (round(centre_x - size / 2), round(centre_y - size / 2)))
+        target.blit(
+            frame_to_draw,
+            (round(centre_x - frame_width / 2), round(centre_y - frame_height / 2)),
+        )
         return True

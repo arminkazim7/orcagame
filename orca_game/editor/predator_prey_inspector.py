@@ -4,6 +4,9 @@ The canvas already supports placing and moving roster actors and refuges.  This
 module exposes the remaining profile-level data (species, hunt relationships,
 bounds, tags and recovery targets) without forcing authors to hand-edit the
 level JSON outside the editor.
+
+
+Requirements: OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
 """
 from __future__ import annotations
 

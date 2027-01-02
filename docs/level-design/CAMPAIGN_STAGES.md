@@ -492,22 +492,22 @@ These limitations are intentional and visible in the design. Do not describe the
 
 **Hazards and recovery:** Vent attacks are telegraphed by bubbles and brightness. Timing windows repeat indefinitely and the player can wait in a safe observation alcove.
 
-**Runtime fit:** Implemented with a data-authored periodic phase controller, a visible SURGE/QUIET world cue, phase-gated current movement, a linked pushable core and snapshot persistence. The phase is a deterministic gameplay window, not a physical pressure simulation.
+**Runtime fit:** Implemented with a data-authored periodic phase controller, phase-gated current movement, a linked pushable core, pressure burst and bounded thermal exposure. Level 17 resume preserves the core position and elapsed phase time; core velocity, burst windows and thermal exposure reset. The deterministic phase is a gameplay window, not a physical pressure simulation. **Acceptance gap:** the required world-space SURGE/QUIET cue is not yet rendered; the runtime currently exposes only its phase state.
 
 #### Level 18 — Abyssal Engine
 **Role:** Master pressure routing, sonar and current deflection; culminate in the Hadal Sovereign encounter.
 
-**Objective:** Restart the three engine rings and confront the guardian of the Hadal Engine.
+**Objective:** Route the intake, wake the hidden echo receiver, power the pressure coil, align the engine light coil and restart the abyssal engine before confronting the Hadal Sovereign.
 
-**Spatial composition:** Engine Crown displays three dark ring indicators; Intake Ring routes a current through two valves; Echo Ring has two sonar-revealed receivers; Vent Ring contains a rotatable deflector and regulator; Sovereign Chamber is a broad arena with the three emblems visible.
+**Spatial composition:** The intake valve and four-position deflector feed the intake prism; the sonar-revealed echo receiver gates the pressure coil; the light coil routes the second lantern to the engine prism; the engine heart sits before the Sovereign Chamber. Four pressure domes provide authored safe pockets, while the basin and three directional current lanes communicate pressure routing.
 
-**Puzzle chain:** activate Intake, Echo and Vent rings in any order → each sends a pulse to the crown → the engine restarts and the arena opens → the Hadal Sovereign awakens. A timed sonar core window can be the first boss integration; station-driven phase changes remain backlog work.
+**Puzzle chain:** open the intake valve → align the deflector to orientation 2 and light the intake prism → pulse sonar within 900 px to reveal and activate the echo receiver → open the pressure coil (telegraphed emitter warning and one-hop relay) → align the light coil to orientation 3 and light the engine prism → restart the engine heart → the Hadal Sovereign encounter begins. The two prism receivers are derived from traced light, not direct interactions.
 
-**Optional secret:** A fourth, low-power ring opens an observation chamber containing a lore collectible.
+**Optional secret:** A fourth, low-power ring opening an observation chamber with a lore collectible remains a design backlog item; it is not implemented by the current Level 18 runtime and must not be implied by the shipped puzzle.
 
-**Hazards and recovery:** Keep puzzle branches free of overlapping enemy attacks. Valves and receivers persist; a boss retry must not require re-solving the rings.
+**Hazards and recovery:** The pressure emitter and downstream relay are telegraphed and bounded. Safe domes are conditional on authored controls. The Hadal Sovereign Pressure Core Station opens only during a safe recovery window; if the boss resumes its dash, the vulnerability window closes immediately while the station cooldown remains. Puzzle state and waterline persist through resume; pressure warnings/bursts and boss vulnerability windows reset so loading cannot grant a free attack.
 
-**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two traced mirror paths and external intake/engine prism receivers; the engine heart remains gated by its lit prism. Station-driven boss phases remain backlog work.
+**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two traced mirror paths and external intake/engine prism receivers, a shared per-diver pressure-depth system, pressure emitter/relay, basin waterline and a recovery-gated boss station. The optional fourth ring remains unimplemented.
 
 ### World 7 — Nordic Realms
 
@@ -526,47 +526,47 @@ These limitations are intentional and visible in the design. Do not describe the
 #### Level 19 — Rune Fjords
 **Role:** Introduce rune logic as a visual observation and ordered-interaction puzzle.
 
-**Objective:** Activate the three fjord runestones in the sequence shown by the carved shoreline.
+**Objective:** Restore the shore, tide and sky runes in order, then align the fjord gate to light the prism.
 
-**Spatial composition:** Fjord Landing shows three distinct stones; Carved Shore has a relief depicting their order; Rune Bridge is reached by rotating a current deflector; Echo Grotto hides the final rune receiver; Fjord Gate shows the three illuminated runes.
+**Spatial composition:** Fjord Landing presents the shore rune; the Carved Shore relief gives the order; the Tide Channel carries a current after the tide rune is restored; Echo Grotto hides the sky rune and contains the Norn memory sigil; Fjord Gate contains a four-position mirror and the final prism receiver. A separate gravity rune can attract or repel the diver after the tide route is active.
 
-**Puzzle chain:** inspect the relief's shape order → sonar-reveal the sky rune in Echo Grotto → activate shore, tide and sky runes in sequence → align the fjord gate wheel → the gate illuminates and opens.
+**Puzzle chain:** activate the shore rune → activate the tide rune → sonar-reveal and activate the sky rune → rotate the fjord gate to orientation 1 → its traced reflected beam lights the fjord prism. Wrong-order interactions are blocked with a specific hint and do not reset already restored runes. The tide rune gates the +105 x-current; the optional gravity anchor cycles idle/attract/repel and applies a bounded radial field.
 
-**Optional secret:** An incomplete rune pattern on a side wall hints at a hidden collectible, not the main solution.
+**Optional secret:** Record a Norn's Shade route through the hidden memory sigil, replay it so the shade holds the memory plate, activate the memory switch and open the revealed cache. Only the memory sigil interaction is recorded; the plate accepts a playback shade, not a live diver. This optional route never gates campaign completion. The side passage also exposes stone, crystal, soft-silt and absorbing basalt sonar surfaces with distinct non-colour material labels. 
 
-**Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
+**Hazards and recovery:** Mirrors/runes remain re-aimable. Hidden device reveals expire after eight seconds unless solved. Shade recording is capped at eight seconds, 160 samples and 24 allowlisted interactions; each co-op diver owns a separate trace. Malformed trace or actor geometry is rejected. The cache gate remains solid until shade occupancy holds the plate.
 
-**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. The optional side passage now authors stone, crystal, soft-silt and absorbing basalt sonar surfaces; each material has a distinct bounded return, attenuation and non-colour trace cue. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with exact typed rune/gate state, sonar reveal, reflected light with live solid occlusion, conditional current/gravity, bounded independent Norn's Shade recording/playback and a shade-only optional cache. The design has no wrong-order sequence reset or low-chime mechanic; blocked actions preserve progress and return actionable feedback.
 
 #### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
 
-**Objective:** Seat two root weights and align the World Tree mirror to reconnect the submerged World Tree.
+**Objective:** Seat both root weights through the authored polarity sequence and align the World Tree mirror to reconnect the submerged tree.
 
-**Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
+**Spatial composition:** Root Basin contains the western weight/cradle; East Root Hall contains the eastern weight/cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart contains the mirror and root prism. The western anchor also applies a bounded radial field to active divers.
 
-**Puzzle chain:** open the root-current valve → set the western rune anchor to attract and the eastern anchor to repel → let the two gravity fields and current lanes route each weight into its own linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
+**Puzzle chain:** open the root-current valve → set the western anchor to attract so the west weight translates into its cradle → sonar-reveal and activate rune A then rune B → set the eastern repel anchor to orientation 2 so the east weight translates into its cradle → rotate the World Tree mirror to orientation 2 → the reflected beam lights the root prism and completes the route. Both current lanes are active while the valve is open. The western anchor controls the only player gravity field; the eastern anchor controls the east weight only.
 
-**Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
+**Optional secret:** A side root/secondary beam collectible remains a design backlog item and is not implemented by the current Level 20 adapter.
 
-**Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
+**Hazards and recovery:** Weight movement is deterministic horizontal translation at 220 px/s with fixed end positions and derived plate thresholds. The weights are not freely pushable and do not use collision-aware movable-object physics; a future physical-weight implementation is a separate requirement. The mirror can be re-aimed.
 
-**Runtime fit:** Implemented with two bounded magnetic pushable weights, two distinct required polarity anchors and collision-aware gravity wells, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general rigid-body collision remain out of scope.
+**Runtime fit:** Implemented with two auto-translated root weights, exact linked plate states, two conditional current lanes, a sonar-revealed ordered rune pair, a western player gravity field, an eastern weight polarity control, a traced World Tree mirror and an external root-prism receiver. General rigid-body weight movement and the optional secondary beam secret remain unimplemented.
 
 #### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
 
-**Objective:** Reignite the three sanctum seals to open the Ragnarok gate and challenge the Frost Jötunn.
+**Objective:** Restore the three fjord runes, seat the World Root, align the Ragnarok wheel and expose the Frost Jötunn's weakness during the encounter.
 
-**Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
+**Spatial composition:** Sanctum Approach presents rune A; rune B lies beyond the current route; sonar reveals rune C; the root valve gates the World Root's automatic movement and the single western player-gravity field; the cradle and sanctum wheel form the prism route; the aurora seal is a sonar-revealed receiver; the Frost Jötunn waits at the Sanctum weakness station.
 
-**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve → set the sanctum gravity anchor to attract and draw the magnetic root anchor into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the recovery-gated rune-heart station during the encounter.
+**Puzzle chain:** activate rune A → activate rune B → sonar-reveal and activate rune C → open the root valve → set the Ragnarok gravity anchor to attract and let the World Root move to its cradle → align the sanctum wheel to orientation 2 → the prism lights and the aurora receiver can be activated. During the active boss encounter, sonar at the weakness station opens a 1.6-second vulnerability window with a 2.9-second cooldown; sonar before boss start cannot precharge it.
 
-**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber. The optional sanctum duet cache asks player slot 0 to hold the dawn rune while slot 1 holds the dusk rune; when fewer than two players are active, a shared solo-release switch provides the same cache access without blocking campaign progression.
+**Optional secret:** A fourth seal fragment behind a non-required beam alignment remains a design backlog item. Slot 0 at the dawn role and slot 1 at the dusk role produce a duet-ready feedback state in co-op, but the current runtime does not open the cache from that duet. The persistent solo-release switch opens/reveals the optional cache only when fewer than two player slots are active. Co-op duet cache activation is a separate unimplemented requirement.
 
-**Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
+**Hazards and recovery:** The root moves through a bounded authored horizontal route at 220 px/s; it is not a freely pushable or collision-aware movable object. The wheel can be re-aimed. The weakness station has a short vulnerability window and a longer recharge. Player-role occupancy, cache activation and boss vulnerability/cooldown timers are transient and reset after resume; the solo-release switch and root position persist.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. Gravity fields provide gated player forces and collision-aware root-weight routing; the recovery-gated Jötunn station remains separate from gravity. A bespoke multi-phase Jötunn fight remains a backlog item.
+**Runtime fit:** Implemented with an ordered rune sequence, one gated World Root current lane, one western player gravity field, automatic root movement and linked cradle, a traced sanctum wheel and one external prism receiver, a hidden aurora receiver, distinct dawn/dusk occupancy feedback, solo-only fallback cache and active-boss-gated Frost Jötunn weakness station. The optional fourth fragment, co-op cache activation, collision-aware root movement and a second player gravity field are not implemented.
 
 ### Campaign pacing and reuse
 

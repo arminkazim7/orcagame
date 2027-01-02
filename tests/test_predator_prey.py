@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ECOLOGY-001, OG-ECOLOGY-002, OG-ECOLOGY-003, OG-ECOLOGY-004, OG-ECOLOGY-006."""
+
 import math
 from dataclasses import replace
 
@@ -9,7 +11,7 @@ from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
     step_predator_prey_frame, commit_predator_prey_frame, step_prey_lifecycle_recovery,
-    step_prey_recovery_grace,
+    step_prey_recovery_grace, resolve_hunt_outcome,
 )
 
 
@@ -793,6 +795,104 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
 
 
 
+def test_species_field_tags_and_prey_lifecycle_reject_unhashable_values_cleanly():
+    valid = {
+        "species_id": "minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+        "perception_radius": 100, "cruise_speed": 40, "pursuit_speed": 0,
+        "escape_speed": 80, "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="field_response_tags"):
+        create_species_registry(({**valid, "field_response_tags": ([],)},))
+
+    registry = species()
+    prey = actor("minnow-1", "silver-minnow", 120, 100, lifecycle_state=[])
+    assert select_prey_target(
+        actor("hunter-1", "reef-hunter", 100, 100), (prey,), registry,
+        relationships(registry),
+    ) is None
+
+
+def test_frame_rejects_unhashable_active_puzzle_tags_as_value_error():
+    registry = species()
+    with pytest.raises(ValueError, match="active puzzle tags"):
+        step_predator_prey_frame(
+            predators=(actor("hunter-1", "reef-hunter", 100, 100),),
+            creatures=(actor("minnow-1", "silver-minnow", 120, 100),),
+            species_registry=registry, relationships=relationships(registry),
+            bounds=(0, 0, 500, 300), dt=0.1, active_puzzle_tags=([],),
+        )
+
+
+def test_capture_respects_remain_absent_policy_and_rejects_malformed_enum_values():
+    registry = species()
+    relationship = replace(relationships(registry)[0], prey_recovery="remain_absent")
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 120, 100)
+    outcome = resolve_hunt_outcome(
+        event_id="test:1:hunter-1:minnow-1",
+        relationship={
+            "id": relationship.id, "predator_species": relationship.predator_species,
+            "prey_species": relationship.prey_species, "enabled": True,
+            "outcome": relationship.outcome, "prey_recovery": relationship.prey_recovery,
+        },
+        predator=predator, prey=prey,
+        ownership={"predator_id": predator["id"], "relationship_id": relationship.id,
+                   "target_id": prey["id"]},
+        hunt_state="capture",
+    )
+    assert outcome["prey_transition"]["active"] is False
+    assert outcome["prey_transition"]["recovery_policy"] == "remain_absent"
+
+    malformed_species = {
+        "species_id": "bad", "ecosystem_role": [], "behavior_tags": (),
+        "perception_radius": 1, "cruise_speed": 1, "pursuit_speed": 1,
+        "escape_speed": 1, "turn_rate": 1, "capture_radius": 1, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="ecosystem_role"):
+        create_species_registry((malformed_species,))
+    with pytest.raises(ValueError, match="valid outcome"):
+        create_hunt_relationships(({
+            "id": "bad", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": [],
+            "prey_recovery": "remain_absent",
+        },), registry)
+
+
+def test_frame_commit_rejects_incomplete_or_non_finite_movement_proposals():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 120, 100)
+    frame = {"assignments": (), "encounters": ({
+        "ownership": {"predator_id": predator["id"], "relationship_id": relationship.id,
+                      "target_id": prey["id"]},
+        "hunt": {"capture_ready": False},
+        "predator_movement": {"x": 101, "y": 100, "vx": 1, "vy": 0},
+    },)}
+    with pytest.raises(ValueError, match="finite x, y, vx, vy and heading"):
+        commit_predator_prey_frame(
+            frame=frame, roster=(predator, prey), relationships=(relationship,),
+            species_registry=registry, event_prefix="test", tick_id=1,
+        )
+
+
+def test_prey_recovery_rejects_unhashable_lifecycle_and_policy_values():
+    malformed = actor(
+        "minnow-1", "silver-minnow", 180, 100,
+        active=False, lifecycle_state=[], recovery_policy="remain_absent",
+    )
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+    malformed["lifecycle_state"] = "consumed"
+    malformed["recovery_policy"] = []
+    with pytest.raises(ValueError, match="invalid prey lifecycle recovery actor"):
+        step_prey_lifecycle_recovery(
+            actor=malformed, target=None, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+
+
 def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_absent_inactive():
     base = actor(
         "minnow-1", "silver-minnow", 180, 100,
@@ -824,6 +924,11 @@ def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_abs
     assert absent["absent"] is True
     assert absent["actor"]["active"] is False
     assert absent["actor"]["lifecycle_state"] == "consumed"
+    already_active = step_prey_lifecycle_recovery(
+        actor={**base, "active": True, "recovery_policy": "remain_absent"},
+        target=None, bounds=(0, 0, 500, 300), dt=0.1,
+    )
+    assert already_active["actor"]["active"] is False
     with pytest.raises(ValueError, match="authored target"):
         step_prey_lifecycle_recovery(
             actor=base, target=None, bounds=(0, 0, 500, 300), dt=0.1,
@@ -1226,3 +1331,171 @@ def test_frame_commit_keeps_processed_event_ledger_within_snapshot_limit():
     assert len(ledger) == 512
     assert ledger[0] == "historic-hunt-1"
     assert ledger[-1] == "puzzle-test:7:hunter-1:minnow-1"
+
+
+def test_predator_prey_runtime_rejects_bool_schema_and_invalid_initial_movement_state():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    invalid_schema = _runtime_profile()
+    invalid_schema["schema_version"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        PredatorPreyRuntime(invalid_schema)
+
+    invalid_movement = deepcopy(_runtime_profile())
+    invalid_movement["roster"][0]["vx"] = float("nan")
+    with pytest.raises(ValueError, match="invalid movement state"):
+        PredatorPreyRuntime(invalid_movement)
+
+    invalid_species = deepcopy(_runtime_profile())
+    invalid_species["roster"][0]["species_id"] = []
+    with pytest.raises(ValueError, match="invalid actor"):
+        PredatorPreyRuntime(invalid_species)
+
+
+def test_predator_prey_runtime_restore_rejects_bad_lifecycle_hunt_state_and_extra_keys():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+
+    invalid = deepcopy(before)
+    invalid["roster"][1]["lifecycle_state"] = []
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["hunt_states"] = {"hunter-1": {"state": "not-a-hunt-state"}}
+    with pytest.raises(ValueError, match="hunt states"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["extra"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+    invalid = deepcopy(before)
+    invalid["assignments"] = [{
+        "predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow",
+        "target_id": "minnow-1", "unexpected": True,
+    }]
+    with pytest.raises(ValueError, match="exact ownership schema"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_enforces_relationship_hunt_capacity():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    profile = deepcopy(_runtime_profile())
+    profile["species"][0]["perception_radius"] = 300
+    profile["relationships"][0]["max_active_hunts"] = 1
+    profile["roster"].extend((
+        {"id": "hunter-2", "species_id": "reef-hunter", "x": 110, "y": 100, "active": True},
+        {"id": "minnow-2", "species_id": "silver-minnow", "x": 170, "y": 100, "active": True},
+    ))
+    runtime = PredatorPreyRuntime(profile)
+    invalid = runtime.snapshot_state()
+    invalid["assignments"] = [
+        {"predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-1"},
+        {"predator_id": "hunter-2", "relationship_id": "reef-hunter-minnow", "target_id": "minnow-2"},
+    ]
+    with pytest.raises(ValueError, match="ownership conflicts"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state()["assignments"] == []
+
+
+def test_predator_prey_runtime_update_rejects_non_numeric_delta_time():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    with pytest.raises(ValueError, match="delta_time"):
+        runtime.update(True, {})
+    with pytest.raises(ValueError, match="delta_time"):
+        runtime.update(float("nan"), {})
+
+
+def test_predator_prey_runtime_rejects_non_finite_and_boolean_update_deltas():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    for delta in (True, float("nan"), float("inf"), -0.1):
+        with pytest.raises(ValueError, match="finite non-negative delta"):
+            runtime.update(delta, {})
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_rejects_unbounded_or_malformed_dynamic_geometry():
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    for walls in (((0, 0, float("nan"), 10),), ((0, 0, 10),), tuple((0, 0, 1, 1) for _ in range(33))):
+        with pytest.raises(ValueError, match="runtime occluders"):
+            runtime.update(0.1, {}, occluders=walls)
+
+
+def test_predator_prey_runtime_restore_rejects_extra_schema_and_invalid_lifecycle_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    extra = deepcopy(before)
+    extra["unexpected"] = True
+    with pytest.raises(ValueError, match="schema_version 1"):
+        runtime.restore_state(extra)
+
+    invalid = deepcopy(before)
+    invalid["roster"][1]["lifecycle_state"] = "teleporting"
+    with pytest.raises(ValueError, match="invalid actor"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+
+def test_predator_prey_runtime_restore_rejects_malformed_hunt_state_atomically():
+    from copy import deepcopy
+    from orca_game.predator_prey_runtime import PredatorPreyRuntime
+
+    runtime = PredatorPreyRuntime(_runtime_profile())
+    before = runtime.snapshot_state()
+    invalid = deepcopy(before)
+    invalid["hunt_states"] = {"hunter-1": {
+        "state": "teleporting", "cooldown_remaining": float("nan"),
+    }}
+    with pytest.raises(ValueError, match="hunt states"):
+        runtime.restore_state(invalid)
+    assert runtime.snapshot_state() == before
+
+@pytest.mark.parametrize("delta", [True, 0, -0.01, 0.26, float("nan"), float("inf")])
+def test_predator_prey_frame_validates_timestep_even_without_encounters(delta):
+    registry = species()
+    with pytest.raises(ValueError, match="frame timestep"):
+        step_predator_prey_frame(
+            predators=(), creatures=(), species_registry=registry,
+            relationships=relationships(registry), bounds=(0, 0, 500, 300),
+            dt=delta,
+        )
+
+
+def test_predator_prey_frame_validates_bounds_and_optional_state_shapes_without_encounters():
+    registry = species()
+    common = {
+        "predators": (), "creatures": (), "species_registry": registry,
+        "relationships": relationships(registry), "bounds": (0, 0, 500, 300),
+        "dt": 0.1,
+    }
+    with pytest.raises(ValueError, match="frame bounds"):
+        step_predator_prey_frame(**{**common, "bounds": (0, 0, float("inf"), 300)})
+    with pytest.raises(ValueError, match="state inputs"):
+        step_predator_prey_frame(**{**common, "hunt_states": []})
+    with pytest.raises(ValueError, match="occluders"):
+        step_predator_prey_frame(**{**common, "occluders": ((0, 0, float("nan"), 10),)})
+    with pytest.raises(ValueError, match="refuges"):
+        step_predator_prey_frame(**{**common, "refuges": ((0, 0, 10),)})
+

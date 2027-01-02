@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ECOLOGY-005, OG-ECOLOGY-006."""
+
 from copy import deepcopy
 
 import pytest
@@ -154,3 +156,46 @@ def test_authored_school_rejects_negative_or_non_finite_update_deltas(delta):
     assert school is not None
     with pytest.raises(ValueError, match="invalid authored school timestep"):
         school.update(delta, {}, ())
+
+
+def test_scatter_destinations_exclude_blocked_points_and_routes():
+    school = make_school()
+    destinations = school.scatter_school(
+        {"x": 0, "y": 20}, obstacles=((24, 0, 8, 100),),
+    )
+    assert {item["id"] for item in destinations.values()} == {"north", "south"}
+    assert all(item["x"] < 24 for item in destinations.values())
+
+
+def test_scatter_rejects_too_few_unobstructed_destinations_atomically():
+    school = make_school()
+    before = school.snapshot()
+    with pytest.raises(ValueError, match="unobstructed safe points"):
+        school.scatter_school(
+            {"x": 0, "y": 20},
+            obstacles=((0, 0, 100, 100),),
+        )
+    assert school.snapshot() == before
+
+
+def test_scatter_routes_are_matched_per_member_across_separating_obstacles():
+    from orca_game.predator_prey import plan_school_scatter_destinations
+
+    members = [
+        {"id": "left-fish", "x": 1, "y": 1},
+        {"id": "right-fish", "x": 9, "y": 9},
+    ]
+    safe_points = [
+        {"id": "left-safe", "x": 2, "y": 2},
+        {"id": "right-safe", "x": 8, "y": 8},
+    ]
+    result = plan_school_scatter_destinations(
+        members=members,
+        safe_points=safe_points,
+        threat={"x": 0, "y": 0},
+        obstacles=((5, 0, 1, 10),),
+    )
+    assert [(item["member_id"], item["destination_id"]) for item in result] == [
+        ("left-fish", "left-safe"),
+        ("right-fish", "right-safe"),
+    ]

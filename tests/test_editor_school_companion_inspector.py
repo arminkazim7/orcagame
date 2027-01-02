@@ -1,4 +1,7 @@
-"""Structured authoring and runtime regressions for school, duet and diver actors."""
+"""Structured authoring and runtime regressions for school, duet and diver actors.
+
+Requirements referenced by this module: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
+"""
 
 from types import SimpleNamespace
 

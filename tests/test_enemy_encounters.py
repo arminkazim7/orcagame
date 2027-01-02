@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-ENEMY-002, OG-ENEMY-003, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-ENEMY-007."""
+
 from dataclasses import replace
 import random
 import math
@@ -527,3 +529,81 @@ def test_undertow_eel_lunge_cooldown_pauses_outside_cruise_state():
     assert eel.lungeState == "windup"
     assert eel.lungeTimer == pytest.approx(0.9)
     assert eel.lungeCooldown == pytest.approx(1.4)
+
+
+def test_enemy_public_input_boundaries_fail_closed():
+    level = create_campaign_level(1)
+    system = WalkerSystem(level, rng=FixedRandom())
+    player = Player(x=100, y=100)
+
+    with pytest.raises(ValueError, match="Unknown difficulty"):
+        WalkerSystem(level, difficulty=[])
+    with pytest.raises(ValueError, match="delta and gravity"):
+        system.update(float("nan"), player, level.platforms)
+
+    assert system.apply_call_pulse(float("nan"), 100) == 0
+    assert system.apply_pressure_burst(
+        100, 100, 200, (0, 0), strength=300
+    ) == 0
+    assert system.apply_pressure_burst(
+        100, 100, 200, (1, 0), half_angle=float("nan"), strength=300
+    ) == 0
+    assert system.hit_by_projectile(100, 100, damage=-1) == (False, False)
+    assert system.hit_by_projectile(float("nan"), 100) == (False, False)
+    assert system.hit_by_projectile(100, 100, damage=101) == (False, False)
+    assert system.apply_pressure_burst(
+        100, 100, 200, (1, 0), strength=300, interrupt_strength=1.5
+    ) == 0
+
+    with pytest.raises(ValueError, match="finite authored values"):
+        system.spawn_minion("walker", float("nan"), 100)
+    with pytest.raises(ValueError, match="patrol bounds"):
+        system.spawn_minion("walker", 100, 100, (200, 100))
+
+
+def test_enemy_resume_rejects_unknown_ai_states_and_invalid_geometry():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    snapshot = system.resume_state()
+    snapshot["enemies"][0]["biteState"] = "teleport"
+    assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["enemies"][0]["width"] = 0
+    assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["enemies"][0]["width"] = "invalid"
+    assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["projectiles"] = [{
+        "x": 100.0, "y": 100.0, "vx": 0.0, "vy": 0.0,
+        "radius": 5.0, "damage": 1, "colour": [255, 107, 107],
+        "ttl": 0.0, "alive": True, "gravity": 0.0,
+    }]
+    assert not system.validate_resume_state(snapshot)
+
+    snapshot = system.resume_state()
+    snapshot["projectiles"] = [{
+        "x": 100.0, "y": 100.0, "vx": 0.0, "vy": 0.0,
+        "radius": 5.0, "damage": 101, "colour": [255, 107, 107],
+        "ttl": 1.0, "alive": True, "gravity": 0.0,
+    }]
+    assert not system.validate_resume_state(snapshot)
+
+
+def test_boss_minion_spawn_uses_valid_solid_support_and_authored_bounds():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    platform = system.level.platforms[0]
+    minion = system.spawn_minion(
+        "walker", platform.x + 20, platform.y - 30,
+        (platform.x, platform.x + 100),
+    )
+
+    assert minion in system.enemies
+    assert minion.id == max(enemy.id for enemy in system.enemies)
+    assert minion.patrol_min == platform.x
+    assert minion.patrol_max == pytest.approx(platform.x + 100)
+
+    with pytest.raises(ValueError, match="valid finite authored values"):
+        system.spawn_minion("unknown", platform.x + 20, platform.y - 30)

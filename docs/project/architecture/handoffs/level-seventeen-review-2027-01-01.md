@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Source review continuation — orca_game/level_seventeen.py (OG-L17-001..004)
+- Source files created/modified: orca_game/level_seventeen.py, orca_game/resume_data.py, orca_game/REQUIREMENTS.md, orca_game/PERSISTENCE_REQUIREMENTS.md, tests/test_level_seventeen.py, tests/REQUIREMENTS.md, docs/level-design/CAMPAIGN_STAGES.md, docs/level-design/PUZZLE_SYSTEMS.md, docs/project/SOURCE_REVIEW_LEDGER.md, this handoff.
+- Public API (exports, args, return values, events): Reviewed LevelSeventeenDevice, LEVEL_SEVENTEEN_REQUIRED, LevelSeventeenPuzzle objective/progress, nearest/interact/sonar, pressure burst, phase controller, currents, thermal exposure and new resume_state/validate_resume_state/validate_puzzle_state/restore_resume_state.
+- Dependencies and expected interfaces: Player, Game Level17 update adapter, Game pressure-burst rising-edge dispatch to walkers, generic puzzle_state snapshot and specialized puzzle_resume validation/restore.
+- State fields read: Required objective states and optional thermal relay, revealed hidden receiver, phase elapsed/active, pressure warning/pulse/cooldown, core position/velocity, per-player thermal exposure/warning sets and thermal warning text.
+- State fields this module may mutate: Its own device states, linked core position/velocity, phase state, pressure timers, per-diver thermal exposure and warning presentation; it applies current/burst forces to supplied actors.
+- Setup and usage instructions: Game constructs LevelSeventeenPuzzle for Level 17, passes active players into update, surfaces thermal warnings, and forwards pressure pulse rising edge to enemy walkers.
+- Test command: pytest tests/test_level_seventeen.py tests/test_gameplay.py tests/test_resume_data.py.
+- Tests actually executed: None; this was a GitHub-only source/assertion review.
+- Passed / failed / not run: No tests or compile checks run. No Pygbag build, native desktop session, real browser session or visual acceptance run.
+- Requirement status: OG-L17-001 and OG-L17-002 implemented-unverified; OG-L17-003 specialized core-position/phase resume implemented-unverified; OG-L17-004 world-space SURGE/QUIET cue remains not implemented.
+- Known issues and limitations: Phase cue is absent from reviewed Game/app rendering path. Thermal fields warn and recover but do not damage health. Pressure/core velocity and thermal exposure/warning state reset on resume by design. Legacy snapshots without puzzle_resume restore authored core/phase defaults. No manual visual acceptance performed.
+- Integration notes and initialization order: Added exact typed-state matching across objectives, gates, interactions, currents and thermal exposure; malformed baffles reset before interaction. Added versioned resume for core position and elapsed phase, validated exact Level17 state map in resume_data, and reset transients on restore. Ledger promoted Level17 from partial to reviewed; resume_data remains partial because only relevant paths were inspected. Next first outstanding row is orca_game/level_eighteen.py (pending).

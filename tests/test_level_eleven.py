@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L11-001, OG-ECOLOGY-005."""
+
 from __future__ import annotations
 
 import pytest
@@ -238,3 +240,39 @@ def test_group_current_does_not_push_the_school_through_its_authored_obstacle(mo
     puzzle.update_entities_current(0.05)
 
     assert puzzle.school_position == before
+
+
+def test_required_states_and_current_gates_do_not_alias_boolean_and_integer_values():
+    puzzle = LevelElevenPuzzle()
+    expected = {
+        "amber-spore-bell": True,
+        "teal-spore-bell": True,
+        "violet-spore-bell": True,
+        "crosswind-fan": 1,
+        "mooncap-frond": True,
+        "central-bloom": True,
+    }
+    puzzle.states.update(expected)
+    puzzle.sequence_progress = 3
+    assert puzzle.completed
+    assert puzzle.progress == (6, 6)
+
+    puzzle.states["crosswind-fan"] = True
+    assert not puzzle.completed
+    assert puzzle.progress == (5, 6)
+    assert puzzle._unmet_requirement("violet-spore-bell")
+    player = at(2100, 350)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0.0
+    before = puzzle.school_position
+    puzzle.update_entities_current(0.05)
+    assert puzzle.school_position == before
+    assert puzzle._route_target() == GLOWFISH_ROUTE[2]
+    puzzle.interact(at(2200, 330))
+    assert "invalid saved orientation" in puzzle.last_hint.lower()
+
+    puzzle.states.update(expected)
+    puzzle.states["teal-spore-bell"] = 1
+    assert not puzzle.completed
+    assert puzzle.progress == (5, 6)
+    assert puzzle._unmet_requirement("crosswind-fan")

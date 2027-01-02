@@ -3,6 +3,9 @@
 Snapshots deliberately contain JSON primitives only. Dynamic puzzle fields are
 captured when safely serializable; transient enemy/boss AI and Norn shade traces
 are restarted rather than deserialized from executable objects.
+
+
+Requirements: OG-PERSIST-002.
 """
 from __future__ import annotations
 
@@ -150,7 +153,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
 
 
 def validate_resume(data: Any) -> tuple[bool, str]:
-    if not isinstance(data, dict) or data.get("version") != RESUME_VERSION:
+    if (not isinstance(data, dict) or type(data.get("version")) is not int
+            or data.get("version") != RESUME_VERSION):
         return False, "Unsupported or malformed resume snapshot."
     bonus = data.get("bonus_stage")
     level = data.get("level")
@@ -275,6 +279,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         )
         if not breath_probe.validate_resume_state(data["breath_state"], coop=data["coop"]):
             return False, "Invalid Arctic breath resume state."
+    if level == 17:
+        from .level_seventeen import LevelSeventeenPuzzle
+        if not LevelSeventeenPuzzle.validate_puzzle_state(data["puzzle_state"].get("states")):
+            return False, "Invalid Level 17 smoker puzzle state types."
     if "puzzle_resume" in data:
         if not isinstance(data["puzzle_resume"], dict):
             return False, "Invalid specialized puzzle resume state."
@@ -286,6 +294,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             from .level_sixteen import LevelSixteenPuzzle
             if not LevelSixteenPuzzle.validate_resume_state(data["puzzle_resume"]):
                 return False, "Invalid Level 16 pressure-core resume state."
+        elif data.get("level") == 17:
+            from .level_seventeen import LevelSeventeenPuzzle
+            if not LevelSeventeenPuzzle.validate_resume_state(data["puzzle_resume"]):
+                return False, "Invalid Level 17 smoker-core resume data."
         else:
             return False, "This campaign level does not support specialized puzzle resume state."
     if "ecosystem_resume" in data:
@@ -576,6 +588,8 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if not callable(restore_puzzle):
             raise ValueError("This level cannot restore its specialized puzzle state.")
         restore_puzzle(data["puzzle_resume"])
+    elif data.get("level") == 17:
+        game.puzzle.reset_legacy_resume_state()
     if "shade_traces" in data:
         for index, trace in enumerate(data["shade_traces"]):
             if trace is not None:

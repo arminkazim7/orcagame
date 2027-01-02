@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L21-001, OG-L21-002, OG-L21-003, OG-LIGHT-001, OG-DEVICE-STATE-001."""
+
 from __future__ import annotations
 
 from orca_game.game import Game
@@ -7,6 +9,8 @@ from orca_game.level_twenty_one import (
     LevelTwentyOnePuzzle,
 )
 from orca_game.models import Player
+from orca_game.renderer import _level_twenty_one_device_state
+from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
@@ -101,6 +105,8 @@ def test_sanctum_current_gravity_beam_and_frost_jotunn_weakness_window():
 
     assert not puzzle.is_boss_vulnerable()
     puzzle.sonar(at(4580, 330))
+    assert not puzzle.is_boss_vulnerable()
+    puzzle.sonar(at(4580, 330), boss_active=True)
     assert puzzle.is_boss_vulnerable()
     for _ in range(round(BOSS_WEAKNESS_WINDOW_MS / 100)):
         puzzle.update(0.1)
@@ -266,3 +272,85 @@ def test_ragnarok_gravity_affects_both_divers_but_advances_world_root_once():
     assert player_one.vx > 0
     assert player_two.vx > 0
     assert puzzle.root_anchor_x == before_root + 22.0
+
+
+def test_level_twenty_one_rejects_typed_aliases_and_recovers_invalid_controls():
+    puzzle = LevelTwentyOnePuzzle()
+    for key, expected in LEVEL_TWENTY_ONE_REQUIRED:
+        puzzle.states[key] = 1 if type(expected) is bool else True
+    assert puzzle.progress == (0, len(LEVEL_TWENTY_ONE_REQUIRED))
+    assert puzzle.completed is False
+
+    player = at(2850, 340)
+    puzzle.states["fjord-rune-a"] = True
+    puzzle.states["fjord-rune-b"] = True
+    puzzle.states["fjord-rune-c"] = True
+    puzzle.states["root-valve"] = 1
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+    puzzle.interact(player)
+    assert puzzle.states["root-valve"] is True
+
+    puzzle.states["ragnarok-gravity-anchor"] = True
+    puzzle.root_anchor_x = 3000.0
+    before = player.vx
+    puzzle.update_environment(player, 0.1)
+    assert puzzle.root_anchor_x == 3000.0
+    assert player.vx == before
+    puzzle.interact(at(2750, 330))
+    assert puzzle.states["ragnarok-gravity-anchor"] == 1
+    puzzle.update_environment(player, 0.1)
+    assert puzzle.root_anchor_x > 3000.0
+
+    puzzle.root_anchor_x = ROOT_ANCHOR_TARGET_X
+    puzzle._refresh_derived()
+    puzzle.states["sanctum-wheel"] = True
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["sanctum-wheel"] == 1
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["sanctum-wheel"] == 2
+    assert puzzle.states["sanctum-prism"] is True
+
+    puzzle.states["sanctum-solo-switch"] = 1
+    assert puzzle.solo_release_used is False
+    puzzle.update(0.0, at(3750, 330), None)
+    assert puzzle.states["sanctum-duet-cache"] is False
+
+    puzzle.states["fjord-rune-b"] = 1
+    puzzle.revealed.clear()
+    assert "fjord-rune-c" not in puzzle.sonar(at(2500, 335))
+
+
+def test_level_twenty_one_renderer_requires_exact_typed_device_state():
+    assert _level_twenty_one_device_state(21, "root-valve", 1) is False
+    assert _level_twenty_one_device_state(21, "root-valve", True) is True
+    assert _level_twenty_one_device_state(21, "ragnarok-gravity-anchor", True) == 0
+    assert _level_twenty_one_device_state(21, "sanctum-wheel", 2.0) == 0
+    assert _level_twenty_one_device_state(21, "sanctum-wheel", 2) == 2
+    assert _level_twenty_one_device_state(20, "root-valve", 1) == 1
+
+
+def test_level_twenty_one_boss_station_requires_active_boss_and_resets_on_resume():
+    game = Game(level_number=21)
+    actor = at(4580, 330)
+    game._pulse_sonar(actor, 0)
+    assert not game.puzzle.is_boss_vulnerable()
+
+    game.boss_started = True
+    game._pulse_sonar(actor, 0)
+    assert game.puzzle.is_boss_vulnerable()
+    assert game.puzzle.boss_cooldown_ms > 0
+
+    snapshot = snapshot_game(game)
+    assert "boss_window_ms" not in snapshot["puzzle_state"]
+    assert "boss_cooldown_ms" not in snapshot["puzzle_state"]
+    assert "beam_segments" not in snapshot["puzzle_state"]
+
+    restored = Game(level_number=21)
+    restore_game(restored, snapshot)
+    assert not restored.puzzle.is_boss_vulnerable()
+    assert restored.puzzle.boss_cooldown_ms == 0
+    assert restored.puzzle.duet_ready is False
+    assert restored.puzzle.states["sanctum-dawn-role"] is False
+    assert restored.puzzle.states["sanctum-dusk-role"] is False
+    assert restored.puzzle.states["sanctum-duet-cache"] is False

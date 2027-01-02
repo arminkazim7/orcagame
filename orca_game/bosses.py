@@ -1,4 +1,7 @@
-"""Campaign guardian encounters ported from src/enemies/bosses.js."""
+"""Campaign guardian encounters ported from src/enemies/bosses.js.
+
+Requirements: OG-BOSS-001, OG-BOSS-002, OG-BOSS-003, OG-BOSS-004, OG-BOSS-005, OG-BOSS-006.
+"""
 
 from __future__ import annotations
 
@@ -180,19 +183,25 @@ class BossSystem:
         difficulty: str,
         arena: tuple[float, float, float, float],
     ) -> Boss:
-        if difficulty not in ("easy", "hard", "explorer"):
+        if type(difficulty) is not str or difficulty not in ("easy", "hard", "explorer"):
             raise ValueError(f"Unknown difficulty: {difficulty}")
+        if type(boss_id) is not str:
+            raise ValueError(f"Unknown campaign boss ID: {boss_id}")
         definition = BOSS_DEFINITIONS.get(boss_id)
         if definition is None:
             raise ValueError(f"Unknown campaign boss ID: {boss_id}")
-        if len(arena) != 4 or arena[2] <= definition.width or arena[3] <= 0:
-            raise ValueError("Boss arena must have positive dimensions larger than the boss")
+        if (
+            not isinstance(arena, (tuple, list)) or len(arena) != 4
+            or any(type(value) not in (int, float) or not math.isfinite(value) for value in arena)
+            or arena[2] <= definition.width or arena[3] <= 0
+        ):
+            raise ValueError("Boss arena must contain finite coordinates and positive dimensions larger than the boss")
 
         max_health = definition.easy_health * (2 if difficulty == "hard" else 1)
         x, y, width, height = arena
         boss = Boss(
             definition=definition,
-            arena=arena,
+            arena=tuple(arena),
             difficulty=difficulty,
             x=x + width / 2 - definition.width / 2,
             y=y - definition.height,
@@ -214,8 +223,10 @@ class BossSystem:
         boss = self.boss
         if boss is None or boss.defeated:
             return False
-        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
-            raise ValueError("Boss damage must be a positive integer")
+        if type(amount) is not int or amount <= 0 or amount > 100:
+            raise ValueError("Boss damage must be a positive integer no greater than 100")
+        if type(source) is not str:
+            raise ValueError("Boss damage source must be a string")
 
         boss.health = max(0, boss.health - amount)
         boss.hit_flash = 0.12
@@ -259,12 +270,19 @@ class BossSystem:
         boss_vulnerable: bool = True,
     ) -> list[BossEvent]:
         """Advance the boss and projectiles; return projectile-hit/defeat events."""
+        if (
+            type(delta_time) not in (int, float)
+            or not math.isfinite(delta_time) or delta_time < 0
+            or type(world_width) not in (int, float) or not math.isfinite(world_width) or world_width <= 0
+            or type(world_height) not in (int, float) or not math.isfinite(world_height) or world_height <= 0
+            or type(boss_vulnerable) is not bool
+        ):
+            raise ValueError("Boss update requires finite non-negative delta and positive world bounds.")
         boss = self.boss
         if boss is None:
             return []
-
         players = self._players(player)
-        dt = min(max(float(delta_time), 0.0), 1 / 30)
+        dt = min(float(delta_time), 1 / 30)
         events: list[BossEvent] = []
         boss.animation_time += dt
         boss.hit_flash = max(0.0, boss.hit_flash - dt)
@@ -297,10 +315,12 @@ class BossSystem:
                 projectile.alive = False
                 # Source PuzzleSystem shields the guardian until a sonar pulse exposes its core.
                 if boss_vulnerable and not boss.defeated:
-                    defeating = self.damage(max(1, int(getattr(projectile, "damage", 1))))
-                    events.append(BossEvent("damaged", boss))
-                    if defeating:
-                        events.append(BossEvent("defeating", boss))
+                    projectile_damage = getattr(projectile, "damage", 1)
+                    if type(projectile_damage) is int and 0 < projectile_damage <= 100:
+                        defeating = self.damage(projectile_damage)
+                        events.append(BossEvent("damaged", boss))
+                        if defeating:
+                            events.append(BossEvent("defeating", boss))
 
         if boss.difficulty != "explorer":
             self._update_projectiles(dt, players, world_width, world_height, events)
@@ -545,6 +565,12 @@ class BossSystem:
                 "defeat_event_sent": boss.defeat_event_sent,
                 "minions_spawned": boss.minions_spawned,
             }
+        getstate = getattr(self.rng, "getstate", None)
+        rng_state = (
+            self._list_state(getstate())
+            if callable(getstate)
+            else self._list_state(random.Random(7).getstate())
+        )
         return {
             "version": 1,
             "boss": boss_state,
@@ -552,7 +578,7 @@ class BossSystem:
             "last_defeated_id": self.last_defeated_id,
             # Resume snapshots are JSON-shaped; normalize Random's nested tuples
             # just like WalkerSystem so direct round-trips compare consistently.
-            "rng_state": self._list_state(self.rng.getstate()),
+            "rng_state": rng_state,
         }
 
     def validate_resume_state(self, data: object) -> bool:
@@ -566,6 +592,8 @@ class BossSystem:
         ):
             return False
         boss = data["boss"]
+        if boss is None and (data["last_defeated_id"] is not None or data["projectiles"]):
+            return False
         if boss is not None:
             expected = {
                 "id", "arena", "difficulty", "x", "y", "health", "max_health",
@@ -576,7 +604,7 @@ class BossSystem:
             if (not isinstance(boss, dict) or set(boss) != expected
                     or not isinstance(boss["id"], str) or boss["id"] not in known_ids):
                 return False
-            if not isinstance(boss["difficulty"], str) or boss["difficulty"] not in ("easy", "hard", "explorer"):
+            if type(boss["difficulty"]) is not str or boss["difficulty"] not in ("easy", "hard", "explorer"):
                 return False
             arena = boss["arena"]
             if not isinstance(arena, (list, tuple)) or len(arena) != 4 or any(
@@ -590,7 +618,25 @@ class BossSystem:
                 if type(boss[key]) is not int or boss[key] < 0:
                     return False
             expected_health = BOSS_DEFINITIONS[boss["id"]].easy_health * (2 if boss["difficulty"] == "hard" else 1)
-            if boss["max_health"] != expected_health or boss["health"] > boss["max_health"]:
+            if (
+                (boss["defeated"] and data["last_defeated_id"] != boss["id"])
+                or (not boss["defeated"] and data["last_defeated_id"] is not None)
+                or boss["max_health"] != expected_health or boss["health"] > boss["max_health"]
+                or boss["minions_spawned"] > 3 or boss["attack_timer"] < 0
+                or (BOSS_DEFINITIONS[boss["id"]].pattern != "radial-summon" and (
+                    boss["minions_spawned"] != 0 or boss["attack_count"] != 0
+                ))
+                or (BOSS_DEFINITIONS[boss["id"]].pattern != "dash-charge" and boss["dash_state"] is not None)
+                or (BOSS_DEFINITIONS[boss["id"]].pattern == "radial-summon" and (
+                    boss["minions_spawned"] != min(3, boss["attack_count"] // 3)
+                ))
+                or boss["hit_flash"] < 0 or boss["animation_time"] < 0
+                or (not boss["defeated"] and boss["defeat_timer"] != 0)
+                or (boss["defeated"] != (boss["health"] == 0))
+                or (boss["defeat_event_sent"] and not boss["defeated"])
+                or (boss["phase"] == 1 and boss["health"] <= boss["max_health"] / 2)
+                or (boss["phase"] == 2 and boss["health"] > boss["max_health"] / 2)
+            ):
                 return False
             if (type(boss["direction"]) is not int or boss["direction"] not in (-1, 1)
                     or type(boss["phase"]) is not int or boss["phase"] not in (1, 2)):
@@ -601,7 +647,12 @@ class BossSystem:
             if dash is not None:
                 if not isinstance(dash, dict) or set(dash) - {"phase", "timer", "auto"}:
                     return False
-                if not isinstance(dash.get("phase"), str) or type(dash.get("timer")) not in (int, float) or not math.isfinite(dash["timer"]):
+                if (
+                    type(dash.get("phase")) is not str
+                    or dash["phase"] not in ("telegraph", "dashing")
+                    or type(dash.get("timer")) not in (int, float)
+                    or not math.isfinite(dash["timer"]) or dash["timer"] < 0
+                ):
                     return False
                 if "auto" in dash and type(dash["auto"]) is not bool:
                     return False
@@ -615,7 +666,11 @@ class BossSystem:
             for key in ("x", "y", "vx", "vy", "gravity", "radius", "ttl"):
                 if type(projectile[key]) not in (int, float) or not math.isfinite(projectile[key]):
                     return False
-            if type(projectile["damage"]) is not int or projectile["damage"] < 0 or type(projectile["alive"]) is not bool:
+            if (
+                type(projectile["damage"]) is not int or not 0 <= projectile["damage"] <= 100
+                or type(projectile["alive"]) is not bool or not projectile["alive"]
+                or not 0 < projectile["radius"] <= 64 or projectile["ttl"] <= 0
+            ):
                 return False
             colour = projectile["colour"]
             if not isinstance(colour, (list, tuple)) or len(colour) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in colour):
@@ -657,7 +712,9 @@ class BossSystem:
             for item in data["projectiles"]
         ]
         self.last_defeated_id = data["last_defeated_id"]
-        self.rng.setstate(self._tuple_state(data["rng_state"]))
+        setstate = getattr(self.rng, "setstate", None)
+        if callable(setstate):
+            setstate(self._tuple_state(data["rng_state"]))
 
     def clear(self) -> None:
         self.boss = None

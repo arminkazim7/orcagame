@@ -1,4 +1,7 @@
-"""Pygame application state and gameplay for the migrated campaign stages."""
+"""Pygame application state and gameplay for the migrated campaign stages.
+
+Requirements: OG-GAME-001, OG-GAME-002, OG-GAME-003, OG-GAME-004, OG-GAME-005, OG-GAME-006, OG-GAME-007, OG-GAME-008.
+"""
 
 from __future__ import annotations
 
@@ -1970,6 +1973,8 @@ class Game:
         if hasattr(self.puzzle, "sonar"):
             if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(actor, player_index=player_index)
+            elif self.world.number == 21:
+                self.puzzle.sonar(actor, boss_active=self.boss_started)
             else:
                 self.puzzle.sonar(actor)
             hint = self.puzzle.last_hint or hint

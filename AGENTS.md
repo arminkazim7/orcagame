@@ -12,7 +12,7 @@ When the port and archived JavaScript source disagree, follow the JavaScript beh
 - `docs/PARITY_AND_ACCEPTANCE.md` records behavioral parity audits and the source-vs-Pygame comparison boundary.
 - `docs/level-design/` contains campaign identity, puzzle and level-design contracts.
 - The archived JavaScript source at tag `javascript-final` remains available for direct source comparison.
-- Code wins over stale documentation. If code, tests, and documentation disagree, keep the change focused and update the documentation in the same change.
+- Approved requirement documents are the source of truth. Existing code and tests are evidence of the current baseline, not authorization for undocumented behavior. If code, tests, and requirements disagree, stop and reconcile the contract against the archived source/design decision; update requirements, tests and implementation together. Do not silently promote current code into the specification.
 
 ## Campaign identity
 
@@ -78,11 +78,14 @@ JavaScript live-save import is a strict supported subset. Unknown IDs, invalid r
 ## Assets and rendering
 
 - Use original source artwork from `assets/` or copied from the archived source where licensed for this repository.
-- Keep frame dimensions, columns, rows, state-to-row mappings and facing rules consistent with the manifests.
+- Keep frame dimensions, columns, rows, state-to-row mappings and facing rules consistent with the manifests and the actual per-asset atlas layout; do not assume every PNG shares the same grid.
+- For boss PNG discovery, prefer canonical `sheet.png`; accept a descriptive PNG only when it is the sole PNG candidate; reject multiple noncanonical candidates with an actionable error; use `sheet.svg` only when no PNG candidate exists. If multiple PNGs are present, asset authors must name the intended atlas `sheet.png`.
+- Preserve source-frame aspect ratio in previews and drawing; fit frames within their size bounds and centre them without stretching.
 - Package assets relative to the package/Pygbag paths.
 - Cache rasterized frames; do not parse SVG files every frame.
-- Missing required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder.
-- Tests must cover manifest metadata and visible drawing. Successfully opening a file is not enough to prove correct rendering.
+- Missing or ambiguous required artwork must be visible in logs/tests or an explicit asset error, not silently replaced with an unrelated placeholder or selected arbitrarily.
+- Tests must cover manifest metadata, per-atlas slicing, aspect ratio and visible drawing for campaign and Echo guardians. Successfully opening a file is not enough to prove correct rendering.
+- Boss PNG generation tools and CI workflows must use per-variant atlas authority/grid metadata. Never rasterize a legacy 4×6 SVG over a separately authored 6×6 PNG; verify dimensions, alpha and frame layout against `boss_sprites.py` before writing or committing generated atlases. The Coral Warden installer is a legacy 4×6-only tool and must not be used for alternate guardians.
 
 ## Testing
 
@@ -152,3 +155,56 @@ At the end of a task, use `docs/project/architecture/handoffs/AGENT_HANDOFF_TEMP
 ## Acceptance boundaries
 
 Automated tests, desktop visual/play acceptance and Pygbag/browser runtime acceptance are separate gates. Do not mark browser-only or manual gameplay items complete until observed in the relevant build. Release documentation must list known limitations and unverified checks plainly.
+
+
+## Recent merged contracts to preserve
+
+- Live-save imports must validate Echo phase cursors and hostile projectile owner IDs before mutating runtime state. Never guess ambiguous legacy projectile ownership. Validate Level 2 predator/prey checkpoints against a fresh authored runtime; do not synthesize an ecosystem for campaign saves that have no authored profile.
+- Custom puzzle device comparisons are type-strict as well as value-strict: `True` is not integer `1`. Pressure emitter timers and queued bursts are per-emitter, deterministic, and cancelled when their controlling device becomes inactive.
+- Tide Trials are a separate mode, not a campaign level with a reused number. Do not construct campaign-only systems from realm-number checks; use exact puzzle types or explicit capabilities. Unknown puzzle update contracts should fail clearly.
+- Preserve simulation call order when extracting `Game` phases. Validate environment-transition candidates fully before committing mutations.
+- Co-op behavior must account for both divers: release both input states and touch/mouse holds on menu transitions, prevent menu key leakage, preserve partner interaction edges, and route shared sonar/audio/HUD feedback to both players.
+- Boss Mode progression is separate from campaign progression. Validate defeated IDs against the registered standard/alternate/Convergence roster; never turn a standalone boss victory into a campaign clear, badge or resume snapshot.
+- The canonical campaign catalogue is the source for regular world/level identity. Level 6's expanded arena is an explicit Pygame divergence, not a reason to alter the archived base catalogue.
+- Keep authored Level 13 breathing holes and use the shared `BreathSystem`; do not introduce a second puzzle-owned air state.
+- Editor/browser contracts include single-click tide-pool placement, unique IDs, unsnapped drag deltas, complete keyboard traversal and a cooperative async browser editor loop.
+- Treat automated tests, Pygbag packaging, real browser interaction, desktop play, visual parity, accessibility and performance profiling as separate acceptance gates. Record only checks actually run on the exact candidate commit.
+
+
+## Requirement placement rule
+
+Maintain requirements in the closest owning package document: core runtime in `orca_game/REQUIREMENTS.md`, persistence in `orca_game/PERSISTENCE_REQUIREMENTS.md`, editor in `orca_game/editor/AGENTS.md`, bonus runtime in `orca_game/bonus/AGENTS.md`, tests in `tests/REQUIREMENTS.md`, assets in `assets/REQUIREMENTS.md`, tooling in `tools/REQUIREMENTS.md`, CI workflows in `.github/REQUIREMENTS.md`, and repository documentation/examples/configuration in `docs/REQUIREMENTS.md`. The central audit remains an index. When a file is moved, renamed or added, update its local package map and the central index together.
+
+
+## Requirements-first source generation — mandatory
+
+The purpose of this repository's agent documents is to let an agent derive correct source code from an explicit contract, not to reverse-engineer intent from existing code. Follow [the requirements-first development contract](docs/project/REQUIREMENTS_FIRST_DEVELOPMENT.md) for every source, test, asset, tool and workflow change.
+
+**No feature without an approved requirement.** Every shipped behavior, mechanic, UI/control flow, stable API, state field, configuration value, authored record, asset/render/audio behavior, persistence effect and external side effect must map to a stable requirement ID in its owning document. A per-file inventory row only identifies ownership; it does not authorize an unlisted feature.
+
+### Required agent behavior
+
+1. Read the root and nearest package `AGENTS.md` before generating or modifying code.
+2. Identify the approved requirement IDs before implementation. The owning requirements document is normative; the source review ledger and file audit are indexes only.
+3. When a behavior has no precise requirement, add the requirement and observable acceptance criteria to the owning document first. Do not invent behavior or use a proposal/backlog item as authorization.
+4. Add tests from those acceptance criteria. Tests must identify the requirement IDs they verify.
+5. Keep implementation strictly within the approved contract. Internal helpers are allowed, but a new observable behavior, side effect, default, fallback, control, configuration option, schema field or state transition needs a requirement.
+6. In the PR, map every behavior-changing source diff to requirement IDs and tests, and every changed requirement to its source implementation and tests. Unmapped behavior is a blocker: document it as an approved requirement or remove it.
+7. Mark requirement verification separately from source review and manual acceptance. Never infer test success from a test definition, CI configuration, or old report.
+
+### Ownership map for coding agents
+
+- Core runtime: `orca_game/AGENTS.md` and `orca_game/REQUIREMENTS.md`.
+- Persistence and imports: `orca_game/PERSISTENCE_REQUIREMENTS.md`.
+- Editor: `orca_game/editor/AGENTS.md`.
+- Echo and Convergence: `orca_game/bonus/AGENTS.md`.
+- Tests: `tests/AGENTS.md` and `tests/REQUIREMENTS.md`.
+- Tools: `tools/AGENTS.md` and `tools/REQUIREMENTS.md`.
+- Assets: `assets/AGENTS.md` and `assets/REQUIREMENTS.md`.
+- CI/deployment: `.github/AGENTS.md` and `.github/REQUIREMENTS.md`.
+- Product, architecture and authored design docs: `docs/AGENTS.md`, `docs/REQUIREMENTS.md` and `docs/level-design/`.
+
+A requirement ID must remain stable when its implementation moves. Update all affected local ownership maps and the central traceability index when files or responsibility move.
+
+
+The Python PR workflow enforces this policy through `tools/validate_requirement_traceability.py`: changed production modules must carry an owning feature-level requirement ID in the header, and changed tests must carry feature-level requirement links plus a row in `tests/REQUIREMENTS.md`. This is a linkage gate; semantic completeness still requires review.

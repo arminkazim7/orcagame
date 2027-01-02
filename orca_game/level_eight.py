@@ -1,4 +1,7 @@
-"""Vent Labyrinth puzzle logic transcribed from puzzle-data.js level 8."""
+"""Vent Labyrinth puzzle logic transcribed from puzzle-data.js level 8.
+
+Requirements: OG-L08-001.
+"""
 
 from __future__ import annotations
 
@@ -76,13 +79,24 @@ class LevelEightPuzzle:
         self.revealed_surfaces: set[str] = set()
         self.last_echoes: tuple[tuple[str, str, float], ...] = ()
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_EIGHT_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_EIGHT_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        solved = sum(self.states[key] == expected for key, expected in LEVEL_EIGHT_REQUIRED)
+        solved = sum(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_EIGHT_REQUIRED
+        )
         return solved, len(LEVEL_EIGHT_REQUIRED)
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
@@ -105,7 +119,11 @@ class LevelEightPuzzle:
             self.states[device.id] = True
             self.last_hint = "Crystal regulator activated. The third current is flowing."
         else:
-            self.states[device.id] = (int(self.states[device.id]) + 1) % 4
+            current_state = self.states[device.id]
+            if type(current_state) is not int or current_state not in (0, 1, 2, 3):
+                self.last_hint = f"{device.label} has an invalid saved orientation."
+                return self.last_hint
+            self.states[device.id] = (current_state + 1) % 4
             target = dict(LEVEL_EIGHT_REQUIRED)[device.id]
             position = int(self.states[device.id])
             self.last_hint = (
@@ -120,7 +138,7 @@ class LevelEightPuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
         for current in LEVEL_EIGHT_CURRENTS:
-            if self.states[current.device_id] != current.active_value:
+            if not self._matches_state(self.states[current.device_id], current.active_value):
                 continue
             if (
                 current.x <= player.center_x <= current.x + current.width

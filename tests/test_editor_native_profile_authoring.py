@@ -1,4 +1,7 @@
-"""Native canvas and inspector coverage for authored campaign profiles."""
+"""Native canvas and inspector coverage for authored campaign profiles.
+
+Requirements referenced by this module: OG-EDITOR-REQ-003, OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-008, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
+"""
 
 import pygame
 

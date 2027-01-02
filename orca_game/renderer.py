@@ -1,4 +1,7 @@
-"""Pygame scene renderer using the original character, enemy and guardian sprite sheets."""
+"""Pygame scene renderer using the original character, enemy and guardian sprite sheets.
+
+Requirements: OG-RENDER-001, OG-RENDER-002, OG-RENDER-003, OG-L19-002, OG-L20-002, OG-L21-002.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +25,75 @@ from .level_nine import LEVEL_NINE_ECHO_SURFACES
 from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
 from .visuals import PALETTES
 from .puzzle import LEVEL_TWO_ECOSYSTEM_FIELDS
+
+
+def _level_twenty_device_state(world_number: int, device_id: str, value: object) -> object:
+    """Normalize Level 20 authored states without bool/int aliasing."""
+    if world_number != 20:
+        return value
+    boolean_ids = {
+        "west-root-plate", "east-root-plate", "root-current-valve",
+        "hidden-root-rune-a", "hidden-root-rune-b", "world-root-prism",
+    }
+    integer_ranges = {
+        "west-root-weight": range(2),
+        "east-root-weight": range(2),
+        "yggdrasil-gravity-anchor": range(3),
+        "yggdrasil-repel-anchor": range(3),
+        "world-tree-mirror": range(4),
+    }
+    if device_id in boolean_ids:
+        return value is True
+    allowed = integer_ranges.get(device_id)
+    if allowed is not None:
+        return value if type(value) is int and value in allowed else 0
+    return value
+
+
+def _level_twenty_device_state(world_number: int, device_id: str, value: object) -> object:
+    """Normalize Level 20 authored states without bool/int aliasing."""
+    if world_number != 20:
+        return value
+    boolean_ids = {
+        "west-root-plate", "east-root-plate", "root-current-valve",
+        "hidden-root-rune-a", "hidden-root-rune-b", "world-root-prism",
+    }
+    integer_ranges = {
+        "west-root-weight": range(2),
+        "east-root-weight": range(2),
+        "yggdrasil-gravity-anchor": range(3),
+        "yggdrasil-repel-anchor": range(3),
+        "world-tree-mirror": range(4),
+    }
+    if device_id in boolean_ids:
+        return value is True
+    allowed = integer_ranges.get(device_id)
+    if allowed is not None:
+        return value if type(value) is int and value in allowed else 0
+    return value
+
+
+def _level_twenty_one_device_state(world_number: int, device_id: str, value: object) -> object:
+    """Normalize Level 21 authored boolean and integer device state."""
+    if world_number != 21:
+        return value
+    boolean_ids = {
+        "fjord-rune-a", "fjord-rune-b", "fjord-rune-c", "root-valve",
+        "root-cradle", "hidden-aurora-receiver", "sanctum-prism",
+        "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-solo-switch",
+        "sanctum-duet-cache",
+    }
+    integer_ranges = {
+        "ragnarok-gravity-anchor": range(3),
+        "root-anchor": range(2),
+        "sanctum-wheel": range(4),
+    }
+    if device_id in boolean_ids:
+        return value is True
+    allowed = integer_ranges.get(device_id)
+    if allowed is not None:
+        return value if type(value) is int and value in allowed else 0
+    return value
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -1063,8 +1135,12 @@ class Renderer:
             label = self.small_font.render(signatures[surface.material], True, (233, 244, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 19))
 
-        polarity = int(puzzle.states["fjord-gravity-anchor"])
-        if puzzle.states["tide-rune"] and polarity in (1, 2):
+        polarity = puzzle.states.get("fjord-gravity-anchor")
+        if (
+            type(polarity) is int
+            and puzzle.states.get("tide-rune") is True
+            and polarity in (1, 2)
+        ):
             gx, gy, radius, _strength, _stop = FJORD_GRAVITY_FIELD
             sx, sy = camera.world_to_screen(gx, gy)
             colour = (120, 213, 255) if polarity == 1 else (255, 183, 142)
@@ -1348,6 +1424,8 @@ class Renderer:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
             active = game.puzzle.states.get(device.id, False)
+            active = _level_twenty_device_state(game.world.number, device.id, active)
+            active = _level_twenty_one_device_state(game.world.number, device.id, active)
             if device.id == "hadal-sovereign-station":
                 active = bool(getattr(game.puzzle, "boss_station_ready", False))
             colour = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)

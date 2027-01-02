@@ -618,3 +618,44 @@ Scope: merged PRs #562–#564. This records the implementation contracts and ver
 
 - **WLD-004:** The archived JavaScript base catalogue uses the regular 4,800 px world extent, but the current Pygame Level Six sanctuary implementation deliberately authors five separated floor sections through x=8,200 and puzzle devices in that expanded arena. The expansion is retained as a Pygame implementation choice rather than misrepresented as archived layout parity. `tests/test_campaign.py` fixes the 8,200 px extent and exit bounds as an explicit runtime contract. The archived base geometry remains the source reference; Level Six's expanded runtime geometry is a documented divergence.
 - **WLD-006:** Badge placement now uses the same hazard-aware floor-support search as other pickups. All non-pearl pickups, including Double Shot, require at least 12 px of horizontal clearance from hazards that overlap their vertical band. Pearl clam placement remains authored by the source runtime and is excluded from this floor-placement rule.
+
+
+## Sixth pass — full two-week merged implementation reconciliation (2026-12-18–2027-01-01)
+
+Scope: merged PRs #455–#659. This pass broadens the previous December 30–January 1 synchronization to include live-save import, HUD/environment parity, editor/browser behavior, campaign and custom-level contracts, co-op, standalone Boss Mode, game-core decomposition and boss assets. It is a requirements inventory, not an assertion that all automated or manual acceptance gates passed.
+
+| Area | Merged contract to preserve |
+|---|---|
+| Live-save and resume | Echo 3/6 phase timers restore only after phase/cursor/period validation. Hostile projectiles retain validated enemy/guardian owner identity; legacy ambiguous ownership must not be guessed. Level 2 ecosystem checkpoints validate against the authored runtime before restore. |
+| Campaign and difficulty | The canonical catalogue owns seven regular worlds/21 levels. Explorer is peaceful but retains puzzle/guardian progression. Easy/Hard/Explorer clears are distinguished in presentation and persistence. Level 6's expanded 8,200 px sanctuary is a documented Pygame divergence. |
+| Custom levels and editor | Typed device states compare both type and value; pressure emitter state is per-emitter and cooldown bursts are queued/cancelled deterministically. Tide-memory pools are editable, bounded and save/load validated. Editor placement, dragging, keyboard traversal and browser async-loop contracts are regression guarded. |
+| Game core and mode boundaries | Tide Trials must not instantiate campaign systems from reused realm numbers. Campaign puzzle update/objective/completion dispatch uses explicit runtime registries/capabilities. Extracted simulation phases retain call order and environment transitions validate before commit. |
+| Co-op and accessibility | Input release covers both divers and touch/mouse states; menu key events do not leak into gameplay; both divers receive sonar feedback and HUD air from the shared breath system. Screen-reader narration is rebuilt only when its relevant state signature changes. |
+| Boss Mode | Standard guardians, alternate variants and Primordial Convergence are independently selectable. Defeat state is persisted by validated roster ID but does not award campaign clears, badges or campaign resume progress. |
+| Presentation/audio | Next-life progress uses the shared score threshold; trench lighting uses authored bounded profiles and occlusion; seasonal music runs December 24–31 local time. Font caching is an allocation optimization only until measured profiling demonstrates a frame-time gain. |
+| Boss assets | Atlas grid is per asset; proportional slicing preserves all pixels; previews/drawing preserve source aspect ratio; ambiguous PNG discovery fails rather than selecting arbitrarily. SVG fallback remains available when no PNG exists. |
+
+### Merged PR coverage index
+
+- #455–#456: Echo phase-timer and hostile-projectile ownership live-import adapters.
+- #457–#464: next-life HUD, trench lighting, rendering/presentation guards, acceptance runbook, Pygbag packaging CI and browser editor support.
+- #465–#547: report-driven fixes and authored campaign/editor/content work, including all-campaign editor smoke coverage, Explorer, Tide-memory pools and difficulty-specific world-map clears.
+- #548–#560: strict typed puzzle gates, co-op/input lifecycle, checkpoint resets, Tide Trial date validation and pickup hazard clearance.
+- #561–#565: requirements consolidation, seasonal audio, pickup correction, font cache and docs index.
+- #566–#579: guardian PNG coverage, test-report fixes, editor interaction corrections and campaign catalogue/floor/pickup validation.
+- #580–#611: game-core correctness and puzzle capability dispatch; GAM-001 closed in #611.
+- #612–#623: game initialization/simulation/environment-transition decomposition; GAM-014 closed in #623.
+- #624–#629: standalone Boss Mode and alternate guardian rasterization workflow.
+- #630–#644: app/save/control/narration fixes and completed AppController extraction.
+- #645–#648: regression corrections and Level 13 shared-breath restoration.
+- #649–#653: canonical campaign atlas and benchmark gate.
+- #654–#658: boss atlas metadata, aspect ratio and deterministic discovery.
+- #659: initial recent-fix requirements synchronization, expanded by this pass.
+
+### Verification status and remaining gates
+
+- This reconciliation reviewed merged PR metadata and descriptions plus the current module requirements, source review ledger, agent guidance and parity runbook. It is not a full line-by-line re-review of every changed source file in every PR.
+- Do not infer test success from merged status. The PR records include multiple changes whose tests were authored but not executed; PR #648 explicitly records a passing compile check and full pytest run for that change only.
+- WMP-002 remains open until the cached atlas benchmark has actually run and recorded a result below 3 ms/frame.
+- Desktop play, real Pygbag/browser interaction, visual parity, co-op, assistive-technology and platform performance checks remain independent acceptance gates unless evidence is attached to the exact candidate commit.
+- The module review ledger retains its existing `pending` and `partial` statuses. This pass reconciles requirements from merged changes; it does not mark unreviewed modules as reviewed.

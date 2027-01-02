@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L15-001, OG-L15-002, OG-ENV-001."""
+
 from __future__ import annotations
 
 from orca_game.game import Game
@@ -156,3 +158,81 @@ def test_ice_leviathan_station_requires_recovery_and_respects_cooldown():
     puzzle.update_environment(Player(x=100, y=300), 0.5)
     puzzle.sonar(station_player)
     assert puzzle.is_boss_vulnerable()
+
+
+
+def test_frost_exposure_and_station_recovery_are_independent_per_diver():
+    puzzle = LevelFifteenPuzzle()
+    puzzle.states["vault-beacon"] = True
+    player_one = Player(x=2800, y=300)
+    player_two = Player(x=100, y=300)
+
+    damage = puzzle.update_environment((player_one, player_two), 9.0)
+    assert damage == (player_one,)
+    assert puzzle.frost_exposure_by_player == [9.0, 0.0]
+    assert puzzle.frost_damage_cooldown_by_player[0] == puzzle.frost_damage_interval_seconds
+    assert puzzle.boss_station_safe_seconds_by_player[1] == 9.0
+
+    puzzle.update_environment((Player(x=100, y=300), player_two), 5.0)
+    assert puzzle.frost_exposure_by_player == [0.0, 0.0]
+    assert puzzle.boss_station_safe_seconds_by_player[0] == 5.0
+    assert puzzle.boss_station_safe_seconds_by_player[1] == 14.0
+
+
+def test_boss_station_uses_invoking_divers_safe_recovery_and_shared_cooldown():
+    puzzle = LevelFifteenPuzzle()
+    solve_beacons_and_wheel(puzzle)
+    puzzle.sonar(at(4250, 330))
+    puzzle.interact(at(4250, 330))
+    station = at(*puzzle.boss_station_position)
+    outside = Player(x=100, y=300)
+
+    puzzle.update_environment((outside, outside), puzzle.boss_station_min_safe_seconds)
+    puzzle.sonar(station, player_index=1)
+    assert puzzle.is_boss_vulnerable()
+    assert puzzle.boss_station_safe_seconds_by_player[0] == puzzle.boss_station_min_safe_seconds
+    assert puzzle.boss_station_safe_seconds_by_player[1] == 0.0
+
+    puzzle.update(puzzle.boss_weakness_window_seconds)
+    puzzle.sonar(station, player_index=0)
+    assert not puzzle.is_boss_vulnerable()
+    assert "recharging" in puzzle.last_hint.lower()
+
+
+def test_objective_and_derived_prism_states_require_exact_types():
+    puzzle = LevelFifteenPuzzle()
+    for key, expected in LEVEL_FIFTEEN_REQUIRED:
+        puzzle.states[key] = expected
+    puzzle._refresh_light_network()
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_FIFTEEN_REQUIRED), len(LEVEL_FIFTEEN_REQUIRED))
+
+    puzzle.states["low-beacon"] = 1
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_FIFTEEN_REQUIRED) - 1, len(LEVEL_FIFTEEN_REQUIRED))
+    assert puzzle.nearest(at(760, 335)).id == "low-beacon"
+
+    puzzle = LevelFifteenPuzzle()
+    puzzle.states["crown-beacon"] = 1
+    puzzle.sequence_progress = 3
+    puzzle.interact(at(4050, 330))
+    assert puzzle.states["prism-wheel"] == 0
+    assert "restore all three" in puzzle.last_hint.lower()
+
+    puzzle = LevelFifteenPuzzle()
+    puzzle.states["crown-beacon"] = True
+    puzzle.states["prism-wheel"] = 2.0
+    puzzle._refresh_light_network()
+    assert puzzle.states["aurora-prism"] is False
+    assert puzzle.states["aurora-ice-prism"] is False
+    assert puzzle.nearest(at(4050, 330)).id == "prism-wheel"
+    puzzle.interact(at(4050, 330))
+    assert puzzle.states["prism-wheel"] == 1
+
+    puzzle = LevelFifteenPuzzle()
+    puzzle.states["vault-beacon"] = 1
+    puzzle.states["vault-frost-relay"] = 1
+    puzzle.update_environment(Player(x=2800, y=300), 1.0)
+    assert puzzle.frost_exposure_by_player[0] == 0.0
+    assert puzzle.frost_control_active is False
+    assert puzzle.nearest(at(3000, 335)).id == "vault-frost-relay"

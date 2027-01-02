@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-PUZZLE-001, OG-L01-001, OG-L02-001, OG-L03-001, OG-L04-001."""
+
 from orca_game.models import Player
 import pytest
 
@@ -285,3 +287,14 @@ def test_level_one_guardian_weakness_window_uses_seconds():
     puzzle.update(1.2)
     assert puzzle.boss_window_seconds == 0.0
     assert not puzzle.is_boss_vulnerable()
+
+
+def test_authored_current_field_templates_are_immutable_between_puzzle_instances():
+    from dataclasses import FrozenInstanceError
+
+    from orca_game.puzzle import LEVEL_ONE_CURRENTS, LEVEL_TWO_CURRENT
+
+    with pytest.raises(FrozenInstanceError):
+        LEVEL_ONE_CURRENTS[0].vx = 999.0
+    with pytest.raises(FrozenInstanceError):
+        LEVEL_TWO_CURRENT.vx = 999.0

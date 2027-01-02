@@ -349,3 +349,90 @@ Reviewed 2026-12-30 against `main, blob 430f336`. Tests read: `tests/test_app_co
 
 
 > Follow-up: APP-010 now uses shared `MAX_FRAME_DELTA_SECONDS` and `AUTOSAVE_INTERVAL_SECONDS` constants in the app loop and gameplay update. APP-012 now computes a lightweight narration signature and only rebuilds spoken text when relevant UI/game state changes.
+
+<!-- review:orca_game/world_map.py:begin -->
+## `orca_game/world_map.py`
+
+Reviewed 2026-12-31 against `main@6cdcbbf, blob 9915e75`. Tests read: `tests/test_world_map.py`. Findings: 7.
+
+**Strengths**
+- Level availability is a pure, tested function (`unlocked_campaign_levels`) that ignores invalid, boolean and out-of-range entries.
+- Status is shown with text labels (CLEAR, READY, LOCK and the difficulty names) as well as colour, and a legend is drawn.
+- The draw and hit-test geometry is deterministic and scales with the window size; all eight map tests pass on the latest head.
+- Checked against the real default font with `font.metrics`: the realm glyphs, the legend dot and the footer arrows are all present, so no missing-glyph boxes appear.
+- The caller keeps completion sets consistent: every difficulty clear is also added to `completed_levels`.
+
+Verified by running the real code with `pygame-ce` 2.5.9 on the latest head (full suite: 1993 passed, 4 failed, 9 skipped; none of the four is in the world map). Measurements were taken on the dummy video driver, so absolute times will differ on real hardware.
+
+**Findings** (tick the box in the same pull request that fixes it)
+
+- [x] **WMP-001** · Medium · Confirmed in the code read: Hit-testing returns the first matching level, not the nearest, and the hit circles overlap
+  - Evidence: `hit_test_world_map` loops over levels 1 to 21 and returns the first whose circle (radius `max(18, min(27, round(min(size) * 0.031))) + 9`) contains the point. Adjacent realms are only `0.139 * map height` apart, which is 40 px at 640 x 480 and 45 px at 960 x 540, so the 27 px circles overlap. Measured with the real function: at 640 x 480, 18 pixels inside drawn nodes select the wrong level and 13% of the selection ring (13 of 100 sample pixels) selects the wrong level; at 960 x 540 the ring is wrong 1.5% of the time; at 1280 x 720 it is exact. The existing tests only click exact node centres.
+  - Impact: At the default and small window sizes (including phones), a click just above a node can select the realm above it. The ring around the selected node is the area players naturally click.
+  - Fix: Collect every candidate within the hit radius and return the one with the smallest distance to its centre (ties by level number).
+  - Done when: A test samples off-centre points around every node at 640 x 480, 960 x 540 and 1280 x 720 and expects the nearest node's level, and the centre-click tests still pass.
+  - Verify: `python - <<'EOF'
+import os; os.environ['SDL_VIDEODRIVER']='dummy'
+import pygame
+from orca_game.world_map import hit_test_world_map, level_position, MAP_RECT
+size=(640,480); r=pygame.Rect(*[round(v*s) for v,s in zip(MAP_RECT,(size[0],size[1],size[0],size[1]))])
+x,y=level_position(4,r); print(hit_test_world_map((x,y-15),size,set(),all_unlocked=True), '(expected 4)')
+EOF`
+  - Related: `tests/test_world_map.py`, `orca_game/presentation.py`
+
+- [ ] **WMP-002** · Medium · Confirmed in the code read: The whole atlas is redrawn from scratch every frame (about 9.7 ms)
+  - Evidence: `draw_world_map` takes 9.66 ms per call at 960 x 540 (100-call average, pygame-ce 2.5.9, software surface), which is 58% of a 60 FPS frame budget. A profile of 60 calls shows 72 `Font.render` calls and about 1,170 `pygame.draw.line` calls per frame, spent on the static background gradient, grid, band tints, tags, legend and labels. Creating the five fonts costs only 0.26 ms of that, so caching fonts alone is not the fix.
+  - Impact: The atlas runs near the frame budget on slow CPUs and the browser build, and it competes with audio and narration.
+  - Fix: Render the static layers (gradient, grid, bands, tags, legend, realm art) once per (size, high-contrast, completion state) into a cached surface and blit it each frame. Cache text surfaces keyed by (text, font size, colour). Redraw only the selection ring and anything that changes.
+  - Done when: A benchmark test or script shows a steady-state draw below 3 ms at 960 x 540, with identical pixels to the uncached output in a golden-image comparison.
+  - Verify: `python - <<'EOF'
+import os, time; os.environ['SDL_VIDEODRIVER']='dummy'
+import pygame; pygame.init(); pygame.display.set_mode((960,540))
+from orca_game.world_map import draw_world_map
+s=pygame.Surface((960,540)); t=time.perf_counter()
+for _ in range(100): draw_world_map(s,set(range(1,10)),selected=4)
+print(round((time.perf_counter()-t)*10,2),'ms/frame')
+EOF`
+  - Related: `orca_game/presentation.py`
+
+- [x] **WMP-003** · Low · Confirmed in the code read: `reduced_motion` is accepted and never used
+  - Evidence: `draw_world_map(..., reduced_motion=False, ...)` has no reference to the parameter in its body, and `presentation.py` passes `self.options["reduced_motion"]` to it. The test `test_atlas_renders_accessible_modes_without_relying_on_motion` passes the flag but asserts nothing about motion.
+  - Impact: The option appears to do something on this screen but cannot. The next person who adds an animation may assume the flag is already honoured.
+  - Fix: Remove the parameter (and update the caller and test), or implement the contract: any future animation reads it, with a test that two frames differ only when it is false.
+  - Done when: No unused parameter remains and the test name matches what it checks.
+  - Verify: `grep -n "reduced_motion" orca_game/world_map.py orca_game/presentation.py`
+  - Related: `tests/test_world_map.py`
+
+- [x] **WMP-004** · Low · Confirmed in the code read: Node geometry is computed separately for drawing and for hit-testing
+  - Evidence: Drawing uses `node_radius = max(13, min(21, round(scale * 0.024)))`, and `hit_test_world_map` uses `0.031`, `18`, `27` and `+ 9` independently. `presentation.py` calls the hit test with the constants `(WINDOW_WIDTH, WINDOW_HEIGHT)` while drawing uses `screen.get_size()`.
+  - Impact: Changing a node size in one place silently moves the click target away from what is drawn, and the two sizes can diverge if the logical canvas ever differs from the window constants. Only exact-centre clicks are tested.
+  - Fix: Add one `node_metrics(size)` helper returning the node radius, hit radius and positions, use it in both functions, and have the presentation pass the surface size that was drawn.
+  - Done when: Draw and hit-test read the same helper, and a test checks that every drawn node's visible radius is inside its hit radius at several sizes.
+  - Verify: `grep -n "0.024\|0.031\|WINDOW_WIDTH" orca_game/world_map.py orca_game/presentation.py | head`
+  - Related: `orca_game/presentation.py`, `orca_game/display_scale.py`
+
+- [x] **WMP-005** · Low · Confirmed in the code read: The campaign shape (21 levels, 3 per realm) is repeated as literals
+  - Evidence: `world_map.py` has a `WORLDS` table with level ranges, names and colours, plus `range(1, 22)`, `min(21, ...)`, `(level - 1) // 3` and `/ 21`. `presentation.py` repeats `range(1, 22)` for the Orcalord unlock and the level state text.
+  - Impact: Adding a level or a realm needs edits in several files, and the map would silently draw the wrong grid.
+  - Fix: Define the campaign structure once (the config or a small `campaign.py`) and derive the map table, the unlock rules and the Orcalord condition from it.
+  - Done when: No literal 21 or `// 3` remains in the map, and a test proves the map tracks the campaign definition.
+  - Verify: `grep -n "21\|// 3\|range(1, 22)" orca_game/world_map.py orca_game/presentation.py | head -20`
+  - Related: `orca_game/config.py`, `orca_game/world.py`
+
+- [x] **WMP-006** · Info · Confirmed in the code read: Clicking a locked level gives no feedback
+  - Evidence: `hit_test_world_map` returns `None` for locked levels. `presentation.py` then falls through to the footer-button check, which also does nothing for a point on a node.
+  - Impact: A player who taps a locked level sees no response and cannot tell whether the click registered. The keyboard path shows "locked" through narration text.
+  - Fix: Return the locked level (or a result object with a `locked` flag) so the presentation can show a short "Locked: clear the previous realm" notice and announce it to screen readers.
+  - Done when: A test clicks a locked node and expects the notice.
+  - Verify: `sed -n 814,822p orca_game/presentation.py`
+  - Related: `orca_game/presentation.py`
+
+- [x] **WMP-007** · Low · Confirmed in the code read: Map labels use very small text, and high contrast changes only a few colours
+  - Evidence: At 540 px height `micro_font` is 10 px (`max(10, min(13, round(height * 0.018)))`) and `tiny_font` is 12 px; node status labels, realm tags and the legend use these. The high-contrast option only swaps a handful of colours.
+  - Impact: Status labels and tags are hard to read for low-vision players, and the option does not enlarge them.
+  - Fix: Raise the minimum sizes (for example 12 and 14 px), scale labels with the accessibility text-size option if one exists, and make high contrast also raise stroke widths and text contrast.
+  - Done when: No label renders below 12 px at the default size, and a contrast check covers the lock, ready and clear states in high-contrast mode.
+  - Verify: `grep -n "micro_font =\|tiny_font =" orca_game/world_map.py`
+  - Related: `orca_game/accessibility.py`
+
+<!-- review:orca_game/world_map.py:end -->

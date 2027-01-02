@@ -3,6 +3,9 @@
 The game always draws to a ``logical`` sized surface; this module computes where
 that surface sits inside the real window and converts pointer/touch events back
 to logical coordinates, so resizing, fullscreen and high-DPI windows all work.
+
+
+Requirements: OG-DISPLAY-001.
 """
 
 from __future__ import annotations

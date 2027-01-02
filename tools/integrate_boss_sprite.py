@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Requirements: OG-TOOL-002."""
+
 """Install a validated 4x6 raster boss atlas into the game assets.
 
 Example:

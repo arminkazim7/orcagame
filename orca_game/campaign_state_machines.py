@@ -2,6 +2,9 @@
 
 The machine definitions are plain validated data. Progress is derived from device
 states, so existing device-state checkpoints remain sufficient for save/resume.
+
+
+Requirements: OG-DEVICE-STATE-001.
 """
 from __future__ import annotations
 

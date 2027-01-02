@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Daily Tide Trial generator, solver, replay and puzzle runtime — OG-CORE-MOD-050 and OG-TIDE-001..007.
+- Source files created/modified: `orca_game/tide_trials.py`, `tests/test_tide_trials.py`, `orca_game/REQUIREMENTS.md`, `tests/REQUIREMENTS.md`, `docs/project/SOURCE_REVIEW_LEDGER.md`, this handoff.
+- Public API (exports, args, return values, events): `generate_tide_trial(tier, trial_date=None, seed=None)`, `generate_daily_tide_trials(trial_date=None)`, `generate_tide_trial_from_share_code(code)`, `validate_tide_trial`, `validate_tide_trial_layout`, `solve_tide_trial(trial, max_states=50000, max_depth=16)`, `replay_tide_trial_solution`, `solve_tide_trial_legacy_ids`, `TideTrialPuzzle`.
+- Dependencies and expected interfaces: Python date/UTC, stable FNV-1a hash and xorshift32 PRNG, deterministic tier/realm templates, 960×840 arena, solver DTO actions and Player-like actor geometry/velocity.
+- State fields read: Trial metadata/seed/date/realm/tier/variant/template, puzzle device/required/sequence records, layout geometry, solver proof, runtime devices/states, moving core stops/bounds and player/partner motion.
+- State fields this module may mutate: Trial-local puzzle state, sequence progress, moving core position, linked cradle latches, nearby interaction/hint and per-diver current-flow neutralization. It does not own campaign progression, campaign resume or boss systems.
+- Setup and usage instructions: Generate only easy/medium/hard trial with a valid date or unsigned 32-bit seed. Validate DTO before constructing TideTrialPuzzle. World width and vertical scale must be finite and positive. Update with finite non-negative delta and valid player/partner geometry. Solver bounds are exact integers; replay actions must be legal tier-specific actions.
+- Test command: `python -m pytest tests/test_tide_trials.py tests/test_puzzle_data_parity.py tests/test_wp7_engine_hardening.py`.
+- Tests actually executed: None; GitHub-only editing session.
+- Passed / failed / not run: No pytest or compile check run. No Pygbag build, native desktop, real browser, visual or manual Tide Trial acceptance run.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): OG-TIDE-001..007 and OG-CORE-MOD-050 source-reviewed and implemented; execution unverified.
+- Known issues and limitations: Tide Trial has no boss, calls, projectile activation or seedshot-bud activation; sonar is a hint only and all authored devices are visible. Current-flow values are reset to neutral. The hard-tier core automatically latches cradle plates by overlap; plates are not manually interactable.
+- Integration notes and initialization order: Added exact DTO and optional solver-proof validation, strict date/seed consistency, exact tier and solver bounds, state-budget check before insertion, replay action/device validation, finite positive runtime scaling, capped dt, actor geometry/velocity/alive validation and exact integer push targets. Removed unreachable manual cradle-interaction branch. Four new boundary regression functions were added; tests not executed.

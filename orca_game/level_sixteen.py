@@ -1,4 +1,7 @@
-"""Hadal Depths Dive 1: pressure-station puzzle and bounded pressure physics."""
+"""Hadal Depths Dive 1: pressure-station puzzle and bounded pressure physics.
+
+Requirements: OG-L16-001, OG-L16-002.
+"""
 from __future__ import annotations
 
 import math
@@ -68,9 +71,8 @@ class LevelSixteenPuzzle:
     water_wave_max_offset = 22.0
     water_wave_max_velocity = 150.0
     resume_state_fields = (
-        "core_vx", "core_vy", "core_angle", "core_angular_velocity",
+        "version", "core_position", "core_velocity", "core_angle", "core_angular_velocity",
         "water_surface_y", "water_surface_offsets", "water_surface_velocities",
-        "pressure_warning_seconds", "pressure_pulse_seconds", "pressure_cooldown_seconds",
     )
 
     def __init__(self) -> None:
@@ -106,13 +108,18 @@ class LevelSixteenPuzzle:
         self.water_surface_offsets = [0.0] * self.water_surface_sample_count
         self.water_surface_velocities = [0.0] * self.water_surface_sample_count
 
+    @staticmethod
+    def _matches_state(actual: object, expected: bool | int) -> bool:
+        """Keep boolean device states distinct from integer puzzle orientations."""
+        return type(actual) is type(expected) and actual == expected
+
     @property
     def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
         return tuple({
             "id": field.id, "x": field.x, "y": field.y,
             "width": field.width, "height": field.height,
             "vx": field.vx, "vy": field.vy,
-            "active": self.states.get(field.device_id) == field.device_value,
+            "active": self._matches_state(self.states.get(field.device_id), field.device_value),
         } for field in LEVEL_SIXTEEN_PRESSURE_FIELDS)
 
     @property
@@ -240,7 +247,7 @@ class LevelSixteenPuzzle:
 
     def _update_water_surface(self, dt: float) -> None:
         """Advance the valve-driven mean waterline and damped basin wave strip."""
-        target_surface = 350.0 if self.states["north-station-valve"] else 395.0
+        target_surface = 350.0 if self._matches_state(self.states["north-station-valve"], True) else 395.0
         self.water_surface_y += max(
             -75.0 * dt,
             min(75.0 * dt, target_surface - self.water_surface_y),
@@ -277,25 +284,38 @@ class LevelSixteenPuzzle:
 
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_SIXTEEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_SIXTEEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == value for key, value in LEVEL_SIXTEEN_REQUIRED), len(LEVEL_SIXTEEN_REQUIRED)
+        return (
+            sum(
+                self._matches_state(self.states[key], expected)
+                for key, expected in LEVEL_SIXTEEN_REQUIRED
+            ),
+            len(LEVEL_SIXTEEN_REQUIRED),
+        )
 
     def _requirements_met(self, key: str) -> bool:
         if key == "north-pressure-core":
-            return self.states["north-station-valve"] is True
+            return self._matches_state(self.states["north-station-valve"], True)
         if key == "north-deflector":
-            return (self.states["north-station-valve"] is True
-                    and self.states["north-pressure-cradle"] is True)
+            return (
+                self._matches_state(self.states["north-station-valve"], True)
+                and self._matches_state(self.states["north-pressure-cradle"], True)
+            )
         dependencies = {
             "hidden-sponge-receiver": ("north-deflector", 2),
             "lower-lock-valve": ("hidden-sponge-receiver", True),
             "transit-relief-wheel": ("lower-lock-valve", True),
         }
         requirement = dependencies.get(key)
-        return requirement is None or self.states[requirement[0]] == requirement[1]
+        return requirement is None or self._matches_state(
+            self.states[requirement[0]], requirement[1]
+        )
 
     def _blocked_hint(self, key: str) -> str:
         return {
@@ -315,11 +335,11 @@ class LevelSixteenPuzzle:
                 continue
             if key == "north-pressure-cradle":
                 continue
-            if key == "north-pressure-core" and self.states[key] == 1:
+            if key == "north-pressure-core" and self._matches_state(self.states[key], 1):
                 continue
-            if key == "north-deflector" and self.states[key] == 2:
+            if key == "north-deflector" and self._matches_state(self.states[key], 2):
                 continue
-            if key == "transit-relief-wheel" and self.states[key] == 1:
+            if key == "transit-relief-wheel" and self._matches_state(self.states[key], 1):
                 continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
@@ -340,34 +360,44 @@ class LevelSixteenPuzzle:
             self.last_hint = "The core is pressure-reactive. Stand to its left and swim into it after opening the north valve."
             return self.last_hint
         if key == "north-station-valve":
-            self.states[key] = not bool(self.states[key])
-            if self.states[key] and self.pressure_cooldown_seconds <= 1e-9:
+            current = self.states[key] if type(self.states[key]) is bool else False
+            self.states[key] = not current
+            if self._matches_state(self.states[key], True) and self.pressure_cooldown_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.35
             elif not self.states[key]:
                 self.pressure_warning_seconds = 0.0
             self.last_hint = ("NORTH STATION OPEN — pressure warning. Clear the emitter lane."
-                              if self.states[key] else "NORTH STATION CLOSED — the pressure basin is settling.")
+                              if self._matches_state(self.states[key], True) else "NORTH STATION CLOSED — the pressure basin is settling.")
         elif key == "north-deflector":
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "North pressure deflector aligned." if self.states[key] == 2 else f"Deflector orientation {self.states[key]}; align it to 2."
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
+            self.last_hint = "North pressure deflector aligned." if self._matches_state(self.states[key], 2) else f"Deflector orientation {self.states[key]}; align it to 2."
         elif key == "hidden-sponge-receiver":
             self.states[key] = True
             self.last_hint = "SPONGE GALLERY AWAKENED — the transit pressure field is flowing."
         elif key == "lower-lock-valve":
-            self.states[key] = not bool(self.states[key])
+            current = self.states[key] if type(self.states[key]) is bool else False
+            self.states[key] = not current
             self.last_hint = ("LOWER TRANSIT LOCK OPEN — lower current engaged."
-                              if self.states[key] else "LOWER TRANSIT LOCK CLOSED — lower current sealed.")
+                              if self._matches_state(self.states[key], True) else "LOWER TRANSIT LOCK CLOSED — lower current sealed.")
         elif key == "transit-relief-wheel":
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "Transit relief wheel set." if self.states[key] == 1 else f"Relief wheel orientation {self.states[key]}; align it to 1."
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
+            self.last_hint = "Transit relief wheel set." if self._matches_state(self.states[key], 1) else f"Relief wheel orientation {self.states[key]}; align it to 1."
         return self.last_hint
 
     def sonar(self, player: Player) -> tuple[str, ...]:
         distance = math.hypot(player.center_x - 2500.0, player.center_y - 330.0)
-        if self.states["north-deflector"] == 2 and distance <= self.sonar_range and not self.states["hidden-sponge-receiver"]:
+        if (self._matches_state(self.states["north-deflector"], 2)
+                and distance <= self.sonar_range
+                and not self._matches_state(self.states["hidden-sponge-receiver"], True)):
             self.revealed.add("hidden-sponge-receiver")
             self.last_hint = "SONAR REVEAL — Hidden sponge gallery receiver detected."
-        elif self.states["north-deflector"] != 2:
+        elif not self._matches_state(self.states["north-deflector"], 2):
             self.last_hint = "Sonar detects a sealed sponge gallery. Align the north pressure deflector first."
         else:
             self.last_hint = "Sonar traces the Hadal pressure network."
@@ -470,7 +500,7 @@ class LevelSixteenPuzzle:
 
     def _resolve_player_contact(self, player: Player) -> None:
         """SAT collision and angular impulse between the rotated core and diver."""
-        if self.states["north-pressure-core"] == 1:
+        if self._matches_state(self.states["north-pressure-core"], 1):
             return
         core_polygon = self._core_polygon()
         actor_polygon = [
@@ -670,14 +700,14 @@ class LevelSixteenPuzzle:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.0
-                if self.states["north-station-valve"]:
+                if self._matches_state(self.states["north-station-valve"], True):
                     self._fire_pressure_burst(player, partner)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         current_regions = (
-            (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
-            (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
-            (self.states["lower-lock-valve"], 3000, 280, 900, 180, 115, 0),
+            (self._matches_state(self.states["north-deflector"], 2), 820, 280, 820, 180, 120, 0),
+            (self._matches_state(self.states["hidden-sponge-receiver"], True), 1900, 280, 820, 180, 105, 0),
+            (self._matches_state(self.states["lower-lock-valve"], True), 3000, 280, 900, 180, 115, 0),
         )
         for active, x, y, width, height, vx, vy in current_regions:
             if not active:
@@ -693,7 +723,7 @@ class LevelSixteenPuzzle:
             core_top = min(point[1] for point in core_polygon)
             core_bottom = max(point[1] for point in core_polygon)
             if (core_left < x + width and core_right > x and core_top < y + height
-                    and core_bottom > y and self.states["north-station-valve"]):
+                    and core_bottom > y and self._matches_state(self.states["north-station-valve"], True)):
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
         for actor in actors:

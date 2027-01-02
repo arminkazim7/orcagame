@@ -1,4 +1,7 @@
-"""Autosave, recovery and document lifecycle helpers for the standalone editor."""
+"""Autosave, recovery and document lifecycle helpers for the standalone editor.
+
+Requirements: OG-EDITOR-REQ-012, OG-EDITOR-REQ-013, OG-EDITOR-REQ-014.
+"""
 from __future__ import annotations
 
 from .shared import *  # noqa: F401,F403

@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L14-001, OG-L14-002, OG-MOVING-PLATFORM-001."""
+
 from __future__ import annotations
 
 import math
@@ -5,7 +7,7 @@ import pytest
 
 from orca_game.game import Game
 from orca_game.level_fourteen import (
-    BUOYANCY_STIFFNESS, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
+    BUOYANCY_STIFFNESS, FLOES, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
     WATER_DRAG, LevelFourteenPuzzle,
 )
 from orca_game.models import Player
@@ -269,3 +271,69 @@ def test_each_valve_gated_water_level_is_preserved_by_campaign_resume(side):
     assert restored.puzzle.water_surface_levels == game.puzzle.water_surface_levels
     active_basin = f"{side}-ice-basin"
     assert restored.puzzle.water_surface_levels[active_basin] == pytest.approx(327.5)
+
+
+
+@pytest.mark.parametrize(
+    ("device_id", "wrong_type_value"),
+    (
+        ("west-floe", True),
+        ("west-mooring", 1),
+        ("west-current-valve", 1),
+        ("refraction-mirror", True),
+    ),
+)
+def test_objective_states_require_exact_boolean_and_integer_types():
+    puzzle = LevelFourteenPuzzle()
+    for floe in ("west-floe", "middle-floe", "east-floe"):
+        definition = next(item for item in FLOES if item.id == floe)
+        puzzle.floe_motion[floe].update({
+            "x": definition.target_x, "y": definition.y, "vx": 0.0, "vy": 0.0,
+            "angle": 0.0, "angular_velocity": 0.0,
+        })
+    for key, expected in LEVEL_FOURTEEN_REQUIRED:
+        puzzle.states[key] = expected
+    puzzle._refresh_moorings()
+    puzzle.states["refraction-mirror"] = 1
+    puzzle._refresh_light_network()
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_FOURTEEN_REQUIRED), len(LEVEL_FOURTEEN_REQUIRED))
+
+    puzzle.states["west-floe"] = True
+    assert puzzle.completed is False
+    assert puzzle.progress == (len(LEVEL_FOURTEEN_REQUIRED) - 1, len(LEVEL_FOURTEEN_REQUIRED))
+    assert puzzle.nearest(at(*puzzle.floe_position("west-floe"))).id == "west-floe"
+
+    puzzle = LevelFourteenPuzzle()
+    puzzle.states["west-mooring"] = 1
+    assert puzzle._unmet("west-current-valve") is not None
+    assert puzzle.nearest(at(1690, 340)).id == "west-current-valve"
+
+    puzzle.states["west-current-valve"] = 1
+    assert puzzle._unmet("middle-floe") is not None
+    assert puzzle.nearest(at(1690, 340)).id == "west-current-valve"
+
+    puzzle = LevelFourteenPuzzle()
+    puzzle.states["refraction-mirror"] = True
+    puzzle._refresh_light_network()
+    assert puzzle.states["ice-cyan-receiver"] is False
+    assert puzzle.states["ice-amber-receiver"] is False
+    assert puzzle.nearest(at(3000, 300)).id == "refraction-mirror"
+    puzzle.interact(at(3000, 300))
+    assert puzzle.states["refraction-mirror"] == 1
+    assert puzzle.states["ice-cyan-receiver"] is True
+    assert puzzle.states["ice-amber-receiver"] is True
+
+
+def test_boolean_alias_does_not_lock_floe_physics_or_mark_floe_docked():
+    puzzle = LevelFourteenPuzzle()
+    motion = puzzle.floe_motion["west-floe"]
+    motion["vx"] = 30.0
+    puzzle.states["west-floe"] = True
+    before = motion["x"]
+
+    puzzle.update_floes(1 / 60)
+
+    assert motion["x"] > before
+    assert puzzle.states["west-floe"] == 0
+    assert type(puzzle.states["west-floe"]) is int

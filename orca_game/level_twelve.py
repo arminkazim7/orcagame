@@ -1,6 +1,9 @@
 """Kelp Cathedral puzzle, root-pillar sequence, light path and companion.
 
 Authored puzzle values are transcribed from src/worlds/puzzle-data.js (level 12).
+
+
+Requirements: OG-L12-001.
 """
 from __future__ import annotations
 
@@ -108,18 +111,30 @@ class LevelTwelvePuzzle:
         self.beam_segments: list[dict[str, object]] = []
         self.update(0.0)
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_TWELVE_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_TWELVE_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        count = sum(self.states[key] == value for key, value in LEVEL_TWELVE_REQUIRED)
+        count = sum(
+            self._matches_state(self.states[key], value)
+            for key, value in LEVEL_TWELVE_REQUIRED
+        )
         return count, len(LEVEL_TWELVE_REQUIRED)
 
     @property
     def seed_stone_position(self) -> tuple[float, float]:
-        return ((3190.0, 350.0), (3470.0, 350.0))[int(self.states["root-seed-stone"])]
+        at_relay = self._matches_state(self.states["root-seed-stone"], 1)
+        return (3190.0, 350.0) if not at_relay else (3470.0, 350.0)
 
     @property
     def companion_position(self) -> tuple[float, float]:
@@ -136,16 +151,12 @@ class LevelTwelvePuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         best = None
         best_distance = self.interaction_radius
+        required = dict(LEVEL_TWELVE_REQUIRED)
         for device in self.devices:
             if device.id in ("tide-receiver", "root-current-switch", "root-cradle"):
                 continue
-            if device.id in LEVEL_TWELVE_SEQUENCE and self.states[device.id] is True:
-                continue
-            if device.id == "root-seed-stone" and self.states[device.id] == 1:
-                continue
-            if device.id == "tide-valve" and self.states[device.id] is True:
-                continue
-            if device.id == "tide-deflector" and self.states[device.id] == 1:
+            expected = required.get(device.id)
+            if expected is not None and self._matches_state(self.states[device.id], expected):
                 continue
             x, y = self._device_position(device)
             distance = math.hypot(player.center_x - x, player.center_y - y)
@@ -178,10 +189,14 @@ class LevelTwelvePuzzle:
             self.states[key] = True
             self.last_hint = "The tide pillar valve opens. The western current begins to flow."
         elif key == "tide-deflector":
-            if not self.states["tide-valve"]:
+            if not self._matches_state(self.states["tide-valve"], True):
                 self.last_hint = "Open the tide valve before adjusting the deflector."
                 return self.last_hint
-            self.states[key] = (int(self.states[key]) + 1) % 4
+            current_state = self.states[key]
+            if type(current_state) is not int or current_state not in (0, 1, 2, 3):
+                self.last_hint = "The tide deflector has an invalid saved orientation."
+                return self.last_hint
+            self.states[key] = (current_state + 1) % 4
             self.last_hint = "The tide deflector aligns with the receiver." if self.states[key] == 1 else f"Tide deflector orientation {self.states[key]}. Align it to 1."
         elif key in LEVEL_TWELVE_SEQUENCE:
             expected = LEVEL_TWELVE_SEQUENCE[self.sequence_progress] if self.sequence_progress < len(LEVEL_TWELVE_SEQUENCE) else None
@@ -198,7 +213,7 @@ class LevelTwelvePuzzle:
             self.sequence_progress += 1
             self.last_hint = f"{device.label} restored in the root-pillar sequence."
         elif key == "root-seed-stone":
-            if not all(self.states[pillar] for pillar in LEVEL_TWELVE_SEQUENCE):
+            if not all(self._matches_state(self.states[pillar], True) for pillar in LEVEL_TWELVE_SEQUENCE):
                 self.last_hint = "Restore all three root pillars before moving the seed stone."
                 return self.last_hint
             self.states[key] = 1
@@ -227,7 +242,7 @@ class LevelTwelvePuzzle:
             target = self.companion_wait_position
         else:
             target = COMPANION_TASK
-            if self.states["root-current-switch"]:
+            if self._matches_state(self.states["root-current-switch"], True):
                 self.companion_task_index = 1
                 self.companion_mode = "follow"
                 return
@@ -245,17 +260,18 @@ class LevelTwelvePuzzle:
             self.last_hint = "The kelp sprite opens the seed-stone current."
 
     def _refresh_light_network(self) -> None:
-        self.states["tide-receiver"] = bool(
-            self.states["tide-valve"] and self.states["tide-deflector"] == 1
+        self.states["tide-receiver"] = (
+            self._matches_state(self.states["tide-valve"], True)
+            and self._matches_state(self.states["tide-deflector"], 1)
         )
         self.beam_segments = []
-        if not self.states["tide-valve"]:
+        if not self._matches_state(self.states["tide-valve"], True):
             return
         self.beam_segments.append({
             "from": (470.0, 205.0), "to": (1010.0, 330.0),
             "colour": "#8de9df", "width": 9.0, "harmful": False, "source": "tide lantern",
         })
-        if self.states["tide-deflector"] == 1:
+        if self._matches_state(self.states["tide-deflector"], 1):
             self.beam_segments.append({
                 "from": (1010.0, 330.0), "to": (1580.0, 330.0),
                 "colour": "#a7f2ce", "width": 8.0, "harmful": False, "source": "tide deflector",
@@ -278,7 +294,7 @@ class LevelTwelvePuzzle:
         if self.anchor_owner is player or player.kelp_anchor_launch_impulse:
             return
         for current in CATHEDRAL_CURRENTS:
-            if not self.states[current.device_id]:
+            if not self._matches_state(self.states[current.device_id], True):
                 continue
             if (player.x < current.x + current.width and player.x + player.width > current.x
                     and player.y < current.y + current.height and player.y + player.height > current.y):
@@ -308,7 +324,7 @@ class LevelTwelvePuzzle:
             player.kelp_anchor_id = None
             self.anchor_owner = None
             active = next((field for field in CATHEDRAL_CURRENTS
-                           if field.device_id in self.states and self.states[field.device_id]
+                           if field.device_id in self.states and self._matches_state(self.states[field.device_id], True)
                            and field.x <= anchor.x <= field.x + field.width
                            and field.y <= anchor.y <= field.y + field.height), None)
             vx, vy = (active.vx, active.vy) if active else (anchor.direction_x, anchor.direction_y)

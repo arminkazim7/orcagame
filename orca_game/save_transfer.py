@@ -1,4 +1,7 @@
-"""Desktop and Pygbag browser file-transfer helpers for portable JSON saves."""
+"""Desktop and Pygbag browser file-transfer helpers for portable JSON saves.
+
+Requirements: OG-PERSIST-003.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +9,25 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+
+MAX_TRANSFER_BYTES = 1_000_000
+
+
+def _validate_transfer_text(text: str) -> None:
+    if type(text) is not str:
+        raise ValueError("Portable save transfer content must be text.")
+    if len(text.encode("utf-8")) > MAX_TRANSFER_BYTES:
+        raise ValueError("Portable save transfer exceeds the 1 MB limit.")
+
+
+def _validate_browser_filename(filename: str) -> None:
+    if (
+        type(filename) is not str or not filename
+        or filename in (".", "..") or "/" in filename or "\\" in filename
+        or filename.lower().endswith(".json") is False
+        or any(ord(char) < 32 or ord(char) == 127 for char in filename)
+    ):
+        raise ValueError("Browser export filename must be a safe JSON basename.")
 
 
 def is_browser() -> bool:
@@ -21,6 +43,8 @@ def open_import_picker() -> None:
 
 
 def add_browser_upload_listener(callback) -> None:
+    if not callable(callback):
+        raise ValueError("Browser upload callback must be callable.")
     if not is_browser():
         raise RuntimeError("Browser upload events are only available in Pygbag.")
     from platform import EventTarget
@@ -28,6 +52,8 @@ def add_browser_upload_listener(callback) -> None:
 
 
 def download_browser_text(text: str, filename: str = "orca-adventure-save.json") -> str:
+    _validate_transfer_text(text)
+    _validate_browser_filename(filename)
     if not is_browser():
         raise RuntimeError("Browser download is only available in Pygbag.")
     Path(filename).write_text(text, encoding="utf-8")
@@ -38,7 +64,10 @@ def download_browser_text(text: str, filename: str = "orca-adventure-save.json")
 
 def write_desktop_export(path: str | Path, text: str) -> None:
     """Atomically replace a desktop export without truncating an existing save."""
+    _validate_transfer_text(text)
     destination = Path(path)
+    if not destination.name:
+        raise ValueError("Desktop export destination must name a file.")
     temporary_path = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -76,7 +105,16 @@ def pick_desktop_import_text() -> str | None:
             title="Import Orca Adventure save",
             filetypes=(("JSON saves", "*.json"), ("All files", "*.*")),
         )
-        return Path(path).read_text(encoding="utf-8") if path else None
+        if not path:
+            return None
+        with Path(path).open("rb") as stream:
+            content = stream.read(MAX_TRANSFER_BYTES + 1)
+        if len(content) > MAX_TRANSFER_BYTES:
+            raise ValueError("Portable save import exceeds the 1 MB limit.")
+        try:
+            return content.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError("Portable save import must be UTF-8 text.") from error
     finally:
         root.destroy()
 

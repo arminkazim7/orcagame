@@ -3,6 +3,9 @@
 This module does not move creatures, capture prey, mutate lifecycle state, or
 own puzzle progression. Hunting is possible only through an explicit directed
 relationship between registered species.
+
+
+Requirements: OG-ECOLOGY-001, OG-ECOLOGY-002, OG-ECOLOGY-003, OG-ECOLOGY-004.
 """
 from __future__ import annotations
 
@@ -96,7 +99,7 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
         role = data.get("ecosystem_role")
         if not _non_empty(species_id):
             raise ValueError("species_id must be a non-empty string")
-        if role not in ECOSYSTEM_ROLES:
+        if not isinstance(role, str) or role not in ECOSYSTEM_ROLES:
             raise ValueError("unsupported ecosystem_role")
         tags = data.get("behavior_tags")
         if not isinstance(tags, (list, tuple, set, frozenset)) or any(
@@ -119,7 +122,7 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
             preferred = _finite_non_negative(preferred, "preferred_distance")
         field_tags = data.get("field_response_tags", ())
         if (not isinstance(field_tags, (list, tuple, set, frozenset)) or
-                any(tag not in RESPONSE_TAGS for tag in field_tags) or
+                any(not _non_empty(tag) or tag not in RESPONSE_TAGS for tag in field_tags) or
                 len(set(field_tags)) != len(field_tags) or
                 ("field_immune" in field_tags and len(field_tags) > 1)):
             raise ValueError("field_response_tags must contain unique compatible ecosystem field tags")
@@ -181,9 +184,9 @@ def create_hunt_relationships(
             raise ValueError("max_active_hunts must be a positive integer")
         outcome = data.get("outcome")
         recovery = data.get("prey_recovery")
-        if outcome not in HUNT_OUTCOMES:
+        if not isinstance(outcome, str) or outcome not in HUNT_OUTCOMES:
             raise ValueError("relationship requires a valid outcome")
-        if recovery not in PREY_RECOVERY_POLICIES:
+        if not isinstance(recovery, str) or recovery not in PREY_RECOVERY_POLICIES:
             raise ValueError("relationship requires a valid prey_recovery policy")
         cooldown = data.get("cooldown_seconds")
         if cooldown is not None:
@@ -259,8 +262,13 @@ def select_prey_target(
     for rect in walls:
         if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
             raise ValueError("occluders must be finite [x, y, width, height] rectangles")
+    if active_hunts_by_relationship is not None and not isinstance(active_hunts_by_relationship, Mapping):
+        raise ValueError("active hunt counts must be a mapping")
     active_counts = active_hunts_by_relationship or {}
-    claimed = set(claimed_prey_ids)
+    claimed_ids = tuple(claimed_prey_ids)
+    if any(not _non_empty(item) for item in claimed_ids):
+        raise ValueError("claimed prey IDs must be non-empty strings")
+    claimed = set(claimed_ids)
     active_tags = tuple(active_puzzle_tags)
     if any(not _non_empty(tag) for tag in active_tags):
         raise ValueError("active_puzzle_tags must contain non-empty strings")
@@ -286,7 +294,8 @@ def select_prey_target(
                     prey.get("active") is not True or prey.get("protected") is True or
                     prey.get("huntable") is False or
                     (prey.get("lifecycle_state") is not None and
-                     prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}) or
+                     (not isinstance(prey.get("lifecycle_state"), str) or
+                      prey.get("lifecycle_state") not in {"active", "fleeing", "returned"})) or
                     prey.get("id") in claimed):
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
@@ -500,7 +509,8 @@ def step_owned_hunt(
             predator.get("active") is not True or prey.get("active") is not True or
             prey.get("protected") is True or prey.get("huntable") is False or
             (prey.get("lifecycle_state") is not None and
-             prey.get("lifecycle_state") not in {"active", "fleeing", "returned"})):
+             (not isinstance(prey.get("lifecycle_state"), str) or
+              prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}))):
         raise ValueError("owned hunt actors, relationship and ownership must match active eligible actors")
     predator_species = species_registry.get(predator["species_id"])
     prey_species = species_registry.get(prey["species_id"])
@@ -524,7 +534,7 @@ def step_owned_hunt(
     predator_movement = _apply_ecosystem_field_movement(
         step_predator_prey_steering(
             predator, predator_species, "pursuit", prey, bounds, dt,
-            occluders=walls, refuges=refuges,
+            occluders=walls, refuges=safe_zones,
         ) if next_hunt["state"] == "pursuit" else None,
         predator, predator_species, ecosystem_fields, source_states or {}, dt, bounds, walls,
     )
@@ -575,6 +585,39 @@ def step_predator_prey_frame(
             not isinstance(existing_assignments, (list, tuple)) or
             not isinstance(active_puzzle_tags, (list, tuple, set, frozenset))):
         raise ValueError("predators, creatures, registry, relationships and assignments have invalid shapes")
+    if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25:
+        raise ValueError("invalid predator/prey frame timestep")
+    if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4 or
+            any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds) or
+            bounds[2] < bounds[0] or bounds[3] < bounds[1]):
+        raise ValueError("invalid predator/prey frame bounds")
+    if (hunt_states is not None and not isinstance(hunt_states, Mapping)) or (
+            source_states is not None and not isinstance(source_states, Mapping)):
+        raise ValueError("predator/prey frame state inputs must be mappings")
+    if (type(target_release_multiplier) not in (int, float) or
+            not math.isfinite(target_release_multiplier) or not 1 <= target_release_multiplier <= 2):
+        raise ValueError("invalid predator/prey target release multiplier")
+    if not isinstance(ecosystem_fields, (list, tuple)):
+        raise ValueError("predator/prey ecosystem fields must be a sequence")
+
+    def checked_rectangles(values, label):
+        if not isinstance(values, (list, tuple)) or len(values) > 32:
+            raise ValueError(f"predator/prey {label} must contain at most 32 rectangles")
+        checked = []
+        for rect in values:
+            if (not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                    any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                    rect[2] < 0 or rect[3] < 0):
+                raise ValueError(f"predator/prey {label} contains an invalid rectangle")
+            checked.append(tuple(rect))
+        return tuple(checked)
+
+    walls = checked_rectangles(occluders, "occluders")
+    safe_zones = checked_rectangles(refuges, "refuges")
+    if any(not isinstance(item, HuntRelationship) for item in relationships):
+        raise ValueError("predator/prey relationships must be validated relationship records")
+    if len({item.id for item in relationships}) != len(relationships):
+        raise ValueError("predator/prey relationship IDs must be unique")
     # Reuse the ownership validator before inspecting caller-provided assignments.
     assign_hunt_ownership((), existing_assignments)
     predator_by_id, creature_by_id = {}, {}
@@ -594,7 +637,8 @@ def step_predator_prey_frame(
         if predator.get("active") is True:
             species_id = predator.get("species_id")
             predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
-    walls = tuple(tuple(rect) for rect in occluders)
+    if any(not _non_empty(tag) for tag in active_puzzle_tags):
+        raise ValueError("active puzzle tags must contain non-empty strings")
     active_tags = set(active_puzzle_tags)
     valid_existing = []
     for item in existing_assignments:
@@ -609,7 +653,8 @@ def step_predator_prey_frame(
                 all(type(prey.get(key)) in (int, float) and math.isfinite(prey[key]) for key in ("x", "y")) and
                 prey.get("protected") is not True and prey.get("huntable") is not False and
                 (prey.get("lifecycle_state") is None or
-                 prey.get("lifecycle_state") in {"active", "fleeing", "returned"}) and
+                 (isinstance(prey.get("lifecycle_state"), str) and
+                  prey.get("lifecycle_state") in {"active", "fleeing", "returned"})) and
                 relationship and relationship.enabled is True and
                 relationship.predator_species == predator.get("species_id") and
                 relationship.prey_species == prey.get("species_id") and
@@ -774,8 +819,9 @@ def resolve_hunt_outcome(
             len(set(processed)) != len(processed) or
             type(predator_cooldown_seconds) not in (int, float) or
             not math.isfinite(predator_cooldown_seconds) or predator_cooldown_seconds < 0 or
-            not isinstance(relationship, Mapping) or relationship.get("outcome") not in outcomes or
-            relationship.get("prey_recovery") not in recovery or
+            not isinstance(relationship, Mapping) or not isinstance(relationship.get("outcome"), str) or
+            relationship.get("outcome") not in outcomes or
+            not isinstance(relationship.get("prey_recovery"), str) or relationship.get("prey_recovery") not in recovery or
             not _non_empty(relationship.get("id")) or relationship.get("enabled", True) is not True or
             not _non_empty(relationship.get("predator_species")) or
             not _non_empty(relationship.get("prey_species")) or
@@ -806,7 +852,7 @@ def resolve_hunt_outcome(
         "outcome": outcome,
         "prey_transition": {
             "id": prey["id"],
-            "active": outcome != "consume",
+            "active": outcome != "consume" and relationship["prey_recovery"] != "remain_absent",
             "lifecycle_state": lifecycle_state,
             "recovery_policy": relationship["prey_recovery"],
         },
@@ -857,7 +903,12 @@ def commit_predator_prey_frame(
         for actor_id, movement in ((predator_id, encounter.get("predator_movement")),
                                    (prey_id, encounter.get("prey_movement"))):
             if movement is not None:
-                actor_by_id[actor_id].update({key: movement[key] for key in ("x", "y", "vx", "vy", "heading")})
+                movement_keys = ("x", "y", "vx", "vy", "heading")
+                if (not isinstance(movement, Mapping) or
+                        any(type(movement.get(key)) not in (int, float) or
+                            not math.isfinite(movement[key]) for key in movement_keys)):
+                    raise ValueError("frame movement proposals require finite x, y, vx, vy and heading")
+                actor_by_id[actor_id].update({key: movement[key] for key in movement_keys})
         if not encounter["hunt"].get("capture_ready"):
             continue
         predator, prey = actor_by_id[predator_id], actor_by_id[prey_id]
@@ -947,8 +998,8 @@ def step_school_scatter_reform(
 
 
 
-def plan_school_scatter_destinations(*, members, safe_points, threat):
-    """Assign authored safe points deterministically; this helper does not mutate members."""
+def plan_school_scatter_destinations(*, members, safe_points, threat, obstacles=()):
+    """Assign stable safe points whose destination and direct route are unobstructed."""
     valid_id = lambda value: (
         isinstance(value, str) and len(value) <= 64 and
         bool(re.fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
@@ -963,23 +1014,72 @@ def plan_school_scatter_destinations(*, members, safe_points, threat):
             len(safe_points) < len(members) or not isinstance(threat, Mapping) or
             type(threat.get("x")) not in (int, float) or not math.isfinite(threat["x"]) or
             type(threat.get("y")) not in (int, float) or not math.isfinite(threat["y"]) or
+            not isinstance(obstacles, (list, tuple)) or len(obstacles) > 32 or
+            any(not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                rect[2] <= 0 or rect[3] <= 0 for rect in obstacles) or
             any(not valid_point(member) for member in members) or
             any(not valid_point(point) for point in safe_points) or
             len({member["id"] for member in members}) != len(members) or
             len({point["id"] for point in safe_points}) != len(safe_points)):
         raise ValueError("invalid school scatter destination input")
+    usable_points = [
+        point for point in safe_points
+        if not any(_point_in_rect(point, rect) for rect in obstacles)
+    ]
     ordered_members = sorted(members, key=lambda member: member["id"])
     ordered_points = sorted(
-        safe_points,
+        usable_points,
         key=lambda point: (
             -(point["x"] - threat["x"]) ** 2 - (point["y"] - threat["y"]) ** 2,
             point["id"],
         ),
     )
+    # Reachability is member-specific: a wall may separate two valid safe
+    # points while leaving each member a clear route to its own side. Resolve
+    # the resulting bipartite graph deterministically rather than globally
+    # discarding every point that any member cannot reach.
+    reachable = {
+        member["id"]: tuple(
+            point for point in ordered_points
+            if not any(_segment_intersects_rect(member, point, rect) for rect in obstacles)
+        )
+        for member in ordered_members
+    }
+    point_owner = {}
+
+    def assign(member_id, seen_points):
+        options = reachable[member_id]
+        # Preserve the straightforward stable ordering whenever an unused
+        # destination is available; only reroute an earlier member when needed
+        # to complete a full matching.
+        for point in options:
+            point_id = point["id"]
+            if point_id not in point_owner and point_id not in seen_points:
+                point_owner[point_id] = member_id
+                return True
+        for point in options:
+            point_id = point["id"]
+            if point_id in seen_points:
+                continue
+            seen_points.add(point_id)
+            previous = point_owner.get(point_id)
+            if previous is not None and assign(previous, seen_points):
+                point_owner[point_id] = member_id
+                return True
+        return False
+
+    for member in ordered_members:
+        if not assign(member["id"], set()):
+            raise ValueError("school requires enough unobstructed safe points for every member")
+
+    assigned = {member_id: point_id for point_id, member_id in point_owner.items()}
+    points_by_id = {point["id"]: point for point in ordered_points}
     return [
-        {"member_id": member["id"], "destination_id": ordered_points[index]["id"],
-         "x": ordered_points[index]["x"], "y": ordered_points[index]["y"]}
-        for index, member in enumerate(ordered_members)
+        {"member_id": member["id"], "destination_id": assigned[member["id"]],
+         "x": points_by_id[assigned[member["id"]]]["x"],
+         "y": points_by_id[assigned[member["id"]]]["y"]}
+        for member in ordered_members
     ]
 
 
@@ -1059,11 +1159,11 @@ def step_prey_lifecycle_recovery(*, actor, target, bounds, dt, speed=90.0, obsta
             type(actor.get("active")) is not bool or
             any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
                 for key in ("x", "y")) or
-            actor.get("lifecycle_state") not in recoverable or
-            actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
+            not isinstance(actor.get("lifecycle_state"), str) or actor.get("lifecycle_state") not in recoverable or
+            not isinstance(actor.get("recovery_policy"), str) or actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
         raise ValueError("invalid prey lifecycle recovery actor")
     if actor["recovery_policy"] == "remain_absent":
-        return {"actor": dict(actor), "recovered": False, "absent": True}
+        return {"actor": {**actor, "active": False}, "recovered": False, "absent": True}
     if not isinstance(target, Mapping):
         raise ValueError("prey recovery requires an authored target")
     movement = step_school_member_movement(
@@ -1090,7 +1190,8 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             any(not isinstance(actor, Mapping) or not valid_id(actor.get("id")) or
                 type(actor.get("active")) is not bool or
                 (actor.get("lifecycle_state") is not None and
-                 actor.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES)
+                 (not isinstance(actor.get("lifecycle_state"), str) or
+                  actor.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES))
                 for actor in roster) or
             len({actor["id"] for actor in roster}) != len(roster) or
             len(processed) > 4096 or any(not _non_empty(event_id) for event_id in processed) or
@@ -1106,9 +1207,9 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             not isinstance(prey, Mapping) or not isinstance(predator, Mapping) or
             not valid_id(prey.get("id")) or not valid_id(predator.get("id")) or
             prey["id"] == predator["id"] or
-            prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
+            not isinstance(prey.get("lifecycle_state"), str) or prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
             type(prey.get("active")) is not bool or
-            prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
+            not isinstance(prey.get("recovery_policy"), str) or prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
             (prey["lifecycle_state"] == "consumed") != (prey["active"] is False) or
             predator.get("state") != "cooldown" or
             type(predator.get("cooldown_seconds")) not in (int, float) or

@@ -2,6 +2,9 @@
 
 The systems are data-driven: level code supplies zones, safe pockets, domes and
 light networks; this module owns bounded simulation and per-diver state.
+
+
+Requirements: OG-ENV-001.
 """
 from __future__ import annotations
 

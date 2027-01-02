@@ -2,6 +2,9 @@
 
 Authored beacons, dependencies, optical route, frost exposure and boss-station
 timing are transcribed from src/worlds/puzzle-data.js (level 15).
+
+
+Requirements: OG-L15-001, OG-L15-002.
 """
 from __future__ import annotations
 
@@ -79,13 +82,27 @@ class LevelFifteenPuzzle:
         self.boss_station_cooldown = 0.0
         self._refresh_light_network()
 
+    @staticmethod
+    def _matches_state(actual: object, expected: bool | int) -> bool:
+        """Keep boolean device states distinct from integer prism orientations."""
+        return type(actual) is type(expected) and actual == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == expected for key, expected in LEVEL_FIFTEEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], expected)
+            for key, expected in LEVEL_FIFTEEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[key] == value for key, value in LEVEL_FIFTEEN_REQUIRED), len(LEVEL_FIFTEEN_REQUIRED)
+        return (
+            sum(
+                self._matches_state(self.states[key], expected)
+                for key, expected in LEVEL_FIFTEEN_REQUIRED
+            ),
+            len(LEVEL_FIFTEEN_REQUIRED),
+        )
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         best = None
@@ -93,15 +110,15 @@ class LevelFifteenPuzzle:
         for device in self.devices:
             if device.id in ("aurora-prism", "aurora-ice-prism"):
                 continue
-            if device.id == "vault-frost-relay" and self.states[device.id]:
+            if device.id == "vault-frost-relay" and self._matches_state(self.states[device.id], True):
                 continue
             if device.hidden and device.id not in self.revealed:
                 continue
-            if device.id == "hidden-archive-receiver" and self.states[device.id]:
+            if device.id == "hidden-archive-receiver" and self._matches_state(self.states[device.id], True):
                 continue
-            if device.id in LEVEL_FIFTEEN_SEQUENCE and self.states[device.id]:
+            if device.id in LEVEL_FIFTEEN_SEQUENCE and self._matches_state(self.states[device.id], True):
                 continue
-            if device.id == "prism-wheel" and self.states[device.id] == 2:
+            if device.id == "prism-wheel" and self._matches_state(self.states[device.id], 2):
                 continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
@@ -128,17 +145,21 @@ class LevelFifteenPuzzle:
             self.sequence_progress += 1
             self.last_hint = f"{device.label} restored in the aurora sequence."
         elif key == "prism-wheel":
-            if not self.states["crown-beacon"]:
+            if not self._matches_state(self.states["crown-beacon"], True):
                 self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
                 return self.last_hint
-            self.states[key] = (int(self.states[key]) + 1) % 4
-            self.last_hint = "The prism wheel focuses the aurora route." if self.states[key] == 2 else f"Prism wheel orientation {self.states[key]}; align it to 2."
+            orientation = self.states[key]
+            if type(orientation) is not int or orientation not in range(4):
+                orientation = 0
+            self.states[key] = (orientation + 1) % 4
+            self.last_hint = "The prism wheel focuses the aurora route." if self._matches_state(self.states[key], 2) else f"Prism wheel orientation {self.states[key]}; align it to 2."
         elif key == "vault-frost-relay":
             self.states[key] = True
             self.frost_control_active = self.frost_temperature <= self.frost_control_activate_at
             self.last_hint = "VAULT FROST RELAY ENGAGED — thermal control online."
         elif key == "hidden-archive-receiver":
-            if not (self.states["aurora-prism"] and self.states["aurora-ice-prism"]):
+            if not (self._matches_state(self.states["aurora-prism"], True)
+                    and self._matches_state(self.states["aurora-ice-prism"], True)):
                 self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
                 return self.last_hint
             self.states[key] = True
@@ -154,7 +175,7 @@ class LevelFifteenPuzzle:
             player.center_x - self.boss_station_position[0],
             player.center_y - self.boss_station_position[1],
         )
-        if distance <= self.sonar_range and not self.states["hidden-archive-receiver"]:
+        if distance <= self.sonar_range and not self._matches_state(self.states["hidden-archive-receiver"], True):
             self.revealed.add("hidden-archive-receiver")
             self.last_hint = "SONAR REVEAL — Hidden aurora archive receiver detected."
         elif self.completed and station_distance <= self.boss_station_radius:
@@ -178,8 +199,9 @@ class LevelFifteenPuzzle:
         return {"from": start, "to": end, "colour": colour, "width": width, "harmful": False, "source": source}
 
     def _refresh_light_network(self) -> None:
-        self.states["aurora-prism"] = self.states["prism-wheel"] == 2
-        self.states["aurora-ice-prism"] = self.states["prism-wheel"] == 2
+        aligned = self._matches_state(self.states["prism-wheel"], 2)
+        self.states["aurora-prism"] = aligned
+        self.states["aurora-ice-prism"] = aligned
         self.beam_segments = [
             self._segment((3400.0, 205.0), (4050.0, 330.0), "#e8fbff", "vault lantern", 7)
         ]
@@ -205,7 +227,7 @@ class LevelFifteenPuzzle:
         actors = player if isinstance(player, (tuple, list)) else (player,)
         dt = max(0.0, float(delta_time))
         x, y, width, height = self.frost_bounds
-        if self.states["vault-frost-relay"]:
+        if self._matches_state(self.states["vault-frost-relay"], True):
             if not self.frost_control_active and self.frost_temperature <= self.frost_control_activate_at:
                 self.frost_control_active = True
             elif self.frost_control_active and self.frost_temperature >= self.frost_control_release_at:
@@ -217,7 +239,7 @@ class LevelFifteenPuzzle:
             if actor is None:
                 continue
             inside = (
-                self.states["vault-beacon"]
+                self._matches_state(self.states["vault-beacon"], True)
                 and actor.x < x + width and actor.x + actor.width > x
                 and actor.y < y + height and actor.y + actor.height > y
             )

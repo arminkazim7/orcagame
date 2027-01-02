@@ -5,6 +5,9 @@ swimmers that touch them, magnetic objects are displaced by attract/repel
 fields, and an object's discrete puzzle state is whichever authored stop it is
 currently resting on (``-1`` between stops). Positions are plain
 ``{"x": float, "y": float}`` dictionaries so they survive the resume snapshot.
+
+
+Requirements: OG-MOVABLE-OBJECT-001.
 """
 
 from __future__ import annotations
@@ -326,7 +329,7 @@ def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
         return
     totals: dict[str, list[float]] = {}
     for field, polarity in active_fields:
-        if polarity not in (1, 2):
+        if type(polarity) is not int or polarity not in (1, 2):
             continue
         for object_id in field.object_ids:
             pos = positions.get(object_id)

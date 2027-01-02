@@ -1,6 +1,9 @@
+"""Assertions for campaign atlas geometry, availability and rendering. Requirements: OG-WORLD-MAP-001."""
+
 import pygame
 
-from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, unlocked_campaign_levels
+from orca_game.campaign import CAMPAIGN_LEVEL_COUNT, CAMPAIGN_LEVELS, CAMPAIGN_WORLDS, campaign_world_index
+from orca_game.world_map import MAP_RECT, WORLDS, atlas_font_sizes, draw_world_map, hit_test_world_map, level_position, node_metrics, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -10,14 +13,14 @@ def test_campaign_unlocks_follow_completed_progression():
     assert unlocked_campaign_levels(set(range(1, 22))) == list(range(1, 22))
 
 
-def test_map_hit_testing_only_selects_unlocked_nodes():
+def test_map_hit_testing_includes_locked_nodes_for_feedback():
     size = (1000, 700)
     rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
                        round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
     first = level_position(1, rect)
     fourth = level_position(4, rect)
     assert hit_test_world_map(first, size, set()) == 1
-    assert hit_test_world_map(fourth, size, set()) is None
+    assert hit_test_world_map(fourth, size, set()) == 4
     assert hit_test_world_map(fourth, size, {1, 2, 3}) == 4
 
 
@@ -80,12 +83,84 @@ def test_completion_colours_distinguish_explorer_easy_and_hard_clears():
     assert contains_colour(hard_point, (255, 196, 48))
 
 
-def test_atlas_renders_accessible_modes_without_relying_on_motion():
+def test_atlas_renders_high_contrast_mode_at_common_sizes():
     pygame.font.init()
     for size in ((640, 480), (960, 540), (1280, 720)):
         surface = pygame.Surface(size)
         draw_world_map(surface, {1, 2, 3, 4, 5, 6}, selected=7,
-                       high_contrast=True, reduced_motion=True)
+                       high_contrast=True)
         assert len(set(surface.get_at((x, y))[:3]
                        for x in range(0, size[0], 8)
                        for y in range(0, size[1], 8))) > 12
+
+
+
+def test_hit_testing_prefers_nearest_node_for_off_centre_points():
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        _radius, hit_radius, points = node_metrics(size)
+        for level, (x, y) in enumerate(points, start=1):
+            offsets = ((0, -15), (0, 15), (-15, 0), (15, 0),
+                       (-10, -10), (10, -10), (-10, 10), (10, 10))
+            for dx, dy in offsets:
+                point = (x + dx, y + dy)
+                assert hit_test_world_map(point, size, set(), all_unlocked=True) == level
+                assert dx * dx + dy * dy <= hit_radius * hit_radius
+
+
+def test_locked_nodes_are_hit_testable_for_feedback():
+    size = (640, 480)
+    rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
+                       round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
+    locked_point = level_position(2, rect)
+    assert hit_test_world_map(locked_point, size, set()) == 2
+
+
+def test_node_metrics_match_drawn_node_radius_and_hit_radius():
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        radius, hit_radius, points = node_metrics(size)
+        assert hit_radius > radius
+        assert len(points) == 21
+        assert all(hit_radius > radius for _point in points)
+
+
+def test_repeated_atlas_draw_uses_cached_pixels_and_selection_overlay():
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(surface, {1, 2, 3}, selected=1)
+    first = surface.copy()
+    draw_world_map(surface, {1, 2, 3}, selected=2)
+    second = surface.copy()
+    assert pygame.image.tostring(first, "RGB") != pygame.image.tostring(second, "RGB")
+    draw_world_map(surface, {1, 2, 3}, selected=2)
+    assert pygame.image.tostring(surface, "RGB") == pygame.image.tostring(second, "RGB")
+
+
+def test_atlas_font_minimums_and_large_text_are_applied():
+    regular = atlas_font_sizes(480)
+    large = atlas_font_sizes(480, large_text=True)
+    assert regular[3] >= 14
+    assert regular[4] >= 12
+    assert large[3] > regular[3]
+    assert large[4] > regular[4]
+
+    pygame.font.init()
+    surface = pygame.Surface((960, 540))
+    draw_world_map(surface, set(), selected=1, large_text=True)
+    assert surface.get_size() == (960, 540)
+
+
+
+def test_map_tracks_the_canonical_campaign_catalogue():
+    assert len(WORLDS) == len(CAMPAIGN_WORLDS)
+    assert tuple((name, first, last) for name, first, last, *_ in WORLDS) == tuple(
+        (name, first, last) for _world_id, name, first, last in CAMPAIGN_WORLDS
+    )
+    assert CAMPAIGN_LEVEL_COUNT == CAMPAIGN_WORLDS[-1][3]
+    assert unlocked_campaign_levels(set(CAMPAIGN_LEVELS)) == list(CAMPAIGN_LEVELS)
+
+
+
+def test_campaign_world_lookup_uses_authored_level_ranges():
+    for index, (_world_id, _name, first, last) in enumerate(CAMPAIGN_WORLDS):
+        assert campaign_world_index(first) == index
+        assert campaign_world_index(last) == index

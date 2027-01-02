@@ -1,4 +1,7 @@
-"""Window-independent editor document and selection model."""
+"""Window-independent editor document and selection model.
+
+Requirements: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

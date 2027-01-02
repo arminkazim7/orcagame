@@ -1,4 +1,7 @@
-"""Keyboard-to-action mapping, independent of the Pygame event system."""
+"""Keyboard-to-action mapping, independent of the Pygame event system.
+
+Requirements: OG-INPUT-001, OG-INPUT-002.
+"""
 
 from __future__ import annotations
 

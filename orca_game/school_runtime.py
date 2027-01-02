@@ -3,6 +3,9 @@
 The runtime owns a finite authored roster, deterministic scatter destinations,
 collision-aware member movement, timed reformation and validated snapshots.
 It is intentionally independent of rendering and predator decision-making.
+
+
+Requirements: OG-ECOLOGY-005, OG-ECOLOGY-006.
 """
 from __future__ import annotations
 
@@ -258,6 +261,7 @@ class SchoolMemberRuntime:
         """Assign members to deterministic safe points and renew the scatter hold."""
         planned = plan_school_scatter_destinations(
             members=self.members, safe_points=self.safe_points, threat=threat,
+            obstacles=obstacles,
         )
         self.destinations = {
             item["member_id"]: {"id": item["destination_id"], "x": item["x"], "y": item["y"]}

@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-GAME-003, OG-GAME-007, OG-ECOLOGY-006, OG-L13-001, OG-L16-001, OG-L18-001, OG-GAME-008."""
+
 from __future__ import annotations
 
 import json

@@ -1,4 +1,7 @@
-"""Accessible presentation palette presets shared by menus and scene rendering."""
+"""Accessible presentation palette presets shared by menus and scene rendering.
+
+Requirements: OG-VISUAL-001.
+"""
 PALETTES = {
     "ocean": {
         "label": "Ocean Classic",

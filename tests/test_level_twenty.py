@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L20-001, OG-L20-002, OG-LIGHT-001, OG-DEVICE-STATE-001."""
+
 from __future__ import annotations
 
 from orca_game.game import Game
@@ -6,6 +8,8 @@ from orca_game.level_twenty import (
     LevelTwentyPuzzle,
 )
 from orca_game.models import Player
+from orca_game.renderer import _level_twenty_device_state
+from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
 
@@ -119,3 +123,84 @@ def test_nordic_gravity_affects_both_divers_but_advances_shared_weight_once():
     assert player_one.vx > 0
     assert player_two.vx > 0
     assert puzzle.west_weight_x == before_weight + 22.0
+
+
+def test_level_twenty_rejects_bool_integer_aliases_and_recovers_invalid_controls():
+    puzzle = LevelTwentyPuzzle()
+    for key, expected in LEVEL_TWENTY_REQUIRED:
+        puzzle.states[key] = 1 if type(expected) is bool else True
+
+    assert puzzle.progress == (0, len(LEVEL_TWENTY_REQUIRED))
+    assert puzzle.completed is False
+
+    player = Player(x=900, y=300)
+    puzzle.states["root-current-valve"] = 1
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+    puzzle.interact(at(2200, 340))
+    assert puzzle.states["root-current-valve"] is True
+
+    puzzle.states["yggdrasil-gravity-anchor"] = True
+    before = player.vx
+    puzzle.update_environment(player, 0.1)
+    assert player.vx == before
+    puzzle.interact(at(1100, 220))
+    assert puzzle.states["yggdrasil-gravity-anchor"] == 1
+    puzzle.update_environment(player, 0.1)
+    assert player.vx > before
+
+    puzzle.states["hidden-root-rune-b"] = 1
+    puzzle.states["yggdrasil-repel-anchor"] = True
+    puzzle.interact(at(3100, 220))
+    assert puzzle.states["yggdrasil-repel-anchor"] == 1
+    puzzle.interact(at(3100, 220))
+    assert puzzle.states["yggdrasil-repel-anchor"] == 2
+    east_before = puzzle.east_weight_x
+    puzzle.update_environment(player, 0.1)
+    assert puzzle.east_weight_x == east_before
+
+    puzzle.states["west-root-plate"] = 1
+    puzzle.states["east-root-plate"] = True
+    puzzle.states["world-tree-mirror"] = True
+    puzzle.interact(at(4150, 335))
+    assert puzzle.states["world-tree-mirror"] is True
+    puzzle.states["west-root-plate"] = True
+    puzzle.interact(at(4150, 335))
+    assert puzzle.states["world-tree-mirror"] == 1
+
+    puzzle.states["world-tree-mirror"] = 2.0
+    puzzle._refresh_derived()
+    assert puzzle.states["world-root-prism"] is False
+    assert puzzle.beam_segments == []
+
+
+def test_level_twenty_renderer_does_not_alias_boolean_and_integer_states():
+    assert _level_twenty_device_state(20, "root-current-valve", 1) is False
+    assert _level_twenty_device_state(20, "root-current-valve", True) is True
+    assert _level_twenty_device_state(20, "yggdrasil-gravity-anchor", True) == 0
+    assert _level_twenty_device_state(20, "world-tree-mirror", 2.0) == 0
+    assert _level_twenty_device_state(20, "world-tree-mirror", 2) == 2
+    assert _level_twenty_device_state(19, "root-current-valve", 1) == 1
+
+
+def test_level_twenty_resume_persists_weight_positions_but_rebuilds_beam_segments():
+    source = Game(level_number=20)
+    source.puzzle.west_weight_x = 1180.0
+    source.puzzle.east_weight_x = 3580.0
+    source.puzzle.states["world-tree-mirror"] = 2
+    source.puzzle._refresh_derived()
+
+    snapshot = snapshot_game(source)
+    assert "beam_segments" not in snapshot["puzzle_state"]
+    assert snapshot["puzzle_state"]["west_weight_x"] == 1180.0
+    assert snapshot["puzzle_state"]["east_weight_x"] == 3580.0
+
+    restored = Game(level_number=20)
+    restore_game(restored, snapshot)
+    restored.puzzle.update(0.0)
+    assert restored.puzzle.west_weight_x == 1180.0
+    assert restored.puzzle.east_weight_x == 3580.0
+    assert restored.puzzle.states["west-root-plate"] is True
+    assert restored.puzzle.states["east-root-plate"] is True
+    assert restored.puzzle.states["world-root-prism"] is True
+    assert len(restored.puzzle.beam_segments) == 2

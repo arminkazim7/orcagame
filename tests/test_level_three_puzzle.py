@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-L03-001, OG-PUZZLE-001."""
+
 import pytest
 
 from orca_game.models import Player

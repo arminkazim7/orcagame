@@ -4,6 +4,9 @@ Desktop builds prefer installed screen-reader speech/Braille APIs through
 accessible-output3, then fall back to the operating system speech engine.
 Pygbag uses the browser Web Speech API; no desktop speech dependency is loaded
 in WebAssembly builds.
+
+
+Requirements: OG-NARRATION-001.
 """
 from __future__ import annotations
 

@@ -1,4 +1,7 @@
-"""Tests for structured predator/prey profile editing."""
+"""Tests for structured predator/prey profile editing.
+
+Requirements referenced by this module: OG-EDITOR-REQ-004, OG-EDITOR-REQ-005, OG-EDITOR-REQ-015, OG-EDITOR-REQ-016.
+"""
 from __future__ import annotations
 
 import pytest

@@ -1,6 +1,10 @@
+"""Requirements referenced by this module: OG-L19-001, OG-L19-002, OG-L19-003, OG-LIGHT-001, OG-GAME-008."""
+
 from __future__ import annotations
 
 import pytest
+import pygame
+from types import SimpleNamespace
 
 from orca_game.game import Game
 from orca_game.level_nineteen import (
@@ -10,6 +14,7 @@ from orca_game.level_nineteen import (
     NornsShadeSystem,
 )
 from orca_game.models import Platform, Player
+from orca_game.renderer import Renderer
 from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
@@ -504,3 +509,195 @@ def test_game_dispatches_source_shade_keys_for_both_coop_players():
     assert game.handle_shade_key("keypad 5")
     assert game.shades[1].is_playing
     assert game.handle_shade_key("unknown") is False
+
+
+def test_level_nineteen_rejects_typed_state_aliases_and_recovers_invalid_orientations():
+    puzzle = LevelNineteenPuzzle()
+    puzzle.states.update({
+        "shore-rune": 1,
+        "tide-rune": 1,
+        "sky-rune": 1,
+        "fjord-gate": True,
+        "fjord-prism": 1,
+        "fjord-gravity-anchor": True,
+    })
+
+    assert puzzle.progress == (0, len(LEVEL_NINETEEN_REQUIRED))
+    assert puzzle.completed is False
+    shore = next(device for device in puzzle.devices if device.id == "shore-rune")
+    gate = next(device for device in puzzle.devices if device.id == "fjord-gate")
+    assert puzzle._device_available(shore) is True
+    assert puzzle._device_available(gate) is True
+    assert puzzle._requirements_met("tide-rune") is False
+
+    puzzle.states["shore-rune"] = True
+    puzzle.states["tide-rune"] = True
+    puzzle.states["sky-rune"] = True
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["fjord-gate"] == 1
+    assert puzzle.states["fjord-prism"] is True
+
+    current_player = Player(x=2600, y=300)
+    puzzle.states["tide-rune"] = 1
+    puzzle.update_currents(current_player)
+    assert current_player.current_flow_x == 0
+    puzzle.states["tide-rune"] = True
+    puzzle.update_currents(current_player)
+    assert current_player.current_flow_x == 105
+
+    gravity_player = Player(x=2350, y=300)
+    before = gravity_player.vx
+    puzzle.update_environment(gravity_player, 0.5)
+    assert gravity_player.vx == before
+    puzzle.interact(at(2850, 330))
+    assert puzzle.states["fjord-gravity-anchor"] == 1
+    puzzle.update_environment(gravity_player, 0.5)
+    assert gravity_player.vx > before
+
+    from orca_game.level_nineteen import (
+        create_level_nineteen_shade_gate,
+        sync_level_nineteen_geometry,
+    )
+    puzzle.states["shade-memory-plate"] = 1
+    gate_platform = create_level_nineteen_shade_gate()
+    active_platforms = [gate_platform]
+    sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform)
+    assert gate_platform in active_platforms
+    puzzle.interact(at(1570, 330))
+    assert puzzle.states["shade-secret-switch"] is False
+    puzzle.states["shade-memory-plate"] = True
+    sync_level_nineteen_geometry(puzzle, active_platforms, gate_platform)
+    assert gate_platform not in active_platforms
+
+
+def test_norns_shade_rejects_unapproved_allowlists_and_invalid_actor_geometry():
+    with pytest.raises(ValueError, match="authored allowlist"):
+        NornsShadeSystem(("unapproved-device",))
+
+    puzzle = LevelNineteenPuzzle()
+    invalid_actor = {
+        "x": float("nan"), "y": 355.0, "width": 66.0, "height": 43.0,
+    }
+    assert puzzle.interact_from_shade("shade-memory-sigil", invalid_actor) is False
+    puzzle.update_shade_occupancy([invalid_actor])
+    assert puzzle.states["shade-memory-plate"] is False
+
+    valid_actor = {"x": 1287.0, "y": 355.0, "width": 66.0, "height": 43.0}
+    puzzle.update_shade_occupancy([valid_actor, invalid_actor])
+    assert puzzle.states["shade-memory-plate"] is True
+
+    shade = NornsShadeSystem()
+    player = at(1120, 245)
+    assert shade.start_recording(player)
+    assert shade.record_interaction(["shade-memory-sigil"]) is False
+    player.x = float("nan")
+    assert shade.record(0.05, player) is False
+    assert len(shade.frames) == 1
+
+
+def test_level_nineteen_rejects_typed_state_aliases_and_recovers_invalid_orientations():
+    puzzle = LevelNineteenPuzzle()
+    puzzle.states.update({
+        "shore-rune": 1,
+        "tide-rune": 1,
+        "sky-rune": 1,
+        "fjord-gate": True,
+        "fjord-prism": 1,
+        "fjord-gravity-anchor": True,
+    })
+
+    assert puzzle.progress == (0, len(LEVEL_NINETEEN_REQUIRED))
+    assert puzzle.completed is False
+    shore = next(device for device in puzzle.devices if device.id == "shore-rune")
+    gate = next(device for device in puzzle.devices if device.id == "fjord-gate")
+    assert puzzle._device_available(shore) is True
+    assert puzzle._device_available(gate) is True
+    assert puzzle._requirements_met("tide-rune") is False
+
+    puzzle.states["shore-rune"] = True
+    puzzle.states["tide-rune"] = True
+    puzzle.states["sky-rune"] = True
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["fjord-gate"] == 1
+    assert puzzle.states["fjord-prism"] is True
+
+    current_player = Player(x=2600, y=300)
+    puzzle.states["tide-rune"] = 1
+    puzzle.update_currents(current_player)
+    assert current_player.current_flow_x == 0
+    puzzle.states["tide-rune"] = True
+    puzzle.update_currents(current_player)
+    assert current_player.current_flow_x == 105
+
+    gravity_player = Player(x=2350, y=300)
+    before = gravity_player.vx
+    puzzle.update_environment(gravity_player, 0.5)
+    assert gravity_player.vx == before
+    puzzle.interact(at(2850, 330))
+    assert puzzle.states["fjord-gravity-anchor"] == 1
+    puzzle.update_environment(gravity_player, 0.5)
+    assert gravity_player.vx > before
+
+    puzzle.states["shade-memory-plate"] = 1
+    puzzle.interact(at(1570, 330))
+    assert puzzle.states["shade-secret-switch"] is False
+
+
+def test_norns_shade_rejects_unapproved_allowlists_and_invalid_actor_geometry():
+    with pytest.raises(ValueError, match="authored allowlist"):
+        NornsShadeSystem(("unapproved-device",))
+
+    puzzle = LevelNineteenPuzzle()
+    puzzle.states["shore-rune"] = True
+    invalid_actor = {
+        "x": float("nan"), "y": 355.0, "width": 66.0, "height": 43.0,
+    }
+    assert puzzle.interact_from_shade("shade-memory-sigil", invalid_actor) is False
+    puzzle.update_shade_occupancy([invalid_actor])
+    assert puzzle.states["shade-memory-plate"] is False
+
+    valid_actor = {"x": 1287.0, "y": 355.0, "width": 66.0, "height": 43.0}
+    puzzle.update_shade_occupancy([valid_actor, invalid_actor])
+    assert puzzle.states["shade-memory-plate"] is True
+
+    shade = NornsShadeSystem()
+    player = at(1120, 245)
+    assert shade.start_recording(player)
+    player.x = float("nan")
+    assert shade.record(0.05, player) is False
+    assert len(shade.frames) == 1
+
+
+def test_level_nineteen_renderer_requires_exact_typed_gravity_states(monkeypatch):
+    renderer = object.__new__(Renderer)
+    calls = []
+    monkeypatch.setattr(
+        pygame.draw, "circle",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    camera = SimpleNamespace(world_to_screen=lambda x, y: (x, y))
+
+    for states in (
+        {"fjord-gravity-anchor": True, "tide-rune": True},
+        {"fjord-gravity-anchor": 1, "tide-rune": 1},
+    ):
+        game = SimpleNamespace(
+            world=SimpleNamespace(number=19),
+            puzzle=SimpleNamespace(states=states, revealed_surfaces=set()),
+            camera=camera,
+            shades=(),
+        )
+        Renderer._draw_norns_shade(renderer, None, game)
+        assert calls == []
+
+    valid_game = SimpleNamespace(
+        world=SimpleNamespace(number=19),
+        puzzle=SimpleNamespace(
+            states={"fjord-gravity-anchor": 1, "tide-rune": True},
+            revealed_surfaces=set(),
+        ),
+        camera=camera,
+        shades=(),
+    )
+    Renderer._draw_norns_shade(renderer, None, valid_game)
+    assert len(calls) == 2

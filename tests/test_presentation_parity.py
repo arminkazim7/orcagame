@@ -1,4 +1,7 @@
-"""PP-14 regression guards for presentation counts and compact layouts."""
+"""PP-14 regression guards for presentation counts and compact layouts.
+
+Requirements referenced by this module: OG-UI-001, OG-UI-002, OG-UI-003, OG-UI-004.
+"""
 
 import pygame
 

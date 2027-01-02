@@ -1,4 +1,7 @@
-"""Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival."""
+"""Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival.
+
+Requirements: OG-L18-001, OG-L18-002.
+"""
 from __future__ import annotations
 
 import math
@@ -172,14 +175,27 @@ class LevelEighteenPuzzle:
             ),)
         return self._devices + station
 
+    @staticmethod
+    def _same_typed_state(actual: object, expected: object) -> bool:
+        """Match authored state by exact type and value, not Python coercion."""
+        return type(actual) is type(expected) and actual == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states.get(device_id) == value for device_id, value in self.required)
+        return all(
+            self._same_typed_state(self.states.get(device_id), value)
+            for device_id, value in self.required
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return (sum(self.states.get(device_id) == value for device_id, value in self.required),
-                len(self.required))
+        return (
+            sum(
+                self._same_typed_state(self.states.get(device_id), value)
+                for device_id, value in self.required
+            ),
+            len(self.required),
+        )
 
     @property
     def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
@@ -194,7 +210,7 @@ class LevelEighteenPuzzle:
         return tuple({
             "id": item[0], "x": item[1], "y": item[2], "width": item[3],
             "height": item[4], "vx": item[5], "vy": item[6],
-            "active": self.states.get(item[7]) == item[8],
+            "active": self._same_typed_state(self.states.get(item[7]), item[8]),
         } for item in fields)
 
     @property
@@ -219,10 +235,10 @@ class LevelEighteenPuzzle:
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
         if self.pressure_warning_seconds > 0.0:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
-            if self.pressure_warning_seconds <= 1e-9 and self.states["pressure-coil"]:
+            if (self.pressure_warning_seconds <= 1e-9 and self._same_typed_state(self.states["pressure-coil"], True)):
                 self.pressure_warning_seconds = 0.0
                 self._fire_pressure_network(player, partner)
-        target = self.water_target_y if self.states["pressure-coil"] else 440.0
+        target = self.water_target_y if self._same_typed_state(self.states["pressure-coil"], True) else 440.0
         delta = target - self.water_surface_y
         self.water_surface_y += math.copysign(
             min(abs(delta), self.water_transition_speed * step), delta
@@ -246,9 +262,9 @@ class LevelEighteenPuzzle:
         apply_pressure_fields(LEVEL_EIGHTEEN_PRESSURE_FIELDS, self.states, actors, step)
         # Three source-authored lanes: intake, vertical lift and east crossflow.
         currents = (
-            (self.states["intake-deflector"] == 2, 820.0, 280.0, 820.0, 180.0, 115.0, 0.0),
+            (self._same_typed_state(self.states["intake-deflector"], 2), 820.0, 280.0, 820.0, 180.0, 115.0, 0.0),
             (self.states["pressure-coil"] is True, 2200.0, 280.0, 850.0, 180.0, 0.0, -115.0),
-            (self.states["light-coil"] == 3, 3200.0, 280.0, 850.0, 180.0, 120.0, 0.0),
+            (self._same_typed_state(self.states["light-coil"], 3), 3200.0, 280.0, 850.0, 180.0, 120.0, 0.0),
         )
         for active, rx, ry, rw, rh, flow_x, flow_y in currents:
             if not active:
@@ -266,7 +282,7 @@ class LevelEighteenPuzzle:
 
     def sonar(self, player: Player) -> bool:
         distance = math.hypot(player.center_x - 2300.0, player.center_y - 330.0)
-        if distance <= self.sonar_range and not self.states["hidden-echo-receiver"]:
+        if distance <= self.sonar_range and not self._same_typed_state(self.states["hidden-echo-receiver"], True):
             self.revealed.add("hidden-echo-receiver")
             self.last_hint = "Sonar reveals a hidden echo coil beyond the intake prism."
             return True
@@ -308,7 +324,7 @@ class LevelEighteenPuzzle:
                 self.last_interaction_id = device_id
             return self.last_hint
         unmet = next(((required_id, value) for required_id, value in device.requires
-                      if self.states.get(required_id) != value), None)
+                      if not self._same_typed_state(self.states.get(required_id), value)), None)
         if unmet is not None:
             hints = {
                 "intake-deflector": "Open the engine intake valve before turning the intake deflector.",
@@ -320,18 +336,21 @@ class LevelEighteenPuzzle:
             self.last_hint = hints.get(device_id, "Complete the previous engine step first.")
             return self.last_hint
         if device_id == "intake-valve":
-            self.states[device_id] = not bool(self.states[device_id])
+            self.states[device_id] = not self._same_typed_state(self.states[device_id], True)
             self.last_hint = "Engine intake valve opened." if self.states[device_id] else "Engine intake valve closed."
         elif device_id == "intake-deflector":
-            self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+            current = self.states[device_id]
+            if type(current) is not int or current not in range(4):
+                current = 0
+            self.states[device_id] = (current + 1) % 4
             self.last_hint = ( "Intake deflector aligned; the intake current is flowing."
-                               if self.states[device_id] == 2 else
+                               if self._same_typed_state(self.states[device_id], 2) else
                                f"Intake deflector turns to {self.states[device_id]}; align it to 2." )
         elif device_id == "hidden-echo-receiver":
             self.states[device_id] = True
             self.last_hint = "The hidden echo coil awakens. The pressure coil is powered."
         elif device_id == "pressure-coil":
-            self.states[device_id] = not bool(self.states[device_id])
+            self.states[device_id] = not self._same_typed_state(self.states[device_id], True)
             if self.states[device_id]:
                 if self.pressure_cooldown_seconds <= 1e-9:
                     self.pressure_warning_seconds = PRESSURE_WARNING_SECONDS
@@ -341,9 +360,12 @@ class LevelEighteenPuzzle:
                 self.pressure_warning_seconds = 0.0
                 self.last_hint = "The pressure coil closes; the intake basin refills and the lift field fades."
         elif device_id == "light-coil":
-            self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+            current = self.states[device_id]
+            if type(current) is not int or current not in range(4):
+                current = 0
+            self.states[device_id] = (current + 1) % 4
             self.last_hint = ("The light coil aligns to 3; the engine crossflow field engages."
-                              if self.states[device_id] == 3 else
+                              if self._same_typed_state(self.states[device_id], 3) else
                               f"The light coil turns to orientation {self.states[device_id]}; align it to 3.")
         elif device_id == "engine-heart":
             self.states[device_id] = True

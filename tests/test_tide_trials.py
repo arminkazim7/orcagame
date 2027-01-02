@@ -1,3 +1,5 @@
+"""Requirements referenced by this module: OG-TIDE-001, OG-TIDE-002, OG-TIDE-003, OG-TIDE-004, OG-TIDE-005, OG-TIDE-006, OG-TIDE-007."""
+
 from types import SimpleNamespace
 
 import pytest
@@ -303,3 +305,55 @@ def test_game_tide_trial_isolated_from_campaign_level_runtime(realm):
         game._step(1 / 60)
     assert game.puzzle.completed is False
     assert game.world.number == realm["level"]
+
+
+def test_tide_trial_rejects_empty_date_and_mismatched_explicit_seed():
+    with pytest.raises(ValueError, match="real YYYY-MM-DD"):
+        generate_tide_trial("easy", trial_date="")
+    with pytest.raises(ValueError, match="real YYYY-MM-DD"):
+        generate_daily_tide_trials("")
+    with pytest.raises(ValueError, match="same daily challenge"):
+        generate_tide_trial("easy", trial_date="2026-12-09", seed=17)
+
+
+def test_tide_trial_solver_and_replay_enforce_strict_bounds_and_action_schema():
+    trial = generate_tide_trial("hard", seed=31)
+    for max_states, max_depth in ((True, 16), (50000.0, 16), (50000, 0), (50000, 33)):
+        with pytest.raises(ValueError, match="bounded integers"):
+            solve_tide_trial(trial, max_states=max_states, max_depth=max_depth)
+    with pytest.raises(ValueError, match="unknown device"):
+        replay_tide_trial_solution(trial, [{"type": "interact", "deviceId": "missing-device"}])
+    with pytest.raises(ValueError, match="invalid action"):
+        replay_tide_trial_solution(trial, [{"type": "push", "deviceId": "echo-core", "targetState": True}])
+
+
+def test_tide_trial_runtime_rejects_invalid_scale_delta_actor_and_push_types():
+    from math import nan
+
+    trial = generate_tide_trial("hard", seed=23)
+    with pytest.raises(ValueError, match="scale must be finite and positive"):
+        TideTrialPuzzle(trial, 0)
+    with pytest.raises(ValueError, match="scale must be finite and positive"):
+        TideTrialPuzzle(trial, 960, world_scale_y=nan)
+    puzzle = TideTrialPuzzle(trial, 960)
+    for delta in (True, -0.1, nan, float("inf")):
+        with pytest.raises(ValueError, match="delta must be finite and non-negative"):
+            puzzle.update(delta)
+    with pytest.raises(ValueError, match="invalid geometry or velocity"):
+        puzzle.update(0.1, SimpleNamespace(x=nan, y=1, width=20, height=20, vx=0, vy=0, alive=True))
+    with pytest.raises(ValueError, match="Invalid Tide Trial push action"):
+        puzzle.apply_solver_push("echo-core", True)
+    with pytest.raises(ValueError, match="finite player centre"):
+        puzzle.nearest(SimpleNamespace(center_x=nan, center_y=10))
+
+
+def test_tide_trial_runtime_rejects_extra_metadata_and_tampered_solver_proof():
+    trial = generate_tide_trial("medium", seed=5)
+    extra = {**trial, "unapproved": True}
+    assert validate_tide_trial(extra)[0] is False
+    bad_title = {**trial, "title": "different title"}
+    assert validate_tide_trial(bad_title)[0] is False
+    bad_proof = {**trial, "solution": {**trial["solution"], "verified": False}}
+    assert validate_tide_trial(bad_proof)[0] is False
+    with pytest.raises(ValueError, match="Invalid Tide Trial runtime definition"):
+        TideTrialPuzzle(extra, 960)

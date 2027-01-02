@@ -1,6 +1,9 @@
 """Spore Gardens puzzle, glowfish school, companion and crosswind current.
 
 Authored values and dependencies are transcribed from src/worlds/puzzle-data.js (level 11).
+
+
+Requirements: OG-L11-001.
 """
 from __future__ import annotations
 
@@ -122,13 +125,24 @@ class LevelElevenPuzzle:
         self.anchor_owner: Player | None = None
         self.companion_owner: Player | None = None
 
+    @staticmethod
+    def _matches_state(value: object, expected: bool | int) -> bool:
+        """Prevent bool/int subtype equality from satisfying authored states."""
+        return type(value) is type(expected) and value == expected
+
     @property
     def completed(self) -> bool:
-        return all(self.states[key] == value for key, value in LEVEL_ELEVEN_REQUIRED)
+        return all(
+            self._matches_state(self.states[key], value)
+            for key, value in LEVEL_ELEVEN_REQUIRED
+        )
 
     @property
     def progress(self) -> tuple[int, int]:
-        return sum(self.states[k] == v for k, v in LEVEL_ELEVEN_REQUIRED), len(LEVEL_ELEVEN_REQUIRED)
+        return (
+            sum(self._matches_state(self.states[k], v) for k, v in LEVEL_ELEVEN_REQUIRED),
+            len(LEVEL_ELEVEN_REQUIRED),
+        )
 
     @property
     def companion_position(self) -> tuple[float, float]:
@@ -145,7 +159,8 @@ class LevelElevenPuzzle:
         best = None
         best_distance = self.interaction_radius
         for device in self.devices:
-            if device.id in ("amber-spore-bell", "teal-spore-bell", "violet-spore-bell", "glowfish-lure", "central-bloom") and self.states[device.id] is True:
+            expected = dict(LEVEL_ELEVEN_REQUIRED).get(device.id, True)
+            if device.id in ("amber-spore-bell", "teal-spore-bell", "violet-spore-bell", "glowfish-lure", "central-bloom") and self._matches_state(self.states[device.id], expected):
                 continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
@@ -195,13 +210,21 @@ class LevelElevenPuzzle:
             self.sequence_progress += 1
             self.last_hint = f"{device.label} rings in the garden sequence."
         elif device_id == "crosswind-fan":
-            self.states[device_id] = (int(self.states[device_id]) + 1) % 4
+            current_state = self.states[device_id]
+            if type(current_state) is not int or current_state not in (0, 1, 2, 3):
+                self.last_hint = "The crosswind fan has an invalid saved orientation."
+                return self.last_hint
+            self.states[device_id] = (current_state + 1) % 4
             self.last_hint = "The crosswind fan aligns." if self.states[device_id] == 1 else f"Crosswind fan orientation {self.states[device_id]}. Align it to 1."
         elif device_id == "glowfish-lure":
             self.states[device_id] = True
             self.last_hint = "The garden lure glows. The glowfish school turns toward it."
         elif device_id == "mooncap-frond":
-            self.states[device_id] = not bool(self.states[device_id])
+            current_state = self.states[device_id]
+            if type(current_state) is not bool:
+                self.last_hint = "The mooncap frond has an invalid saved state."
+                return self.last_hint
+            self.states[device_id] = not current_state
             self.last_hint = "The mooncap frond folds back." if self.states[device_id] else "The mooncap frond closes."
         elif device_id == "central-bloom":
             self.states[device_id] = True
@@ -210,13 +233,13 @@ class LevelElevenPuzzle:
 
     def _unmet_requirement(self, device_id: str) -> bool:
         if device_id == "crosswind-fan":
-            return not self.states["teal-spore-bell"]
+            return not self._matches_state(self.states["teal-spore-bell"], True)
         if device_id == "violet-spore-bell":
-            return self.states["crosswind-fan"] != 1
+            return not self._matches_state(self.states["crosswind-fan"], 1)
         if device_id == "mooncap-frond":
-            return not (self.states["violet-spore-bell"] and self.states["crosswind-fan"] == 1)
+            return not (self._matches_state(self.states["violet-spore-bell"], True) and self._matches_state(self.states["crosswind-fan"], 1))
         if device_id == "central-bloom":
-            return not (self.states["mooncap-frond"] and self.sequence_progress >= 3)
+            return not (self._matches_state(self.states["mooncap-frond"], True) and self.sequence_progress >= 3)
         return False
 
     def _move_toward(self, x: float, y: float, target_x: float, target_y: float, speed: float, dt: float) -> tuple[float, float]:
@@ -238,7 +261,7 @@ class LevelElevenPuzzle:
             target = self.companion_wait_position
         else:
             target = (4200.0, 320.0)
-            if self.states["central-bloom"]:
+            if self._matches_state(self.states["central-bloom"], True):
                 self.companion_task_index = 1
                 self.companion_mode = "follow"
                 return
@@ -248,7 +271,7 @@ class LevelElevenPuzzle:
             self.companion_x, self.companion_y, *target, self.companion_speed, dt
         )
         if self.companion_mode == "assist" and math.hypot(4200 - self.companion_x, 320 - self.companion_y) <= self.companion_task_range:
-            if self.sequence_progress >= 3 and self.states["mooncap-frond"]:
+            if self.sequence_progress >= 3 and self._matches_state(self.states["mooncap-frond"], True):
                 self.states["central-bloom"] = True
                 self.companion_task_index = 1
                 self.companion_mode = "follow"
@@ -257,7 +280,7 @@ class LevelElevenPuzzle:
     def _route_target(self) -> tuple[float, float]:
         for index, device_id in enumerate(GLOWFISH_ROUTE_DEVICES):
             expected = 1 if device_id == "crosswind-fan" else True
-            if self.states[device_id] != expected:
+            if not self._matches_state(self.states[device_id], expected):
                 return GLOWFISH_ROUTE[index]
         return GLOWFISH_ROUTE[-1]
 
@@ -267,7 +290,7 @@ class LevelElevenPuzzle:
             self.school_x, self.school_y = self.school_recovery
             self.school_lure_satisfied = False
         target = None
-        if self.states["glowfish-lure"] and not self.school_lure_satisfied:
+        if self._matches_state(self.states["glowfish-lure"], True) and not self.school_lure_satisfied:
             lure_distance = math.hypot(1180 - self.school_x, 250 - self.school_y)
             if lure_distance <= self.lure_radius:
                 if lure_distance <= self.lure_arrival_radius:
@@ -298,8 +321,8 @@ class LevelElevenPuzzle:
                 return True
             player.kelp_anchor_id = None
             self.anchor_owner = None
-            vx = GARDEN_CURRENT.vx if self.states["crosswind-fan"] == 1 else 0.0
-            vy = GARDEN_CURRENT.vy if self.states["crosswind-fan"] == 1 else 0.0
+            vx = GARDEN_CURRENT.vx if self._matches_state(self.states["crosswind-fan"], 1) else 0.0
+            vy = GARDEN_CURRENT.vy if self._matches_state(self.states["crosswind-fan"], 1) else 0.0
             if math.hypot(vx, vy) < 1:
                 vx, vy = anchor.direction_x, anchor.direction_y
             magnitude = math.hypot(vx, vy) or 1.0
@@ -326,7 +349,7 @@ class LevelElevenPuzzle:
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.anchor_owner is player or player.kelp_anchor_launch_impulse or self.states["crosswind-fan"] != 1:
+        if self.anchor_owner is player or player.kelp_anchor_launch_impulse or not self._matches_state(self.states["crosswind-fan"], 1):
             return
         current = GARDEN_CURRENT
         if player.x < current.x + current.width and player.x + player.width > current.x and player.y < current.y + current.height and player.y + player.height > current.y:
@@ -344,7 +367,7 @@ class LevelElevenPuzzle:
 
     def update_entities_current(self, dt: float) -> None:
         """Apply the source-authored current to every member of its entity group."""
-        if self.states["crosswind-fan"] != 1:
+        if not self._matches_state(self.states["crosswind-fan"], 1):
             return
 
         current = GARDEN_CURRENT
