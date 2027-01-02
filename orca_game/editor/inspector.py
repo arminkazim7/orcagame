@@ -16,14 +16,8 @@ class EditorInspectorMixin:
         if key in geometry.PROFILE_SINGLE_PATHS or key in geometry.PROFILE_ARRAY_PATHS or key in geometry.PROFILE_ZONE_KEYS:
             return geometry.profile_item(self.doc, key, index)
         if key == "authored_puzzle_devices":
-            authored = self.doc.get("authored_puzzle", {})
-            devices = authored.get("devices", []) if isinstance(authored, dict) else []
-            if isinstance(devices, list) and 0 <= index < len(devices):
-                return devices[index]
-            objective = self.doc.get("objective", {})
-            nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
-            devices = nested.get("devices", []) if isinstance(nested, dict) else []
-            return devices[index] if isinstance(devices, list) and 0 <= index < len(devices) else None
+            devices = geometry.authored_puzzle_devices(self.doc)
+            return devices[index] if 0 <= index < len(devices) else None
         if key in {"predator_prey_roster", "predator_prey_refuges", "predator_prey_occluders"}:
             profile = self.doc.get("predator_prey", {})
             collection = {"predator_prey_roster": "roster", "predator_prey_refuges": "refuges", "predator_prey_occluders": "occluders"}[key]
@@ -1783,10 +1777,8 @@ class EditorInspectorMixin:
             for index, obj in enumerate(geometry.profile_collection(self.doc, key)):
                 include(key, index, obj)
 
-        authored = self.doc.get("authored_puzzle", {})
-        if isinstance(authored, dict):
-            for index, obj in enumerate(authored.get("devices", [])):
-                include("authored_puzzle_devices", index, obj)
+        for index, obj in enumerate(geometry.authored_puzzle_devices(self.doc)):
+            include("authored_puzzle_devices", index, obj)
 
         for key in ("start", "exit", "boss"):
             obj = self.doc.get(key)
