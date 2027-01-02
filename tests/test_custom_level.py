@@ -3155,6 +3155,28 @@ def test_custom_companion_cycles_modes_and_holds_its_wait_position() -> None:
     assert puzzle.interact(actor) == "Companion: follow."
 
 
+def test_custom_puzzle_accepts_center_only_actor_protocol() -> None:
+    actor = type("CenterOnlyActor", (), {
+        "center_x": 100.0, "center_y": 100.0, "facing": 1,
+    })()
+    puzzle = CustomLevelPuzzle({"type": "reach_exit"}, devices=[
+        {"id": "nearby-gate", "x": 100.0, "y": 100.0},
+    ])
+
+    puzzle.nearest(actor)
+    assert puzzle._nearest_device is not None
+    assert puzzle._nearest_device.id == "nearby-gate"
+
+    companion = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "bounds": [0, 500, 0, 300], "command_radius": 80,
+        }},
+    )
+    assert companion.interact(actor) == "Companion: hold position."
+    companion.update_companion(0.1, actor)
+
+
 def test_custom_companion_assist_completes_its_configured_device_task() -> None:
     puzzle = CustomLevelPuzzle(
         {"type": "complete_devices",

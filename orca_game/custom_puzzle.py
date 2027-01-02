@@ -2161,8 +2161,8 @@ class CustomLevelPuzzle:
         if not self.companion_enabled or player is None:
             return
         owner = self.companion_owner or player
-        centre_x = float(getattr(owner, "center_x", owner.x))
-        centre_y = float(getattr(owner, "center_y", owner.y))
+        centre_x = float(getattr(owner, "center_x", getattr(owner, "x", 0.0)))
+        centre_y = float(getattr(owner, "center_y", getattr(owner, "y", 0.0)))
         command_radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
         follow_distance = max(1.0, float(self.companion_config.get("follow_distance", 98.0)))
         speed = max(0.0, float(self.companion_config.get("speed", 195.0)))
@@ -2423,8 +2423,8 @@ class CustomLevelPuzzle:
                 dynamic.add("vault-frost-relay")
             if _same_typed_state(self.states.get("prism-wheel"), int(self.campaign_runtime.get("aligned_orientation", 2))):
                 dynamic.add("prism-wheel")
-        actor_x = float(getattr(actor, "center_x", actor.x))
-        actor_y = float(getattr(actor, "center_y", actor.y))
+        actor_x = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+        actor_y = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
         candidates = [
             device for device in self.devices
             if device.id not in dynamic
@@ -2501,8 +2501,8 @@ class CustomLevelPuzzle:
 
     def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
         if self.companion_enabled and actor is not None:
-            ax = float(getattr(actor, "center_x", actor.x))
-            ay = float(getattr(actor, "center_y", actor.y))
+            ax = float(getattr(actor, "center_x", getattr(actor, "x", 0.0)))
+            ay = float(getattr(actor, "center_y", getattr(actor, "y", 0.0)))
             radius = max(1.0, float(self.companion_config.get("command_radius", 118.0)))
             if math.hypot(ax-self.companion_x, ay-self.companion_y) <= radius:
                 self.companion_owner = actor
