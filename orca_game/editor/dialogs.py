@@ -186,11 +186,11 @@ class EditorDialogsMixin:
             if write:
                 start, end = self._dialog_selection()
                 value = self.dialog_text[start:end]
-                pygame.scrap.put(pygame.SCRAP_TEXT, value.encode("utf-8") + b"\\0")
+                pygame.scrap.put(pygame.SCRAP_TEXT, value.encode("utf-8") + b"\0")
                 return value
             raw = pygame.scrap.get(pygame.SCRAP_TEXT)
             if isinstance(raw, bytes):
-                return raw.split(b"\\0", 1)[0].decode("utf-8", errors="replace")
+                return raw.split(b"\0", 1)[0].decode("utf-8", errors="replace")
         except (pygame.error, AttributeError, OSError):
             return ""
         return ""
