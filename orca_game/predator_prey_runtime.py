@@ -361,14 +361,15 @@ class PredatorPreyRuntime:
         occluders=(),
     ) -> tuple[dict[str, Any], ...]:
         """Advance one bounded transaction and return committed lifecycle outcomes."""
+        if type(delta_time) not in (int, float) or not math.isfinite(delta_time) or delta_time < 0:
+            raise ValueError("predator_prey delta_time must be finite and non-negative")
+        if not isinstance(states, Mapping):
+            raise ValueError("predator_prey update requires typed puzzle states")
         if (
-            type(delta_time) not in (int, float)
-            or not math.isfinite(delta_time) or delta_time < 0
-            or not isinstance(states, Mapping)
-            or not isinstance(ecosystem_fields, (list, tuple)) or len(ecosystem_fields) > 64
+            not isinstance(ecosystem_fields, (list, tuple)) or len(ecosystem_fields) > 64
             or not isinstance(occluders, (list, tuple)) or len(occluders) > 32
         ):
-            raise ValueError("predator_prey update requires finite non-negative delta and bounded typed inputs")
+            raise ValueError("predator_prey runtime occluders and ecosystem fields must be bounded sequences")
         dt = min(float(delta_time), 0.25)
         if dt <= 0.0:
             return ()
