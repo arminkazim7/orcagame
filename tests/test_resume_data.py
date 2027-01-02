@@ -56,6 +56,20 @@ def test_resume_store_round_trip_and_corrupt_snapshot_rejection(tmp_path):
     assert broken.last_error
 
 
+def test_resume_store_recreates_file_removed_after_a_successful_load(tmp_path):
+    path = tmp_path / "resume.json"
+    store = ResumeDataStore(path)
+    snapshot = snapshot_game(Game(2))
+    assert store.save_if_changed(snapshot)
+    assert store.load() == snapshot
+
+    path.unlink()
+    assert store.load() is None
+
+    assert store.save_if_changed(snapshot)
+    assert json.loads(path.read_text(encoding="utf-8")) == snapshot
+
+
 def test_snapshot_validation_rejects_tampered_player_fields():
     snapshot = snapshot_game(Game(1))
     snapshot["player"]["x"] = "not-a-number"
@@ -525,6 +539,23 @@ def test_custom_resume_rejects_changed_level_and_invalid_ecosystem_atomically():
         restore_custom_game(restored, invalid, level_id)
     assert restored.player.x == before_player_x
     assert restored.puzzle.school_x == before_school_x
+
+
+def test_custom_resume_store_recreates_file_removed_after_a_successful_load(tmp_path):
+    from orca_game.resume_data import CustomResumeDataStore, snapshot_custom_game
+
+    path = tmp_path / "level.resume.json"
+    level_id = "9" * 64
+    store = CustomResumeDataStore(path, level_id)
+    snapshot = snapshot_custom_game(_custom_resume_game(), level_id)
+    assert store.save_if_changed(snapshot)
+    assert store.load() == snapshot
+
+    path.unlink()
+    assert store.load() is None
+
+    assert store.save_if_changed(snapshot)
+    assert json.loads(path.read_text(encoding="utf-8")) == snapshot
 
 
 def test_custom_resume_store_clears_only_its_document_checkpoint(tmp_path):
