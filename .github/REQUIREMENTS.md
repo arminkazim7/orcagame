@@ -4,7 +4,7 @@ Per-workflow execution contract. Keep triggers, checkout depth, SDL environment,
 
 ## Per-file requirements
 
-Each row has a stable OG-CI requirement ID. It governs the documented purpose of that artifact; feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
+Each row has a stable requirement ID. New workflow requirements use OG-CI; migrated deployment records retain their original OG-DOC IDs so traceability remains stable after ownership moves. Feature-specific behavior and acceptance remain defined by the linked owning design/implementation requirements.
 
 | Requirement ID | File | Requirement | Existing status note |
 |---|---|---|---|
@@ -17,9 +17,9 @@ Each row has a stable OG-CI requirement ID. It governs the documented purpose of
 
 | OG-CI-007 | `.github/AGENTS.md` | Govern workflow generation: triggers, jobs, permissions, branch effects, artifacts and failure behavior require approved CI requirements; green build is not manual acceptance. | Local CI-agent rules added. |
 | OG-CI-008 | `.github/workflows/python-port.yml` | On every pull request, fetch full history and run the requirement traceability guard against the PR base/head before compile and pytest. Unmapped or unresolved requirement IDs must fail the workflow; direct push jobs do not substitute for the PR gate. | Guard wired into PR workflow; execution pending a PR run. |
-| OG-CI-009 | `docs/project/deployment/Dockerfile` | Build a reproducible deployable application image with required runtime dependencies and entry point; align the container command and exposed port with the Fly and nginx service configuration. | Moved from the documentation index; image build and runtime verification remain pending. |
-| OG-CI-010 | `docs/project/deployment/fly.toml` | Declare Fly deployment app, region, build and service configuration consistent with the container image and runtime ports. | Moved from the documentation index; deployment validation remains pending. |
-| OG-CI-011 | `docs/project/deployment/nginx.conf` | Serve the built browser application with correct static asset routing, MIME types and SPA fallback/cache behavior. | Moved from the documentation index; deployment/browser validation remains pending. |
+| OG-DOC-027 | `docs/project/deployment/Dockerfile` | Build a reproducible deployable application image with required runtime dependencies and entry point; align the container command and exposed port with the Fly and nginx service configuration. | Moved from the documentation index; image build and runtime verification remain pending. |
+| OG-DOC-028 | `docs/project/deployment/fly.toml` | Declare Fly deployment app, region, build and service configuration consistent with the container image and runtime ports. | Moved from the documentation index; deployment validation remains pending. |
+| OG-DOC-029 | `docs/project/deployment/nginx.conf` | Serve the built browser application with correct static asset routing, MIME types and SPA fallback/cache behavior. | Moved from the documentation index; deployment/browser validation remains pending. |
 
 ## Shared CI invariants
 
