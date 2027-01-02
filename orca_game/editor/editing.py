@@ -2890,7 +2890,11 @@ class EditorEditingMixin:
         authored = self.doc.get("authored_puzzle", {})
         devices = authored.get("devices", []) if isinstance(authored, dict) else []
         index = self.selected[1]
-        if not 0 <= index < len(devices) or not isinstance(devices[index], dict):
+        if not isinstance(devices, list) or not 0 <= index < len(devices):
+            objective = self.doc.get("objective", {})
+            nested = objective.get("authored_puzzle", {}) if isinstance(objective, dict) else {}
+            devices = nested.get("devices", []) if isinstance(nested, dict) else []
+        if not isinstance(devices, list) or not 0 <= index < len(devices) or not isinstance(devices[index], dict):
             self.message = "That authored device no longer exists"
             return False
         source = devices[index]
